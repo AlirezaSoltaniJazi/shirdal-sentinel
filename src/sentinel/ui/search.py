@@ -16,7 +16,12 @@ PAGES: tuple[tuple[str, str, str], ...] = (
     ("Locators", "/locators", "self-healing repairs approve reject elements"),
     ("Dashboard", "/dashboard", "report pass rate flaky cost accessibility chart"),
     ("Profiles", "/profiles", "saved browser profile sign in login cookies session"),
-    ("Test data", "/data", "random generator name phone address postal email uuid"),
+    (
+        "Test data",
+        "/data",
+        "variables environments staging uat production secrets password encrypted "
+        "random generator name phone address postal email uuid",
+    ),
     (
         "Settings",
         "/settings",

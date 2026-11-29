@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Secrets.** A card names its secrets and the variable each one is read
+  from (`secrets: {password: SHOP_PASSWORD}`, or **Card settings › Secrets**)
+  and uses them in steps as `{{password}}`. The value is read when the card
+  runs, from the shell's environment, a `.env` file or the variables under
+  Test data. It is never saved in the card, never sent to Claude, and shown as
+  `••••••` in results, the terminal and the run history. A card whose secret
+  has no value does not start.
+- **Variables per environment.** **Test data › Variables** keeps values per
+  environment (Development, Staging, UAT, Production and more, or your own),
+  with one as the default. A variable marked as a secret is saved encrypted,
+  with its key outside the project folder. `sentinel run --env`,
+  `--sentinel-env` and `SENTINEL_ENV` choose the environment of a run.
+- `sentinel check` reports a secret whose value still stands in the card's
+  data rows, and a secret no step uses.
+
+### Changed
+
+- The recorder turns a typed password into a secret of the card, read from a
+  variable named after the card, where it used to ask for a data column.
+- The Test data page has two tabs: Variables and Made-up person.
+
 ## [1.0.0] - 2026-11-29
 
 ### Added

@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
+from cryptography.fernet import Fernet
 from playwright.sync_api import Browser
 
 import yaml
@@ -11,6 +12,7 @@ import yaml
 from sentinel.cards import load_card
 from sentinel.models import Card
 from sentinel.runs import RunStore
+from sentinel.variables import KEY_VARIABLE, VariableStore
 
 _PASSING = """\
 name: Search by hand
@@ -98,6 +100,27 @@ steps:
   - type: navigate
     text: open the order
     options: {{url: "{url}/l10n.html"}}
+"""
+
+
+_SECRET = """\
+name: Search with a secret
+start_url: {url}
+secrets:
+  word: SHOP_WORD
+steps:
+  - type: navigate
+    text: open the shop
+  - type: action
+    text: search for {{{{word}}}}
+    options:
+      verb: fill
+      value: "{{{{word}}}}"
+      submit: true
+      locator: {{strategy: placeholder, value: Search records}}
+  - type: assert
+    text: the title has {{{{word}}}}
+    options: {{check: title, expected: "{{{{word}}}}"}}
 """
 
 
@@ -459,3 +482,73 @@ class TestLocalizationWhileRunning:
         )
         assert record.video == "video-en-GB.webm"
         assert record.video_of("de-DE") == "video-de-DE.webm"
+
+
+class TestSecrets:
+    def _card(self, project: pytest.Pytester, site_url: str) -> Path:
+        card = project.path / "cards" / "secret.card.yaml"
+        card.write_text(_SECRET.format(url=site_url), encoding="utf-8")
+        return card
+
+    def test_a_card_does_not_run_without_its_secrets(
+        self, project: pytest.Pytester, site_url: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv("SHOP_WORD", raising=False)
+        card = self._card(project, site_url)
+        result = project.runpytest_subprocess(str(card), "--sentinel-run-id", "unset")
+        result.assert_outcomes(failed=1)
+        result.stdout.fnmatch_lines(["*not set on this computer: word (SHOP_WORD)*"])
+        record = RunStore(project.path / ".sentinel" / "runs.db").get("unset")
+        assert record is not None and record.status == "error" and not record.steps
+
+    def test_the_value_comes_from_the_env_file_and_is_not_kept(
+        self, project: pytest.Pytester, site_url: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv("SHOP_WORD", raising=False)
+        (project.path / ".env").write_text("SHOP_WORD=Train9\n", encoding="utf-8")
+        card = self._card(project, site_url)
+        events = project.path / "events.jsonl"
+        result = project.runpytest_subprocess(
+            str(card), "--sentinel-run-id", "kept", "--sentinel-events", str(events)
+        )
+        # The title check fails, and its message would quote the value.
+        result.assert_outcomes(failed=1)
+        result.stdout.fnmatch_lines(["*2. ?PASS? action: search for ••••••*"])
+        assert "Train9" not in result.stdout.str() + result.stderr.str()
+        assert "Train9" not in events.read_text(encoding="utf-8")
+        database = (project.path / ".sentinel" / "runs.db").read_bytes()
+        assert b"Train9" not in database
+        assert "Train9" not in card.read_text(encoding="utf-8")
+
+    def test_the_shell_wins_over_the_env_file(
+        self, project: pytest.Pytester, site_url: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        (project.path / ".env").write_text("SHOP_WORD=Bakery\n", encoding="utf-8")
+        monkeypatch.setenv("SHOP_WORD", "Record")
+        card = self._card(project, site_url)
+        project.runpytest_subprocess(str(card)).assert_outcomes(passed=1)
+
+    def test_values_come_from_an_environment_under_test_data(
+        self, project: pytest.Pytester, site_url: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv("SHOP_WORD", raising=False)
+        monkeypatch.delenv("SENTINEL_ENV", raising=False)
+        monkeypatch.setenv(KEY_VARIABLE, Fernet.generate_key().decode())
+        store = VariableStore(project.path / ".sentinel" / "variables.json")
+        store.add_environment("Staging")
+        store.set("Staging", "SHOP_WORD", "Bakery7", True)
+        store.add_environment("UAT")
+        store.set("UAT", "SHOP_WORD", "Record", False)
+        card = self._card(project, site_url)
+
+        default = project.runpytest_subprocess(str(card))
+        default.assert_outcomes(failed=1)  # the title has no "Bakery7"
+        default.stdout.fnmatch_lines(["*2. ?PASS? action: search for ••••••*"])
+        assert "Bakery7" not in default.stdout.str()
+
+        asked = project.runpytest_subprocess(str(card), "--sentinel-env", "uat")
+        asked.assert_outcomes(passed=1)
+
+        unknown = project.runpytest_subprocess(str(card), "--sentinel-env", "Moon")
+        unknown.assert_outcomes(failed=1)
+        unknown.stdout.fnmatch_lines(["*no environment called 'Moon'*"])

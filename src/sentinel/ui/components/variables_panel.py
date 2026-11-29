@@ -1,0 +1,218 @@
+"""Variables per environment: the list, its environments and a row to add one."""
+
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from sentinel.secrets import MASK
+from sentinel.variables import (
+    KEY_VARIABLE,
+    SUGGESTED,
+    Variable,
+    VariableStore,
+    suggestion_label,
+)
+
+GUIDE_LINK = "/guide#secrets"
+
+
+def suggestions(store: VariableStore) -> dict[str, str]:
+    """The environments still on offer: the suggested ones that are not added yet."""
+    return {name: suggestion_label(name) for name in SUGGESTED if not store.find(name)}
+
+
+def environment_labels(store: VariableStore) -> dict[str, str]:
+    """Every environment, the default one marked."""
+    default = store.default()
+    return {
+        name: f"{name} (default)" if name == default else name
+        for name in store.environments()
+    }
+
+
+def key_words(store: VariableStore) -> str:
+    """Where the key is, with the home folder written as ``~``."""
+    place = store.key_place()
+    home = str(Path.home())
+    return "~" + place[len(home) :] if place.startswith(home) else place
+
+
+def shown_value(variable: Variable) -> str:
+    """What the list shows for a variable: a secret is never written out."""
+    if not variable.secret:
+        return variable.value
+    return MASK if variable.readable else "cannot be read on this computer"
+
+
+def _variable_rows(
+    store: VariableStore, environment: str, changed: Callable[[], None]
+) -> None:
+    """The variables of one environment, each with a button to remove it."""
+    from nicegui import ui
+
+    def remove(name: str) -> None:
+        store.remove(environment, name)
+        changed()
+
+    found = store.variables(environment)
+    if not found:
+        ui.label(f"{environment} has no variables yet.").classes("text-sm s-muted")
+    for item in found:
+        with ui.row().classes("w-full items-center gap-3 no-wrap py-2 viz-row"):
+            ui.label(item.name).classes("s-mono text-sm shrink-0").style("width: 260px")
+            value = ui.label(shown_value(item)).classes("grow s-mono s-wrap min-w-0")
+            if item.secret and not item.readable:
+                value.classes("text-warning").tooltip(
+                    "This secret was encrypted with a key that is not on this "
+                    "computer. Save it again to replace it."
+                )
+            if item.secret:
+                ui.label("Secret").classes("s-pill s-muted").tooltip(
+                    "Saved encrypted, and hidden in everything a run reports"
+                )
+            ui.button(icon="close", on_click=lambda name=item.name: remove(name)).props(
+                f'flat round dense size=sm color=grey-6 aria-label="Remove {item.name}"'
+            ).tooltip("Remove")
+
+
+def _add_row(
+    store: VariableStore, environment: str, changed: Callable[[], None]
+) -> None:
+    """Inputs for a new variable; a name that exists is replaced."""
+    from nicegui import ui
+
+    def save() -> None:
+        problem = store.set(
+            environment, name.value or "", value.value or "", bool(secret.value)
+        )
+        if problem:
+            ui.notify(problem, type="warning")
+            return
+        changed()
+
+    with ui.row().classes("w-full items-center gap-3 pt-2"):
+        name = ui.input("Name", placeholder="SHOP_PASSWORD")
+        name.props("outlined dense").style("width: 260px")
+        value = ui.input("Value", password=True, password_toggle_button=True)
+        value.props("outlined dense").classes("grow").style("min-width: 220px")
+        value.on("keydown.enter", save)
+        secret = ui.switch(
+            "Secret",
+            value=True,
+            on_change=lambda event: value.props(
+                f"type={'password' if event.value else 'text'}"
+            ),
+        )
+        secret.tooltip(
+            "A secret is saved encrypted and never shown again, here or in a run. "
+            "Switch it off for a value that may be seen, such as an address."
+        )
+        ui.button("Save variable", icon="save", on_click=save).props(
+            "unelevated no-caps"
+        ).tooltip("A variable of the same name is replaced")
+
+
+def variables_panel(store: VariableStore, remembered: dict[str, Any]) -> None:
+    """Environments and their variables.
+
+    ``remembered`` keeps which environment the person was looking at.
+    """
+    from nicegui import ui
+
+    def chosen() -> str:
+        return store.find(str(remembered.get("environment") or "")) or store.default()
+
+    def look_at(name: str) -> None:
+        remembered["environment"] = name
+        body.refresh()
+
+    def add(event: Any) -> None:
+        if not event.value:
+            return
+        problem = store.add_environment(str(event.value))
+        if problem:
+            ui.notify(problem, type="warning")
+            body.refresh()
+            return
+        look_at(store.find(str(event.value)))
+
+    async def remove(name: str) -> None:
+        with ui.dialog() as dialog, ui.card():
+            ui.label(f"Remove {name} and all its variables?").classes("font-medium")
+            ui.label("This cannot be undone.").classes("text-sm s-muted")
+            with ui.row().classes("w-full justify-end gap-2"):
+                ui.button("Cancel", on_click=lambda: dialog.submit(False)).props("flat")
+                ui.button("Remove", on_click=lambda: dialog.submit(True)).props(
+                    "unelevated color=negative"
+                )
+        if await dialog:
+            store.remove_environment(name)
+            look_at(store.default())
+
+    def make_default(name: str) -> None:
+        store.set_default(name)
+        body.refresh()
+
+    @ui.refreshable
+    def body() -> None:
+        current = chosen()
+        with ui.card().classes("w-full p-4"):
+            with ui.row().classes("w-full items-center gap-3"):
+                if current:
+                    ui.select(
+                        environment_labels(store),
+                        value=current,
+                        label="Environment",
+                        on_change=lambda event: look_at(event.value),
+                    ).props("outlined dense options-dense").style("width: 260px")
+                    default = ui.button(
+                        "Use by default",
+                        icon="check_circle",
+                        on_click=lambda: make_default(current),
+                    ).props("flat no-caps")
+                    default.set_enabled(current != store.default())
+                    default.tooltip(
+                        "Runs read the default environment's variables, unless "
+                        "a run names another one"
+                    )
+                    ui.button(
+                        "Remove", icon="delete", on_click=lambda: remove(current)
+                    ).props("flat no-caps color=negative")
+                ui.space()
+                ui.select(
+                    suggestions(store),
+                    label="Add an environment",
+                    with_input=True,
+                    new_value_mode="add-unique",
+                    on_change=add,
+                ).props("outlined dense options-dense").style("width: 320px").tooltip(
+                    "Pick one from the list, or type a name of your own and "
+                    "press Enter"
+                )
+        if not current:
+            ui.label(
+                "There is no environment yet. Add one above: pick it from the "
+                "list, or type a name of your own."
+            ).classes("text-sm s-muted")
+            return
+        with ui.card().classes("w-full p-4 gap-0"):
+            _variable_rows(store, current, body.refresh)
+            _add_row(store, current, body.refresh)
+
+    ui.label(
+        "Values your cards need that differ from one environment to the next, "
+        "such as an address, an account or a password. A card names a variable "
+        "under Card settings › Secrets and uses it in a step as {{name}}. Runs "
+        "read the default environment."
+    ).classes("text-sm s-muted max-w-3xl")
+    with ui.row().classes("items-center gap-3"):
+        ui.label("Saved on this computer only. Secrets are saved encrypted.").classes(
+            "text-sm s-muted"
+        ).tooltip(
+            f"The key that opens the secrets is kept outside the project: "
+            f"{key_words(store)}. {KEY_VARIABLE} can hold the key instead. In CI, "
+            "set an environment variable of the same name as the variable: it "
+            "wins over what is saved here."
+        )
+        ui.link("How secrets and variables work", GUIDE_LINK).classes("text-xs")
+    body()

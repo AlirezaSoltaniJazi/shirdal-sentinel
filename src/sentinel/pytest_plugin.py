@@ -17,7 +17,7 @@ import pytest
 
 from sentinel.accessibility import STANDARDS
 from sentinel.cards import CARD_SUFFIX, load_card, save_card
-from sentinel.compiler.claude_cli import ClaudeCli
+from sentinel.compiler.claude_cli import ClaudeCli, Llm
 from sentinel.compiler.compiler import Compiler
 from sentinel.config import BROWSERS, DEVICES, Settings, for_card, load_settings
 from sentinel.engine.control import PAUSE, STOP, read_request
@@ -28,6 +28,8 @@ from sentinel.locator_store import ElementRow, LocatorStore, locator_diff
 from sentinel.models import AccessibilityWatch, Card
 from sentinel.results import CardResult, Status
 from sentinel.runs import RunStore, new_run_id
+from sentinel.secrets import Discreet, missing_message, read_source, resolve, split
+from sentinel.variables import VariableStore
 
 _SETTINGS_KEY = pytest.StashKey[Settings]()
 _FORCED_KEY = pytest.StashKey[tuple[str, ...]]()
@@ -84,6 +86,12 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         metavar="STANDARD",
         help="Also scan every card's pages for accessibility problems while it "
         f"runs, against one of: {', '.join(STANDARDS)}.",
+    )
+    group.addoption(
+        "--sentinel-env",
+        default="",
+        help="The environment under Test data whose variables the cards read, "
+        "such as Staging. Default: SENTINEL_ENV, then the default environment.",
     )
     group.addoption(
         "--sentinel-events",
@@ -271,6 +279,34 @@ def _book(config: pytest.Config, result: CardResult) -> None:
             )
 
 
+def _in_browser(
+    card: Card,
+    compiler: Compiler,
+    options: RunOptions,
+    headless: bool,
+    sink: Callable[[dict[str, Any]], None],
+) -> CardResult:
+    """Open the browser, run the card in it and close it again."""
+    settings = compiler.settings
+    record = resolve_video(card.session.video, settings.capture.video)
+    video_dir = options.artifacts_dir if record else None
+    sessions = Sessions(settings, card, headless, video_dir)
+    options.open_language = sessions.open_language
+    first = card.localization.languages[0] if card.localization else None
+    try:
+        opened = sessions.open(first)
+        if opened.driver is None:
+            result = CardResult(card_id=card.id, name=card.name, error=opened.error)
+            sink({"event": "card_finished", **result.to_dict()})
+        else:
+            result = CardRunner(opened.driver, compiler, options, sink).run(card)
+    finally:
+        sessions.close()
+    result.videos = sessions.videos
+    result.video = sessions.videos[0]["file"] if sessions.videos else None
+    return result
+
+
 class CardItem(pytest.Item):
     """Runs one card in its own browser session."""
 
@@ -295,9 +331,18 @@ class CardItem(pytest.Item):
             raise CardFailure(result)
         card = loaded.card
         settings = for_card(settings, card.session, config.stash[_FORCED_KEY])
-        llm = (
+        source = read_source(
+            settings.root,
+            VariableStore(settings.variables_path),
+            str(config.getoption("sentinel_env") or ""),
+        )
+        values, missing = resolve(card, source.values)
+        secrets, variables = split(card, values, source)
+        llm: Llm | None = (
             ClaudeCli(settings.claude, settings.data_dir) if allow_ai or heal else None
         )
+        if llm is not None and secrets:
+            llm = Discreet(llm, secrets)
         options = RunOptions(
             allow_ai=allow_ai,
             heal=heal,
@@ -314,30 +359,24 @@ class CardItem(pytest.Item):
             first_row=int(config.getoption("sentinel_from_row")) - 1,
             only_rows=_chosen_rows(config.getoption("sentinel_rows")),
             accessibility=_watch(config, card),
+            secrets=secrets,
+            variables=variables,
         )
         headless = resolve_headless(card.session.headless, _forced_window(config))
-        record = resolve_video(card.session.video, settings.capture.video)
-        video_dir = options.artifacts_dir if record else None
-        sessions = Sessions(settings, card, headless, video_dir)
-        options.open_language = sessions.open_language
-        first = card.localization.languages[0] if card.localization else None
-        try:
-            opened = sessions.open(first)
-            if opened.driver is None:
-                result = CardResult(card_id=card.id, name=card.name, error=opened.error)
-                sink({"event": "card_finished", **result.to_dict()})
-            else:
-                runner = CardRunner(
-                    opened.driver, Compiler(settings, llm), options, sink
-                )
-                result = runner.run(card)
-        finally:
-            sessions.close()
+        problem = source.problem if card.secrets else ""
+        if missing and not problem:
+            problem = missing_message(missing, source.environment)
+        if problem:
+            # Without its secrets the card cannot do what it says: no browser
+            # is opened for it.
+            result = CardResult(card_id=card.id, name=card.name, error=problem)
+            sink({"event": "card_finished", **result.to_dict()})
+        else:
+            compiler = Compiler(settings, llm)
+            result = _in_browser(card, compiler, options, headless, sink)
         result.browser = settings.browser.name
         result.device = settings.browser.device_label()
         result.headless = headless
-        result.videos = sessions.videos
-        result.video = sessions.videos[0]["file"] if sessions.videos else None
         RunStore(settings.db_path).save(run_id, result)
         _book(config, result)
         if options.learner is not None:

@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from sentinel.models import Card, SessionConfig, Step, StepType
+from sentinel.secrets import variable_for
 
 _ENTER_FRAME = " >> internal:control=enter-frame >> "
 # How the recorder names a way of finding an element, and Sentinel's name for it.
@@ -43,6 +44,8 @@ class Recording:
     steps: list[Step] = field(default_factory=list)
     start_url: str = ""
     notes: list[str] = field(default_factory=list)
+    # Names the steps use for something typed that must not be saved.
+    secrets: list[str] = field(default_factory=list)
 
 
 def read_actions(path: Path) -> list[dict[str, Any]]:
@@ -224,7 +227,6 @@ class _Converter:
             None,
         )
         self._left_out: dict[str, int] = {}
-        self._password_noted = False
 
     def convert(self) -> Recording:
         """Every action in turn; the notes say what could not be kept."""
@@ -319,13 +321,8 @@ class _Converter:
         value = str(action.get("text") or "")
         if not value or not _SECRET.search(f"{what} {action.get('selector')}"):
             return value
-        if not self._password_noted:
-            self._password_noted = True
-            self.result.notes.append(
-                "The password you typed was not saved. The step uses "
-                f"{{{{{PASSWORD_COLUMN}}}}} instead: fill it in under the card's data "
-                "rows, or run the card in a saved profile that is already signed in."
-            )
+        if PASSWORD_COLUMN not in self.result.secrets:
+            self.result.secrets.append(PASSWORD_COLUMN)
         return f"{{{{{PASSWORD_COLUMN}}}}}"
 
     def _check(self, action: dict[str, Any], locator: dict[str, Any]) -> int:
@@ -365,11 +362,24 @@ def to_recording(actions: list[dict[str, Any]]) -> Recording:
 def recorded_card(
     name: str, recording: Recording, session: SessionConfig, group: str = ""
 ) -> Card:
-    """A step card holding a recording, set to run in the session it was made in."""
+    """A step card holding a recording, set to run in the session it was made in.
+
+    A password that was typed becomes a secret of the card, named after the
+    card; the note about it is added to the recording's notes.
+    """
     card = Card(name=name, start_url=recording.start_url, group=group)
     card.session = session.model_copy()
     card.steps = recording.steps
     card.description = "Recorded in the browser."
+    for secret in recording.secrets:
+        variable = variable_for(name, secret)
+        card.secrets[secret] = variable
+        recording.notes.append(
+            f"The {secret} you typed was not saved. The step uses "
+            f"{{{{{secret}}}}}, a secret read from the environment variable "
+            f"{variable}: set it before you run the card. Card settings shows "
+            "the card's secrets."
+        )
     if recording.notes:
         card.description += "\n" + "\n".join(recording.notes)
     return card

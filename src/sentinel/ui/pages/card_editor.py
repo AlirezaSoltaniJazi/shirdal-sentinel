@@ -303,7 +303,13 @@ class CardEditor:
                 ui.icon("arrow_back", size="16px")
                 ui.label("All cards").classes("text-sm")
             self._title_row()
-            card_settings(lambda: self.card, self.free, self._set_permanent)
+            card_settings(
+                lambda: self.card,
+                self.free,
+                self._set_permanent,
+                # A secret is not a data column: the rows are drawn again.
+                self._data_section.refresh,
+            )
             if self.free:
                 self._description_box()
             self._data_section()
@@ -391,8 +397,10 @@ class CardEditor:
     def _columns(self) -> list[str]:
         """The ``{{placeholder}}`` names used anywhere in the card."""
         used = placeholders(" ".join(self.card.texts()))
-        # The language of a run is filled in by the run, not by a data row.
-        return [name for name in used if name not in LANGUAGE_COLUMNS]
+        # The language of a run is filled in by the run and a secret is read
+        # from the environment: neither is a column of the data rows.
+        apart = {*LANGUAGE_COLUMNS, *self.card.secrets}
+        return [name for name in used if name not in apart]
 
     def _data_key(self) -> tuple[int, tuple[str, ...]]:
         return id(self.card), tuple(self._columns())
