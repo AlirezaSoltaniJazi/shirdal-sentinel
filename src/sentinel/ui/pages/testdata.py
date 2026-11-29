@@ -59,9 +59,11 @@ def page_testdata() -> None:
         tabs.props("dense no-caps align=left").classes("w-full")
         with ui.tab_panels(tabs, value=shown).classes("w-full bg-transparent"):
             with ui.tab_panel(_VARIABLES).classes("p-0 gap-4"):
+                settings = get_settings()
                 variables_panel(
-                    VariableStore(get_settings().variables_path),
+                    VariableStore(settings.variables_path),
                     app.storage.user.setdefault("variables", {}),
+                    settings.environments,
                 )
             with ui.tab_panel(_MADE_UP).classes("p-0 gap-4"):
                 _made_up()

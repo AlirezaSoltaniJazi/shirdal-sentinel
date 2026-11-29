@@ -5,20 +5,14 @@ from pathlib import Path
 from typing import Any
 
 from sentinel.secrets import MASK
-from sentinel.variables import (
-    KEY_VARIABLE,
-    SUGGESTED,
-    Variable,
-    VariableStore,
-    suggestion_label,
-)
+from sentinel.variables import KEY_VARIABLE, Variable, VariableStore
 
 GUIDE_LINK = "/guide#secrets"
 
 
-def suggestions(store: VariableStore) -> dict[str, str]:
-    """The environments still on offer: the suggested ones that are not added yet."""
-    return {name: suggestion_label(name) for name in SUGGESTED if not store.find(name)}
+def suggestions(store: VariableStore, offered: tuple[str, ...]) -> list[str]:
+    """The environments still on offer: the ones of the list that are not added yet."""
+    return [name for name in offered if not store.find(name)]
 
 
 def environment_labels(store: VariableStore) -> dict[str, str]:
@@ -112,10 +106,13 @@ def _add_row(
         ).tooltip("A variable of the same name is replaced")
 
 
-def variables_panel(store: VariableStore, remembered: dict[str, Any]) -> None:
+def variables_panel(
+    store: VariableStore, remembered: dict[str, Any], offered: tuple[str, ...]
+) -> None:
     """Environments and their variables.
 
-    ``remembered`` keeps which environment the person was looking at.
+    ``remembered`` keeps which environment the person was looking at, and
+    ``offered`` is the list of environments to pick a new one from.
     """
     from nicegui import ui
 
@@ -180,14 +177,14 @@ def variables_panel(store: VariableStore, remembered: dict[str, Any]) -> None:
                     ).props("flat no-caps color=negative")
                 ui.space()
                 ui.select(
-                    suggestions(store),
+                    suggestions(store, offered),
                     label="Add an environment",
                     with_input=True,
                     new_value_mode="add-unique",
                     on_change=add,
                 ).props("outlined dense options-dense").style("width: 320px").tooltip(
                     "Pick one from the list, or type a name of your own and "
-                    "press Enter"
+                    "press Enter. The list itself is set under Settings."
                 )
         if not current:
             ui.label(

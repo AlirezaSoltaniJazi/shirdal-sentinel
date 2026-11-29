@@ -326,20 +326,23 @@ runs, the value is looked for in three places, and the first that has it wins:
 ### Variables per environment
 
 **Test data › Variables** keeps values in the web app, one set per
-environment. Pick environments from the list or type your own:
+environment. Pick an environment from the list or type a name of your own.
 
-| Suggested | Also stands for |
-|---|---|
-| Development, Integration, Staging, Validation, Training, Demo, Sandbox, Security, Beta, Canary | |
-| QA | Regression |
-| UAT | Acceptance |
-| Pre-prod | Release Candidate |
-| Performance | Chaos |
-| Production | Blue / Green, Mirror / Shadow |
+The list is a setting. It starts with 21 common environments: Development,
+Integration, QA, Regression, Staging, UAT, Acceptance, Validation, Pre-prod,
+Release Candidate, Training, Demo, Sandbox, Performance, Chaos, Security, Beta,
+Canary, Blue / Green, Mirror / Shadow and Production. Every name is an
+environment of its own; none stands for another. Change the list to the
+environments your project has under **Settings › Environments**, or in
+`pyproject.toml`, which the whole team then shares:
 
-Only other names for the same environment share an entry. Staging, UAT,
-Validation and Pre-prod are four different environments, and so are Beta and
-Canary.
+```toml
+[tool.sentinel.variables]
+environments = ["Development", "UAT", "Validation", "Production"]
+```
+
+The list only says what is offered. Environments that were already added, and
+their variables, are not changed by it.
 
 One environment is the default: runs read it. Another one can be named for a
 run:
@@ -1004,8 +1007,8 @@ model = "haiku"
 All settings live under `[tool.sentinel]` in `pyproject.toml`, so the web app,
 pytest and CI share them. The Settings page edits the common ones (browser and
 its program, device and window size, the implicit wait, internet connection,
-user agent, screenshots, video, Claude model, effort, budget cap, outline size)
-and writes them back to that file, leaving the rest of it alone. A card can
+user agent, screenshots, video, Claude model, effort, budget cap, outline size,
+the environments on offer) and writes them back to that file, leaving the rest of it alone. A card can
 take over the browser, device, connection, wait and user agent for itself.
 
 ## Versions and releases

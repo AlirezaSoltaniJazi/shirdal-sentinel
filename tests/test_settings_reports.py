@@ -12,7 +12,14 @@ from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Playwright
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
-from sentinel.config import BROWSERS, DEVICES, load_settings, save_settings
+from sentinel.config import (
+    BROWSERS,
+    DEFAULT_ENVIRONMENTS,
+    DEVICES,
+    clean_environments,
+    load_settings,
+    save_settings,
+)
 from sentinel.engine import session
 from sentinel.engine.session import (
     device_options,
@@ -91,6 +98,48 @@ class TestSettings:
         result = save_settings(tmp_path, values)
         assert not result.success and result.error
         assert not (tmp_path / "pyproject.toml").exists()
+
+
+class TestEnvironmentsOnOffer:
+    def test_the_default_list_is_used_until_a_project_sets_its_own(
+        self, tmp_path: Path
+    ) -> None:
+        assert load_settings(tmp_path).environments == DEFAULT_ENVIRONMENTS
+        values = {"variables": {"environments": ["DEV", "UAT", "Validation", "Live"]}}
+        assert save_settings(tmp_path, values).success
+        text = (tmp_path / "pyproject.toml").read_text(encoding="utf-8")
+        assert "[tool.sentinel.variables]" in text
+        assert load_settings(tmp_path).environments == (
+            "DEV",
+            "UAT",
+            "Validation",
+            "Live",
+        )
+
+    def test_a_list_in_the_file_is_tidied(self, tmp_path: Path) -> None:
+        (tmp_path / "pyproject.toml").write_text(
+            "[tool.sentinel.variables]\n"
+            'environments = ["  Staging ", "staging", "Pre   prod", "", 7]\n',
+            encoding="utf-8",
+        )
+        assert load_settings(tmp_path).environments == ("Staging", "Pre prod")
+
+    def test_an_empty_or_broken_list_falls_back_to_the_default(
+        self, tmp_path: Path
+    ) -> None:
+        for written in ("environments = []", 'environments = "Staging"'):
+            (tmp_path / "pyproject.toml").write_text(
+                f"[tool.sentinel.variables]\n{written}\n", encoding="utf-8"
+            )
+            assert load_settings(tmp_path).environments == DEFAULT_ENVIRONMENTS
+
+    def test_what_cannot_be_saved(self, tmp_path: Path) -> None:
+        for names in ([], ["Staging", "staging"], [" Staging"], ["x" * 41]):
+            result = save_settings(tmp_path, {"variables": {"environments": names}})
+            assert not result.success and "environment" in (result.error or "")
+        assert not (tmp_path / "pyproject.toml").exists()
+        assert clean_environments(["A", " a ", "B  c"]) == ("A", "B c")
+        assert clean_environments(None) == ()
 
 
 class TestDevices:

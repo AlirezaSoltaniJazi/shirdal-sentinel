@@ -7,13 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The environments on offer are a setting.** **Settings › Environments**
+  holds the list that **Test data › Variables** offers when an environment is
+  added, one name per line, with a button to go back to the default list. It
+  is saved in `pyproject.toml` (`[tool.sentinel.variables] environments`), so
+  a team shares it.
+
 ### Fixed
 
-- The environments offered under **Test data › Variables** no longer treat
-  different environments as one. Pre-prod, Validation and Canary are entries
-  of their own; before, Pre-prod was shown as another name for Staging,
-  Validation for UAT, and Canary for Beta. Environments that were already
-  added are not changed.
+- The default list of environments no longer treats different environments as
+  one. Before, Pre-prod and Release Candidate were shown as other names for
+  Staging, Validation and Acceptance for UAT, Regression for QA, Chaos for
+  Performance, Canary for Beta, and Blue / Green and Mirror / Shadow for
+  Production. Each of the 21 is now an entry of its own. Environments that
+  were already added are not changed.
 
 ## [1.2.0] - 2026-11-29
 
