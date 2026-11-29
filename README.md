@@ -10,7 +10,39 @@ top 5 record titles should contain box    assert          Claude, once
 no serious accessibility problems         accessibility   no AI
 ```
 
+## Install
+
+Sentinel is a Python package, [`shirdal-sentinel`](https://pypi.org/project/shirdal-sentinel/)
+on PyPI. It needs Python 3.14 or newer. Add it to the project that holds your
+tests, or to a new folder:
+
+```bash
+uv init my-tests && cd my-tests     # skip this in a project you already have
+uv add shirdal-sentinel
+uv run playwright install chromium  # the browser; add firefox or webkit if you need them
+
+uv run sentinel init                # example cards in cards/, and what git must ignore
+uv run sentinel ui                  # the web app on :8080, or the next free port
+```
+
+With pip it is `pip install shirdal-sentinel`, and the commands are the same
+without `uv run`.
+
+`sentinel init` changes nothing that is already there. It adds the example
+cards to `cards/` (leave them out with `--no-examples`) and makes sure
+`.gitignore` names what Sentinel writes and you must not commit: `.sentinel/`
+(run data and saved variables), `cards/local/` (personal cards), `.env`
+(secrets) and `.nicegui/`.
+
+Your cards, run history and secrets live in your own project. Sentinel itself
+is upgraded like any other dependency: `uv lock --upgrade-package
+shirdal-sentinel && uv sync`. The **System** page says when a newer release is
+out.
+
 ## Quick start
+
+To work on Sentinel itself, clone this repository instead of installing the
+package:
 
 ```bash
 uv sync
@@ -993,21 +1025,36 @@ The **Bump Version & Release** workflow then does the rest: it raises the
 version in `pyproject.toml` and `uv.lock`, turns `[Unreleased]` into the new
 version with today's date, commits that to `main`, tags the commit (`v1.2.0`)
 and publishes a GitHub Release whose notes are that section of the changelog.
+Then it builds the package from the tag, checks that it installs and runs in
+an empty folder, publishes it to PyPI and attaches the built files to the
+GitHub Release.
 A pull request without a release label is merged without a release, and its
 changelog lines wait under `[Unreleased]` for the next one. The workflow can
 also be started by hand from the Actions tab.
 
 | Workflow | When | What it does |
 |---|---|---|
-| `bump-version.yml` | A labelled pull request is merged, or by hand | Version, changelog, tag, GitHub Release |
+| `bump-version.yml` | A labelled pull request is merged, or by hand | Version, changelog, tag, GitHub Release, package on PyPI |
 | `pr-version-check.yml` | Every pull request | Fails if the version would go backwards |
 | `auto-assign-author.yml` | A pull request is opened | Assigns it to its author |
-| `tests.yml` | Every pull request and push to `main` | Style, lint, security checks, the full tests, the example cards |
+| `tests.yml` | Every pull request and push to `main` | Style, lint, security checks, the full tests, the example cards, a fresh install of the built package |
 
-To use a released version elsewhere, install it by its tag:
+**Publishing to PyPI stores no password or token.** PyPI is told once, under
+the project's *Publishing* settings, to trust this repository's
+`bump-version.yml` workflow in the `pypi` environment ("trusted publishing").
+The workflow then proves who it is with a short-lived identity from GitHub.
+If the publish job fails, fix the cause and press **Re-run failed jobs**: the
+version is not raised a second time.
+
+The package holds the code, the guide, the demo site, the changelog and the
+example cards. The example cards are named one by one in `pyproject.toml`, so
+that nothing from `cards/local/` can ever be taken along; a test fails when a
+new example card is not added there.
+
+A released version can also be installed straight from its tag:
 
 ```bash
-uv add "git+https://github.com/<owner>/shirdal-sentinel@v1.0.0"
+uv add "git+https://github.com/AlirezaSoltaniJazi/shirdal-sentinel@v1.1.0"
 ```
 
 The System page also lists the versions of Playwright, pytest and the other
@@ -1042,6 +1089,7 @@ src/sentinel/
   cards.py           reading and writing *.card.yaml, permanent and personal
   accessibility.py   the WCAG versions and levels a scan can check
   testdata.py        made-up people and addresses for the Test data page
+  project.py         sets up a new project: example cards, .gitignore
   secrets.py         a card's secrets: read when it runs, hidden in reports
   variables.py       variables per environment, secrets encrypted
   system_info.py     the versions of Sentinel, its libraries and the browsers

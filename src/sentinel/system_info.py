@@ -182,7 +182,7 @@ def latest_version(name: str, timeout: float = 8.0) -> str:
 
 
 def upgrade_command(name: str) -> str:
-    """What to run to take a library's newest release."""
+    """What to run to take the newest release of a library, or of Sentinel."""
     command = f"uv lock --upgrade-package {name} && uv sync"
     if name == "playwright":
         # A new Playwright comes with new browser builds, which are downloaded apart.
@@ -191,9 +191,12 @@ def upgrade_command(name: str) -> str:
 
 
 def changelog_path() -> Path | None:
-    """The changelog of a checkout of Sentinel; None for an installed copy."""
-    path = Path(__file__).resolve().parents[2] / "CHANGELOG.md"
-    return path if path.is_file() else None
+    """The changelog: the one an installed copy carries, or a checkout's own."""
+    here = Path(__file__).resolve()
+    for path in (here.parent / "CHANGELOG.md", here.parents[2] / "CHANGELOG.md"):
+        if path.is_file():
+            return path
+    return None
 
 
 UNRELEASED = "Unreleased"

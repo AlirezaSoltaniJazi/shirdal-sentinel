@@ -3,10 +3,16 @@ name: Bump Version & Release
 # Two ways to cut a release:
 #   1. Label a PR `release:patch|minor|major` and merge it — the label picks the
 #      bump; on merge this workflow bumps pyproject.toml, promotes the CHANGELOG
-#      [Unreleased] section, tags, and creates a GitHub Release.
+#      [Unreleased] section, tags, creates a GitHub Release, and publishes
+#      the package to PyPI.
 #   2. Run it manually (Actions → Bump Version & Release → Run workflow) and
 #      choose the bump.
 # In both cases the GitHub Release notes come from the promoted CHANGELOG section.
+#
+# Publishing to PyPI uses trusted publishing: PyPI trusts this workflow file in
+# this repository (environment "pypi"), so no token is stored anywhere. If the
+# publish job fails, fix the cause and use "Re-run failed jobs": the version
+# is not bumped a second time.
 on:
     workflow_dispatch:
         inputs:
@@ -45,6 +51,8 @@ jobs:
              (contains(github.event.pull_request.labels.*.name, 'release:patch') ||
               contains(github.event.pull_request.labels.*.name, 'release:minor') ||
               contains(github.event.pull_request.labels.*.name, 'release:major')))
+        outputs:
+            version: ${{ steps.next.outputs.version }}
         env:
             # On a pull_request event github.ref is the merge ref, so resolve the
             # real branch the bump commit + tag should land on.
@@ -178,3 +186,60 @@ jobs:
                   echo "| **New** | ${{ steps.next.outputs.version }} |" >> "$GITHUB_STEP_SUMMARY"
                   echo "| **Tag** | v${{ steps.next.outputs.version }} |" >> "$GITHUB_STEP_SUMMARY"
                   echo "| **Release** | ${{ steps.release.outputs.url }} |" >> "$GITHUB_STEP_SUMMARY"
+
+    publish:
+        name: Publish to PyPI
+        needs: bump
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        environment:
+            name: pypi
+            url: https://pypi.org/project/shirdal-sentinel/${{ needs.bump.outputs.version }}/
+        permissions:
+            contents: write # attach the built files to the GitHub Release
+            id-token: write # trusted publishing: PyPI checks who is asking
+        env:
+            VERSION: ${{ needs.bump.outputs.version }}
+
+        steps:
+            - name: Checkout the release tag
+              uses: actions/checkout@v7
+              with:
+                  ref: v${{ needs.bump.outputs.version }}
+
+            - name: Install uv
+              uses: astral-sh/setup-uv@v5
+
+            - name: Build the package
+              run: |
+                  set -euo pipefail
+                  uv build
+                  ls -l dist
+                  # The files must carry the version that was just tagged.
+                  test -f "dist/shirdal_sentinel-${VERSION}-py3-none-any.whl"
+                  test -f "dist/shirdal_sentinel-${VERSION}.tar.gz"
+
+            - name: Check that it installs and runs outside the repository
+              run: |
+                  set -euo pipefail
+                  uv venv "$RUNNER_TEMP/pkg"
+                  uv pip install --python "$RUNNER_TEMP/pkg/bin/python" dist/*.whl
+                  mkdir "$RUNNER_TEMP/project"
+                  cd "$RUNNER_TEMP/project"
+                  "$RUNNER_TEMP/pkg/bin/sentinel" --version | grep -F "$VERSION"
+                  "$RUNNER_TEMP/pkg/bin/sentinel" init
+                  "$RUNNER_TEMP/pkg/bin/sentinel" check
+
+            - name: Publish to PyPI
+              run: uv publish --trusted-publishing always
+
+            - name: Attach the files to the GitHub Release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: gh release upload "v${VERSION}" dist/* --clobber
+
+            - name: Summary
+              run: |
+                  echo "### Published" >> "$GITHUB_STEP_SUMMARY"
+                  echo "" >> "$GITHUB_STEP_SUMMARY"
+                  echo "https://pypi.org/project/shirdal-sentinel/${VERSION}/" >> "$GITHUB_STEP_SUMMARY"
