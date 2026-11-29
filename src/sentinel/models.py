@@ -10,6 +10,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from sentinel.accessibility import DEFAULT_STANDARD, STANDARDS
+from sentinel.platforms import Platform
 
 
 class StepType(StrEnum):
@@ -370,14 +371,20 @@ class Step(_Model):
     # How long this step waits for its element or for its check to hold, in
     # seconds. None: as long as the card or the project says.
     timeout: float | None = Field(default=None, gt=0, le=3600)
+    # What this step runs on, when that is not the card's own platform: a step
+    # of a web card can call the API. None: the card's platform.
+    platform: Platform | None = None
     compiled: Compiled | None = None
     meta: StepMeta | None = None
 
     def source_hash(self) -> str:
         """Hash of everything the user controls; a change makes the step stale."""
-        raw = json.dumps(
-            [self.type.value, self.text.strip(), self.options], sort_keys=True
-        )
+        parts: list[Any] = [self.type.value, self.text.strip(), self.options]
+        if self.platform is not None:
+            # Only when a step names a platform, so steps written before keep
+            # the hash they were compiled with.
+            parts.append(self.platform.value)
+        raw = json.dumps(parts, sort_keys=True)
         return hashlib.sha1(raw.encode(), usedforsecurity=False).hexdigest()[:12]
 
     def is_soft(self) -> bool:
@@ -561,6 +568,9 @@ class Card(_Model):
 
     id: str = ""  # the file name without ".card.yaml"; not stored in the file
     name: str
+    # What the card tests. It says where the card is listed, and what its
+    # steps run on unless a step names another platform.
+    platform: Platform = Platform.WEB
     kind: CardKind = CardKind.STEPS
     description: str = ""
     tags: list[str] = Field(default_factory=list)
@@ -598,6 +608,15 @@ class Card(_Model):
             if name in LANGUAGE_COLUMNS:
                 raise ValueError(f"'{name}' is taken: it stands for the run's language")
         return self
+
+    def platform_of(self, step: Step) -> Platform:
+        """What a step of this card runs on: its own platform, or the card's."""
+        return step.platform or self.platform
+
+    def platforms(self) -> list[Platform]:
+        """Every platform the card touches, its own first."""
+        found = dict.fromkeys([self.platform, *map(self.platform_of, self.steps)])
+        return list(found)
 
     def outside(self) -> dict[str, str]:
         """What the card takes from outside itself: its variables and secrets,

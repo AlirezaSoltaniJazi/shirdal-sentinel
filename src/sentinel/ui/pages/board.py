@@ -9,11 +9,15 @@ from nicegui import app, ui
 from sentinel.cards import CardLoad
 from sentinel.models import Card, CardKind, Step, StepType
 from sentinel.runs import RunRecord
+from sentinel.platforms import PLATFORMS, Platform, is_available
 from sentinel.ui.board_tabs import (
     ALL,
     board_tabs,
     cards_in_tab,
+    cards_of_platform,
     group_names,
+    platform_choices,
+    platform_from,
     tag_names,
 )
 from sentinel.ui.board_view import BoardView, arrange, chip_counts, view_from
@@ -46,7 +50,7 @@ _KINDS: dict[str, tuple[str, str]] = {
 }
 
 
-def _new_card_dialog(groups: list[str]) -> ui.dialog:
+def _new_card_dialog(groups: list[str], platform: Platform) -> ui.dialog:
     with ui.dialog() as dialog, ui.card().classes("p-6 gap-4").style("width: 460px"):
         ui.label("New test card").classes("text-lg font-semibold")
         name = ui.input("Name", placeholder="Search for Box").props(
@@ -74,6 +78,7 @@ def _new_card_dialog(groups: list[str]) -> ui.dialog:
                 return
             start = (url.value or "").strip()
             card = Card(name=title, start_url=start, kind=CardKind(kind.value))
+            card.platform = platform
             card.group = (group.value or "").strip()
             if start and card.kind is CardKind.STEPS:
                 card.steps.append(Step(type=StepType.NAVIGATE, text=f"open {start}"))
@@ -196,6 +201,22 @@ def _empty() -> None:
         ).classes("text-sm s-muted text-center max-w-md")
 
 
+def _coming_soon(platform: Platform) -> None:
+    """What a section says while its platform is still under development."""
+    info = PLATFORMS[platform]
+    with ui.card().classes("w-full p-10 items-center gap-2"):
+        ui.icon(info.icon, size="36px").classes("s-muted")
+        ui.label(f"{info.label} cards are under development").classes(
+            "text-lg font-semibold"
+        )
+        ui.label(info.about).classes("text-sm s-muted text-center max-w-md")
+        ui.label("They will be added soon.").classes("text-sm s-muted")
+        ui.label(
+            "One card will be able to cross platforms: get a token from the API, "
+            "use it on the web, and check the result in an app."
+        ).classes("text-xs s-muted text-center max-w-md pt-2")
+
+
 @ui.refreshable
 def _board() -> None:
     """The heading, the tabs when there is more than All, and the cards.
@@ -203,17 +224,26 @@ def _board() -> None:
     It reads the cards again each time it is drawn, so a change made from a
     card's menu shows at once.
     """
-    loads = get_cards().list()
+    every = get_cards().list()
+    platform = platform_from(app.storage.user.get("board_platform"))
+    loads = cards_of_platform(every, platform)
     latest = get_runs().last_by_card()
     favorites = get_favorites().ids()
     known = (group_names(loads), tag_names(loads))
-    dialog = _new_card_dialog(known[0])
+    dialog = _new_card_dialog(known[0], platform)
+    ready = is_available(platform)
+
+    def choose_platform(event: Any) -> None:
+        app.storage.user["board_platform"] = event.value
+        _board.refresh()
+
     with ui.row().classes("w-full items-center justify-between"):
         with ui.column().classes("gap-0"):
             ui.label("Test cards").classes("text-2xl font-bold")
-            ui.label(f"{len(loads)} card{'s' if len(loads) != 1 else ''}").classes(
-                "text-sm s-muted"
-            )
+            ui.label(
+                f"{len(loads)} {PLATFORMS[platform].label} "
+                f"card{'s' if len(loads) != 1 else ''}"
+            ).classes("text-sm s-muted")
         with ui.row().classes("items-center gap-2"):
             record = ui.button(
                 "Record a flow",
@@ -221,7 +251,17 @@ def _board() -> None:
                 on_click=lambda: record_flow_dialog(get_settings(), known[0]),
             ).props("outline")
             record.tooltip("Do the flow in a browser; every action becomes a step")
-            ui.button("New card", icon="add", on_click=dialog.open).props("unelevated")
+            new = ui.button("New card", icon="add", on_click=dialog.open)
+            new.props("unelevated")
+            for button in (record, new):
+                button.set_enabled(ready)
+    sections = ui.toggle(
+        platform_choices(every), value=platform.value, on_change=choose_platform
+    )
+    sections.props('no-caps unelevated toggle-color=primary aria-label="Platform"')
+    if not ready:
+        _coming_soon(platform)
+        return
     if not loads:
         _empty()
         return

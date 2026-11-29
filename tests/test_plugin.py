@@ -590,3 +590,56 @@ class TestSecrets:
         record = runs.get("two")
         assert record is not None and record.environment == "UAT"
         assert record.steps[1]["text"] == "search for Shop"
+
+
+class TestPlatforms:
+    def test_only_what_is_built_runs(
+        self, project: pytest.Pytester, site_url: str
+    ) -> None:
+        cards = project.path / "cards"
+        (cards / "orders.card.yaml").write_text(
+            f"name: Orders\nplatform: api\nstart_url: {site_url}\n"
+            "steps:\n  - type: navigate\n    text: open the shop\n",
+            encoding="utf-8",
+        )
+        (cards / "mixed.card.yaml").write_text(
+            f"name: Token, then the page\nstart_url: {site_url}\n"
+            "steps:\n"
+            "  - type: navigate\n    text: open the shop\n"
+            "  - type: navigate\n    text: get a token\n    platform: api\n"
+            "  - type: assert\n    text: the title is right\n"
+            "    options: {check: title, expected: Record Shop}\n",
+            encoding="utf-8",
+        )
+        api = project.runpytest_subprocess(
+            str(cards / "orders.card.yaml"), "--sentinel-run-id", "api"
+        )
+        api.assert_outcomes(failed=1)
+        api.stdout.fnmatch_lines(
+            ["*API cards are under development*this card did not run*"]
+        )
+        runs = RunStore(project.path / ".sentinel" / "runs.db")
+        record = runs.get("api")
+        assert record is not None and record.platform == "api" and not record.steps
+
+        mixed = project.runpytest_subprocess(
+            str(cards / "mixed.card.yaml"), "--sentinel-run-id", "mixed"
+        )
+        mixed.assert_outcomes(failed=1)
+        record = runs.get("mixed")
+        assert record is not None and record.platform == "web"
+        assert [(step["platform"], step["status"]) for step in record.steps] == [
+            ("web", "passed"),
+            ("api", "error"),
+            ("web", "skipped"),
+        ]
+        assert "this step did not run" in record.steps[1]["message"]
+
+    def test_the_platform_is_a_marker(self, project: pytest.Pytester) -> None:
+        (project.path / "cards" / "orders.card.yaml").write_text(
+            "name: Orders\nplatform: api\n", encoding="utf-8"
+        )
+        web = project.runpytest_subprocess("cards", "-m", "web", "--collect-only", "-q")
+        assert "orders" not in web.stdout.str() and "passing" in web.stdout.str()
+        api = project.runpytest_subprocess("cards", "-m", "api", "--collect-only", "-q")
+        assert "orders" in api.stdout.str() and "passing" not in api.stdout.str()

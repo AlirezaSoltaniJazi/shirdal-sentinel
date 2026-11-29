@@ -4,6 +4,7 @@ from collections import Counter
 from dataclasses import dataclass
 
 from sentinel.cards import CardLoad
+from sentinel.platforms import PLATFORMS, Platform, is_available
 
 ALL = "*all"
 FAVORITES = "*favorites"
@@ -74,3 +75,36 @@ def cards_in_tab(
         name = key.removeprefix(_GROUP)
         return [load for load in loads if load.card and load.card.group.strip() == name]
     return loads
+
+
+def platform_of(load: CardLoad) -> Platform:
+    """The section a card file belongs to. A file that cannot be read is
+    listed with the web cards, where it was before sections existed."""
+    return load.card.platform if load.card is not None else Platform.WEB
+
+
+def cards_of_platform(loads: list[CardLoad], platform: Platform) -> list[CardLoad]:
+    """The cards of one section of the board."""
+    return [load for load in loads if platform_of(load) is platform]
+
+
+def platform_choices(loads: list[CardLoad]) -> dict[str, str]:
+    """The sections of the board, each with its number of cards, or "soon"
+    for a platform that is still under development."""
+    counts = Counter(platform_of(load) for load in loads)
+    return {
+        platform.value: (
+            f"{info.label} ({counts[platform]})"
+            if is_available(platform)
+            else f"{info.label} · soon"
+        )
+        for platform, info in PLATFORMS.items()
+    }
+
+
+def platform_from(stored: object) -> Platform:
+    """The section last looked at; the web one when nothing valid is stored."""
+    try:
+        return Platform(str(stored))
+    except ValueError:
+        return Platform.WEB

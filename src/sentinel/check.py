@@ -8,6 +8,7 @@ from pathlib import Path
 from sentinel.cards import CARD_SUFFIX, load_card
 from sentinel.data_rows import placeholders
 from sentinel.models import LANGUAGE_COLUMNS, Card, CardKind, StepType
+from sentinel.platforms import is_available, not_built
 
 _SECRET_WORDS = re.compile(r"pass(word|wd)?|secret|token|api[_ -]?key", re.IGNORECASE)
 
@@ -102,6 +103,10 @@ def check_card(path: Path) -> CardCheck:
         )
     _check_steps(card, result)
     _check_data(card, result)
+    for platform in card.platforms():
+        if not is_available(platform):
+            what = "card" if platform is card.platform else "step"
+            result.warnings.append(not_built(platform, what, ran=False))
     return result
 
 

@@ -18,6 +18,15 @@ Claude is only used when a step is new or was edited. It looks at the page
 once, finds the element the step means, and saves that in the card. After that
 the card replays without Claude, so runs are fast and cost nothing.
 
+### Platforms
+
+The Cards page has a section per platform: **Web**, **API**, **Android** and
+**iOS**. Web cards test pages in a browser, and they are what you can write
+today. The other three are under development: their sections say so and take
+no cards yet. Later, a step of a card will be able to run on another platform
+than its card's, so one card can get a token from the API, use it on the web
+and check the result in an app.
+
 ## Steps
 
 Each step has a type. The type decides what the step can do and whether it

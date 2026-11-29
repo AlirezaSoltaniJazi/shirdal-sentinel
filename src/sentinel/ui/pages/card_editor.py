@@ -18,6 +18,7 @@ from sentinel.models import (
     Strategy,
     Target,
 )
+from sentinel.platforms import PLATFORMS
 from sentinel.runs import failed_rows
 from sentinel.ui.components.accessibility_form import scan_options
 from sentinel.ui.components.card_settings import card_settings
@@ -326,6 +327,10 @@ class CardEditor:
                 "grow"
             )
             name.on_value_change(lambda event: setattr(self.card, "name", event.value))
+            info = PLATFORMS[self.card.platform]
+            ui.label(f"{info.label} card").classes("s-pill s-muted shrink-0").tooltip(
+                info.about
+            )
             self.toolbar()
 
     @ui.refreshable_method

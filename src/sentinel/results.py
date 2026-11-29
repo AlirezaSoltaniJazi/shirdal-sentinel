@@ -33,6 +33,7 @@ class StepResult:
     row: int | None = None  # data row this step ran for, counted from 0
     row_label: str = ""  # that row's values, for reports
     language: str = ""  # language the step ran in, for a card checked in several
+    platform: str = ""  # what the step ran on: web, api, android or ios
     healed: bool = False
     # True: a check marked ``skip_rest`` held, so the steps after it were
     # skipped on purpose. The row is then skipped, not failed.
@@ -69,6 +70,7 @@ class CardResult:
     browser: str = ""
     device: str = ""  # the device label the run used, in words
     environment: str = ""  # the environment whose variables the run read
+    platform: str = "web"  # the card's own platform
     headless: bool = False
     video: str | None = None  # file name of the session recording, if any
     # Every recording of the run: one per language for a card checked in
@@ -131,6 +133,7 @@ class CardResult:
             "browser": self.browser,
             "device": self.device,
             "environment": self.environment,
+            "platform": self.platform,
             "headless": self.headless,
             "video": self.video,
             "videos": self.videos,
