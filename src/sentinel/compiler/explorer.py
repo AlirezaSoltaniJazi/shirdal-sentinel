@@ -84,6 +84,7 @@ class Explorer:
         learner: Learner | None = None,
         save_dirs: tuple[Path, ...] = (),
         halted: Callable[[], bool] | None = None,
+        fill: Callable[[Compiled], Compiled] | None = None,
     ) -> None:
         self._compiler = compiler
         self._llm = llm
@@ -93,6 +94,9 @@ class Explorer:
         self._learner = learner
         self._save_dirs = save_dirs
         self._halted = halted  # waits out a pause; True when asked to stop
+        # Fills in what a step is carried out with but must not be kept with,
+        # such as a secret: the step that is saved stays as Claude wrote it.
+        self._fill = fill
         self._card: Card | None = None
 
     def explore(self, card: Card, driver: BrowserDriver) -> Exploration:
@@ -211,7 +215,8 @@ class Explorer:
         usage: CompileResult,
     ) -> StepResult:
         seen = self._learner.look(driver, compiled) if self._learner else None
-        outcome = execute(driver, compiled, self._timeout_ms, save_dirs=self._save_dirs)
+        ready = self._fill(compiled) if self._fill else compiled
+        outcome = execute(driver, ready, self._timeout_ms, save_dirs=self._save_dirs)
         if self._learner and seen and self._card and outcome.passed:
             self._learner.learned(self._card, step, index, seen)
         return StepResult(

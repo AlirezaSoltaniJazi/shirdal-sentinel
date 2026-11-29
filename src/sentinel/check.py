@@ -31,6 +31,12 @@ def _step_label(card: Card, index: int) -> str:
     return f"step {index + 1} ({text})" if text else f"step {index + 1}"
 
 
+def _is_secret(value: str, card: Card) -> bool:
+    """True when a typed value is nothing but secrets of the card."""
+    names = placeholders(value)
+    return bool(names) and all(name in card.secrets for name in names)
+
+
 def _check_steps(card: Card, result: CardCheck) -> None:
     ids = Counter(step.id for step in card.steps)
     for step_id, count in ids.items():
@@ -49,9 +55,16 @@ def _check_steps(card: Card, result: CardCheck) -> None:
         if step.is_stale() and step.needs_ai():
             pending += 1
         filled = getattr(step.compiled, "value", None)
-        if filled and step.type is StepType.ACTION and _SECRET_WORDS.search(step.text):
+        if (
+            filled
+            and step.type is StepType.ACTION
+            and _SECRET_WORDS.search(step.text)
+            and not _is_secret(str(filled), card)
+        ):
             result.warnings.append(
-                f"{label} may type a secret, stored in the card file as plain text"
+                f"{label} may type a secret, stored in the card file as plain "
+                "text: name it under the card's secrets and keep the value in "
+                "an environment variable"
             )
     if pending:
         result.warnings.append(
@@ -101,8 +114,15 @@ def _check_data(card: Card, result: CardCheck) -> None:
         result.errors.append(
             f"{{{{{named[0]}}}}} is used but the card is not checked in any language"
         )
-    # The language of a run is filled in by the run, not by a data row.
-    used = [name for name in used if name not in LANGUAGE_COLUMNS]
+    _check_secrets(card, used, columns, result)
+    # The language of a run is filled in by the run, a secret is read from the
+    # environment: neither comes from a data row.
+    used = [
+        name
+        for name in used
+        if name not in LANGUAGE_COLUMNS and name not in card.secrets
+    ]
+    columns = [name for name in columns if name not in card.secrets]
     for name in used:
         if name not in columns:
             result.errors.append(
@@ -117,6 +137,20 @@ def _check_data(card: Card, result: CardCheck) -> None:
     for name in used:
         if card.data and not any(row.get(name, "").strip() for row in card.data):
             result.warnings.append(f"no data row has a value for '{name}'")
+
+
+def _check_secrets(
+    card: Card, used: list[str], columns: list[str], result: CardCheck
+) -> None:
+    """A secret must be used, and its value must not also stand in a data row."""
+    for name, variable in card.secrets.items():
+        if name not in used:
+            result.warnings.append(f"secret '{name}' ({variable}) is never used")
+        if name in columns:
+            result.errors.append(
+                f"'{name}' is a secret, but the data rows still have a column "
+                f"called '{name}' with its value in plain text: remove the column"
+            )
 
 
 def find_cards(targets: list[Path]) -> list[Path]:

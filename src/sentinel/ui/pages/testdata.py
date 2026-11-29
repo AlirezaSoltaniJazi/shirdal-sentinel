@@ -1,4 +1,4 @@
-"""Test data: a made-up person, address and phone number for a country."""
+"""Test data: variables per environment, and a made-up person for a country."""
 
 import json
 from typing import Any
@@ -13,7 +13,13 @@ from sentinel.testdata import (
     MAX_DIGITS,
     generate,
 )
+from sentinel.ui.components.variables_panel import variables_panel
 from sentinel.ui.layout import header, page_body
+from sentinel.ui.services import get_settings
+from sentinel.variables import VariableStore
+
+_VARIABLES = "Variables"
+_MADE_UP = "Made-up person"
 
 
 def _copy(value: str, what: str) -> None:
@@ -37,8 +43,32 @@ def _row(label: str, value: str, extra: tuple[str, str] | None = None) -> None:
 
 @ui.page("/data")
 def page_testdata() -> None:
-    """Generate a set of test data and copy single values out of it."""
+    """Variables per environment, and a generator of made-up test data."""
     header("Test data")
+    with page_body():
+        ui.label("Test data").classes("text-2xl font-bold")
+        shown = app.storage.user.get("testdata_tab")
+        if shown not in (_VARIABLES, _MADE_UP):
+            shown = _VARIABLES
+        with ui.tabs(
+            value=shown,
+            on_change=lambda event: app.storage.user.update(testdata_tab=event.value),
+        ) as tabs:
+            ui.tab(_VARIABLES)
+            ui.tab(_MADE_UP)
+        tabs.props("dense no-caps align=left").classes("w-full")
+        with ui.tab_panels(tabs, value=shown).classes("w-full bg-transparent"):
+            with ui.tab_panel(_VARIABLES).classes("p-0 gap-4"):
+                variables_panel(
+                    VariableStore(get_settings().variables_path),
+                    app.storage.user.setdefault("variables", {}),
+                )
+            with ui.tab_panel(_MADE_UP).classes("p-0 gap-4"):
+                _made_up()
+
+
+def _made_up() -> None:
+    """Generate a set of test data and copy single values out of it."""
     stored = app.storage.user.get("testdata") or {}
     chosen: dict[str, Any] = {
         "country": (
@@ -70,15 +100,14 @@ def page_testdata() -> None:
                 local = ("No code", data["phone_local"]) if key == "phone" else None
                 _row(label, data[key], local)
 
-    with page_body():
-        ui.label("Test data").classes("text-2xl font-bold")
+    with ui.column().classes("w-full gap-4"):
         ui.label(
             "A made-up person for filling in forms: a name, an address and a phone "
             "number as the country writes them. Nothing here belongs to a real "
             "person on purpose. E-mail addresses use a domain kept for examples, "
             "so no real inbox gets your test mail; put in your own domain if you "
             "need to receive it."
-        ).classes("text-sm s-muted -mt-3 max-w-2xl")
+        ).classes("text-sm s-muted max-w-2xl")
         with ui.card().classes("w-full p-4"):
             with ui.row().classes("w-full items-center gap-3"):
                 ui.select(

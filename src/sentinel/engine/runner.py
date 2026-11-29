@@ -4,7 +4,7 @@ import json
 import time
 from collections import Counter
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -33,6 +33,7 @@ from sentinel.models import (
     StepType,
 )
 from sentinel.results import CardResult, Status, StepResult
+from sentinel.secrets import MASK, hide, hide_in, own_columns
 
 EventSink = Callable[[dict[str, Any]], None]
 LOCALIZATION = "localization"  # the type of a localization check in a report
@@ -61,6 +62,12 @@ class RunOptions:
     # returns the driver, or None and why. Without it every language runs in
     # the browser the run started with.
     open_language: Callable[[Language], tuple[BrowserDriver | None, str]] | None = None
+    # The card's secrets by name, read from the environment for this run. They
+    # are filled into a step only when it is carried out.
+    secrets: dict[str, str] = field(default_factory=dict)
+    # Values the card reads the same way that are no secrets, such as an
+    # address: filled in at the same moment, and shown as they are.
+    variables: dict[str, str] = field(default_factory=dict)
 
 
 def _emit(sink: EventSink | None, event: str, **data: Any) -> None:
@@ -196,7 +203,7 @@ class CardRunner:
         languages: list[Language | None] = [None]
         if card.localization:
             languages = list(card.localization.languages)
-        rows: list[Row | None] = list(card.data) or [None]
+        rows: list[Row | None] = [own_columns(row, card) for row in card.data] or [None]
         numbers = self._row_numbers(len(rows))
         _emit(
             self._on_event,
@@ -313,6 +320,12 @@ class CardRunner:
         row = in_language(row, self._language)
         values = data_rows.values_of(row) if row else None
         self._compiler.anchors = tuple(data_rows.anchors(values)) if values else ()
+        # In a step's text a secret shows as dots, never as its value.
+        shown = {
+            **(values or {}),
+            **self._options.variables,
+            **dict.fromkeys(self._options.secrets, MASK),
+        }
         for index, step in enumerate(card.steps):
             if not broken and self._gate.closed():
                 if index == 0:
@@ -322,7 +335,7 @@ class CardRunner:
                 index=index,
                 step_id=step.id,
                 type=step.type.value,
-                text=data_rows.render_text(step.text, values) if values else step.text,
+                text=data_rows.render_text(step.text, shown) if shown else step.text,
                 row=number,
                 row_label=label,
                 language=code,
@@ -347,6 +360,7 @@ class CardRunner:
                 self._run_step(card, step, step_result, row)
                 step_result.duration_ms = int((time.monotonic() - step_started) * 1000)
                 broken = self._stops_the_row(step, step_result)
+                self._hide(step_result)
                 self._evidence(step_result)
             result.steps.append(step_result)
             _emit(self._on_event, "step_finished", **step_result.to_dict())
@@ -404,6 +418,7 @@ class CardRunner:
             )
             _record(scan, outcome)
             scan.duration_ms = int((time.monotonic() - started) * 1000)
+            self._hide(scan)
             self._evidence(scan)
             result.steps.append(scan)
             _emit(self._on_event, "step_finished", **scan.to_dict())
@@ -435,6 +450,7 @@ class CardRunner:
 
         def finish(step_result: StepResult) -> None:
             step_result.language = self._language.code if self._language else ""
+            self._hide(step_result)
             if row is not None:
                 step_result.row = number
                 step_result.row_label = data_rows.row_label(row)
@@ -459,6 +475,9 @@ class CardRunner:
             self._options.learner,
             self._save_dirs(card),
             self._gate.closed,
+            # Claude writes {{name}} for a secret; the value goes in only when
+            # the step is carried out, so Claude never sees it.
+            lambda compiled: _with_row(compiled, self._outside() or None),
         )
         found = explorer.explore(view, self._driver)
         if row is not None:
@@ -505,7 +524,8 @@ class CardRunner:
             return
         compiled, wording = self._ready(card, step.compiled, row)
         learner = self._options.learner
-        url = self._driver.url() if learner else ""
+        # The address is kept with a repair; a secret in it must not be.
+        url = hide(self._driver.url(), self._options.secrets) if learner else ""
         seen = learner.look(self._driver, compiled) if learner and fresh else None
         outcome = execute(
             self._driver,
@@ -519,9 +539,28 @@ class CardRunner:
         _record(result, outcome)
         self._note_wording(result, outcome, wording)
         if learner is not None:
-            self._learn(learner, card, step, result, outcome, seen, url)
+            self._learn(learner, card, step, result, outcome, seen, url or "")
         if outcome.target_missing and self._can_heal(step):
             self._heal(card, step, result, row)
+
+    def _outside(self) -> dict[str, str]:
+        """What a step gets from outside the card: its variables and secrets."""
+        return {**self._options.variables, **self._options.secrets}
+
+    def _hide(self, result: StepResult) -> None:
+        """Take the values of secrets out of what a step reports.
+
+        A message can quote one: a check that failed says what it expected and
+        what it found. What is stored and shown must not carry it.
+        """
+        secrets = self._options.secrets
+        if not secrets:
+            return
+        result.text = hide(result.text, secrets) or ""
+        result.message = hide(result.message, secrets) or ""
+        result.expected = hide(result.expected, secrets)
+        result.actual = hide(result.actual, secrets)
+        result.details = hide_in(result.details, secrets)
 
     def _patience(self, step: Step) -> int:
         """How long a step waits, in milliseconds: its own time, or the run's."""
@@ -537,8 +576,8 @@ class CardRunner:
         The second value is the expected text of a wording check that is not
         compared in this language; empty for every other step.
         """
-        values = data_rows.values_of(row) if row else None
-        compiled = self._in_language(card, _with_row(template, values))
+        values = {**(data_rows.values_of(row) if row else {}), **self._outside()}
+        compiled = self._in_language(card, _with_row(template, values or None))
         language, watcher = self._language, self._l10n
         if language is None or watcher is None or language == watcher.first:
             return compiled, ""

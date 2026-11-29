@@ -115,8 +115,9 @@ shows, or what value it has. Close the browser window and the new card opens.
 - Enter pressed in a field you just filled becomes part of that step
   (`submit: true`), and the click that only put the cursor in a field is dropped.
 - A password typed into a field named "password" is not saved. The step gets
-  `{{password}}` instead: fill it in under the card's data rows, or record in a
-  profile that is already signed in. Other typed text is saved as you typed it.
+  `{{password}}`, and the card a secret of that name, read from a variable
+  named after the card: see "Secrets and variables". Other typed text is saved
+  as you typed it.
 - Only the first tab is recorded. Actions in another tab or window, file
   uploads and snapshot checks are left out, and the card's description says so.
 - An element found inside another one, such as "the button in the row Beta",
@@ -146,7 +147,8 @@ same. The example cards that come with Sentinel are permanent.
 
 A permanent card is part of your next commit. Check first that it holds no
 password or private data: `uv run sentinel check` warns about steps that may
-type a secret.
+type a secret. Keep passwords out of the file with the card's **Secrets**: see
+"Secrets and variables".
 
 **Groups.** Give a card a **Group** in its settings. The board then shows a tab
 for that group after **All**. A tab exists as long as a card is in the group.
@@ -251,6 +253,77 @@ row has something for every field.
 ```
 
 Steps written with a locator like these need no AI at all.
+
+## Secrets and variables
+
+A password, a key or a token does not belong in a card file. A card names its
+secrets and the variable each one is read from, and nothing else:
+
+```yaml
+name: Shop sign in
+secrets:
+  password: SHOP_PASSWORD   # {{password}} in a step, read from SHOP_PASSWORD
+steps:
+  - type: action
+    text: type {{password}} into Password
+```
+
+In the web app this is **Card settings › Secrets**: a name, the variable, and
+whether the variable is set on this computer (never its value). When the card
+runs, the value is looked for in three places, and the first that has it wins:
+
+| Where | Good for |
+|---|---|
+| The environment of the shell: `export SHOP_PASSWORD=...` | CI, and one run with another value |
+| A `.env` file next to `pyproject.toml`: `SHOP_PASSWORD=...` | Your own computer. Git ignores the file. |
+| **Test data › Variables** in the web app | Values kept per environment, secrets encrypted |
+
+- The value is put into a step only at the moment the step is carried out. It
+  is never saved in the card, and Claude is never sent it: a step is compiled
+  with `{{password}}` in it, and every value is taken out of what Claude is
+  asked.
+- Step texts, messages, the terminal, the event file and the run history show
+  `••••••` in its place.
+- A card whose secret has no value does not start: the run fails at once and
+  names the variable.
+- `uv run sentinel check` reports a card whose data rows still hold a column of
+  a secret's name, and warns about a secret no step uses.
+- Screenshots and videos show what the page shows. A password field shows
+  dots; a secret typed into an ordinary field can be read in them.
+
+### Variables per environment
+
+**Test data › Variables** keeps values in the web app, one set per
+environment. Pick environments from the list or type your own:
+
+| Suggested | Also stands for |
+|---|---|
+| Development, Integration, Training, Demo, Sandbox, Security | |
+| QA | Regression |
+| Staging | Pre-prod, Release Candidate |
+| UAT | Acceptance, Validation |
+| Performance | Chaos |
+| Beta | Canary |
+| Production | Blue / Green, Mirror / Shadow |
+
+One environment is the default: runs read it. Another one can be named for a
+run:
+
+```bash
+uv run sentinel run --env UAT            # or: uv run pytest cards/ --sentinel-env UAT
+SENTINEL_ENV=UAT uv run pytest cards/
+```
+
+Each variable has a name, a value and a **Secret** switch. A secret is saved
+encrypted (Fernet: AES with an HMAC), is never shown again and is hidden in
+runs. A variable that is not a secret, such as an address, is shown as it is.
+
+Everything is saved in `.sentinel/variables.json`, which git ignores, so it
+stays on your computer. The key that opens the secrets is kept in
+`~/.sentinel/keys/`, outside the project: a copy of the project folder does
+not carry it, and without it a secret has to be saved again. `SENTINEL_KEY`
+can hold the key instead of the file. In CI, set environment variables of the
+same names: they win over what is saved in the web app.
 
 ## Running cards
 
@@ -811,7 +884,9 @@ Both are shown on the run's page and stored under `.sentinel/runs/<run id>/`.
 
 ## Test data
 
-The **Test data** page makes up a person for filling in forms: first and last
+The **Test data** page has two tabs. **Variables** keeps values per
+environment: see "Secrets and variables". **Made-up person** makes up a person
+for filling in forms: first and last
 name, phone number (with and without the country's code), address, city, postal
 code, region, e-mail address, date of birth, a UUID and a random number of a
 length you choose, each with a Copy button. Names and addresses come from the
@@ -967,6 +1042,8 @@ src/sentinel/
   cards.py           reading and writing *.card.yaml, permanent and personal
   accessibility.py   the WCAG versions and levels a scan can check
   testdata.py        made-up people and addresses for the Test data page
+  secrets.py         a card's secrets: read when it runs, hidden in reports
+  variables.py       variables per environment, secrets encrypted
   system_info.py     the versions of Sentinel, its libraries and the browsers
   localization.py    finds localization problems in the texts of a page
   languages.py       the languages offered for localization checks

@@ -542,6 +542,7 @@ class Localization(_Model):
 
 # Names a step can use for the language a card is running in.
 LANGUAGE_COLUMNS: tuple[str, ...] = ("language", "language_key")
+_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
 class CardKind(StrEnum):
@@ -570,10 +571,27 @@ class Card(_Model):
     accessibility: AccessibilityWatch | None = None
     # Set: the card runs once per language and its pages are checked in each.
     localization: Localization | None = None
+    # Secrets the steps use as ``{{name}}``: the name, and the environment
+    # variable its value is read from when the card runs. Only these names are
+    # kept here, never a value.
+    secrets: dict[str, str] = Field(default_factory=dict)
     generated_from: str | None = None
     # Rows of values for the {{column}} placeholders: the card runs once per row.
     data: list[dict[str, str]] = Field(default_factory=list)
     steps: list[Step] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _secrets_are_named(self) -> "Card":
+        for name, variable in self.secrets.items():
+            if not _NAME.match(name):
+                raise ValueError(f"secret name '{name}' must be letters, digits and _")
+            if not _NAME.match(variable):
+                raise ValueError(
+                    f"'{variable}' is not the name of an environment variable"
+                )
+            if name in LANGUAGE_COLUMNS:
+                raise ValueError(f"'{name}' is taken: it stands for the run's language")
+        return self
 
     def texts(self) -> list[str]:
         """Every text of the card that may hold a ``{{column}}`` placeholder."""

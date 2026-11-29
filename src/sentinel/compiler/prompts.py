@@ -23,6 +23,8 @@ Rules:
 - Use `locator` only when the step is about a group of similar elements \
 (for example "all result titles"). Make it match exactly that group.
 - Put literal text from the step in `value` / `expected` without quotes.
+- A name in double braces, such as {{password}}, stands for a value that is \
+filled in later. Copy it into `value` / `expected` exactly as it is, braces included.
 - One step is one instruction. If the step needs several, or cannot be done on \
 this page, explain briefly in `error` and leave the rest at harmless defaults.
 - Otherwise set `error` to null.
@@ -274,6 +276,8 @@ check that failed is already recorded: do not repeat it, go on with the rest.
 - Pick elements only from the outline, by their ref (for example "e12"). Use \
 `locator` only for a group of similar elements, and make it match exactly that group.
 - Put literal text from the description in `value` / `expected` without quotes.
+- A name in double braces, such as {{password}}, stands for a value that is \
+filled in later. Copy it into `value` / `expected` exactly as it is, braces included.
 - `text`: the instruction as a tester would write it on a line of its own, complete \
 enough to be understood without the description, for example "type Box into the \
 search field and press Enter".

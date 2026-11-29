@@ -107,6 +107,8 @@ def _run(args: argparse.Namespace) -> int:
         flags += ["--sentinel-device", args.device]
     if args.accessibility:
         flags += ["--sentinel-accessibility", args.accessibility]
+    if args.env:
+        flags += ["--sentinel-env", args.env]
     # The plugin is already imported by this command, which pytest warns about.
     quiet = ["-W", "ignore::pytest.PytestAssertRewriteWarning"]
     return int(pytest.main([*paths, *flags, *quiet, "--rootdir", str(settings.root)]))
@@ -347,6 +349,12 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="STANDARD",
         help="Also scan every card's pages for accessibility problems, against "
         f"one of: {', '.join(STANDARDS)}",
+    )
+    run.add_argument(
+        "--env",
+        metavar="ENVIRONMENT",
+        help="The environment under Test data whose variables the cards read, "
+        "such as Staging (default: the default environment)",
     )
     run.set_defaults(handler=_run)
 

@@ -96,8 +96,9 @@ What you should know:
 - **No AI is used.** Every recorded step carries its own locator, so the card
   runs at once with **Run**.
 - **Typed text is saved as you typed it.** A password typed into a field named
-  "password" is not saved: the step gets `{{password}}` instead. Fill it in
-  under the card's data rows, or record in a profile that is already signed in.
+  "password" is not saved: the step gets `{{password}}`, and the card gets a
+  secret of that name. Set its variable before you run the card: see
+  **Secrets** below.
 - **One tab only.** What you do in a second tab or window is left out, and the
   card's description says so.
 - **Read the steps once.** A recorded locator is what the recorder saw. If a
@@ -117,6 +118,63 @@ value in place of the name.
 - A step whose value is empty in a row is left out for that row.
 - A check marked `skip_rest: true` skips the rest of a row when it holds. Use it
   for "this is already done", so a row is skipped and not failed.
+
+## Secrets
+
+A password, a key or a token is not written into a card. The card only names
+it, and the value is read when the card runs.
+
+1. Open **Card settings** and find **Secrets**.
+2. Give the secret a name, such as `password`, and say which variable holds
+   it, such as `SHOP_PASSWORD`. Leave the variable empty and it is named after
+   the card.
+3. Use the name in a step: `type {{password}} into Password`.
+
+When the card runs, the value is looked for in three places. The first one
+that has it wins:
+
+| Where | Good for |
+|---|---|
+| The environment of your shell: `export SHOP_PASSWORD=...` | CI, and one run with another value |
+| The `.env` file next to `pyproject.toml`: `SHOP_PASSWORD=...` | Your own computer. Git ignores the file. |
+| **Test data**, tab **Variables** | Values you keep in this web app, one set per environment |
+
+What happens to the value:
+
+- It is put into the step only at the moment the step is carried out. It is
+  not saved in the card and not sent to Claude.
+- Results, the terminal and the run history show `••••••` in its place.
+- A card whose secret has no value does not start. The run says which variable
+  is missing. The **Secrets** list shows **Set** or **Not set** for each one,
+  and where the value was found.
+- Screenshots and videos show what the page shows. A password field shows
+  dots, but a secret typed into an ordinary field can be read in them.
+
+If a card kept a password in its data rows before, add the secret and press
+**Remove the data column**. `sentinel check` reports a card that still has
+both.
+
+### Variables per environment
+
+**Test data › Variables** keeps the values your cards need, one set per
+environment.
+
+- **Environments.** Pick from the list (Development, Integration, QA, Staging,
+  UAT, Training, Demo, Sandbox, Performance, Security, Beta, Production) or
+  type a name of your own. Names that mean much the same are one entry:
+  Staging also stands for Pre-prod and Release Candidate, UAT for Acceptance
+  and Validation.
+- **The default environment** is the one runs read. **Use by default** changes
+  it. One run can read another: `uv run sentinel run --env UAT`, or set
+  `SENTINEL_ENV=UAT`.
+- **Variables.** Each has a name, a value and a **Secret** switch. A secret is
+  saved encrypted, is never shown again and is hidden in runs. Switch it off
+  for a value that may be seen, such as an address: runs then show it.
+- **Where it is saved.** In `.sentinel/variables.json`, on this computer only.
+  The key that opens the secrets is in `~/.sentinel/keys/`, outside the
+  project, so a copy of the project folder does not carry it. Without the key
+  a secret cannot be read and has to be saved again. `SENTINEL_KEY` can hold
+  the key instead of the file.
 
 ## Accessibility
 
@@ -343,9 +401,11 @@ kept. A card checked in several languages keeps one video per language.
 
 ## Tools
 
-- **Test data** makes up a person for filling in forms: name, phone, address,
-  postal code, e-mail, date of birth and more, as the chosen country writes
-  them, each with a Copy button.
+- **Test data** has two tabs. **Variables** keeps values per environment,
+  with secrets encrypted: see **Secrets**. **Made-up person** makes up a
+  person for filling in forms: name, phone, address, postal code, e-mail, date
+  of birth and more, as the chosen country writes them, each with a Copy
+  button.
 - **Search**, in the top bar, looks through cards, this guide, the pages of
   the app and the profiles.
 - **System** shows the version of Sentinel and of everything it runs on, and
@@ -360,6 +420,7 @@ kept. A card checked in several languages keeps one video per language.
 | `uv run sentinel ui` | Starts this web app |
 | `uv run sentinel run` | Runs every card, or the ones you name |
 | `uv run sentinel run my-card --accessibility wcag21aa` | Runs with accessibility scans |
+| `uv run sentinel run --env UAT` | Runs with the variables of the UAT environment |
 | `uv run sentinel record "Name" --url example.com` | Records a flow as a new card |
 | `uv run sentinel check` | Checks card files without running them |
 | `uv run sentinel --version` | Says which version of Sentinel this is |

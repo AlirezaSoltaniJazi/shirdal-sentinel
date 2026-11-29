@@ -310,6 +310,11 @@ class Settings:
         return self.data_dir / "exports"
 
     @property
+    def variables_path(self) -> Path:
+        """The variables kept per environment; secrets in it are encrypted."""
+        return self.data_dir / "variables.json"
+
+    @property
     def locators_path(self) -> Path:
         """The store of learned elements and locator repairs."""
         return self.data_dir / "locators.db"

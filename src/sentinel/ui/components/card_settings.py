@@ -6,12 +6,15 @@ from typing import Any
 from sentinel.config import BROWSERS, DEVICES, NETWORKS, Settings
 from sentinel.models import Card
 from sentinel.profiles import find_profile, list_profiles
+from sentinel.secrets import read_source
 from sentinel.ui.board_tabs import group_names
 from sentinel.ui.components.accessibility_form import accessibility_watch
 from sentinel.ui.components.card_place import group_input, permanent_switch
 from sentinel.ui.components.card_video import video_select
 from sentinel.ui.components.localization_form import localization_form
+from sentinel.ui.components.secrets_form import secrets_form
 from sentinel.ui.services import get_cards, get_settings
+from sentinel.variables import VariableStore
 
 _HEADED, _HEADLESS = "headed", "headless"
 _AS_SETTINGS = ""  # the choice that leaves a setting to the Settings page
@@ -150,13 +153,17 @@ def _session_fields(card: Callable[[], Card], settings: Settings) -> None:
 
 
 def card_settings(
-    card: Callable[[], Card], free: bool, set_permanent: Callable[[bool], bool]
+    card: Callable[[], Card],
+    free: bool,
+    set_permanent: Callable[[bool], bool],
+    secrets_changed: Callable[[], None],
 ) -> None:
-    """Start URL, tags, group, browser, session, and what the card checks as it runs.
+    """Start URL, tags, group, browser, session, secrets, and what the card checks.
 
     ``card`` returns the card as it is at that moment: a run replaces the card
     object when it reloads the card, and a control still holding the old one
-    would change a card nobody saves or runs.
+    would change a card nobody saves or runs. ``secrets_changed`` is called
+    when a secret is added or removed.
     """
     from nicegui import ui
 
@@ -192,6 +199,11 @@ def card_settings(
         ui.label("Browser for this card").classes("text-sm font-medium pt-4")
         with ui.grid().classes("w-full gap-4 grid-cols-1 md:grid-cols-2"):
             _browser_fields(card, settings)
+        secrets_form(
+            card,
+            lambda: read_source(settings.root, VariableStore(settings.variables_path)),
+            secrets_changed,
+        )
         accessibility_watch(card)
         localization_form(card)
         if not free:

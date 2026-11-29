@@ -70,7 +70,7 @@ repos:
 
       - id: tests-fast
         name: fast tests (no browser)
-        entry: uv run pytest -q tests/test_models_cards.py tests/test_rules.py tests/test_ui_logic.py tests/test_check.py tests/test_settings_reports.py tests/test_recording.py tests/test_localization.py tests/test_tools.py tests/test_board.py
+        entry: uv run pytest -q tests/test_models_cards.py tests/test_rules.py tests/test_ui_logic.py tests/test_check.py tests/test_settings_reports.py tests/test_recording.py tests/test_localization.py tests/test_tools.py tests/test_board.py tests/test_secrets.py tests/test_variables.py
         language: system
         files: ^(src|tests)/.*\.(py|js)$
         pass_filenames: false
