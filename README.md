@@ -89,6 +89,35 @@ schema, and two of the five types need no AI at all.
 
 One step is one instruction. "Log in as admin" is three steps: fill, fill, click.
 
+## Platforms
+
+A card belongs to one platform. The board lists the cards of each platform in
+a section of its own.
+
+| Platform | What its cards test | State |
+|---|---|---|
+| **Web** | Pages in a browser: click, type and check what a person sees | Available |
+| **API** | The server behind the app: send a request, check the answer, keep a value from it | Under development |
+| **Android** | The Android app on a device or an emulator | Under development |
+| **iOS** | The iOS app on a device or a simulator | Under development |
+
+The platform is a field of the card file. A card without it is a web card, so
+cards written before platforms existed are unchanged:
+
+```yaml
+name: Orders
+platform: api
+```
+
+A step can name another platform than its card's (`platform: api` on the
+step). That is what will let one card cross platforms: get a token from the
+API, use it on the web, and check the result in an app. Until a platform is
+built, its section says so and takes no new cards; a card or a step of it does
+not run and says why, and `sentinel check` warns about it.
+
+Every run and every step result records its platform, and a card's platform is
+a pytest marker: `uv run pytest cards -m web`.
+
 ## Card types
 
 When you create a card you choose how to write it.
@@ -1166,6 +1195,7 @@ src/sentinel/
   models.py          card, step and compiled-instruction models
   cards.py           reading and writing *.card.yaml, permanent and personal
   accessibility.py   the WCAG versions and levels a scan can check
+  platforms.py       the platforms a card can test, and which are built
   testdata.py        made-up people and addresses for the Test data page
   project.py         sets up a new project: example cards, .gitignore
   secrets.py         a card's secrets: read when it runs, hidden in reports

@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Platforms.** A card belongs to a platform: Web, API, Android or iOS. The
+  Cards page lists each platform's cards in a section of its own. Web cards
+  work as before; the API, Android and iOS sections say they are under
+  development and take no cards yet.
+- A card file can name its `platform`, and a step can name another one. A
+  card without the field is a web card, so existing cards are unchanged. A
+  card or step of a platform that is not built does not run and says why, and
+  `sentinel check` warns about it.
+- Every run and every step result records its platform, and a card's platform
+  is a pytest marker (`-m web`).
+
+### Changed
+
+- The runner keeps one session per platform instead of one browser. Nothing
+  changes for web cards; it is the groundwork for cards that cross platforms.
+
 ## [1.4.0] - 2026-11-29
 
 ### Added

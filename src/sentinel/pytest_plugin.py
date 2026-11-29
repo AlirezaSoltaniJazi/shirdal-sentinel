@@ -26,6 +26,7 @@ from sentinel.engine.runner import CardRunner, RunOptions
 from sentinel.engine.session import Sessions, resolve_headless, resolve_video
 from sentinel.locator_store import ElementRow, LocatorStore, locator_diff
 from sentinel.models import AccessibilityWatch, Card
+from sentinel.platforms import PLATFORMS, is_available, not_built
 from sentinel.results import CardResult, Status
 from sentinel.runs import RunStore, new_run_id
 from sentinel.secrets import Discreet, missing_message, read_source, resolve, split
@@ -137,6 +138,8 @@ def pytest_configure(config: pytest.Config) -> None:
     if device:
         settings = replace(settings, browser=replace(settings.browser, device=device))
     config.stash[_SETTINGS_KEY] = settings
+    for platform, info in PLATFORMS.items():
+        config.addinivalue_line("markers", f"{platform.value}: {info.label} cards")
     # What the command line chose wins over a card's own choice.
     forced = (("name",) if browser else ()) + (("device",) if device else ())
     config.stash[_FORCED_KEY] = forced
@@ -172,6 +175,9 @@ class CardFile(pytest.File):
         """
         item = CardItem.from_parent(self, name=self.path.name.removesuffix(CARD_SUFFIX))
         loaded = load_card(self.path)
+        if loaded.card is not None:
+            # The card's platform is a marker too: ``-m web`` runs the web cards.
+            item.add_marker(loaded.card.platform.value)
         for tag in loaded.card.tags if loaded.card else []:
             marker = re.sub(r"\W", "_", tag)
             if marker.isidentifier():
@@ -365,13 +371,16 @@ class CardItem(pytest.Item):
             variables=variables,
         )
         headless = resolve_headless(card.session.headless, _forced_window(config))
-        problem = source.problem if card.outside() else ""
+        problem = "" if is_available(card.platform) else not_built(card.platform)
+        if not problem and card.outside():
+            problem = source.problem
         if missing and not problem:
             problem = missing_message(missing, source.environment)
         if problem:
             # Without its secrets the card cannot do what it says: no browser
             # is opened for it.
             result = CardResult(card_id=card.id, name=card.name, error=problem)
+            result.platform = card.platform.value
             sink({"event": "card_finished", **result.to_dict()})
         else:
             compiler = Compiler(settings, llm)

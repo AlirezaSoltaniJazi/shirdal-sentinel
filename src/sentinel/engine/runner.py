@@ -32,6 +32,7 @@ from sentinel.models import (
     Step,
     StepType,
 )
+from sentinel.platforms import Platform, not_built
 from sentinel.results import CardResult, Status, StepResult
 from sentinel.secrets import MASK, hide, hide_in, own_columns
 
@@ -165,7 +166,9 @@ class CardRunner:
         options: RunOptions,
         on_event: EventSink | None = None,
     ) -> None:
-        self._driver = driver
+        # One session per platform. The browser is the web platform's; the
+        # sessions of the other platforms are added when they can run.
+        self._sessions: dict[Platform, BrowserDriver] = {Platform.WEB: driver}
         self._compiler = compiler
         self._options = options
         self._on_event = on_event
@@ -175,6 +178,15 @@ class CardRunner:
         self._watcher: AccessibilityWatcher | None = None
         self._l10n: LocalizationWatcher | None = None
         self._language: Language | None = None
+
+    @property
+    def _driver(self) -> BrowserDriver:
+        """The browser of the run: the session of the web platform."""
+        return self._sessions[Platform.WEB]
+
+    @_driver.setter
+    def _driver(self, driver: BrowserDriver) -> None:
+        self._sessions[Platform.WEB] = driver
 
     def run(self, card: Card) -> CardResult:
         """Run a card and report every step.
@@ -193,7 +205,12 @@ class CardRunner:
             card_id=card.id,
             name=card.name,
             started_at=datetime.now(UTC).isoformat(timespec="seconds"),
+            platform=card.platform.value,
         )
+        if card.platform not in self._sessions:
+            result.error = not_built(card.platform)
+            _emit(self._on_event, "card_finished", **result.to_dict())
+            return result
         exploring = card.plan_stale()
         watch = self._options.accessibility or card.accessibility
         self._watcher = AccessibilityWatcher(watch) if watch else None
@@ -339,6 +356,7 @@ class CardRunner:
                 row=number,
                 row_label=label,
                 language=code,
+                platform=card.platform_of(step).value,
             )
             missing = data_rows.blank(row, _columns_of(step)) if row else []
             if missing and not broken:
@@ -414,6 +432,7 @@ class CardRunner:
                 row=after.row,
                 row_label=after.row_label,
                 language=after.language,
+                platform=after.platform,
                 auto=True,
             )
             _record(scan, outcome)
@@ -450,6 +469,7 @@ class CardRunner:
 
         def finish(step_result: StepResult) -> None:
             step_result.language = self._language.code if self._language else ""
+            step_result.platform = card.platform.value
             self._hide(step_result)
             if row is not None:
                 step_result.row = number
@@ -515,6 +535,10 @@ class CardRunner:
     def _run_step(
         self, card: Card, step: Step, result: StepResult, row: Row | None = None
     ) -> None:
+        if card.platform_of(step) not in self._sessions:
+            result.status = Status.ERROR
+            result.message = not_built(card.platform_of(step), "step")
+            return
         fresh = step.is_stale()
         if fresh and not self._compile(card, step, result, row):
             return
