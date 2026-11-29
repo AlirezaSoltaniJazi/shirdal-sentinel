@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from sentinel.models import Card
 from sentinel.secrets import ENV_FILE, Source, name_problem, variable_for
+from sentinel.variables import looks_secret
 
 GUIDE_LINK = "/guide#secrets"
 
@@ -127,8 +128,14 @@ def secrets_form(
             return
         name.set_value("")
         variable.set_value("")
+        hidden.set_value(False)
         changed()
         listed.refresh()
+
+    def by_name() -> None:
+        # A name such as password says what it holds: the switch goes on.
+        if looks_secret(f"{name.value or ''} {variable.value or ''}"):
+            hidden.set_value(True)
 
     @ui.refreshable
     def listed() -> None:
@@ -189,12 +196,18 @@ def secrets_form(
         ).classes("text-sm s-muted")
         listed()
         with ui.row().classes("w-full items-center gap-3"):
-            name = ui.input("Name in steps", placeholder="password")
+            name = ui.input("Name in steps", placeholder="address")
             name.props("outlined dense").style("width: 200px")
+            name.on("blur", by_name)
             variable = ui.input("Variable", placeholder="named after the card if empty")
             variable.props("outlined dense").classes("grow").style("min-width: 220px")
             variable.on("keydown.enter", add)
-            hidden = ui.switch("Secret", value=True).props("dense")
+            variable.on("blur", by_name)
+            hidden = ui.switch("Secret", value=False).props("dense")
+            hidden.tooltip(
+                "Off: runs show the value. On: it is hidden as dots. The switch "
+                "turns itself on for a name such as password."
+            )
             ui.button("Add", icon="add", on_click=add).props("flat no-caps")
             ui.button(icon="refresh", on_click=listed.refresh).props(
                 'flat round dense color=grey-6 aria-label="Check again"'

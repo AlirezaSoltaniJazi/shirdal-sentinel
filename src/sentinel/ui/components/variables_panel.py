@@ -6,7 +6,13 @@ from typing import Any
 
 from sentinel.secrets import MASK
 from sentinel.ui.components.csv_upload import import_button
-from sentinel.variables import SAMPLE_CSV, KEY_VARIABLE, Variable, VariableStore
+from sentinel.variables import (
+    KEY_VARIABLE,
+    SAMPLE_CSV,
+    Variable,
+    VariableStore,
+    looks_secret,
+)
 
 GUIDE_LINK = "/guide#secrets"
 
@@ -85,22 +91,29 @@ def _add_row(
             return
         changed()
 
+    def by_name() -> None:
+        # A name such as SHOP_PASSWORD says what it holds: the switch goes on.
+        if looks_secret(name.value or ""):
+            secret.set_value(True)
+
     with ui.row().classes("w-full items-center gap-3 pt-2"):
-        name = ui.input("Name", placeholder="SHOP_PASSWORD")
+        name = ui.input("Name", placeholder="SHOP_URL")
         name.props("outlined dense").style("width: 260px")
-        value = ui.input("Value", password=True, password_toggle_button=True)
+        name.on("blur", by_name)
+        value = ui.input("Value")
         value.props("outlined dense").classes("grow").style("min-width: 220px")
         value.on("keydown.enter", save)
         secret = ui.switch(
             "Secret",
-            value=True,
+            value=False,
             on_change=lambda event: value.props(
                 f"type={'password' if event.value else 'text'}"
             ),
         )
         secret.tooltip(
-            "A secret is saved encrypted and never shown again, here or in a run. "
-            "Switch it off for a value that may be seen, such as an address."
+            "Off: the value is saved and shown as it is. On: it is saved "
+            "encrypted and never shown again, here or in a run. The switch "
+            "turns itself on for a name such as SHOP_PASSWORD."
         )
         ui.button("Save variable", icon="save", on_click=save).props(
             "unelevated no-caps"

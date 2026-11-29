@@ -308,7 +308,9 @@ steps:
 
 In the web app this is **Card settings › Secrets and variables**: a name, the
 key, a **Secret** switch, and where the value is found on this computer (never
-the value itself).
+the value itself). A new name is a variable unless the switch is on; it
+switches itself on for a name such as `password` or `API_KEY`. The same goes
+for a new variable under Test data.
 
 ### One card, several environments
 
@@ -394,7 +396,9 @@ Staging,SHOP_PASSWORD,change-me,yes
 ```
 
 An import adds environments that are new, replaces a variable of the same
-name, and says which rows it left out and why. An export leaves the values of
+name, and says which rows it left out and why. A row that says neither yes nor
+no under `secret` is a secret only when its name says so, such as
+`SHOP_PASSWORD`. An export leaves the values of
 secrets empty unless you ask for them; a file with them holds every password
 in plain text. **Sample file** downloads a small file in this layout.
 

@@ -128,8 +128,9 @@ value is read when the card runs.
 1. Open **Card settings** and find **Secrets and variables**.
 2. Give it a name, such as `password`, and say which variable holds it, such
    as `SHOP_PASSWORD`. Leave the variable empty and it is named after the card.
-3. Leave **Secret** on for a password or a key. Switch it off for a value that
-   may be seen, such as an address: runs then show it.
+3. Switch **Secret** on for a password or a key: runs then show dots in its
+   place. It is off to begin with, and switches itself on for a name such as
+   `password`.
 4. Use the name in a step: `type {{password}} into Password`.
 
 ### One card, several environments

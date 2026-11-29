@@ -27,6 +27,7 @@ from sentinel.variables import (
     SAMPLE_CSV,
     Variable,
     VariableStore,
+    looks_secret,
 )
 
 
@@ -356,10 +357,32 @@ class TestFiles:
         text = "\ufeffEnvironment;Name;Value\nQA;SHOP_URL;https://qa.example.org\n"
         done = store.from_csv(text)
         assert done.added == 1 and done.environments == ["QA"]
-        # Without a "secret" column a value is kept as a secret, to be safe.
+        # Nothing says secret, and the name does not either: it is saved as it is.
         assert store.variables("QA") == [
-            Variable("SHOP_URL", "https://qa.example.org", True)
+            Variable("SHOP_URL", "https://qa.example.org", False)
         ]
+
+    def test_a_value_is_a_secret_when_marked_or_when_its_name_says_so(
+        self, store: VariableStore
+    ) -> None:
+        for name in ("SHOP_PASSWORD", "password", "API_KEY", "AUTH_TOKEN", "KEY"):
+            assert looks_secret(name), name
+        for name in ("SHOP_URL", "ADMIN_EMAIL", "MONKEY_NAME", "KEYBOARD", "address"):
+            assert not looks_secret(name), name
+        text = (
+            "environment,name,value,secret\n"
+            "QA,SHOP_PASSWORD,hunter2,\n"
+            "QA,SHOP_URL,https://qa.example.org,\n"
+            "QA,SHOP_TOKEN,visible-on-purpose,no\n"
+            "QA,SHOP_USER,ada,yes\n"
+        )
+        assert store.from_csv(text).added == 4
+        assert {item.name: item.secret for item in store.variables("QA")} == {
+            "SHOP_PASSWORD": True,
+            "SHOP_URL": False,
+            "SHOP_TOKEN": False,
+            "SHOP_USER": True,
+        }
 
     def test_rows_that_cannot_be_used_do_not_stop_the_others(
         self, store: VariableStore

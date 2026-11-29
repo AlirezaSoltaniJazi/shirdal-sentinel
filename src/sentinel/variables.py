@@ -50,6 +50,21 @@ UAT,SHOP_USER,tester@example.org,no
 UAT,SHOP_PASSWORD,change-me,yes
 """
 _NO = ("no", "n", "false", "0")
+_YES = ("yes", "y", "true", "1")
+# Names that say their value is a secret: PASSWORD, API_KEY, AUTH_TOKEN.
+_SECRET_NAME = re.compile(
+    r"pass|secret|token|credential|(^|_)(api_?)?key(_|$)", re.IGNORECASE
+)
+
+
+def looks_secret(name: str) -> bool:
+    """True when a name says its value is a secret, such as SHOP_PASSWORD.
+
+    A value is not a secret unless it is marked as one. This is what marks it
+    when nobody said: the Secret switch turns itself on for such a name, and
+    an imported row without a yes or no is judged by it.
+    """
+    return bool(_SECRET_NAME.search(name))
 
 
 @dataclass
@@ -292,9 +307,9 @@ class VariableStore:
 
         The columns are ``environment``, ``name``, ``value`` and ``secret``. A
         row without a name only adds its environment. A variable of the same
-        name is replaced. ``secret`` is yes unless it says no: when in doubt, a
-        value is kept as a secret. A row that cannot be used is left out and
-        named; the other rows still come in.
+        name is replaced. ``secret`` is yes or no; left empty, a value is a
+        secret only when its name says so (see ``looks_secret``). A row that
+        cannot be used is left out and named; the other rows still come in.
         """
         done = Imported()
         rows = _table(text)
@@ -317,7 +332,8 @@ class VariableStore:
             if not name:
                 continue
             had = any(item.name == name for item in self.variables(environment))
-            secret = row.get("secret", "").lower() not in _NO
+            said = row.get("secret", "").lower()
+            secret = said in _YES or (said not in _NO and looks_secret(name))
             problem = self.set(environment, name, row.get("value", ""), secret)
             if problem:
                 done.skipped.append(f"row {number} ({name}): {problem}")
