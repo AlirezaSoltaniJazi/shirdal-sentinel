@@ -31,7 +31,9 @@ from sentinel.ui.components.secrets_form import (
     add_secret,
     drop_column,
     read_from,
+    remove_name,
     secret_rows,
+    set_secret,
 )
 
 
@@ -166,6 +168,57 @@ class TestTheCard:
         assert card.secrets == {"password": "SHOP_SIGN_IN_PASSWORD"}
         assert "SHOP_SIGN_IN_PASSWORD" in recording.notes[0]
         assert "SHOP_SIGN_IN_PASSWORD" in card.description
+
+
+class TestVariablesOfACard:
+    def test_a_card_names_what_may_be_shown_apart_from_its_secrets(
+        self, tmp_path: Path
+    ) -> None:
+        card = _sign_in()
+        card.variables["address"] = "SHOP_URL"
+        assert card.outside() == {"address": "SHOP_URL", "password": "SHOP_PASSWORD"}
+        path = tmp_path / "a.card.yaml"
+        save_card(card, path)
+        assert "variables:\n  address: SHOP_URL" in path.read_text(encoding="utf-8")
+        loaded = load_card(path).card
+        assert loaded is not None and loaded.variables == {"address": "SHOP_URL"}
+
+    def test_a_name_is_a_secret_or_a_variable_never_both(self) -> None:
+        with pytest.raises(ValidationError, match="both a secret and a variable"):
+            Card(name="A", secrets={"x": "A"}, variables={"x": "B"})
+        with pytest.raises(ValidationError):
+            Card(name="A", variables={"language": "A"})
+
+    def test_the_form_moves_a_name_between_the_two(self) -> None:
+        card = _sign_in()
+        assert add_secret(card, "address", "SHOP_URL", secret=False) == ""
+        assert card.variables == {"address": "SHOP_URL"}
+        assert "already" in add_secret(card, "address", "OTHER")
+        set_secret(card, "address", True)
+        assert not card.variables and card.secrets["address"] == "SHOP_URL"
+        set_secret(card, "password", False)
+        assert card.variables == {"password": "SHOP_PASSWORD"}
+        rows = secret_rows(card, Source({}))
+        assert [(row.name, row.secret) for row in rows] == [
+            ("password", False),
+            ("address", True),
+        ]
+        remove_name(card, "password")
+        remove_name(card, "address")
+        assert not card.outside()
+
+    def test_a_variable_is_no_data_column(self, tmp_path: Path) -> None:
+        card = _sign_in()
+        card.variables["address"] = "SHOP_URL"
+        card.steps[0].text = "open {{address}}"
+        path = tmp_path / "a.card.yaml"
+        save_card(card, path)
+        assert check_card(path).success, check_card(path).errors
+        card.data = [{"address": "https://x.example.org"}]
+        save_card(card, path)
+        errors = check_card(path).errors
+        assert len(errors) == 1 and "variable of the card" in errors[0]
+        assert own_columns({"address": "x", "user": "ada"}, card) == {"user": "ada"}
 
 
 class TestCheck:

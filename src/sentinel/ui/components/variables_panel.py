@@ -5,7 +5,8 @@ from pathlib import Path
 from typing import Any
 
 from sentinel.secrets import MASK
-from sentinel.variables import KEY_VARIABLE, Variable, VariableStore
+from sentinel.ui.components.csv_upload import import_button
+from sentinel.variables import SAMPLE_CSV, KEY_VARIABLE, Variable, VariableStore
 
 GUIDE_LINK = "/guide#secrets"
 
@@ -106,6 +107,60 @@ def _add_row(
         ).tooltip("A variable of the same name is replaced")
 
 
+def _files_row(store: VariableStore, changed: Callable[[], None]) -> None:
+    """Import and export of every environment's variables as a CSV file."""
+    from nicegui import ui
+
+    def uploaded(text: str) -> None:
+        done = store.from_csv(text)
+        if done.problem:
+            ui.notify(done.problem, type="warning", timeout=8000)
+            return
+        tone = "warning" if done.skipped else "positive"
+        ui.notify(f"Imported: {done.summary()}", type=tone, timeout=10000)
+        changed()
+
+    def export(with_secrets: bool) -> None:
+        name = "variables-with-secrets.csv" if with_secrets else "variables.csv"
+        ui.download.content(store.to_csv(with_secrets), name, "text/csv")
+
+    async def export_secrets() -> None:
+        with ui.dialog() as dialog, ui.card():
+            ui.label("Export with the secret values?").classes("font-medium")
+            ui.label(
+                "The file will hold every password and key in plain text. Keep it "
+                "out of the project folder, hand it over in a safe way, and "
+                "delete it afterwards."
+            ).classes("text-sm s-muted max-w-md")
+            with ui.row().classes("w-full justify-end gap-2"):
+                ui.button("Cancel", on_click=lambda: dialog.submit(False)).props("flat")
+                ui.button("Export", on_click=lambda: dialog.submit(True)).props(
+                    "unelevated color=negative"
+                )
+        if await dialog:
+            export(True)
+
+    with ui.row().classes("w-full items-center gap-2"):
+        import_button(
+            uploaded,
+            "Columns: environment, name, value, secret. New environments are "
+            "added, and a variable of the same name is replaced.",
+        )
+        with ui.dropdown_button("Export CSV", icon="download", auto_close=True) as out:
+            ui.item("Without secret values", on_click=lambda: export(False))
+            ui.item("With secret values…", on_click=export_secrets)
+        out.props("flat dense no-caps")
+        ui.button(
+            "Sample file",
+            icon="description",
+            on_click=lambda: ui.download.content(
+                SAMPLE_CSV, "variables-sample.csv", "text/csv"
+            ),
+        ).props("flat dense no-caps").classes("s-muted").tooltip(
+            "A small file in the layout the import reads"
+        )
+
+
 def variables_panel(
     store: VariableStore, remembered: dict[str, Any], offered: tuple[str, ...]
 ) -> None:
@@ -199,8 +254,8 @@ def variables_panel(
     ui.label(
         "Values your cards need that differ from one environment to the next, "
         "such as an address, an account or a password. A card names a variable "
-        "under Card settings › Secrets and uses it in a step as {{name}}. Runs "
-        "read the default environment."
+        "under Card settings › Secrets and variables and uses it in a step as "
+        "{{name}}. Runs read the default environment, which the top bar shows."
     ).classes("text-sm s-muted max-w-3xl")
     with ui.row().classes("items-center gap-3"):
         ui.label("Saved on this computer only. Secrets are saved encrypted.").classes(
@@ -212,4 +267,5 @@ def variables_panel(
             "wins over what is saved here."
         )
         ui.link("How secrets and variables work", GUIDE_LINK).classes("text-xs")
+    _files_row(store, body.refresh)
     body()

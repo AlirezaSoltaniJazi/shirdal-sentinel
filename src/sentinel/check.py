@@ -34,7 +34,7 @@ def _step_label(card: Card, index: int) -> str:
 def _is_secret(value: str, card: Card) -> bool:
     """True when a typed value is nothing but secrets of the card."""
     names = placeholders(value)
-    return bool(names) and all(name in card.secrets for name in names)
+    return bool(names) and all(name in card.outside() for name in names)
 
 
 def _check_steps(card: Card, result: CardCheck) -> None:
@@ -120,9 +120,9 @@ def _check_data(card: Card, result: CardCheck) -> None:
     used = [
         name
         for name in used
-        if name not in LANGUAGE_COLUMNS and name not in card.secrets
+        if name not in LANGUAGE_COLUMNS and name not in card.outside()
     ]
-    columns = [name for name in columns if name not in card.secrets]
+    columns = [name for name in columns if name not in card.outside()]
     for name in used:
         if name not in columns:
             result.errors.append(
@@ -142,14 +142,20 @@ def _check_data(card: Card, result: CardCheck) -> None:
 def _check_secrets(
     card: Card, used: list[str], columns: list[str], result: CardCheck
 ) -> None:
-    """A secret must be used, and its value must not also stand in a data row."""
-    for name, variable in card.secrets.items():
+    """A secret or variable must be used, and must not also be a data column."""
+    for name, variable in card.outside().items():
+        kind = "secret" if name in card.secrets else "variable"
         if name not in used:
-            result.warnings.append(f"secret '{name}' ({variable}) is never used")
-        if name in columns:
+            result.warnings.append(f"{kind} '{name}' ({variable}) is never used")
+        if name in columns and kind == "secret":
             result.errors.append(
                 f"'{name}' is a secret, but the data rows still have a column "
                 f"called '{name}' with its value in plain text: remove the column"
+            )
+        elif name in columns:
+            result.errors.append(
+                f"'{name}' is a variable of the card, but the data rows have a "
+                f"column called '{name}' too: remove the column, or the variable"
             )
 
 

@@ -288,27 +288,64 @@ Steps written with a locator like these need no AI at all.
 
 ## Secrets and variables
 
-A password, a key or a token does not belong in a card file. A card names its
-secrets and the variable each one is read from, and nothing else:
+What differs from one environment to the next does not belong in a card file:
+the address of the app, an account, a password. A card names these, says which
+key each one is read from, and nothing else:
 
 ```yaml
 name: Shop sign in
+variables:
+  address: SHOP_URL         # {{address}} in a step; shown in reports
 secrets:
-  password: SHOP_PASSWORD   # {{password}} in a step, read from SHOP_PASSWORD
+  password: SHOP_PASSWORD   # {{password}} in a step; shown as dots
 steps:
+  - type: navigate
+    text: open {{address}}
+    options: {url: "{{address}}"}
   - type: action
     text: type {{password}} into Password
 ```
 
-In the web app this is **Card settings › Secrets**: a name, the variable, and
-whether the variable is set on this computer (never its value). When the card
-runs, the value is looked for in three places, and the first that has it wins:
+In the web app this is **Card settings › Secrets and variables**: a name, the
+key, a **Secret** switch, and where the value is found on this computer (never
+the value itself).
 
-| Where | Good for |
-|---|---|
-| The environment of the shell: `export SHOP_PASSWORD=...` | CI, and one run with another value |
-| A `.env` file next to `pyproject.toml`: `SHOP_PASSWORD=...` | Your own computer. Git ignores the file. |
-| **Test data › Variables** in the web app | Values kept per environment, secrets encrypted |
+### One card, several environments
+
+The same card runs against any environment. Each environment gives the same
+keys its own values, and a run reads the environment that is in use. The top
+bar of the web app shows that environment and switches it; on the command line
+it is `--env`:
+
+```bash
+uv run sentinel run --env UAT            # or: uv run pytest cards/ --sentinel-env UAT
+SENTINEL_ENV=UAT uv run pytest cards/
+```
+
+A value can be given in three places. In `.env` and in the shell, a key with
+an environment's prefix belongs to that environment only. The prefix is the
+environment's name in capitals, with `_` for anything that is not a letter or
+a digit, and two `_` after it: `UAT__` for UAT, `PRE_PROD__` for Pre-prod.
+
+```bash
+# .env
+SHOP_PASSWORD=...                              # the same in every environment
+STAGING__SHOP_URL=https://staging.example.org  # in Staging only
+UAT__SHOP_URL=https://uat.example.org          # in UAT only
+```
+
+The first of these that has a value wins:
+
+| Order | Where | Good for |
+|---|---|---|
+| 1 | The shell: `UAT__SHOP_URL`, then `SHOP_URL` | CI, and one run with another value |
+| 2 | `.env` with the prefix: `UAT__SHOP_URL` | Values per environment, kept in a file. Git ignores the file. |
+| 3 | **Test data › Variables**, the environment in use | Values kept in the web app, secrets encrypted |
+| 4 | `.env` without a prefix: `SHOP_URL` | What is the same in every environment |
+
+So the shell beats files and the web app, and a value for one environment
+beats a value for all of them. Every run records its environment: the run's
+page and the terminal report say where it ran.
 
 - The value is put into a step only at the moment the step is carried out. It
   is never saved in the card, and Claude is never sent it: a step is compiled
@@ -318,8 +355,10 @@ runs, the value is looked for in three places, and the first that has it wins:
   `••••••` in its place.
 - A card whose secret has no value does not start: the run fails at once and
   names the variable.
+- A variable is shown as it is. A secret is hidden, and so is a variable that
+  Test data marks as a secret, whatever the card calls it.
 - `uv run sentinel check` reports a card whose data rows still hold a column of
-  a secret's name, and warns about a secret no step uses.
+  a secret's or variable's name, and warns about one no step uses.
 - Screenshots and videos show what the page shows. A password field shows
   dots; a secret typed into an ordinary field can be read in them.
 
@@ -343,6 +382,21 @@ environments = ["Development", "UAT", "Validation", "Production"]
 
 The list only says what is offered. Environments that were already added, and
 their variables, are not changed by it.
+
+**Import and export.** The Variables tab imports a CSV file and exports one,
+so a set of variables can be handed to a colleague or kept as a starting
+point. The columns are `environment`, `name`, `value` and `secret`:
+
+```csv
+environment,name,value,secret
+Staging,SHOP_URL,https://staging.example.org,no
+Staging,SHOP_PASSWORD,change-me,yes
+```
+
+An import adds environments that are new, replaces a variable of the same
+name, and says which rows it left out and why. An export leaves the values of
+secrets empty unless you ask for them; a file with them holds every password
+in plain text. **Sample file** downloads a small file in this layout.
 
 One environment is the default: runs read it. Another one can be named for a
 run:

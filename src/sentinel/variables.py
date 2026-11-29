@@ -5,11 +5,13 @@ as a secret is encrypted before it is written. The key is kept outside the
 project, in the home folder, so a copy of the project does not carry it.
 """
 
+import csv
+import io
 import json
 import os
 import re
 import secrets as random
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +36,56 @@ class Variable:
     value: str
     secret: bool
     readable: bool = True
+
+
+CSV_COLUMNS: tuple[str, ...] = ("environment", "name", "value", "secret")
+# A file to start from. The names and values are examples.
+SAMPLE_CSV = """\
+environment,name,value,secret
+Staging,SHOP_URL,https://staging.example.org,no
+Staging,SHOP_USER,tester@example.org,no
+Staging,SHOP_PASSWORD,change-me,yes
+UAT,SHOP_URL,https://uat.example.org,no
+UAT,SHOP_USER,tester@example.org,no
+UAT,SHOP_PASSWORD,change-me,yes
+"""
+_NO = ("no", "n", "false", "0")
+
+
+@dataclass
+class Imported:
+    """What importing a file of variables did."""
+
+    added: int = 0
+    replaced: int = 0
+    environments: list[str] = field(default_factory=list)  # ones that were new
+    skipped: list[str] = field(default_factory=list)  # rows left out, and why
+    problem: str = ""  # why the file could not be read at all
+
+    def summary(self) -> str:
+        """One line for the person: what came in, and what was left out."""
+        parts = [f"{self.added} added", f"{self.replaced} replaced"]
+        if self.environments:
+            parts.append(f"new environments: {', '.join(self.environments)}")
+        if self.skipped:
+            parts.append(
+                f"{len(self.skipped)} left out ({'; '.join(self.skipped[:3])})"
+            )
+        return ", ".join(parts)
+
+
+def _table(text: str) -> list[dict[str, str]]:
+    """The rows of a CSV text, by column name in small letters."""
+    lines = [line for line in text.lstrip("\ufeff").splitlines() if line.strip()]
+    if not lines:
+        return []
+    delimiter = next((mark for mark in ("\t", ";") if mark in lines[0]), ",")
+    rows = list(csv.reader(io.StringIO("\n".join(lines)), delimiter=delimiter))
+    names = [name.strip().lower() for name in rows[0]]
+    return [
+        {name: cell.strip() for name, cell in zip(names, row, strict=False)}
+        for row in rows[1:]
+    ]
 
 
 def keys_folder() -> Path:
@@ -152,6 +204,16 @@ class VariableStore:
             data["default"] = next(iter(data["environments"]), "")
         self._save(data)
 
+    def use(self, name: str) -> str:
+        """Make an environment the one runs read, adding it when it is new.
+
+        Returns what is wrong with the name when it cannot be added.
+        """
+        problem = "" if self.find(name) else self.add_environment(name)
+        if not problem:
+            self.set_default(self.find(name))
+        return problem
+
     def set_default(self, name: str) -> None:
         """Make an environment the one a run uses when it names none."""
         data = self._load()
@@ -203,6 +265,67 @@ class VariableStore:
         data = self._load()
         if data["environments"].get(environment, {}).pop(name, None) is not None:
             self._save(data)
+
+    def to_csv(self, with_secrets: bool = False) -> str:
+        """Every environment and variable as CSV text.
+
+        The value of a secret is left empty unless ``with_secrets``: the text
+        then holds every secret in plain letters. An environment without
+        variables gets a row of its own, so it is not lost.
+        """
+        buffer = io.StringIO()
+        writer = csv.writer(buffer, lineterminator="\n")
+        writer.writerow(CSV_COLUMNS)
+        for environment in self.environments():
+            found = self.variables(environment)
+            if not found:
+                writer.writerow([environment, "", "", ""])
+            for item in found:
+                value = item.value if with_secrets or not item.secret else ""
+                writer.writerow(
+                    [environment, item.name, value, "yes" if item.secret else "no"]
+                )
+        return buffer.getvalue()
+
+    def from_csv(self, text: str) -> Imported:
+        """Take the environments and variables of a CSV text in.
+
+        The columns are ``environment``, ``name``, ``value`` and ``secret``. A
+        row without a name only adds its environment. A variable of the same
+        name is replaced. ``secret`` is yes unless it says no: when in doubt, a
+        value is kept as a secret. A row that cannot be used is left out and
+        named; the other rows still come in.
+        """
+        done = Imported()
+        rows = _table(text)
+        if not rows or not {"environment", "name", "value"} <= rows[0].keys():
+            done.problem = (
+                "The file needs the columns environment, name and value on its "
+                "first line, and at least one row."
+            )
+            return done
+        for number, row in enumerate(rows, start=2):
+            wanted, name = row.get("environment", ""), row.get("name", "")
+            environment = self.find(wanted)
+            if not environment:
+                problem = self.add_environment(wanted)
+                if problem:
+                    done.skipped.append(f"row {number}: {problem}")
+                    continue
+                environment = self.find(wanted)
+                done.environments.append(environment)
+            if not name:
+                continue
+            had = any(item.name == name for item in self.variables(environment))
+            secret = row.get("secret", "").lower() not in _NO
+            problem = self.set(environment, name, row.get("value", ""), secret)
+            if problem:
+                done.skipped.append(f"row {number} ({name}): {problem}")
+            elif had:
+                done.replaced += 1
+            else:
+                done.added += 1
+        return done
 
     def for_run(self, environment: str) -> tuple[dict[str, str], frozenset[str]]:
         """The values a run reads from an environment, and which are no secrets.

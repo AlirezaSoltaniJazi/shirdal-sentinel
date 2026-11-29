@@ -1,4 +1,5 @@
-"""The secrets of a card: a name for the steps, and the variable it is read from."""
+"""The secrets and variables of a card: a name for the steps, and the key
+its value is read from."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -18,6 +19,7 @@ class SecretRow:
     place: str  # where its value was found; empty when it is not set
     in_data: bool  # the data rows still have a column of this name
     plain: bool = False  # a variable that is not marked as a secret
+    secret: bool = True  # the card names it as a secret, not as a variable
 
     @property
     def is_set(self) -> bool:
@@ -26,7 +28,7 @@ class SecretRow:
 
 
 def secret_rows(card: Card, source: Source) -> list[SecretRow]:
-    """The card's secrets, each with where its value is found on this computer."""
+    """The card's secrets and variables, each with where its value is found."""
     columns = card.data[0] if card.data else {}
     return [
         SecretRow(
@@ -35,8 +37,9 @@ def secret_rows(card: Card, source: Source) -> list[SecretRow]:
             source.place(variable),
             name in columns,
             variable in source.plain,
+            name in card.secrets,
         )
-        for name, variable in card.secrets.items()
+        for name, variable in card.outside().items()
     ]
 
 
@@ -60,19 +63,33 @@ def _state_words(row: SecretRow) -> str:
     return words
 
 
-def add_secret(card: Card, name: str, variable: str) -> str:
-    """Add a secret to the card; a variable left empty is named after the card.
+def add_secret(card: Card, name: str, variable: str, secret: bool = True) -> str:
+    """Add a secret, or a variable that may be shown, to the card.
 
-    Returns what is wrong with it, and adds nothing, when it cannot be added.
+    A key left empty is named after the card. Returns what is wrong with it,
+    and adds nothing, when it cannot be added.
     """
     name = name.strip().strip("{}").strip()
     variable = variable.strip() or (variable_for(card.name, name) if name else "")
     if not name:
-        return "Give the secret a name, such as password."
+        return "Give it a name, such as password."
     problem = name_problem(name, variable, card)
     if not problem:
-        card.secrets[name] = variable
+        (card.secrets if secret else card.variables)[name] = variable
     return problem
+
+
+def set_secret(card: Card, name: str, secret: bool) -> None:
+    """Make a name of the card a secret, or a variable that may be shown."""
+    key = card.secrets.pop(name, None) or card.variables.pop(name, None)
+    if key:
+        (card.secrets if secret else card.variables)[name] = key
+
+
+def remove_name(card: Card, name: str) -> None:
+    """Take a secret or a variable off the card."""
+    card.secrets.pop(name, None)
+    card.variables.pop(name, None)
 
 
 def drop_column(card: Card, name: str) -> None:
@@ -87,7 +104,7 @@ def secrets_form(
     source: Callable[[], Source],
     changed: Callable[[], None],
 ) -> None:
-    """The list of a card's secrets, with a row to add one.
+    """The list of a card's secrets and variables, with a row to add one.
 
     ``card`` returns the card as it is right now, ``source`` what values are
     read from right now: a variable set while the page is open shows after a
@@ -102,7 +119,9 @@ def secrets_form(
         listed.refresh()
 
     def add() -> None:
-        problem = add_secret(card(), name.value or "", variable.value or "")
+        problem = add_secret(
+            card(), name.value or "", variable.value or "", bool(hidden.value)
+        )
         if problem:
             ui.notify(problem, type="warning")
             return
@@ -115,7 +134,9 @@ def secrets_form(
     def listed() -> None:
         rows = secret_rows(card(), source())
         if not rows:
-            ui.label("This card has no secrets.").classes("text-sm s-muted")
+            ui.label("This card has no secrets or variables.").classes(
+                "text-sm s-muted"
+            )
         for row in rows:
             with ui.row().classes("w-full items-center gap-3 no-wrap s-language"):
                 with ui.column().classes("gap-0 grow min-w-0"):
@@ -132,27 +153,39 @@ def secrets_form(
                         "with its values in the card file as plain text. Copy the "
                         "value you need first."
                     )
+                ui.switch(
+                    "Secret",
+                    value=row.secret,
+                    on_change=lambda event, row=row: change(
+                        lambda: set_secret(card(), row.name, bool(event.value))
+                    ),
+                ).props("dense").tooltip(
+                    "On: hidden as dots in everything a run reports. Off: shown, "
+                    "for a value that may be seen, such as an address."
+                )
                 state = ui.label("Set" if row.is_set else "Not set").classes("s-pill")
                 state.classes("text-positive" if row.is_set else "text-warning")
                 state.tooltip(_state_words(row))
                 remove = ui.button(
                     icon="close",
                     on_click=lambda row=row: change(
-                        lambda: card().secrets.pop(row.name, None)
+                        lambda: remove_name(card(), row.name)
                     ),
                 ).props("flat round dense size=sm color=grey-6")
                 remove.props(f'aria-label="Remove {row.name}"').tooltip("Remove")
 
     with ui.column().classes("w-full gap-2 pt-4"):
         with ui.row().classes("items-center gap-3"):
-            ui.label("Secrets").classes("text-sm font-medium")
+            ui.label("Secrets and variables").classes("text-sm font-medium")
             ui.link("How this works", GUIDE_LINK).classes("text-xs")
             ui.link("Variables under Test data", "/data").classes("text-xs")
         ui.label(
-            "A password or key is not written into the card. Give it a name, use "
-            "it in a step as {{name}}, and say which variable holds it. The value "
-            f"is read when the card runs: from your shell, the {ENV_FILE} file, "
-            "or the variables under Test data. A secret is never shown."
+            "What differs from one environment to the next is not written into "
+            "the card: an address, an account, a password. Give it a name, use it "
+            "in a step as {{name}}, and say which variable holds it. The value is "
+            f"read when the card runs: from your shell, the {ENV_FILE} file, or "
+            "the variables of the environment under Test data. A secret is never "
+            "shown; switch Secret off for a value that may be seen."
         ).classes("text-sm s-muted")
         listed()
         with ui.row().classes("w-full items-center gap-3"):
@@ -161,7 +194,8 @@ def secrets_form(
             variable = ui.input("Variable", placeholder="named after the card if empty")
             variable.props("outlined dense").classes("grow").style("min-width: 220px")
             variable.on("keydown.enter", add)
-            ui.button("Add secret", icon="add", on_click=add).props("flat no-caps")
+            hidden = ui.switch("Secret", value=True).props("dense")
+            ui.button("Add", icon="add", on_click=add).props("flat no-caps")
             ui.button(icon="refresh", on_click=listed.refresh).props(
                 'flat round dense color=grey-6 aria-label="Check again"'
             ).tooltip("Check again which variables are set")

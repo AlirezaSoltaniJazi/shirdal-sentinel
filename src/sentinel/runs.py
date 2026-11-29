@@ -35,11 +35,12 @@ _ADDED_COLUMNS: dict[str, str] = {
     "video": "TEXT",
     "device": "TEXT NOT NULL DEFAULT ''",
     "videos": "TEXT NOT NULL DEFAULT '[]'",
+    "environment": "TEXT NOT NULL DEFAULT ''",
 }
 _COLUMNS = (
     "id, card_id, card_name, status, started_at, duration_ms, input_tokens, "
     "output_tokens, cost_usd, healed, error, steps_json, browser, headless, video, "
-    "device, videos"
+    "device, videos, environment"
 )
 
 
@@ -70,6 +71,7 @@ class RunRecord:
     video: str | None = None
     device: str = ""
     videos: list[dict[str, str]] = field(default_factory=list)
+    environment: str = ""  # the environment whose variables the run read
 
     def video_of(self, language: str) -> str | None:
         """The recording of one language; the run's own when it has no languages."""
@@ -171,6 +173,7 @@ def _record(row: tuple[Any, ...]) -> RunRecord:
         video=row[14],
         device=row[15],
         videos=json.loads(row[16] or "[]"),
+        environment=row[17],
     )
 
 
@@ -194,7 +197,7 @@ class RunStore:
     def save(self, run_id: str, result: CardResult) -> None:
         """Store (or replace) the result of one card run."""
         data = result.to_dict()
-        placeholders = ",".join("?" * 17)
+        placeholders = ",".join("?" * 18)
         with closing(self._connect()) as connection:
             connection.execute(
                 f"INSERT OR REPLACE INTO runs ({_COLUMNS}) VALUES ({placeholders})",
@@ -216,6 +219,7 @@ class RunStore:
                     result.video,
                     result.device,
                     json.dumps(result.videos),
+                    result.environment,
                 ),
             )
             connection.commit()

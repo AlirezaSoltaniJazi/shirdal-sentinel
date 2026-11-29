@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **One card runs against several environments.** The top bar shows the
+  environment in use and switches it; `--env`, `--sentinel-env` and
+  `SENTINEL_ENV` choose it for one run. Every run records its environment,
+  shown on the run's page and in the terminal report.
+- **Variables on a card.** Next to its secrets a card names variables
+  (`variables: {address: SHOP_URL}`): read the same way, but shown in reports.
+  **Card settings › Secrets and variables** has a **Secret** switch per name.
+- **Values per environment in `.env` and the shell.** A key with an
+  environment's prefix, such as `UAT__SHOP_URL`, is that key's value in that
+  environment only.
+- **Import and export of variables.** **Test data › Variables** imports a CSV
+  file (`environment`, `name`, `value`, `secret`), exports one with or without
+  the values of secrets, and offers a sample file.
+
+### Changed
+
+- The order in which a value is looked for: the shell, then `.env` with the
+  environment's prefix, then the environment under Test data, then `.env`
+  without a prefix. Before, a name in `.env` always won over Test data, so
+  switching the environment changed nothing for that name.
+- A run can name an environment that only the settings offer, without
+  variables under Test data: its values then come from the prefixed names.
+
 ## [1.3.0] - 2026-11-29
 
 ### Added

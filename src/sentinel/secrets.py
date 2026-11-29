@@ -52,97 +52,176 @@ def environment(root: Path) -> dict[str, str]:
     return {**read_env_file(root / ENV_FILE), **os.environ}
 
 
+def environment_prefix(name: str) -> str:
+    """What marks a name as belonging to one environment: ``UAT_QA__`` for "UAT (QA)".
+
+    ``UAT_QA__SHOP_URL`` in the ``.env`` file or the shell is the value of
+    ``SHOP_URL`` in that environment only.
+    """
+    words = re.sub(r"[^A-Za-z0-9]+", "_", name).strip("_").upper()
+    return f"{words}__" if words else ""
+
+
 @dataclass(frozen=True)
 class Source:
     """Everything a run can read a card's secrets and variables from."""
 
     values: dict[str, str]
     plain: frozenset[str] = frozenset()  # keys whose value is not a secret
-    environment: str = ""  # the environment under Test data that is in use
+    environment: str = ""  # the environment that is in use
     problem: str = ""  # why the environment asked for cannot be used
     places: dict[str, str] = field(default_factory=dict)  # key: where it was found
+    # Keys whose value is a variable under Test data that is marked as a secret.
+    guarded: frozenset[str] = frozenset()
 
     def place(self, key: str) -> str:
         """Where the value of a key comes from, in words; empty when not set."""
         return self.places.get(key, "")
 
 
-def read_source(root: Path, store: VariableStore, asked: str = "") -> Source:
-    """What a run reads values from, the first that has one winning:
+def known_environments(
+    store: VariableStore, offered: tuple[str, ...] = ()
+) -> list[str]:
+    """Every environment a run can name: the ones with variables under Test
+    data, then the ones the settings offer."""
+    known = store.environments()
+    taken = {name.casefold() for name in known}
+    return known + [name for name in offered if name.casefold() not in taken]
 
-    the real environment, the project's ``.env`` file, then the variables of
-    an environment under Test data. That environment is ``asked``, or the one
-    named in ``SENTINEL_ENV``, or the default one.
+
+def _choose(
+    store: VariableStore, asked: str, offered: tuple[str, ...]
+) -> tuple[str, str]:
+    """The environment of a run, and why the one asked for cannot be used."""
+    if not asked:
+        return store.default(), ""
+    known = known_environments(store, offered)
+    for name in known:
+        if name.casefold() == asked.strip().casefold():
+            return name, ""
+    return "", (
+        f"There is no environment called '{asked}' "
+        f"(there is: {', '.join(known) or 'none yet'})."
+    )
+
+
+def _for_one(found: dict[str, str], prefix: str) -> dict[str, str]:
+    """The entries that carry an environment's prefix, without the prefix."""
+    if not prefix:
+        return {}
+    return {
+        key[len(prefix) :]: value
+        for key, value in found.items()
+        if key.startswith(prefix) and len(key) > len(prefix)
+    }
+
+
+def read_source(
+    root: Path, store: VariableStore, asked: str = "", offered: tuple[str, ...] = ()
+) -> Source:
+    """What a run reads values from. The first of these that has one wins:
+
+    1. the shell, with the environment's prefix (``UAT__NAME``), then without;
+    2. the ``.env`` file with the prefix;
+    3. the variables of the environment under Test data;
+    4. the ``.env`` file without a prefix.
+
+    So the shell beats files and the web app, and a value given for one
+    environment beats a value given for all of them. The environment is
+    ``asked``, or the one named in ``SENTINEL_ENV``, or the default one.
     """
     asked = asked or os.environ.get(ENVIRONMENT_VARIABLE, "")
-    name = store.find(asked) if asked else store.default()
-    problem = ""
-    if asked and not name:
-        known = ", ".join(store.environments()) or "none yet"
-        problem = (
-            f"There is no environment called '{asked}' under Test data "
-            f"(there is: {known})."
-        )
-    kept, plain = store.for_run(name) if name else ({}, frozenset())
+    name, problem = _choose(store, asked, offered)
+    prefix = environment_prefix(name)
+    kept, open_names = store.for_run(name) if name else ({}, frozenset())
     file = {
         key: value for key, value in read_env_file(root / ENV_FILE).items() if value
     }
     shell = {key: value for key, value in os.environ.items() if value}
-    places = dict.fromkeys(kept, f"{name}, under Test data")
-    places |= dict.fromkeys(file, f"the {ENV_FILE} file")
-    places |= dict.fromkeys(shell, "your shell")
-    outside = file | shell
-    return Source({**kept, **outside}, plain - outside.keys(), name, problem, places)
+    panel = f"{name}, under Test data"
+    # From the weakest to the strongest: a later layer replaces an earlier one.
+    layers: list[tuple[dict[str, str], str]] = [
+        (file, f"the {ENV_FILE} file"),
+        (kept, panel),
+        (_for_one(file, prefix), f"the {ENV_FILE} file, as {prefix}"),
+        (shell, "your shell"),
+        (_for_one(shell, prefix), f"your shell, as {prefix}"),
+    ]
+    values: dict[str, str] = {}
+    places: dict[str, str] = {}
+    for found, place in layers:
+        for key, value in found.items():
+            values[key] = value
+            places[key] = f"{place}{key}" if place.endswith("__") else place
+    from_panel = {key for key in kept if places[key] == panel}
+    return Source(
+        values,
+        frozenset(from_panel & open_names),
+        name,
+        problem,
+        places,
+        frozenset(from_panel - open_names),
+    )
 
 
 def split(
     card: Card, values: dict[str, str], source: Source
 ) -> tuple[dict[str, str], dict[str, str]]:
-    """A card's values in two parts: what must be hidden, and what may be shown."""
-    hidden = {
-        name: value
-        for name, value in values.items()
-        if card.secrets[name] not in source.plain
-    }
-    shown = {name: value for name, value in values.items() if name not in hidden}
+    """A card's values in two parts: what must be hidden, and what may be shown.
+
+    A value is shown when the card names it as a variable, or when it is a
+    variable under Test data that is not marked as a secret. A variable that
+    Test data marks as a secret is hidden whatever the card calls it.
+    """
+    keys = card.outside()
+
+    def may_be_shown(name: str) -> bool:
+        if keys[name] in source.guarded:
+            return False
+        return name in card.variables or keys[name] in source.plain
+
+    shown = {name: value for name, value in values.items() if may_be_shown(name)}
+    hidden = {name: value for name, value in values.items() if name not in shown}
     return hidden, shown
 
 
 def used_secrets(card: Card) -> list[str]:
-    """The secrets of a card that a step, the description or the start URL uses."""
+    """The secrets and variables of a card that a step, the description or the
+    start URL uses."""
     used = set(placeholders(" ".join(card.texts())))
-    return [name for name in card.secrets if name in used]
+    return [name for name in card.outside() if name in used]
 
 
 def resolve(card: Card, env: dict[str, str]) -> tuple[dict[str, str], list[str]]:
-    """The value of every secret the card uses, and the ones that are not set.
+    """The value of everything the card reads from outside, and what is not set.
 
     The second list names what is missing as ``name (VARIABLE)``. A variable
     that is set but empty counts as missing: an empty password is never meant.
     """
     values, missing = {}, []
+    keys = card.outside()
     for name in used_secrets(card):
-        variable = card.secrets[name]
-        value = env.get(variable, "")
+        value = env.get(keys[name], "")
         if value:
             values[name] = value
         else:
-            missing.append(f"{name} ({variable})")
+            missing.append(f"{name} ({keys[name]})")
     return values, missing
 
 
 def missing_message(missing: list[str], environment_name: str = "") -> str:
-    """What to tell the person when a card's secrets are not set."""
+    """What to tell the person when what a card needs is not set."""
+    prefix = environment_prefix(environment_name)
     panel = (
         f"add it to the {environment_name} environment under Test data"
         if environment_name
         else "add it to an environment under Test data"
     )
+    only = f" (or with {prefix} in front, for this environment only)" if prefix else ""
     return (
-        "This card needs secrets that are not set on this computer: "
-        f"{', '.join(missing)}. Set the environment variable in your shell, "
-        f"write it into a {ENV_FILE} file next to pyproject.toml (git ignores "
-        f"it), or {panel}."
+        "This card needs values that are not set on this computer: "
+        f"{', '.join(missing)}. Set the name in your shell or in the {ENV_FILE} "
+        f"file next to pyproject.toml{only}, or {panel}."
     )
 
 
@@ -174,7 +253,7 @@ def own_columns(row: Row, card: Card) -> Row:
     environment. The secret is what counts, and the old value must not be
     typed, shown or handed to Claude.
     """
-    return {name: value for name, value in row.items() if name not in card.secrets}
+    return {name: value for name, value in row.items() if name not in card.outside()}
 
 
 def variable_for(card_name: str, secret: str) -> str:
@@ -194,8 +273,8 @@ def name_problem(name: str, variable: str, card: Card) -> str:
         )
     if name in LANGUAGE_COLUMNS:
         return f"'{name}' is taken: it stands for the language of a run."
-    if name in card.secrets:
-        return f"This card already has a secret called '{name}'."
+    if name in card.outside():
+        return f"This card already has a secret or variable called '{name}'."
     return ""
 
 

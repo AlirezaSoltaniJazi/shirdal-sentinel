@@ -552,3 +552,41 @@ class TestSecrets:
         unknown = project.runpytest_subprocess(str(card), "--sentinel-env", "Moon")
         unknown.assert_outcomes(failed=1)
         unknown.stdout.fnmatch_lines(["*no environment called 'Moon'*"])
+
+    def test_one_card_runs_in_two_environments(
+        self, project: pytest.Pytester, site_url: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        for name in ("SHOP_WORD", "SENTINEL_ENV", "UAT__SHOP_WORD"):
+            monkeypatch.delenv(name, raising=False)
+        monkeypatch.setenv(KEY_VARIABLE, Fernet.generate_key().decode())
+        store = VariableStore(project.path / ".sentinel" / "variables.json")
+        store.add_environment("Staging")
+        store.set("Staging", "SHOP_WORD", "Record", False)
+        # UAT has no variables of its own: its value stands in the .env file.
+        (project.path / ".env").write_text(
+            "SHOP_WORD=Bakery\nUAT__SHOP_WORD=Shop\n", encoding="utf-8"
+        )
+        text = _SECRET.format(url=site_url).replace("secrets:", "variables:")
+        card = project.path / "cards" / "word.card.yaml"
+        card.write_text(text, encoding="utf-8")
+        runs = RunStore(project.path / ".sentinel" / "runs.db")
+
+        staging = project.runpytest_subprocess(str(card), "--sentinel-run-id", "one")
+        staging.assert_outcomes(passed=1)
+        record = runs.get("one")
+        assert record is not None and record.environment == "Staging"
+        # The card calls it a variable, so the report shows it.
+        assert record.steps[1]["text"] == "search for Record"
+
+        project.makepyprojecttoml(
+            '[tool.sentinel.browser]\nname = "chromium"\ntimeout_ms = 1500\n\n'
+            '[tool.sentinel.variables]\nenvironments = ["Staging", "UAT"]\n\n'
+            '[tool.pytest.ini_options]\naddopts = "--sentinel-headless"\n'
+        )
+        uat = project.runpytest_subprocess(
+            str(card), "--sentinel-run-id", "two", "--sentinel-env", "UAT", "-rA"
+        )
+        uat.assert_outcomes(passed=1)
+        record = runs.get("two")
+        assert record is not None and record.environment == "UAT"
+        assert record.steps[1]["text"] == "search for Shop"

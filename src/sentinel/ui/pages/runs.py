@@ -299,6 +299,8 @@ def page_run_detail(run_id: str) -> None:
             with ui.row().classes("items-center gap-2 s-muted -mt-3"):
                 ui.icon("public", size="16px")
                 parts = [info.label if info else record.browser, record.device, window]
+                if record.environment:
+                    parts.append(f"environment {record.environment}")
                 ui.label(", ".join(part for part in parts if part)).classes("text-sm")
         if record.error:
             with ui.card().classes("w-full p-4"):

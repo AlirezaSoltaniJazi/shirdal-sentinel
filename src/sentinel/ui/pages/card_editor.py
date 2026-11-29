@@ -399,7 +399,7 @@ class CardEditor:
         used = placeholders(" ".join(self.card.texts()))
         # The language of a run is filled in by the run and a secret is read
         # from the environment: neither is a column of the data rows.
-        apart = {*LANGUAGE_COLUMNS, *self.card.secrets}
+        apart = {*LANGUAGE_COLUMNS, *self.card.outside()}
         return [name for name in used if name not in apart]
 
     def _data_key(self) -> tuple[int, tuple[str, ...]]:

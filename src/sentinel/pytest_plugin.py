@@ -182,7 +182,8 @@ class CardFile(pytest.File):
 
 def format_result(result: CardResult) -> str:
     """Step-by-step text report of a card run."""
-    lines = [f"Card '{result.name}': {result.status.value}"]
+    where = f" in {result.environment}" if result.environment else ""
+    lines = [f"Card '{result.name}'{where}: {result.status.value}"]
     if result.error:
         lines.append(f"  {result.error}")
     shown_row, shown_language = None, ""
@@ -335,6 +336,7 @@ class CardItem(pytest.Item):
             settings.root,
             VariableStore(settings.variables_path),
             str(config.getoption("sentinel_env") or ""),
+            settings.environments,
         )
         values, missing = resolve(card, source.values)
         secrets, variables = split(card, values, source)
@@ -363,7 +365,7 @@ class CardItem(pytest.Item):
             variables=variables,
         )
         headless = resolve_headless(card.session.headless, _forced_window(config))
-        problem = source.problem if card.secrets else ""
+        problem = source.problem if card.outside() else ""
         if missing and not problem:
             problem = missing_message(missing, source.environment)
         if problem:
@@ -376,6 +378,7 @@ class CardItem(pytest.Item):
             result = _in_browser(card, compiler, options, headless, sink)
         result.browser = settings.browser.name
         result.device = settings.browser.device_label()
+        result.environment = source.environment if card.outside() else ""
         result.headless = headless
         RunStore(settings.db_path).save(run_id, result)
         _book(config, result)
