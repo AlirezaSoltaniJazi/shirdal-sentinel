@@ -5,7 +5,15 @@ from pathlib import Path
 from typing import Any
 
 from sentinel.secrets import MASK
-from sentinel.variables import KEY_VARIABLE, Variable, VariableStore
+from sentinel.ui.components.csv_upload import import_button
+from sentinel.variables import (
+    KEY_VARIABLE,
+    NO_SECRET_HERE,
+    SAMPLE_CSV,
+    Variable,
+    VariableStore,
+    looks_secret,
+)
 
 GUIDE_LINK = "/guide#secrets"
 
@@ -31,6 +39,22 @@ def key_words(store: VariableStore) -> str:
     return "~" + place[len(home) :] if place.startswith(home) else place
 
 
+def permanent_words(variable: Variable, store: VariableStore) -> str:
+    """What the Permanent switch of a variable means, for its tooltip."""
+    if variable.secret:
+        return NO_SECRET_HERE
+    place = Path(store.permanent_place()).name or "a file that is committed"
+    if variable.permanent:
+        return (
+            f"Saved in {place}, which is committed: everyone with the project "
+            "has this value. Switch off to keep it on this computer only."
+        )
+    return (
+        f"Saved on this computer only. Switch on to save it in {place}, which "
+        "is committed, so everyone with the project has it."
+    )
+
+
 def shown_value(variable: Variable) -> str:
     """What the list shows for a variable: a secret is never written out."""
     if not variable.secret:
@@ -41,11 +65,17 @@ def shown_value(variable: Variable) -> str:
 def _variable_rows(
     store: VariableStore, environment: str, changed: Callable[[], None]
 ) -> None:
-    """The variables of one environment, each with a button to remove it."""
+    """The variables of one environment: value, marks and a button to remove."""
     from nicegui import ui
 
     def remove(name: str) -> None:
         store.remove(environment, name)
+        changed()
+
+    def move(name: str, permanent: bool) -> None:
+        problem = store.make_permanent(environment, name, permanent)
+        if problem:
+            ui.notify(problem, type="warning", timeout=8000)
         changed()
 
     found = store.variables(environment)
@@ -60,13 +90,30 @@ def _variable_rows(
                     "This secret was encrypted with a key that is not on this "
                     "computer. Save it again to replace it."
                 )
+            if item.overrides:
+                ui.label("Yours").classes("s-pill s-muted").tooltip(
+                    "The project has a permanent variable of this name. On this "
+                    "computer your own value is used instead. Remove it to go "
+                    "back to the permanent one."
+                )
             if item.secret:
                 ui.label("Secret").classes("s-pill s-muted").tooltip(
                     "Saved encrypted, and hidden in everything a run reports"
                 )
+            permanent = ui.switch(
+                "Permanent",
+                value=item.permanent,
+                on_change=lambda event, name=item.name: move(name, bool(event.value)),
+            ).props("dense")
+            permanent.set_enabled(not item.secret)
+            permanent.tooltip(permanent_words(item, store))
             ui.button(icon="close", on_click=lambda name=item.name: remove(name)).props(
                 f'flat round dense size=sm color=grey-6 aria-label="Remove {item.name}"'
-            ).tooltip("Remove")
+            ).tooltip(
+                "Remove. It is gone for everyone once you commit."
+                if item.permanent
+                else "Remove"
+            )
 
 
 def _add_row(
@@ -77,33 +124,105 @@ def _add_row(
 
     def save() -> None:
         problem = store.set(
-            environment, name.value or "", value.value or "", bool(secret.value)
+            environment,
+            name.value or "",
+            value.value or "",
+            bool(secret.value),
+            bool(permanent.value) and not secret.value,
         )
         if problem:
             ui.notify(problem, type="warning")
             return
         changed()
 
+    def by_name() -> None:
+        # A name such as SHOP_PASSWORD says what it holds: the switch goes on.
+        if looks_secret(name.value or ""):
+            secret.set_value(True)
+
     with ui.row().classes("w-full items-center gap-3 pt-2"):
-        name = ui.input("Name", placeholder="SHOP_PASSWORD")
+        name = ui.input("Name", placeholder="SHOP_URL")
         name.props("outlined dense").style("width: 260px")
-        value = ui.input("Value", password=True, password_toggle_button=True)
+        name.on("blur", by_name)
+        value = ui.input("Value")
         value.props("outlined dense").classes("grow").style("min-width: 220px")
         value.on("keydown.enter", save)
         secret = ui.switch(
             "Secret",
-            value=True,
+            value=False,
             on_change=lambda event: value.props(
                 f"type={'password' if event.value else 'text'}"
             ),
         )
         secret.tooltip(
-            "A secret is saved encrypted and never shown again, here or in a run. "
-            "Switch it off for a value that may be seen, such as an address."
+            "Off: the value is saved and shown as it is. On: it is saved "
+            "encrypted and never shown again, here or in a run. The switch "
+            "turns itself on for a name such as SHOP_PASSWORD."
+        )
+        permanent = ui.switch("Permanent", value=False)
+        permanent.bind_enabled_from(secret, "value", lambda on: not on)
+        permanent.tooltip(
+            "Off: saved on this computer only. On: saved in a file that is "
+            "committed, so everyone with the project has it. A secret cannot "
+            "be permanent."
         )
         ui.button("Save variable", icon="save", on_click=save).props(
             "unelevated no-caps"
         ).tooltip("A variable of the same name is replaced")
+
+
+def _files_row(store: VariableStore, changed: Callable[[], None]) -> None:
+    """Import and export of every environment's variables as a CSV file."""
+    from nicegui import ui
+
+    def uploaded(text: str) -> None:
+        done = store.from_csv(text)
+        if done.problem:
+            ui.notify(done.problem, type="warning", timeout=8000)
+            return
+        tone = "warning" if done.skipped else "positive"
+        ui.notify(f"Imported: {done.summary()}", type=tone, timeout=10000)
+        changed()
+
+    def export(with_secrets: bool) -> None:
+        name = "variables-with-secrets.csv" if with_secrets else "variables.csv"
+        ui.download.content(store.to_csv(with_secrets), name, "text/csv")
+
+    async def export_secrets() -> None:
+        with ui.dialog() as dialog, ui.card():
+            ui.label("Export with the secret values?").classes("font-medium")
+            ui.label(
+                "The file will hold every password and key in plain text. Keep it "
+                "out of the project folder, hand it over in a safe way, and "
+                "delete it afterwards."
+            ).classes("text-sm s-muted max-w-md")
+            with ui.row().classes("w-full justify-end gap-2"):
+                ui.button("Cancel", on_click=lambda: dialog.submit(False)).props("flat")
+                ui.button("Export", on_click=lambda: dialog.submit(True)).props(
+                    "unelevated color=negative"
+                )
+        if await dialog:
+            export(True)
+
+    with ui.row().classes("w-full items-center gap-2"):
+        import_button(
+            uploaded,
+            "Columns: environment, name, value, secret. New environments are "
+            "added, and a variable of the same name is replaced.",
+        )
+        with ui.dropdown_button("Export CSV", icon="download", auto_close=True) as out:
+            ui.item("Without secret values", on_click=lambda: export(False))
+            ui.item("With secret values…", on_click=export_secrets)
+        out.props("flat dense no-caps")
+        ui.button(
+            "Sample file",
+            icon="description",
+            on_click=lambda: ui.download.content(
+                SAMPLE_CSV, "variables-sample.csv", "text/csv"
+            ),
+        ).props("flat dense no-caps").classes("s-muted").tooltip(
+            "A small file in the layout the import reads"
+        )
 
 
 def variables_panel(
@@ -136,7 +255,10 @@ def variables_panel(
     async def remove(name: str) -> None:
         with ui.dialog() as dialog, ui.card():
             ui.label(f"Remove {name} and all its variables?").classes("font-medium")
-            ui.label("This cannot be undone.").classes("text-sm s-muted")
+            ui.label(
+                "This cannot be undone. Its permanent variables are removed too, "
+                "for everyone once you commit."
+            ).classes("text-sm s-muted")
             with ui.row().classes("w-full justify-end gap-2"):
                 ui.button("Cancel", on_click=lambda: dialog.submit(False)).props("flat")
                 ui.button("Remove", on_click=lambda: dialog.submit(True)).props(
@@ -199,17 +321,20 @@ def variables_panel(
     ui.label(
         "Values your cards need that differ from one environment to the next, "
         "such as an address, an account or a password. A card names a variable "
-        "under Card settings › Secrets and uses it in a step as {{name}}. Runs "
-        "read the default environment."
+        "under Card settings › Secrets and variables and uses it in a step as "
+        "{{name}}. Runs read the default environment, which the top bar shows."
     ).classes("text-sm s-muted max-w-3xl")
     with ui.row().classes("items-center gap-3"):
-        ui.label("Saved on this computer only. Secrets are saved encrypted.").classes(
-            "text-sm s-muted"
-        ).tooltip(
+        ui.label(
+            "Saved on this computer only, unless a variable is permanent: those "
+            "are in a file you commit. Secrets are saved encrypted, and are "
+            "never permanent."
+        ).classes("text-sm s-muted").tooltip(
             f"The key that opens the secrets is kept outside the project: "
             f"{key_words(store)}. {KEY_VARIABLE} can hold the key instead. In CI, "
             "set an environment variable of the same name as the variable: it "
             "wins over what is saved here."
         )
         ui.link("How secrets and variables work", GUIDE_LINK).classes("text-xs")
+    _files_row(store, body.refresh)
     body()

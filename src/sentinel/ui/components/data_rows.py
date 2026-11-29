@@ -4,10 +4,10 @@ from collections.abc import Callable
 from typing import Any
 
 from sentinel.data_rows import Row, fit_rows, parse_table
+from sentinel.ui.components.csv_upload import import_button
 
 # More rows than this are kept but not drawn, to keep the page quick.
 MAX_SHOWN = 60
-_MAX_FILE_BYTES = 2_000_000
 
 
 def import_rows(text: str, columns: list[str]) -> tuple[list[Row], str, str]:
@@ -44,11 +44,9 @@ def data_rows_editor(
     ``rows`` is edited in place. ``redraw`` is called after a row is added or
     removed or a file is imported; typing in a cell does not redraw anything.
     """
-    from nicegui import events, ui
+    from nicegui import ui
 
-    async def uploaded(event: events.UploadEventArguments) -> None:
-        text = (await event.file.read()).decode("utf-8-sig", errors="replace")
-        picker.reset()
+    def uploaded(text: str) -> None:
         found, problem, note = import_rows(text, columns)
         if problem:
             ui.notify(problem, type="warning", timeout=8000)
@@ -81,15 +79,7 @@ def data_rows_editor(
                 "text-xs s-muted"
             )
             ui.space()
-            picker = ui.upload(
-                on_upload=uploaded, auto_upload=True, max_file_size=_MAX_FILE_BYTES
-            ).props('accept=".csv,.tsv,.txt"')
-            picker.classes("hidden")
-            ui.button(
-                "Import CSV",
-                icon="upload_file",
-                on_click=lambda: picker.run_method("pickFiles"),
-            ).props("flat dense no-caps")
+            import_button(uploaded)
             ui.button("Add row", icon="add", on_click=add).props("flat dense no-caps")
             if rows:
                 ui.button("Clear", icon="delete_sweep", on_click=clear).props(

@@ -29,7 +29,7 @@ from sentinel.models import AccessibilityWatch, Card
 from sentinel.results import CardResult, Status
 from sentinel.runs import RunStore, new_run_id
 from sentinel.secrets import Discreet, missing_message, read_source, resolve, split
-from sentinel.variables import VariableStore
+from sentinel.variables import open_store
 
 _SETTINGS_KEY = pytest.StashKey[Settings]()
 _FORCED_KEY = pytest.StashKey[tuple[str, ...]]()
@@ -182,7 +182,8 @@ class CardFile(pytest.File):
 
 def format_result(result: CardResult) -> str:
     """Step-by-step text report of a card run."""
-    lines = [f"Card '{result.name}': {result.status.value}"]
+    where = f" in {result.environment}" if result.environment else ""
+    lines = [f"Card '{result.name}'{where}: {result.status.value}"]
     if result.error:
         lines.append(f"  {result.error}")
     shown_row, shown_language = None, ""
@@ -333,8 +334,9 @@ class CardItem(pytest.Item):
         settings = for_card(settings, card.session, config.stash[_FORCED_KEY])
         source = read_source(
             settings.root,
-            VariableStore(settings.variables_path),
+            open_store(settings),
             str(config.getoption("sentinel_env") or ""),
+            settings.environments,
         )
         values, missing = resolve(card, source.values)
         secrets, variables = split(card, values, source)
@@ -363,7 +365,7 @@ class CardItem(pytest.Item):
             variables=variables,
         )
         headless = resolve_headless(card.session.headless, _forced_window(config))
-        problem = source.problem if card.secrets else ""
+        problem = source.problem if card.outside() else ""
         if missing and not problem:
             problem = missing_message(missing, source.environment)
         if problem:
@@ -376,6 +378,7 @@ class CardItem(pytest.Item):
             result = _in_browser(card, compiler, options, headless, sink)
         result.browser = settings.browser.name
         result.device = settings.browser.device_label()
+        result.environment = source.environment if card.outside() else ""
         result.headless = headless
         RunStore(settings.db_path).save(run_id, result)
         _book(config, result)

@@ -121,23 +121,37 @@ value in place of the name.
 
 ## Secrets
 
-A password, a key or a token is not written into a card. The card only names
-it, and the value is read when the card runs.
+What differs from one environment to the next is not written into a card: the
+address of the app, an account, a password. The card only names it, and the
+value is read when the card runs.
 
-1. Open **Card settings** and find **Secrets**.
-2. Give the secret a name, such as `password`, and say which variable holds
-   it, such as `SHOP_PASSWORD`. Leave the variable empty and it is named after
-   the card.
-3. Use the name in a step: `type {{password}} into Password`.
+1. Open **Card settings** and find **Secrets and variables**.
+2. Give it a name, such as `password`, and say which variable holds it, such
+   as `SHOP_PASSWORD`. Leave the variable empty and it is named after the card.
+3. Switch **Secret** on for a password or a key: runs then show dots in its
+   place. It is off to begin with, and switches itself on for a name such as
+   `password`.
+4. Use the name in a step: `type {{password}} into Password`.
 
-When the card runs, the value is looked for in three places. The first one
-that has it wins:
+### One card, several environments
 
-| Where | Good for |
-|---|---|
-| The environment of your shell: `export SHOP_PASSWORD=...` | CI, and one run with another value |
-| The `.env` file next to `pyproject.toml`: `SHOP_PASSWORD=...` | Your own computer. Git ignores the file. |
-| **Test data**, tab **Variables** | Values you keep in this web app, one set per environment |
+The same card runs against any environment. The top bar shows the environment
+in use; pick another one there and the next run reads that one's values. On
+the command line it is `uv run sentinel run --env UAT`.
+
+A value is looked for in these places, and the first one that has it wins:
+
+| Order | Where | Good for |
+|---|---|---|
+| 1 | The shell: `UAT__SHOP_URL`, then `SHOP_URL` | CI, and one run with another value |
+| 2 | The `.env` file with the environment's prefix: `UAT__SHOP_URL=...` | Values per environment, kept in a file |
+| 3 | **Test data**, tab **Variables**, the environment in use: your own value, then the permanent one | Values kept in this web app |
+| 4 | The `.env` file without a prefix: `SHOP_URL=...` | What is the same in every environment |
+
+The prefix is the environment's name in capitals, with `_` for anything that
+is not a letter or a digit, and two `_` after it: `UAT__`, `PRE_PROD__`. The
+list under **Secrets and variables** says for each name where its value was
+found. Every run records its environment, and the run's page shows it.
 
 What happens to the value:
 
@@ -170,7 +184,19 @@ environment.
 - **Variables.** Each has a name, a value and a **Secret** switch. A secret is
   saved encrypted, is never shown again and is hidden in runs. Switch it off
   for a value that may be seen, such as an address: runs then show it.
-- **Where it is saved.** In `.sentinel/variables.json`, on this computer only.
+- **Personal or permanent.** A variable is saved on this computer only, until
+  you switch **Permanent** on. A permanent variable is saved in
+  `cards/variables.yaml`, which you commit, so everyone with the project has
+  it. Use it for what the whole team needs and may see, such as the address
+  of each environment. A secret can never be permanent. Your own value of the
+  same name is used on your computer in place of a permanent one.
+- **Import and export.** **Import CSV** takes a file with the columns
+  `environment`, `name`, `value`, `secret` and `permanent`; **Sample file** downloads one to
+  start from. **Export CSV** writes every environment to such a file. The
+  values of secrets are left out unless you choose **With secret values**; that
+  file holds them in plain text, so hand it over in a safe way and delete it.
+- **Where personal variables are saved.** In `.sentinel/variables.json`, on
+  this computer only.
   The key that opens the secrets is in `~/.sentinel/keys/`, outside the
   project, so a copy of the project folder does not carry it. Without the key
   a secret cannot be read and has to be saved again. `SENTINEL_KEY` can hold

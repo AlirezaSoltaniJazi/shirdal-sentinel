@@ -68,6 +68,7 @@ class CardResult:
     error: str | None = None
     browser: str = ""
     device: str = ""  # the device label the run used, in words
+    environment: str = ""  # the environment whose variables the run read
     headless: bool = False
     video: str | None = None  # file name of the session recording, if any
     # Every recording of the run: one per language for a card checked in
@@ -129,6 +130,7 @@ class CardResult:
             "error": self.error,
             "browser": self.browser,
             "device": self.device,
+            "environment": self.environment,
             "headless": self.headless,
             "video": self.video,
             "videos": self.videos,

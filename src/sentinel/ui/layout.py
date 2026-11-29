@@ -24,6 +24,58 @@ _KIND_ICONS = {
     "Profile": "account_circle",
 }
 PRIMARY = "#4f46e5"
+_LONGEST_SHOWN = 18  # characters of an environment's name in the top bar
+
+
+def _environment_picker() -> None:
+    """Which environment the runs read their values from, and a way to change it."""
+    from nicegui import ui
+
+    from sentinel.secrets import known_environments
+    from sentinel.ui.services import get_settings
+    from sentinel.variables import open_store
+
+    settings = get_settings()
+    store = open_store(settings)
+
+    def use(name: str) -> None:
+        problem = store.use(name)
+        if problem:
+            ui.notify(problem, type="warning")
+            return
+        ui.notify(f"Runs now read the values of {name}.", type="positive")
+        shown.refresh()
+
+    seen = {"name": store.default()}
+
+    def follow() -> None:
+        # The default can change elsewhere: on the Test data page, by an
+        # import, in another tab. The bar must not show a stale one.
+        if store.default() != seen["name"]:
+            shown.refresh()
+
+    @ui.refreshable
+    def shown() -> None:
+        current = seen["name"] = store.default()
+        label = current if len(current) <= _LONGEST_SHOWN else current[:17] + "…"
+        with ui.dropdown_button(
+            label or "Environment", icon="dns", auto_close=True
+        ) as button:
+            for name in known_environments(store, settings.environments):
+                item = ui.item(name, on_click=lambda name=name: use(name))
+                if name == current:
+                    item.classes("font-semibold")
+        button.props("flat dense no-caps").classes("s-muted")
+        button.props('aria-label="Environment of the runs"')
+        button.tooltip(
+            f"Runs read the values of {current}. Its variables are under Test data."
+            if current
+            else "No environment is chosen yet. Pick the one the runs should "
+            "read their values from."
+        )
+
+    shown()
+    ui.timer(2.0, follow)
 
 
 def header(active: str = "") -> Callable[[], None]:
@@ -62,6 +114,7 @@ def header(active: str = "") -> Callable[[], None]:
                 if label == "Locators":
                     refresh_badge = _waiting_badge()
         ui.space()
+        _environment_picker()
         toggle = (
             ui.button(on_click=toggle_dark)
             .props(

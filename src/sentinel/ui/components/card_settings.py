@@ -14,7 +14,7 @@ from sentinel.ui.components.card_video import video_select
 from sentinel.ui.components.localization_form import localization_form
 from sentinel.ui.components.secrets_form import secrets_form
 from sentinel.ui.services import get_cards, get_settings
-from sentinel.variables import VariableStore
+from sentinel.variables import open_store
 
 _HEADED, _HEADLESS = "headed", "headless"
 _AS_SETTINGS = ""  # the choice that leaves a setting to the Settings page
@@ -201,7 +201,9 @@ def card_settings(
             _browser_fields(card, settings)
         secrets_form(
             card,
-            lambda: read_source(settings.root, VariableStore(settings.variables_path)),
+            lambda: read_source(
+                settings.root, open_store(settings), offered=settings.environments
+            ),
             secrets_changed,
         )
         accessibility_watch(card)
