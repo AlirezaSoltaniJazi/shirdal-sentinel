@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Sentinel is published on PyPI** as `shirdal-sentinel`: `uv add
+  shirdal-sentinel` or `pip install shirdal-sentinel`. Every release is built
+  from its tag, checked in an empty folder and published by the release
+  workflow, with no token stored (trusted publishing). The built files are
+  attached to the GitHub Release too.
+- **`sentinel init`** sets up a project: it adds the example cards to `cards/`
+  and the lines `.gitignore` needs, and replaces nothing that is there.
+- The package carries the example cards and the changelog, so an installed
+  copy shows its release notes on the System page.
+- The System page's check for newer versions also says when a newer Sentinel
+  is out.
+- CI installs the built package into an environment of its own and runs a
+  card with it from an empty folder.
+
+### Changed
+
+- The source archive holds the package only, without the repository's tooling.
+
+### Fixed
+
+- The spelling of the name in the licence.
+
 ## [1.1.0] - 2026-11-29
 
 ### Added

@@ -417,6 +417,7 @@ kept. A card checked in several languages keeps one video per language.
 
 | Command | What it does |
 |---|---|
+| `uv run sentinel init` | Sets up a folder: example cards, and what git must ignore |
 | `uv run sentinel ui` | Starts this web app |
 | `uv run sentinel run` | Runs every card, or the ones you name |
 | `uv run sentinel run my-card --accessibility wcag21aa` | Runs with accessibility scans |

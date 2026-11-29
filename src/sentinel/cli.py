@@ -114,6 +114,27 @@ def _run(args: argparse.Namespace) -> int:
     return int(pytest.main([*paths, *flags, *quiet, "--rootdir", str(settings.root)]))
 
 
+def _init(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from sentinel.project import set_up
+
+    done = set_up(Path(args.folder), examples=not args.no_examples)
+    say = sys.stdout.write
+    say(f"Cards folder: {done.cards_dir}\n")
+    if done.copied:
+        say(f"Example cards added: {', '.join(done.copied)}\n")
+    if done.kept:
+        say(f"Already there, left as they are: {', '.join(done.kept)}\n")
+    if done.ignored:
+        say(f"Added to .gitignore: {', '.join(done.ignored)}\n")
+    say(
+        "Next: 'playwright install chromium' for a browser, then 'sentinel ui' "
+        "for the web app.\n"
+    )
+    return 0
+
+
 def _check(args: argparse.Namespace) -> int:
     """Validate card files without running them (used by the pre-commit hook)."""
     from pathlib import Path
@@ -284,6 +305,18 @@ def _compare(args: argparse.Namespace) -> int:
     return 1 if result.differences or result.only_in_source else 0
 
 
+def _add_init(commands: Any) -> None:
+    """The ``init`` command and its options."""
+    init = commands.add_parser(
+        "init", help="Set up a folder: example cards and what git must ignore"
+    )
+    init.add_argument("folder", nargs="?", default=".", help="Default: this folder")
+    init.add_argument(
+        "--no-examples", action="store_true", help="Do not add the example cards"
+    )
+    init.set_defaults(handler=_init)
+
+
 def _add_record(commands: Any) -> None:
     """The ``record`` command and its options."""
     record = commands.add_parser(
@@ -313,6 +346,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     commands = parser.add_subparsers(dest="command", required=True)
 
+    _add_init(commands)
     ui = commands.add_parser("ui", help="Start the web app")
     ui.add_argument("--host", default="127.0.0.1")
     ui.add_argument("--port", type=int, default=8080)

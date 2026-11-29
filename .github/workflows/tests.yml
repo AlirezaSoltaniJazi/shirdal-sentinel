@@ -29,6 +29,26 @@ jobs:
           sleep 2
           uv run pytest cards -m "not external" --sentinel-headless
           uv run pytest cards -m "not external" --sentinel-headless --sentinel-browser firefox
+      - name: The package installs and runs outside the repository
+        run: |
+          # Built as a release builds it, installed into an environment of its
+          # own with the versions of the lock file, and used from an empty
+          # folder: what someone who installs Sentinel gets.
+          uv build --out-dir "$RUNNER_TEMP/dist"
+          uv export --no-dev --no-emit-project --no-hashes > "$RUNNER_TEMP/versions.txt"
+          uv venv "$RUNNER_TEMP/pkg"
+          uv pip install --python "$RUNNER_TEMP/pkg/bin/python" \
+            -c "$RUNNER_TEMP/versions.txt" "$RUNNER_TEMP"/dist/*.whl
+          mkdir "$RUNNER_TEMP/project"
+          cd "$RUNNER_TEMP/project"
+          "$RUNNER_TEMP/pkg/bin/sentinel" --version
+          "$RUNNER_TEMP/pkg/bin/sentinel" init
+          "$RUNNER_TEMP/pkg/bin/sentinel" check
+          "$RUNNER_TEMP/pkg/bin/sentinel" demo &
+          demo=$!
+          trap 'kill "$demo" 2>/dev/null || true' EXIT
+          sleep 2
+          "$RUNNER_TEMP/pkg/bin/sentinel" run record-shop-demo --headless
       - name: Keep failure screenshots
         if: failure()
         uses: actions/upload-artifact@v4
