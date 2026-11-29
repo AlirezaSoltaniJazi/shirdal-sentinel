@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Order summary</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; color: #1d2433; }
+    main { max-width: 760px; margin: 0 auto; padding: 24px 20px; }
+    table { border-collapse: collapse; margin: 12px 0; }
+    th, td { text-align: left; padding: 6px 14px 6px 0; }
+    input, button { font: inherit; padding: 6px 10px; }
+    /* Wide enough for the English label, too narrow for the German one. */
+    #track { width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  </style>
+</head>
+<body>
+  <!--
+    A page in three languages, for trying the localization checks. English is
+    the first language. French is complete. German has one defect of every
+    kind on purpose: a text and a placeholder left in English, a raw
+    translation key, a placeholder that was not filled in, a button that is cut
+    off, a date, a time and a number in the American format, and a page that
+    still says it is English.
+
+    The language comes from ?lang=, else from the "lang" entry in browser
+    storage, else from the "lang" cookie, else from the browser's own language.
+  -->
+  <main>
+    <p id="brand">Record Shop</p>
+    <h1 id="title"></h1>
+    <p id="greeting"></p>
+    <p id="status"></p>
+    <p><span id="state-label"></span>: <span id="state"></span></p>
+    <input id="search" type="search">
+    <button id="track" type="button"></button>
+    <table id="order">
+      <thead><tr><th id="col-item"></th><th id="col-price"></th></tr></thead>
+      <tbody>
+        <tr><td>Kind of Blue</td><td id="price"></td></tr>
+      </tbody>
+    </table>
+    <p><span id="date-label"></span>: <span id="date"></span>, <span id="time"></span></p>
+  </main>
+  <script>
+    const TEXTS = {
+      en: {
+        title: 'Order summary', greeting: 'Hello {{name}}, thank you for your order.',
+        status: 'Your order is on its way.', 'order.state.label': 'Status', state: 'Sent',
+        search: 'Search orders', track: 'Track order', item: 'Record', price: 'Price',
+        date: 'Ordered on', table: 'Order',
+      },
+      fr: {
+        title: 'Récapitulatif de commande', greeting: 'Bonjour {{name}}, merci pour votre commande.',
+        status: 'Votre commande est en route.', 'order.state.label': 'Statut', state: 'Envoyée',
+        search: 'Rechercher des commandes', track: 'Suivre', item: 'Disque', price: 'Prix',
+        date: 'Commandé le', table: 'Commande',
+      },
+      de: {
+        title: 'Bestellübersicht', greeting: 'Hallo {{name}}, danke für Ihre Bestellung.',
+        // 'status', 'search' and 'order.state.label' are missing.
+        state: 'Versendet', track: 'Sendung jetzt verfolgen', item: 'Platte', price: 'Preis',
+        date: 'Bestellt am', table: 'Bestellung',
+      },
+    };
+    const LOCALES = { en: 'en-GB', fr: 'fr-FR', de: 'de-DE' };
+    const cookie = (document.cookie.match(/(?:^|; )lang=([^;]+)/) || [])[1];
+    let stored = null;
+    try { stored = localStorage.getItem('lang'); } catch (error) { /* storage is off */ }
+    const asked = new URLSearchParams(location.search).get('lang') || stored || cookie || navigator.language;
+    const lang = String(asked || 'en').slice(0, 2).toLowerCase() in TEXTS
+      ? String(asked).slice(0, 2).toLowerCase() : 'en';
+    const broken = lang === 'de';
+    // A missing text falls back to English; a missing label shows its key.
+    const text = (key) => TEXTS[lang][key] || (key.includes('.') ? key : TEXTS.en[key]);
+    const set = (id, value) => { document.getElementById(id).textContent = value; };
+    const when = new Date(2026, 2, 7, 14, 5);
+    const price = 1234.5;
+
+    document.documentElement.lang = broken ? 'en' : lang;
+    document.title = text('title');
+    set('title', text('title'));
+    set('greeting', broken ? text('greeting') : text('greeting').replace('{{name}}', 'Ada'));
+    set('status', text('status'));
+    set('state-label', text('order.state.label'));
+    set('state', text('state'));
+    document.getElementById('search').placeholder = text('search');
+    set('track', text('track'));
+    set('col-item', text('item'));
+    set('col-price', text('price'));
+    set('date-label', text('date'));
+    document.getElementById('order').setAttribute('aria-label', text('table'));
+    if (broken) {
+      set('price', '1,234.50 €');
+      set('date', '03/07/2026');
+      set('time', '2:05 PM');
+    } else {
+      const money = { minimumFractionDigits: 2 };
+      set('price', new Intl.NumberFormat(LOCALES[lang], money).format(price) + ' €');
+      const day = { day: '2-digit', month: '2-digit', year: 'numeric' };
+      set('date', new Intl.DateTimeFormat(LOCALES[lang], day).format(when));
+      const clock = { hour: '2-digit', minute: '2-digit', hour12: false };
+      set('time', new Intl.DateTimeFormat(LOCALES[lang], clock).format(when));
+    }
+  </script>
+</body>
+</html>

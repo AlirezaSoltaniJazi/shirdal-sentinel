@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Record Shop, shop window</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; color: #1b1f2a; max-width: 46rem; }
+    table { border-collapse: collapse; margin-top: 1rem; }
+    th, td { border: 1px solid #c8cdd8; padding: 0.4rem 0.8rem; text-align: left; }
+    th { background: #eef0f6; }
+    form { margin: 1rem 0; padding: 1rem; border: 1px solid #c8cdd8; border-radius: 8px; }
+    [role=listbox] { list-style: none; margin: 0.3rem 0; padding: 0; border: 1px solid #c8cdd8; max-width: 22rem; }
+    [role=option] { padding: 0.35rem 0.6rem; cursor: pointer; }
+    [role=option]:hover { background: #eef0f6; }
+    .ok { color: #166534; } .bad { color: #b42318; }
+    button, input { font: inherit; padding: 0.35rem 0.7rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Shop window</h1>
+    <p>Records shown in the shop window. Add one by looking it up by its code.</p>
+    <button type="button" id="new-item">New window item</button>
+    <form id="item-form" hidden aria-label="New window item">
+      <label for="product">Product</label>
+      <input id="product" name="product" autocomplete="off" placeholder="Look for a record">
+      <ul id="matches" role="listbox" aria-label="Matching records" hidden></ul>
+      <p>Selected: <span id="chosen">nothing yet</span></p>
+      <button type="submit">Save</button>
+    </form>
+    <p id="message" role="status"></p>
+    <table id="window-items" aria-label="Window items">
+      <thead><tr><th>Code</th><th>Title</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </main>
+  <script>
+    const CATALOGUE = [
+      ['R-1001', 'Box of Rain'], ['R-1002', 'Blue Train'], ['R-1003', 'Kind of Blue'],
+      ['R-1004', 'Music Box Dancer'], ['R-1005', 'The Box, Volume 2'], ['R-1006', 'Boxer'],
+      ['R-1007', 'Black Box Recorder'], ['R-1008', 'Giant Steps'],
+    ];
+    const form = document.getElementById('item-form');
+    const input = document.getElementById('product');
+    const matches = document.getElementById('matches');
+    const chosen = document.getElementById('chosen');
+    const message = document.getElementById('message');
+    const body = document.querySelector('#window-items tbody');
+    let selected = null;
+    // Kept for the browser tab, so the list survives reloading the page.
+    const load = () => JSON.parse(sessionStorage.getItem('window-items') || '[]');
+    const draw = () => {
+      body.innerHTML = '';
+      for (const [code, title] of load()) {
+        body.insertAdjacentHTML('beforeend', '<tr><td>' + code + '</td><td>' + title + '</td></tr>');
+      }
+    };
+    document.getElementById('new-item').addEventListener('click', () => {
+      form.hidden = false; message.textContent = ''; input.focus();
+    });
+    input.addEventListener('input', () => {
+      const text = input.value.trim().toLowerCase();
+      selected = null; chosen.textContent = 'nothing yet'; matches.innerHTML = '';
+      const found = text ? CATALOGUE.filter(([code, title]) => (code + ' ' + title).toLowerCase().includes(text)) : [];
+      for (const [code, title] of found) {
+        const option = document.createElement('li');
+        option.setAttribute('role', 'option');
+        option.textContent = title + ' (' + code + ')';
+        option.addEventListener('click', () => {
+          selected = [code, title]; chosen.textContent = title + ' (' + code + ')'; matches.hidden = true;
+        });
+        matches.appendChild(option);
+      }
+      matches.hidden = found.length === 0;
+    });
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      message.className = 'bad';
+      if (!selected) { message.textContent = 'Choose a record from the list first.'; return; }
+      const items = load();
+      if (items.some(([code]) => code === selected[0])) {
+        message.textContent = 'Duplicate record: ' + selected[0] + ' is already in the window.';
+        return;
+      }
+      items.push(selected);
+      sessionStorage.setItem('window-items', JSON.stringify(items));
+      message.className = 'ok';
+      message.textContent = 'Saved ' + selected[0] + '.';
+      form.hidden = true; form.reset(); selected = null; chosen.textContent = 'nothing yet';
+      draw();
+    });
+    draw();
+  </script>
+</body>
+</html>

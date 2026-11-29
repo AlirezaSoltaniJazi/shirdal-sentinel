@@ -1,0 +1,98 @@
+name: 'Example: Record shop demo'
+description: Runs against the bundled demo site, which the web app serves. Without the web app, start it
+  with "uv run sentinel demo".
+tags:
+- demo
+group: Examples
+start_url: http://127.0.0.1:8765
+steps:
+- id: eee5b33c
+  type: navigate
+  text: open the record shop
+  compiled:
+    kind: navigate
+    url: http://127.0.0.1:8765
+  meta:
+    source_hash: b905ed3c5b96
+    compiled_at: '2026-11-16T19:27:05+00:00'
+- id: 39314e46
+  type: action
+  text: search Box
+  compiled:
+    kind: action
+    verb: fill
+    target:
+      primary:
+        strategy: role
+        value: searchbox
+        name: Search records
+      fallbacks:
+      - {strategy: label, value: Search records}
+      - {strategy: placeholder, value: Search records}
+      - {strategy: css, value: '#q'}
+      description: Search records field
+    value: Box
+    submit: true
+  meta:
+    source_hash: 117f3658dc6f
+    compiled_at: '2026-11-16T19:27:10+00:00'
+    compiled_by: claude
+    model: claude-opus-5-5
+    input_tokens: 2270
+    output_tokens: 244
+    cost_usd: 0.016194
+- id: 096fa7c7
+  type: assert
+  text: top 5 record titles should contain box
+  compiled:
+    kind: assert
+    check: each_text
+    target:
+      primary:
+        strategy: role
+        value: heading
+        level: 3
+      description: record title headings
+    expected: box
+    first: 5
+  meta:
+    source_hash: c3a12406b69e
+    compiled_at: '2026-11-16T19:27:15+00:00'
+    compiled_by: claude
+    model: claude-opus-5-5
+    input_tokens: 3014
+    output_tokens: 301
+    cost_usd: 0.021014
+    note: group locator matched 7 elements
+- id: 3b032108
+  type: assert
+  text: verify the page header has an image as background image
+  compiled:
+    kind: assert
+    check: background_image
+    target:
+      primary:
+        strategy: text
+        value: Record Shop Find a record in the catalogue.
+      fallbacks:
+      - {strategy: test_id, value: hero}
+      - {strategy: css, value: body > header}
+      - {strategy: xpath, value: /html/body/header}
+      description: page header hero
+  meta:
+    source_hash: fd2855dc2474
+    compiled_at: '2026-11-16T19:27:18+00:00'
+    compiled_by: claude
+    model: claude-opus-5-5
+    input_tokens: 3011
+    output_tokens: 276
+    cost_usd: 0.020357
+- id: 4907616c
+  type: accessibility
+  text: no serious accessibility problems
+  compiled:
+    kind: accessibility
+    fail_on: serious
+  meta:
+    source_hash: 2688d2514c97
+    compiled_at: '2026-11-16T19:27:18+00:00'

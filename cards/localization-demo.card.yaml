@@ -1,0 +1,33 @@
+name: 'Example: Localization demo'
+description: |-
+  Opens a page of the bundled demo site in English, German and French and checks its texts in each language. English is the language the others are compared with. French is complete. German has one defect of every kind on purpose. The card only reports them (report_only), so it still passes: open the run to see what a localization check finds. Switch 'Report only' off in the card's settings to make such problems fail the card.
+
+  Without the web app, start the demo site with "uv run sentinel demo".
+tags:
+- demo
+- l10n
+group: Examples
+start_url: http://127.0.0.1:8765
+session:
+  headless: true
+localization:
+  languages:
+  - code: en-GB
+    key: en
+  - code: de-DE
+    key: de
+  - code: fr-FR
+    key: fr
+  switch: query
+  name: lang
+  report_only: true
+  ignore:
+  - Record Shop
+steps:
+- type: navigate
+  text: open /l10n.html
+- type: assert
+  text: the order page is shown
+  options:
+    check: visible
+    locator: {strategy: css, value: '#title'}

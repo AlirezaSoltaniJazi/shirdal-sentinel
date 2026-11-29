@@ -1,0 +1,40 @@
+name: 'Example: Accessibility demo'
+description: Scans a page of the bundled demo site, which the web app serves. Without the web app, start
+  it with "uv run sentinel demo". Change the address to /a11y-bad.html to see violations reported.
+tags:
+- demo
+- a11y
+group: Examples
+start_url: http://127.0.0.1:8765
+steps:
+- id: 0ca81477
+  type: navigate
+  text: open /a11y-good.html
+  compiled:
+    kind: navigate
+    url: http://127.0.0.1:8765/a11y-good.html
+  meta:
+    source_hash: eb8f3343e1a9
+    compiled_at: '2026-11-18T15:56:24+00:00'
+- id: d8f7dd17
+  type: assert
+  text: the page title is right
+  options:
+    check: title
+    expected: Accessible page
+  compiled:
+    kind: assert
+    check: title
+    expected: Accessible page
+  meta:
+    source_hash: fdd1f4a07342
+    compiled_at: '2026-11-22T00:28:15+00:00'
+    compiled_by: manual
+- id: 687ef1cf
+  type: accessibility
+  text: page meets WCAG 2.1 AA
+  compiled:
+    kind: accessibility
+  meta:
+    source_hash: 4c540a20dfdc
+    compiled_at: '2026-11-22T00:28:15+00:00'

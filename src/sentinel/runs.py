@@ -1,0 +1,257 @@
+"""Run history, kept in a small SQLite database."""
+
+import json
+import sqlite3
+import uuid
+from contextlib import closing
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from sentinel.results import CardResult
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS runs (
+    id TEXT PRIMARY KEY,
+    card_id TEXT NOT NULL,
+    card_name TEXT NOT NULL,
+    status TEXT NOT NULL,
+    started_at TEXT NOT NULL,
+    duration_ms INTEGER NOT NULL,
+    input_tokens INTEGER NOT NULL,
+    output_tokens INTEGER NOT NULL,
+    cost_usd REAL NOT NULL,
+    healed INTEGER NOT NULL,
+    error TEXT,
+    steps_json TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS runs_card ON runs (card_id, started_at DESC);
+"""
+# Columns added after the first release; older databases get them on open.
+_ADDED_COLUMNS: dict[str, str] = {
+    "browser": "TEXT NOT NULL DEFAULT ''",
+    "headless": "INTEGER NOT NULL DEFAULT 0",
+    "video": "TEXT",
+    "device": "TEXT NOT NULL DEFAULT ''",
+    "videos": "TEXT NOT NULL DEFAULT '[]'",
+}
+_COLUMNS = (
+    "id, card_id, card_name, status, started_at, duration_ms, input_tokens, "
+    "output_tokens, cost_usd, healed, error, steps_json, browser, headless, video, "
+    "device, videos"
+)
+
+
+def new_run_id() -> str:
+    """Sortable, unique id: timestamp plus a short random suffix."""
+    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+    return f"{stamp}-{uuid.uuid4().hex[:6]}"
+
+
+@dataclass
+class RunRecord:
+    """One stored run."""
+
+    id: str
+    card_id: str
+    card_name: str
+    status: str
+    started_at: str
+    duration_ms: int
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float
+    healed: bool
+    error: str | None
+    steps: list[dict[str, Any]] = field(default_factory=list)
+    browser: str = ""
+    headless: bool = False
+    video: str | None = None
+    device: str = ""
+    videos: list[dict[str, str]] = field(default_factory=list)
+
+    def video_of(self, language: str) -> str | None:
+        """The recording of one language; the run's own when it has no languages."""
+        for video in self.videos:
+            if video.get("language") == language:
+                return video.get("file")
+        return None if self.videos else self.video
+
+
+def failed_rows(steps: list[dict[str, Any]]) -> list[int]:
+    """The data rows, counted from 0, in which a step failed or could not run."""
+    bad = {
+        step["row"]
+        for step in steps
+        if step.get("row") is not None and step.get("status") in ("failed", "error")
+    }
+    return sorted(bad)
+
+
+def skipped_rows(steps: list[dict[str, Any]]) -> list[int]:
+    """The data rows, counted from 0, that a skip check ended as already done."""
+    done = {
+        step["row"]
+        for step in steps
+        if step.get("row") is not None and step.get("skip_rest")
+    }
+    return sorted(done)
+
+
+@dataclass
+class RunPass:
+    """One time a card ran its steps: for one language, one data row, or both."""
+
+    number: int  # counted from 1, in the order they ran
+    language: str = ""
+    row: int | None = None
+    row_label: str = ""
+    steps: list[dict[str, Any]] = field(default_factory=list)
+
+    @property
+    def status(self) -> str:
+        """How it ended: failed, error, skipped (already done) or passed."""
+        found = {step.get("status") for step in self.steps}
+        for bad in ("failed", "error"):
+            if bad in found:
+                return bad
+        done = any(step.get("skip_rest") for step in self.steps)
+        return "skipped" if done or found <= {"skipped"} else "passed"
+
+    @property
+    def label(self) -> str:
+        """What tells it from the others: its language, its row, or both."""
+        parts = [self.language] if self.language else []
+        if self.row is not None:
+            parts.append(f"row {self.row + 1}")
+        return " · ".join(parts)
+
+
+def run_passes(steps: list[dict[str, Any]]) -> list[RunPass]:
+    """The steps of a run, cut into the times the card ran.
+
+    A card with data rows runs once per row, and one checked in several
+    languages once per language. A card with neither ran once.
+    """
+    passes: list[RunPass] = []
+    for step in steps:
+        place = (step.get("language") or "", step.get("row"))
+        if not passes or (passes[-1].language, passes[-1].row) != place:
+            label = step.get("row_label", "")
+            passes.append(RunPass(len(passes) + 1, place[0], place[1], label))
+        passes[-1].steps.append(step)
+    return passes
+
+
+def pass_to_show(passes: list[RunPass]) -> int:
+    """Which one to open first: the first that did not pass, else the first."""
+    for index, item in enumerate(passes):
+        if item.status in ("failed", "error"):
+            return index
+    return 0
+
+
+def _record(row: tuple[Any, ...]) -> RunRecord:
+    return RunRecord(
+        id=row[0],
+        card_id=row[1],
+        card_name=row[2],
+        status=row[3],
+        started_at=row[4],
+        duration_ms=row[5],
+        input_tokens=row[6],
+        output_tokens=row[7],
+        cost_usd=row[8],
+        healed=bool(row[9]),
+        error=row[10],
+        steps=json.loads(row[11]),
+        browser=row[12],
+        headless=bool(row[13]),
+        video=row[14],
+        device=row[15],
+        videos=json.loads(row[16] or "[]"),
+    )
+
+
+class RunStore:
+    """Reads and writes run records."""
+
+    def __init__(self, db_path: Path) -> None:
+        self._db_path = db_path
+
+    def _connect(self) -> sqlite3.Connection:
+        self._db_path.parent.mkdir(parents=True, exist_ok=True)
+        connection = sqlite3.connect(self._db_path, timeout=10)
+        connection.executescript(_SCHEMA)
+        existing = {row[1] for row in connection.execute("PRAGMA table_info(runs)")}
+        for column, definition in _ADDED_COLUMNS.items():
+            if column not in existing:
+                connection.execute(f"ALTER TABLE runs ADD COLUMN {column} {definition}")
+        connection.commit()
+        return connection
+
+    def save(self, run_id: str, result: CardResult) -> None:
+        """Store (or replace) the result of one card run."""
+        data = result.to_dict()
+        placeholders = ",".join("?" * 17)
+        with closing(self._connect()) as connection:
+            connection.execute(
+                f"INSERT OR REPLACE INTO runs ({_COLUMNS}) VALUES ({placeholders})",
+                (
+                    run_id,
+                    result.card_id,
+                    result.name,
+                    data["status"],
+                    result.started_at,
+                    result.duration_ms,
+                    result.input_tokens,
+                    result.output_tokens,
+                    result.cost_usd,
+                    int(result.healed),
+                    result.error,
+                    json.dumps(data["steps"]),
+                    result.browser,
+                    int(result.headless),
+                    result.video,
+                    result.device,
+                    json.dumps(result.videos),
+                ),
+            )
+            connection.commit()
+
+    def get(self, run_id: str) -> RunRecord | None:
+        """One run by id."""
+        with closing(self._connect()) as connection:
+            row = connection.execute(
+                f"SELECT {_COLUMNS} FROM runs WHERE id = ?", (run_id,)
+            ).fetchone()
+        return _record(row) if row else None
+
+    def recent(self, limit: int = 50, card_id: str | None = None) -> list[RunRecord]:
+        """Newest runs first, optionally for one card."""
+        query = f"SELECT {_COLUMNS} FROM runs"
+        args: tuple[Any, ...] = ()
+        if card_id:
+            query += " WHERE card_id = ?"
+            args = (card_id,)
+        query += " ORDER BY started_at DESC, id DESC LIMIT ?"
+        with closing(self._connect()) as connection:
+            rows = connection.execute(query, (*args, limit)).fetchall()
+        return [_record(row) for row in rows]
+
+    def since(self, stamp: str) -> list[RunRecord]:
+        """Every run started at or after an ISO timestamp, oldest first."""
+        query = (
+            f"SELECT {_COLUMNS} FROM runs WHERE started_at >= ? ORDER BY started_at, id"
+        )
+        with closing(self._connect()) as connection:
+            rows = connection.execute(query, (stamp,)).fetchall()
+        return [_record(row) for row in rows]
+
+    def last_by_card(self) -> dict[str, RunRecord]:
+        """The most recent run of every card."""
+        latest: dict[str, RunRecord] = {}
+        for record in self.recent(limit=500):
+            latest.setdefault(record.card_id, record)
+        return latest

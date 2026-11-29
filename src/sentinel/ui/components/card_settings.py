@@ -1,0 +1,205 @@
+"""The settings of one card: where it starts, its browser, what it checks."""
+
+from collections.abc import Callable
+from typing import Any
+
+from sentinel.config import BROWSERS, DEVICES, NETWORKS, Settings
+from sentinel.models import Card
+from sentinel.profiles import find_profile, list_profiles
+from sentinel.ui.board_tabs import group_names
+from sentinel.ui.components.accessibility_form import accessibility_watch
+from sentinel.ui.components.card_place import group_input, permanent_switch
+from sentinel.ui.components.card_video import video_select
+from sentinel.ui.components.localization_form import localization_form
+from sentinel.ui.services import get_cards, get_settings
+
+_HEADED, _HEADLESS = "headed", "headless"
+_AS_SETTINGS = ""  # the choice that leaves a setting to the Settings page
+
+
+def device_choices() -> dict[str, str]:
+    """Every device with its kind and size, for a select."""
+    kinds = {"desktop": "Desktop", "phone": "Phone", "tablet": "Tablet"}
+    return {
+        key: f"{kinds[device.kind]} · {device.label}"
+        + (f" ({device.width} × {device.height})" if device.width else "")
+        for key, device in DEVICES.items()
+    }
+
+
+def own_or_settings(choices: dict[str, str], default: str) -> dict[str, str]:
+    """The choices of a setting a card may take over, led by "as in Settings"."""
+    used = choices.get(default, default)
+    return {_AS_SETTINGS: f"As in Settings ({used})"} | choices
+
+
+def parse_wait(text: Any) -> float | None:
+    """Seconds typed into the waiting time; None for nothing or nonsense."""
+    try:
+        seconds = float(text)
+    except TypeError, ValueError:
+        return None
+    return seconds if 0 < seconds <= 3600 else None
+
+
+def _browser_fields(card: Callable[[], Card], settings: Settings) -> None:
+    """What the card's browser is and pretends to be; each can follow Settings."""
+    from nicegui import ui
+
+    session = card().session
+    project = settings.browser
+
+    def own(name: str) -> Callable[[Any], None]:
+        return lambda event: setattr(card().session, name, event.value or None)
+
+    browsers = {key: info.label for key, info in BROWSERS.items()}
+    ui.select(
+        own_or_settings(browsers, project.name),
+        value=session.browser or _AS_SETTINGS,
+        label="Browser",
+        on_change=own("browser"),
+    ).props("outlined dense options-dense").tooltip(
+        "Chrome, Edge and their Beta versions must be installed on this computer. "
+        "Safari stands for WebKit, the engine of Safari."
+    )
+    ui.select(
+        own_or_settings(device_choices(), project.device),
+        value=session.device or _AS_SETTINGS,
+        label="Device (responsive mode)",
+        with_input=True,
+        on_change=own("device"),
+    ).props("outlined dense options-dense").tooltip(
+        "A phone or tablet also gets its user agent, pixel density and touch input."
+    )
+    networks = {key: info.label for key, info in NETWORKS.items()}
+    ui.select(
+        own_or_settings(networks, project.network),
+        value=session.network or _AS_SETTINGS,
+        label="Internet connection",
+        on_change=own("network"),
+    ).props("outlined dense options-dense").tooltip(
+        "Offline works in every browser. Weak and medium slow the connection "
+        "down, which only Chrome, Edge and Chromium can do."
+    )
+    wait = ui.number(
+        "Implicit wait: every step waits for its element up to",
+        value=session.wait,
+        min=0.5,
+        max=3600,
+        suffix="s",
+        placeholder=f"As in Settings ({project.timeout_ms / 1000:g} s)",
+        on_change=lambda event: setattr(
+            card().session, "wait", parse_wait(event.value)
+        ),
+    ).props("outlined dense clearable")
+    wait.tooltip(
+        "How long a step looks for its element, or waits for a check to hold, "
+        "before it fails. A single step can have a time of its own under Details."
+    )
+    agent = ui.input(
+        "User agent",
+        value=session.user_agent,
+        placeholder="The browser's own",
+        on_change=lambda event: setattr(
+            card().session, "user_agent", (event.value or "").strip()
+        ),
+    ).props("outlined dense clearable")
+    agent.tooltip(
+        "What the browser tells a site it is. Leave empty unless a site must "
+        "see a particular browser."
+    )
+
+
+def _session_fields(card: Callable[[], Card], settings: Settings) -> None:
+    """The window, and whether the browser remembers anything between runs."""
+    from nicegui import ui
+
+    session = card().session
+    profiles = {saved.id: saved.name for saved in list_profiles(settings)}
+    current = session.profile
+    found = find_profile(settings, current) if current else None
+    if current and found is None:
+        profiles[current] = f"{current} (not found)"
+    window = ui.select(
+        {_HEADED: "Visible window (headed)", _HEADLESS: "Hidden (headless)"},
+        value=_HEADLESS if session.headless else _HEADED,
+        label="Browser window",
+        on_change=lambda event: setattr(
+            card().session, "headless", event.value == _HEADLESS
+        ),
+    ).props("outlined dense")
+    window.tooltip(
+        "Headed shows the browser while the card runs. Headless is "
+        "faster, but some sites refuse it."
+    )
+    video_select(lambda: card().session, settings.capture.video)
+    mode = ui.select(
+        {"clean": "Clean session (nothing remembered)", "profile": "Saved profile"},
+        value=session.mode,
+        label="Browser session",
+        on_change=lambda event: setattr(card().session, "mode", event.value),
+    ).props("outlined dense")
+    profile = ui.select(
+        profiles,
+        value=found.id if found else current,
+        label="Profile",
+        on_change=lambda event: setattr(card().session, "profile", event.value or None),
+    ).props("outlined dense")
+    profile.bind_visibility_from(mode, "value", lambda value: value == "profile")
+    profile.tooltip("Create and sign in to profiles on the Profiles page")
+
+
+def card_settings(
+    card: Callable[[], Card], free: bool, set_permanent: Callable[[bool], bool]
+) -> None:
+    """Start URL, tags, group, browser, session, and what the card checks as it runs.
+
+    ``card`` returns the card as it is at that moment: a run replaces the card
+    object when it reloads the card, and a control still holding the old one
+    would change a card nobody saves or runs.
+    """
+    from nicegui import ui
+
+    start = card()
+    settings = get_settings()
+
+    def set_tags(event: Any) -> None:
+        typed = (event.value or "").split(",")
+        card().tags = [tag.strip() for tag in typed if tag.strip()]
+
+    with ui.expansion("Card settings", icon="tune").classes("w-full").props("dense"):
+        with ui.grid().classes("w-full gap-4 grid-cols-1 md:grid-cols-2 pt-2"):
+            url = ui.input(
+                "Start URL",
+                value=start.start_url,
+                on_change=lambda event: setattr(
+                    card(), "start_url", (event.value or "").strip()
+                ),
+            ).props("outlined dense")
+            url.tooltip("Used when a Navigate step names no address")
+            ui.input(
+                "Tags (comma separated)",
+                value=", ".join(start.tags),
+                on_change=set_tags,
+            ).props("outlined dense")
+            group_input(
+                start.group,
+                group_names(get_cards().list()),
+                lambda value: setattr(card(), "group", value),
+            )
+            permanent_switch(get_cards().is_permanent(start.id), set_permanent)
+            _session_fields(card, settings)
+        ui.label("Browser for this card").classes("text-sm font-medium pt-4")
+        with ui.grid().classes("w-full gap-4 grid-cols-1 md:grid-cols-2"):
+            _browser_fields(card, settings)
+        accessibility_watch(card)
+        localization_form(card)
+        if not free:
+            description = ui.textarea(
+                "Description",
+                value=start.description,
+                on_change=lambda event: setattr(
+                    card(), "description", event.value or ""
+                ),
+            )
+            description.props("outlined dense autogrow").classes("w-full pt-4")

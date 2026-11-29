@@ -1,0 +1,259 @@
+"""Settings page: browser, evidence, timing and Claude. Saved to pyproject.toml."""
+
+from collections.abc import Callable
+from typing import Any
+
+from nicegui import ui
+
+from sentinel.config import (
+    BROWSERS,
+    DEFAULT_DEVICE,
+    DEFAULT_NETWORK,
+    DEVICES,
+    NETWORKS,
+    SCREENSHOT_MODES,
+    Settings,
+    save_settings,
+)
+from sentinel.ui.layout import header, page_body
+from sentinel.ui.services import get_settings
+
+# Reads one card's fields; None means a field was left empty.
+Reader = Callable[[], dict[str, Any] | None]
+_MODELS: dict[str, str] = {
+    "": "Claude CLI default",
+    "haiku": "Haiku (cheapest)",
+    "sonnet": "Sonnet",
+    "opus": "Opus",
+}
+_EFFORTS: dict[str, str] = {
+    "": "Claude CLI default",
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+}
+
+
+def _device_options() -> dict[str, str]:
+    """Device choices, labelled with their kind and screen size."""
+    options = {}
+    for key, device in DEVICES.items():
+        size = f" ({device.width} × {device.height})" if device.width else ""
+        options[key] = f"{device.kind.capitalize()} · {device.label}{size}"
+    return options
+
+
+def _section(title: str, note: str) -> None:
+    ui.label(title).classes("font-semibold")
+    ui.label(note).classes("text-sm s-muted -mt-2")
+
+
+def _number(label: str, value: float, suffix: str = "", step: float = 1) -> ui.number:
+    field = ui.number(label, value=value, step=step, suffix=suffix)
+    return field.props("outlined dense")
+
+
+def _whole(*fields: ui.number) -> bool:
+    """True when every number field has a value."""
+    return all(field.value is not None for field in fields)
+
+
+def _browser_card(settings: Settings) -> Reader:
+    with ui.card().classes("w-full p-5 gap-4"):
+        _section("Browser", "Which browser runs the cards, and which version of it.")
+        known = settings.browser.name in BROWSERS
+        browser = ui.select(
+            {name: info.label for name, info in BROWSERS.items()},
+            value=settings.browser.name if known else None,
+            label="Browser",
+        ).props("outlined dense options-dense")
+        browser.style("max-width: 360px")
+        note = ui.label().classes("text-xs s-muted -mt-2")
+
+        def show_note() -> None:
+            info = BROWSERS.get(browser.value)
+            install = f"uv run playwright install {info.install}" if info else ""
+            note.text = f"{info.note} If it is missing: {install}" if info else ""
+
+        browser.on_value_change(show_note)
+        show_note()
+        program = ui.input(
+            "Browser program, for one exact version (optional)",
+            value=settings.browser.executable_path,
+            placeholder="/path/to/the/browser/program",
+        ).props("outlined dense clearable")
+        program.classes("w-full")
+        ui.label(
+            "A browser's version is the one that is installed: Chrome and Edge "
+            "run as they are on this computer, and their Beta, Dev and Canary "
+            "versions can be chosen above when installed. Chromium, Firefox and "
+            "WebKit come with Playwright, one fixed version each. To run any "
+            "other version, give the path of that browser's program here; it "
+            "must be of the same family as the browser chosen above."
+        ).classes("text-xs s-muted -mt-2")
+        with ui.grid().classes("w-full gap-4 grid-cols-1 md:grid-cols-2"):
+            timeout = _number(
+                "Implicit wait: every step waits for its element up to",
+                settings.browser.timeout_ms,
+                "ms",
+                500,
+            )
+            network = ui.select(
+                {key: info.label for key, info in NETWORKS.items()},
+                value=(
+                    settings.browser.network
+                    if settings.browser.network in NETWORKS
+                    else DEFAULT_NETWORK
+                ),
+                label="Internet connection",
+            ).props("outlined dense options-dense")
+        agent = ui.input(
+            "User agent (optional)",
+            value=settings.browser.user_agent,
+            placeholder="The browser's own",
+        ).props("outlined dense clearable")
+        agent.classes("w-full")
+        ui.label(
+            "Visible or hidden (headed or headless) is chosen per card. A card "
+            "can also take over the browser, device, connection, wait and user "
+            "agent for itself, in its card settings. Saved profiles are kept "
+            "separately for each browser. Slowing the connection down works in "
+            "Chrome, Edge and Chromium only."
+        ).classes("text-xs s-muted")
+
+    def read() -> dict[str, Any] | None:
+        if not browser.value or not _whole(timeout):
+            return None
+        return {
+            "name": browser.value,
+            "timeout_ms": int(timeout.value),
+            "executable_path": (program.value or "").strip(),
+            "user_agent": (agent.value or "").strip(),
+            "network": network.value,
+        }
+
+    return read
+
+
+def _device_card(settings: Settings) -> Reader:
+    with ui.card().classes("w-full p-5 gap-4"):
+        _section(
+            "Device",
+            "The screen the browser pretends to be, like Chrome's responsive mode.",
+        )
+        known = settings.browser.device in DEVICES
+        device = ui.select(
+            _device_options(),
+            value=settings.browser.device if known else DEFAULT_DEVICE,
+            label="Device",
+        ).props("outlined dense options-dense")
+        device.style("max-width: 360px")
+        landscape = ui.switch("Landscape (rotated)", value=settings.browser.landscape)
+        landscape.bind_visibility_from(
+            device, "value", lambda key: DEVICES[key].emulates is not None
+        )
+        with ui.grid().classes("w-full gap-4 grid-cols-1 md:grid-cols-3") as size:
+            width = _number("Window width", settings.browser.viewport_width, "px", 10)
+            height = _number(
+                "Window height", settings.browser.viewport_height, "px", 10
+            )
+        size.bind_visibility_from(device, "value", lambda key: key == DEFAULT_DEVICE)
+        ui.label(
+            "Phones and tablets also use the device's user agent, pixel density "
+            "and touch input. Firefox takes the size, user agent and touch, but "
+            "cannot switch a page to its mobile layout the way Chrome does."
+        ).classes("text-xs s-muted")
+
+    def read() -> dict[str, Any] | None:
+        if not _whole(width, height):
+            return None
+        return {
+            "device": device.value,
+            "landscape": bool(landscape.value),
+            "viewport_width": int(width.value),
+            "viewport_height": int(height.value),
+        }
+
+    return read
+
+
+def _evidence_card(settings: Settings) -> Reader:
+    with ui.card().classes("w-full p-5 gap-4"):
+        _section("Evidence", "What each run keeps, shown on the run's page.")
+        screenshots = ui.radio(SCREENSHOT_MODES, value=settings.capture.screenshots)
+        screenshots.props("inline")
+        video = ui.switch("Record a video of every run", value=settings.capture.video)
+        ui.label(
+            "Video and per-step screenshots take disk space under .sentinel/runs "
+            "and slow runs down slightly. A card can turn video on or off for "
+            "itself in its card settings."
+        ).classes("text-xs s-muted -mt-2")
+    return lambda: {"screenshots": screenshots.value, "video": bool(video.value)}
+
+
+def _claude_card(settings: Settings) -> Reader:
+    with ui.card().classes("w-full p-5 gap-4"):
+        _section("Claude", "Used only when a step is compiled or repaired.")
+        with ui.grid().classes("w-full gap-4 grid-cols-1 md:grid-cols-2"):
+            model = ui.select(_MODELS, value=settings.claude.model, label="Model")
+            effort = ui.select(_EFFORTS, value=settings.claude.effort, label="Effort")
+            for control in (model, effort):
+                control.props("outlined dense options-dense")
+            budget = _number(
+                "Budget cap per call", settings.claude.max_budget_usd, "USD", 0.1
+            )
+            outline = _number(
+                "Page outline limit", settings.claude.snapshot_max_chars, "chars", 1000
+            )
+        ui.label(
+            "A smaller outline limit costs fewer tokens per step, but Claude sees "
+            "less of a long page."
+        ).classes("text-xs s-muted -mt-2")
+
+    def read() -> dict[str, Any] | None:
+        if not _whole(budget, outline):
+            return None
+        return {
+            "model": model.value or "",
+            "effort": effort.value or "",
+            "max_budget_usd": float(budget.value),
+            "snapshot_max_chars": int(outline.value),
+        }
+
+    return read
+
+
+@ui.page("/settings")
+def page_settings() -> None:
+    """Edit the project's Sentinel settings."""
+    header("Settings")
+    settings = get_settings()
+    with page_body("max-w-3xl"):
+        ui.label("Settings").classes("text-2xl font-bold")
+        ui.label(
+            "Saved in pyproject.toml, so the web app, pytest and CI all use them."
+        ).classes("text-sm s-muted -mt-3")
+        browser = _browser_card(settings)
+        device = _device_card(settings)
+        capture = _evidence_card(settings)
+        claude = _claude_card(settings)
+
+        def save() -> None:
+            parts = (browser(), device(), capture(), claude())
+            if any(part is None for part in parts):
+                ui.notify("Fill in every field first", type="warning")
+                return
+            values = {
+                "browser": {**(parts[0] or {}), **(parts[1] or {})},
+                "capture": parts[2] or {},
+                "claude": parts[3] or {},
+            }
+            result = save_settings(settings.root, values)
+            if not result.success:
+                ui.notify(result.error or "Could not save", type="negative")
+                return
+            get_settings.cache_clear()
+            ui.notify("Saved. The next run uses these settings.", type="positive")
+
+        with ui.row().classes("w-full justify-end"):
+            ui.button("Save settings", icon="save", on_click=save).props("unelevated")

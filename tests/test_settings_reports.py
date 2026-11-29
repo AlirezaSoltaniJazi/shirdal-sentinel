@@ -1,0 +1,516 @@
+"""Settings on disk, browser/window choices, run history and report numbers."""
+
+import json
+import plistlib
+import sqlite3
+from typing import Any
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import Error as PlaywrightError
+from playwright.sync_api import Playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeout
+
+from sentinel.config import BROWSERS, DEVICES, load_settings, save_settings
+from sentinel.engine import session
+from sentinel.engine.session import (
+    device_options,
+    SESSION_COOKIES,
+    remove_app_shortcuts,
+    resolve_headless,
+    resolve_video,
+    restore_session_cookies,
+    save_session_cookies,
+    session_folder,
+    watch_until_closed,
+)
+from sentinel.profiles import profile_dir
+from sentinel.reports import build_report, sort_cards
+from sentinel.results import CardResult, Status, StepResult
+from sentinel.runs import RunRecord, RunStore
+from sentinel.ui.components.card_video import video_choices, video_key
+from sentinel.ui.components.charts import axis_ticks, day_summary, labelled_days
+
+NOW = datetime(2026, 11, 18, 12, 0, tzinfo=UTC)
+
+
+class TestSettings:
+    def test_defaults(self, tmp_path: Path) -> None:
+        settings = load_settings(tmp_path)
+        assert settings.browser.name == "chrome" == next(iter(BROWSERS))
+        assert list(BROWSERS)[:2] == ["chrome", "firefox"]
+        assert (settings.capture.screenshots, settings.capture.video) == (
+            "failures",
+            False,
+        )
+
+    def test_personal_cards_have_their_own_folder(self, tmp_path: Path) -> None:
+        settings = load_settings(tmp_path)
+        assert settings.local_cards_dir == tmp_path / "cards" / "local"
+        # It lies inside the cards folder, so that one is searched once.
+        assert settings.card_folders() == [tmp_path / "cards"]
+        (tmp_path / "pyproject.toml").write_text(
+            '[tool.sentinel]\ncards_dir = "shared"\nlocal_cards_dir = "mine"\n'
+        )
+        settings = load_settings(tmp_path)
+        assert settings.card_folders() == [tmp_path / "shared", tmp_path / "mine"]
+        (tmp_path / "pyproject.toml").write_text('[tool.sentinel]\ncards_dir = "t"\n')
+        assert load_settings(tmp_path).local_cards_dir == tmp_path / "t" / "local"
+
+    def test_save_keeps_the_rest_of_the_file(self, tmp_path: Path) -> None:
+        pyproject = tmp_path / "pyproject.toml"
+        pyproject.write_text(
+            '[project]\nname = "demo"  # keep me\n\n'
+            '[tool.sentinel.browser]\nname = "chrome"  # the browser\ntimeout_ms = 9000\n'
+        )
+        values = {"browser": {"name": "firefox"}, "capture": {"video": True}}
+        assert save_settings(tmp_path, values).success
+        text = pyproject.read_text()
+        assert 'name = "demo"  # keep me' in text and "# the browser" in text
+        settings = load_settings(tmp_path)
+        assert (
+            settings.browser.name == "firefox" and settings.browser.timeout_ms == 9000
+        )
+        assert settings.capture.video is True
+
+    def test_save_creates_the_sections(self, tmp_path: Path) -> None:
+        assert save_settings(tmp_path, {"claude": {"model": "haiku"}}).success
+        assert load_settings(tmp_path).claude.model == "haiku"
+
+    @pytest.mark.parametrize(
+        "values",
+        [
+            {"browser": {"name": "netscape"}},
+            {"capture": {"screenshots": "sometimes"}},
+            {"browser": {"timeout_ms": 5}},
+            {"claude": {"max_budget_usd": -1}},
+        ],
+    )
+    def test_bad_values_are_refused(self, tmp_path: Path, values: dict) -> None:  # type: ignore[type-arg]
+        result = save_settings(tmp_path, values)
+        assert not result.success and result.error
+        assert not (tmp_path / "pyproject.toml").exists()
+
+
+class TestDevices:
+    def test_catalogue_matches_playwright(self, playwright: Playwright) -> None:
+        for key, device in DEVICES.items():
+            if device.emulates is None:
+                continue
+            descriptor = playwright.devices.get(device.emulates)
+            assert descriptor is not None, f"{key}: unknown device {device.emulates}"
+            size = descriptor["viewport"]
+            assert (size["width"], size["height"]) == (device.width, device.height), key
+            assert f"{device.emulates} landscape" in playwright.devices, key
+
+    def test_default_is_a_plain_desktop_window(self, tmp_path: Path) -> None:
+        settings = load_settings(tmp_path)
+        assert next(iter(DEVICES)) == settings.browser.device == "desktop"
+        assert device_options({}, settings, "chromium") == {
+            "viewport": {"width": 1280, "height": 800}
+        }
+        assert settings.browser.device_label() == "Desktop, custom size (1280 × 800)"
+
+    def test_desktop_preset_only_sets_the_size(self, tmp_path: Path) -> None:
+        save_settings(tmp_path, {"browser": {"device": "desktop-hd"}})
+        options = device_options({}, load_settings(tmp_path), "chromium")
+        assert options == {"viewport": {"width": 1920, "height": 1080}}
+
+    def test_phone_is_emulated(self, tmp_path: Path, playwright: Playwright) -> None:
+        save_settings(tmp_path, {"browser": {"device": "iphone-15"}})
+        settings = load_settings(tmp_path)
+        options = device_options(playwright.devices, settings, "chromium")
+        assert options["viewport"] == {"width": 393, "height": 659}
+        assert options["is_mobile"] and options["has_touch"]
+        assert "iPhone" in options["user_agent"] and options["device_scale_factor"] == 3
+        assert settings.browser.device_label() == "iPhone 15 (393 × 659)"
+
+    def test_firefox_gets_no_mobile_layout_switch(
+        self, tmp_path: Path, playwright: Playwright
+    ) -> None:
+        save_settings(tmp_path, {"browser": {"device": "pixel-7"}})
+        options = device_options(playwright.devices, load_settings(tmp_path), "firefox")
+        assert "is_mobile" not in options and options["has_touch"]
+        assert options["viewport"]["width"] == 412
+
+    def test_landscape_uses_the_rotated_device(
+        self, tmp_path: Path, playwright: Playwright
+    ) -> None:
+        save_settings(tmp_path, {"browser": {"device": "ipad-mini", "landscape": True}})
+        settings = load_settings(tmp_path)
+        size = device_options(playwright.devices, settings, "chromium")["viewport"]
+        assert size["width"] > size["height"]
+        assert settings.browser.device_label() == "iPad Mini, landscape"
+
+    def test_unknown_device_is_refused(self, tmp_path: Path) -> None:
+        result = save_settings(tmp_path, {"browser": {"device": "nokia-3310"}})
+        assert not result.success and "Unknown device" in (result.error or "")
+
+
+class TestWindowAndProfiles:
+    def test_card_decides_unless_forced(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(session, "has_display", lambda: True)
+        assert resolve_headless(card_headless=False) is False
+        assert resolve_headless(card_headless=True) is True
+        assert resolve_headless(card_headless=False, forced=True) is True
+        assert resolve_headless(card_headless=True, forced=False) is False
+
+    def test_no_screen_means_headless(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(session, "has_display", lambda: False)
+        assert resolve_headless(card_headless=False) is True
+        assert resolve_headless(card_headless=False, forced=False) is False
+
+    def test_card_decides_about_video_unless_it_says_nothing(self) -> None:
+        assert resolve_video(None, default=False) is False
+        assert resolve_video(None, default=True) is True
+        assert resolve_video(True, default=False) is True
+        assert resolve_video(False, default=True) is False
+
+    def test_video_choice_of_a_card_in_words(self) -> None:
+        assert [video_key(value) for value in (None, True, False)] == [
+            "settings",
+            "always",
+            "never",
+        ]
+        assert video_choices(True)["settings"] == "As in Settings (on)"
+        assert video_choices(False)["settings"] == "As in Settings (off)"
+
+    def test_each_browser_has_its_own_profile_folder(self, tmp_path: Path) -> None:
+        settings = load_settings(tmp_path)
+        root = profile_dir(settings, "My Work!")
+        assert root == settings.profiles_dir / "My-Work"
+        assert profile_dir(settings, "My Work!", "firefox") == root / "firefox"
+
+    def test_clean_session_gets_a_throwaway_folder(self, tmp_path: Path) -> None:
+        settings = load_settings(tmp_path)
+        with session_folder(settings, settings_session(), "chromium") as folder:
+            assert folder.is_dir() and not any(folder.iterdir())
+            assert not folder.is_relative_to(settings.profiles_dir)
+        assert not folder.exists()
+
+    def test_profile_session_keeps_its_folder(self, tmp_path: Path) -> None:
+        settings = load_settings(tmp_path)
+        saved = session.SessionConfig(mode="profile", profile="work")
+        with session_folder(settings, saved, "firefox") as folder:
+            assert folder == profile_dir(settings, "work", "firefox")
+            (folder / "cookies").write_text("kept", encoding="utf-8")
+        assert (folder / "cookies").read_text(encoding="utf-8") == "kept"
+
+    def test_only_a_profiles_own_shortcuts_are_removed(self, tmp_path: Path) -> None:
+        apps, profile = tmp_path / "apps", tmp_path / "throwaway"
+        owners = {
+            "Mine": profile / "-" / "Web Applications" / "_crx_abc",
+            "Real Chrome": tmp_path / "Chrome" / "-" / "Web Applications" / "_crx_abc",
+            "Lookalike": tmp_path / "throwaway-2" / "-" / "Web Applications",
+        }
+        for name, owner in owners.items():
+            contents = apps / f"{name}.app" / "Contents"
+            contents.mkdir(parents=True)
+            with (contents / "Info.plist").open("wb") as handle:
+                plistlib.dump({"CrAppModeUserDataDir": str(owner)}, handle)
+        broken = apps / "Broken.app" / "Contents"
+        broken.mkdir(parents=True)
+        (broken / "Info.plist").write_text("not a plist", encoding="utf-8")
+        assert remove_app_shortcuts(profile, apps) == 1
+        assert sorted(path.name for path in apps.iterdir()) == [
+            "Broken.app",
+            "Lookalike.app",
+            "Real Chrome.app",
+        ]
+        assert remove_app_shortcuts(profile, tmp_path / "missing") == 0
+
+    def test_unknown_browser_is_reported(self, tmp_path: Path) -> None:
+        save_settings(tmp_path, {"capture": {"video": False}})
+        text = (tmp_path / "pyproject.toml").read_text()
+        (tmp_path / "pyproject.toml").write_text(
+            text + '\n[tool.sentinel.browser]\nname = "netscape"\n'
+        )
+        settings = load_settings(tmp_path)
+        with session.open_session(
+            settings, settings_session(), headless=True
+        ) as opened:
+            assert opened.driver is None and "Unknown browser" in (opened.error or "")
+
+
+class FakeContext:
+    """Stands in for a browser context: cookies, open tabs and a close event."""
+
+    def __init__(self, cookies: list[dict[str, Any]], waits: list[str]) -> None:
+        self.stored = cookies
+        self.pages = ["tab"]
+        self.added: list[dict[str, Any]] = []
+        self.gone = False
+        self._waits = waits
+
+    def cookies(self) -> list[dict[str, Any]]:
+        if self.gone:
+            raise PlaywrightError("Target page, context or browser has been closed")
+        return self.stored
+
+    def add_cookies(self, cookies: list[dict[str, Any]]) -> None:
+        if cookies[0].get("name") == "bad":
+            raise PlaywrightError("Invalid cookie fields")
+        self.added += cookies
+
+    def wait_for_event(self, event: str, timeout: float) -> None:
+        assert (event, timeout) == ("close", 1000)
+        step = self._waits.pop(0)
+        if step == "tab closed":
+            self.pages = []
+        if step == "browser quit":
+            self.gone = True
+            return
+        raise PlaywrightTimeout("still open")
+
+
+SESSION = {"name": "sid", "value": "s1", "domain": "x.test", "path": "/", "expires": -1}
+LASTING = {**SESSION, "name": "keep", "expires": 4102444800}
+
+
+class TestSessionCookies:
+    def test_only_session_cookies_are_saved_and_restored(self, tmp_path: Path) -> None:
+        save_session_cookies(FakeContext([SESSION, LASTING], []), tmp_path)  # type: ignore[arg-type]
+        saved = tmp_path / SESSION_COOKIES
+        assert json.loads(saved.read_text(encoding="utf-8")) == [SESSION]
+        assert saved.stat().st_mode & 0o077 == 0  # readable by the owner only
+        fresh = FakeContext([], [])
+        assert restore_session_cookies(fresh, tmp_path) == 1  # type: ignore[arg-type]
+        assert fresh.added == [SESSION]
+
+    def test_a_cookie_the_browser_refuses_does_not_block_the_rest(
+        self, tmp_path: Path
+    ) -> None:
+        cookies = [{**SESSION, "name": "bad"}, "junk", SESSION]
+        (tmp_path / SESSION_COOKIES).write_text(json.dumps(cookies), encoding="utf-8")
+        fresh = FakeContext([], [])
+        assert restore_session_cookies(fresh, tmp_path) == 1  # type: ignore[arg-type]
+        assert fresh.added == [SESSION]
+        (tmp_path / SESSION_COOKIES).write_text("not json", encoding="utf-8")
+        assert restore_session_cookies(fresh, tmp_path) == 0  # type: ignore[arg-type]
+        assert restore_session_cookies(fresh, tmp_path / "none") == 0  # type: ignore[arg-type]
+
+    def test_logging_out_empties_the_saved_cookies(self, tmp_path: Path) -> None:
+        save_session_cookies(FakeContext([SESSION], []), tmp_path)  # type: ignore[arg-type]
+        save_session_cookies(FakeContext([LASTING], []), tmp_path)  # type: ignore[arg-type]
+        assert json.loads((tmp_path / SESSION_COOKIES).read_text()) == []
+
+    def test_watching_ends_when_the_last_tab_is_closed(self, tmp_path: Path) -> None:
+        context = FakeContext([SESSION], ["open", "open", "tab closed"])
+        watch_until_closed(context, tmp_path)  # type: ignore[arg-type]
+        assert not context.pages
+        assert json.loads((tmp_path / SESSION_COOKIES).read_text()) == [SESSION]
+
+    def test_cookies_survive_quitting_the_browser(self, tmp_path: Path) -> None:
+        context = FakeContext([SESSION], ["open", "browser quit"])
+        watch_until_closed(context, tmp_path)  # type: ignore[arg-type]
+        save_session_cookies(context, tmp_path)  # type: ignore[arg-type]
+        assert json.loads((tmp_path / SESSION_COOKIES).read_text()) == [SESSION]
+
+
+def settings_session() -> session.SessionConfig:
+    """A default clean session."""
+    return session.SessionConfig()
+
+
+def _result(status: Status = Status.PASSED, **extra: object) -> CardResult:
+    step = StepResult(index=0, step_id="a", type="action", text="click", status=status)
+    return CardResult(card_id="c", name="Card", started_at=NOW.isoformat(), steps=[step], **extra)  # type: ignore[arg-type]
+
+
+class TestRunStore:
+    def test_round_trip_with_new_fields(self, tmp_path: Path) -> None:
+        store = RunStore(tmp_path / "runs.db")
+        store.save("r1", _result(browser="firefox", headless=True, video="video.webm"))
+        record = store.get("r1")
+        assert record is not None
+        assert (record.browser, record.headless, record.video) == (
+            "firefox",
+            True,
+            "video.webm",
+        )
+
+    def test_old_database_is_upgraded(self, tmp_path: Path) -> None:
+        path = tmp_path / "runs.db"
+        with sqlite3.connect(path) as connection:
+            connection.execute(
+                "CREATE TABLE runs (id TEXT PRIMARY KEY, card_id TEXT NOT NULL, "
+                "card_name TEXT NOT NULL, status TEXT NOT NULL, started_at TEXT NOT NULL, "
+                "duration_ms INTEGER NOT NULL, input_tokens INTEGER NOT NULL, "
+                "output_tokens INTEGER NOT NULL, cost_usd REAL NOT NULL, "
+                "healed INTEGER NOT NULL, error TEXT, steps_json TEXT NOT NULL)"
+            )
+            connection.execute(
+                "INSERT INTO runs VALUES ('old','c','Card','passed','2026-11-01T10:00:00+00:00',"
+                "5,0,0,0,0,NULL,'[]')"
+            )
+        store = RunStore(path)
+        old = store.get("old")
+        assert old is not None and (old.browser, old.headless, old.video) == (
+            "",
+            False,
+            None,
+        )
+        store.save("new", _result(browser="chrome"))
+        assert [record.id for record in store.since("2026-11-10T00:00:00+00:00")] == [
+            "new"
+        ]
+
+
+def _record(
+    run_id: str, when: str, status: str = "passed", **extra: object
+) -> RunRecord:
+    values: dict[str, object] = {
+        "id": run_id,
+        "card_id": "c1",
+        "card_name": "Checkout",
+        "status": status,
+        "started_at": when,
+        "duration_ms": 1000,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0.0,
+        "healed": False,
+        "error": None,
+    }
+    return RunRecord(**{**values, **extra})  # type: ignore[arg-type]
+
+
+class TestReport:
+    def test_cards_come_latest_run_first_and_sort_by_any_column(self) -> None:
+        records = [
+            _record("a1", "2026-11-18T09:00:00+00:00", duration_ms=9000),
+            _record("a2", "2026-11-14T09:00:00+00:00", "failed", cost_usd=0.5),
+            _record(
+                "b1", "2026-11-17T09:00:00+00:00", card_id="c2", card_name="basket"
+            ),
+            _record("z1", "2026-11-16T09:00:00+00:00", card_id="c3", card_name="Zoom"),
+            _record("z2", "2026-11-15T09:00:00+00:00", card_id="c3", card_name="Zoom"),
+            _record("z3", "2026-11-13T09:00:00+00:00", card_id="c3", card_name="Zoom"),
+        ]
+        cards = build_report(records, 7, NOW).cards
+
+        def names(by: str, descending: bool | None = None) -> list[str]:
+            return [card.name for card in sort_cards(cards, by, descending)]
+
+        assert [card.name for card in cards] == ["Checkout", "basket", "Zoom"]
+        assert names("last_run", False) == ["Zoom", "basket", "Checkout"]
+        assert names("name") == ["basket", "Checkout", "Zoom"]
+        assert names("name", True) == ["Zoom", "Checkout", "basket"]
+        assert names("runs") == ["Zoom", "Checkout", "basket"]
+        assert names("avg_time") == ["Checkout", "basket", "Zoom"]
+        assert names("cost") == ["Checkout", "basket", "Zoom"]
+        # Equal values stay in alphabetical order, whichever way round.
+        assert names("pass_rate") == ["Checkout", "basket", "Zoom"]
+        assert names("pass_rate", True) == ["basket", "Zoom", "Checkout"]
+        assert names("no such column") == ["Checkout", "basket", "Zoom"]
+
+    def test_counts_days_and_previous_period(self) -> None:
+        failing_step = {
+            "status": "failed",
+            "text": "click Pay",
+            "message": "Could not find Pay",
+            "details": [
+                {"id": "label", "help": "Labels", "impact": "critical", "nodes": 2}
+            ],
+        }
+        records = [
+            _record("a", "2026-11-18T09:00:00+00:00", cost_usd=0.02, input_tokens=100),
+            _record("b", "2026-11-17T09:00:00+00:00", "failed", steps=[failing_step]),
+            _record("c", "2026-11-17T10:00:00+00:00", "error", healed=True),
+            _record("d", "2026-11-16T09:00:00+00:00", card_id="c2", card_name="Login"),
+            _record("p1", "2026-11-08T09:00:00+00:00"),  # previous 7 days
+            _record("p2", "2026-11-07T09:00:00+00:00", "failed"),
+            _record("old", "2026-10-01T09:00:00+00:00", "failed"),  # ignored
+        ]
+        report = build_report(records, 7, NOW)
+        assert (report.total, report.passed, report.failed, report.error) == (
+            4,
+            2,
+            1,
+            1,
+        )
+        assert (
+            report.healed == 1
+            and report.cost_usd == 0.02
+            and report.input_tokens == 100
+        )
+        assert report.pass_rate == 0.5 and report.pass_rate_change == 0.0
+        assert (report.previous_total, report.previous_passed) == (2, 1)
+        assert (
+            len(report.daily) == 7 and report.daily[-1].day.isoformat() == "2026-11-18"
+        )
+        assert [(day.passed, day.error, day.failed) for day in report.daily[-3:]] == [
+            (1, 0, 0),
+            (0, 1, 1),
+            (1, 0, 0),
+        ]
+        assert [card.name for card in report.cards] == [
+            "Checkout",
+            "Login",
+        ]  # latest run first
+        checkout = report.cards[0]
+        assert (checkout.runs, checkout.passed, checkout.last_status) == (
+            3,
+            1,
+            "passed",
+        )
+        assert checkout.recent == ["failed", "error", "passed"]
+        failure = report.step_failures[0]
+        assert (failure.step_text, failure.count, failure.last_run_id) == (
+            "click Pay",
+            1,
+            "b",
+        )
+        assert (report.violations[0].rule, report.violations[0].elements) == (
+            "label",
+            2,
+        )
+
+    def test_empty_history(self) -> None:
+        report = build_report([], 30, NOW)
+        assert report.total == 0 and report.pass_rate is None
+        assert report.pass_rate_change is None and len(report.daily) == 30
+
+    def test_flaky_needs_repeated_flips(self) -> None:
+        stamps = [f"2026-11-{day:02d}T09:00:00+00:00" for day in (14, 15, 16, 17)]
+        steady = [_record(str(i), stamp) for i, stamp in enumerate(stamps)]
+        mixed = [
+            _record(str(i), stamp, "passed" if i % 2 else "failed")
+            for i, stamp in enumerate(stamps)
+        ]
+        one_blip = [
+            _record(str(i), stamp, "failed" if i == 1 else "passed")
+            for i, stamp in enumerate(stamps)
+        ]
+        assert not build_report(steady, 7, NOW).cards[0].flaky
+        assert not build_report(one_blip, 7, NOW).cards[0].flaky
+        assert build_report(mixed, 7, NOW).cards[0].flaky
+
+
+class TestChartHelpers:
+    @pytest.mark.parametrize(
+        ("highest", "ticks"),
+        [
+            (0, [0, 1]),
+            (3, [0, 1, 2, 3]),
+            (7, [0, 2, 4, 6, 8]),
+            (18, [0, 5, 10, 15, 20]),
+            (40, [0, 10, 20, 30, 40]),
+            (130, [0, 50, 100, 150]),
+        ],
+    )
+    def test_axis_ticks_are_round(self, highest: int, ticks: list[int]) -> None:
+        assert axis_ticks(highest) == ticks
+
+    def test_date_labels_thin_out_but_keep_the_last_day(self) -> None:
+        assert labelled_days(7) == set(range(7))
+        labels = labelled_days(30)
+        assert 29 in labels and len(labels) <= 8
+
+    def test_day_summary(self) -> None:
+        report = build_report([_record("a", "2026-11-18T09:00:00+00:00")], 7, NOW)
+        assert day_summary(report.daily[-1]) == (
+            "Wed 18 Nov: 1 passed, 0 could not run, 0 failed"
+        )
+        assert day_summary(report.daily[0]).endswith("no runs")

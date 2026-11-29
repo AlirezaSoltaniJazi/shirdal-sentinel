@@ -1,0 +1,407 @@
+"""Command line: ``sentinel ui``, ``run``, ``record``, ``check`` and the rest."""
+
+import argparse
+import errno
+import socket
+import sys
+from typing import Any
+
+from sentinel.accessibility import STANDARDS
+from sentinel.config import BROWSERS, DEVICES, load_settings
+from sentinel.demo import DEMO_HOST, DEMO_PORT
+from sentinel.system_info import sentinel_version
+
+_LOOPBACK = ("127.0.0.1", "localhost", "::1")
+
+
+def _probe_addresses(host: str) -> list[tuple[socket.AddressFamily, str]]:
+    """Every address a listener could hold that would shadow ``host``.
+
+    Another program bound to "all addresses" (``0.0.0.0`` or ``::``, which is
+    how Docker publishes a port) answers on ``host`` too, yet binding ``host``
+    alone still succeeds, so the wildcards are probed as well.
+    """
+    family = socket.AF_INET6 if ":" in host else socket.AF_INET
+    name = "127.0.0.1" if host == "localhost" else host
+    addresses = [(family, name), (socket.AF_INET, "0.0.0.0")]
+    if socket.has_ipv6:
+        addresses.append((socket.AF_INET6, "::"))
+        if host in _LOOPBACK:
+            addresses.append((socket.AF_INET6, "::1"))
+    if host in _LOOPBACK:
+        addresses.append((socket.AF_INET, "127.0.0.1"))
+    return list(dict.fromkeys(addresses))
+
+
+def port_is_free(host: str, port: int) -> bool:
+    """True when nothing is listening on ``port`` that would answer for ``host``."""
+    for family, address in _probe_addresses(host):
+        try:
+            probe = socket.socket(family, socket.SOCK_STREAM)
+        except OSError:
+            continue  # this machine has no such address family
+        with probe:
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                probe.bind((address, port))
+            except OSError as error:
+                if error.errno == errno.EADDRNOTAVAIL:
+                    continue  # no such address here (IPv6 turned off, say)
+                return False
+    return True
+
+
+def free_port(host: str, wanted: int, attempts: int = 50) -> int | None:
+    """``wanted`` if it is free, otherwise the next free port after it."""
+    for port in range(wanted, min(wanted + attempts, 65536)):
+        if port_is_free(host, port):
+            return port
+    return None
+
+
+def _ui(args: argparse.Namespace) -> int:
+    from sentinel.ui import run_ui
+
+    port = free_port(args.host, args.port)
+    if port is None:
+        sys.stderr.write(f"No free port found from {args.port} upwards.\n")
+        return 1
+    if port != args.port:
+        sys.stdout.write(f"Port {args.port} is already in use, using {port} instead.\n")
+    sys.stdout.write(f"Sentinel is running on http://{args.host}:{port}\n")
+    if not args.no_demo:
+        from sentinel.demo import start_demo_site
+
+        # The example cards run against the demo site, so it comes along.
+        started = start_demo_site() is not None
+        note = "is served" if started else "was not started: the port is in use"
+        sys.stdout.write(f"Demo site {note} (http://{DEMO_HOST}:{DEMO_PORT})\n")
+    sys.stdout.flush()
+    run_ui(host=args.host, port=port, show=not args.no_browser)
+    return 0
+
+
+def _run(args: argparse.Namespace) -> int:
+    """Run cards through pytest, which is what executes them everywhere."""
+    import pytest
+
+    from sentinel.cards import CardStore
+
+    settings = load_settings()
+    store = CardStore(settings.cards_dir, settings.local_cards_dir)
+    targets = args.cards or [str(folder) for folder in settings.card_folders()]
+    # A target is a card id, permanent or personal, or else a path for pytest.
+    paths = [str(store.find(target) or target) for target in targets]
+    flags = []
+    if args.compile:
+        flags.append("--sentinel-compile")
+    if args.heal:
+        flags.append("--sentinel-heal")
+    if args.headed:
+        flags.append("--sentinel-headed")
+    if args.headless:
+        flags.append("--sentinel-headless")
+    if args.browser:
+        flags += ["--sentinel-browser", args.browser]
+    if args.device:
+        flags += ["--sentinel-device", args.device]
+    if args.accessibility:
+        flags += ["--sentinel-accessibility", args.accessibility]
+    # The plugin is already imported by this command, which pytest warns about.
+    quiet = ["-W", "ignore::pytest.PytestAssertRewriteWarning"]
+    return int(pytest.main([*paths, *flags, *quiet, "--rootdir", str(settings.root)]))
+
+
+def _check(args: argparse.Namespace) -> int:
+    """Validate card files without running them (used by the pre-commit hook)."""
+    from pathlib import Path
+
+    from sentinel.check import check_cards, format_checks
+
+    targets = [Path(item) for item in args.paths] or load_settings().card_folders()
+    checks = check_cards(targets)
+    sys.stdout.write(format_checks(checks) + "\n")
+    return 0 if all(check.success for check in checks) else 1
+
+
+def _demo(args: argparse.Namespace) -> int:
+    """Serve the bundled demo site, a safe target for trying cards out."""
+    from sentinel.demo import demo_server
+
+    try:
+        server = demo_server(args.host, args.port)
+    except OSError as error:
+        sys.stderr.write(f"Could not start the demo site: {error}\n")
+        return 1
+    sys.stdout.write(f"Demo site on http://{args.host}:{args.port} (Ctrl+C to stop)\n")
+    sys.stdout.flush()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+    return 0
+
+
+def _profile(args: argparse.Namespace) -> int:
+    from sentinel.engine.session import open_profile_for_login
+    from sentinel.profiles import (
+        create_profile,
+        find_profile,
+        list_profiles,
+        normalise_url,
+    )
+
+    settings = load_settings()
+    if args.profile_command == "list":
+        for profile in list_profiles(settings):
+            sys.stdout.write(f"{profile.name}\t{profile.id}\t{profile.url}\n")
+        return 0
+    found = find_profile(settings, args.name)
+    if found is None:
+        saved = create_profile(settings, args.name, args.url)
+        if saved.profile is None:
+            sys.stderr.write(f"{saved.error}\n")
+            return 1
+        found = saved.profile
+    url = normalise_url(args.url) or found.url
+    error = open_profile_for_login(settings, found.id, url)
+    if error:
+        sys.stderr.write(f"{error}\n")
+        return 1
+    return 0
+
+
+def _record(args: argparse.Namespace) -> int:
+    """Record a flow in a visible browser and save it as a new card."""
+    import json
+    import tempfile
+    from pathlib import Path
+
+    from sentinel.cards import CardStore
+    from sentinel.engine.record import record_flow
+    from sentinel.models import SessionConfig
+    from sentinel.profiles import find_profile, normalise_url
+    from sentinel.recording import read_actions, recorded_card, to_recording
+
+    settings = load_settings()
+    session = SessionConfig()
+    if args.profile:
+        found = find_profile(settings, args.profile)
+        if found is None:
+            sys.stderr.write(f"No profile named '{args.profile}'.\n")
+            return 1
+        session = SessionConfig(mode="profile", profile=found.id)
+    with tempfile.TemporaryDirectory(prefix="sentinel-record-") as folder:
+        out = Path(folder) / "flow.jsonl"
+        error = record_flow(settings, session, normalise_url(args.url), out)
+        recording = to_recording(read_actions(out))
+    if error or not recording.steps:
+        sys.stderr.write(f"{error or 'Nothing was recorded.'}\n")
+        return 1
+    card = recorded_card(args.name, recording, session, args.group)
+    store = CardStore(settings.cards_dir, settings.local_cards_dir)
+    path = store.save(card, permanent=args.permanent)
+    if args.json:
+        result = {"card": card.id, "steps": len(card.steps), "notes": recording.notes}
+        sys.stdout.write(json.dumps(result) + "\n")
+        return 0
+    sys.stdout.write(f"Saved {len(card.steps)} steps as card '{card.id}': {path}\n")
+    for note in recording.notes:
+        sys.stdout.write(f"  Note: {note}\n")
+    return 0
+
+
+def _locators(args: argparse.Namespace) -> int:
+    """List locator repairs waiting for approval, or decide on them."""
+    from sentinel.cards import CardStore
+    from sentinel.locator_store import LocatorStore, approve, locator_diff, reject
+
+    settings = load_settings()
+    store = LocatorStore(settings.locators_path)
+    waiting = store.pending()
+    if args.locators_command in (None, "list"):
+        if not waiting:
+            sys.stdout.write("No locator changes are waiting for approval.\n")
+        for row in waiting:
+            number = int(row.doc.get("step_index", 0)) + 1
+            sys.stdout.write(
+                f"#{row.id} {row.doc.get('card_name', row.card_id)}, step {number}: "
+                f"{row.doc.get('step_text', '')}\n  {row.page}\n"
+                f"  {row.doc.get('reason', '')}\n"
+            )
+            for line in locator_diff(row.before, row.locators):
+                sys.stdout.write(f"    {line.sign} {line.text}\n")
+        return 0
+    if args.which == "all":
+        chosen = [row.id for row in waiting]
+    elif args.which.isdigit():
+        chosen = [int(args.which)]
+    else:
+        sys.stderr.write("Give the number of a change, or 'all'.\n")
+        return 2
+    failed = 0
+    for row_id in chosen:
+        if args.locators_command == "approve":
+            cards = CardStore(settings.cards_dir, settings.local_cards_dir)
+            decision = approve(store, cards, row_id)
+        else:
+            decision = reject(store, row_id)
+        if decision.success:
+            sys.stdout.write(f"#{row_id}: {args.locators_command}d\n")
+        else:
+            failed += 1
+            sys.stderr.write(f"#{row_id}: {decision.error}\n")
+    return 1 if failed else 0
+
+
+def _compare(args: argparse.Namespace) -> int:
+    """Compare what two cards exported, the first being the one to trust."""
+    from pathlib import Path
+
+    from sentinel.compare import compare_folders, summary, write_report
+
+    settings = load_settings()
+
+    def folder(name: str) -> Path:
+        given = Path(name)
+        return given if given.is_dir() else settings.exports_dir / name
+
+    source, target = folder(args.source), folder(args.target)
+    result = compare_folders(source, target, tuple(args.ignore or ()))
+    sys.stdout.write(summary(result, source.name, target.name) + "\n")
+    if result.error:
+        return 2
+    out = settings.exports_dir / f"compare-{source.name}-vs-{target.name}"
+    written = write_report(result, out, source.name, target.name)
+    sys.stdout.write(
+        f"Report: {written[0]}\n"
+        f"One table per field, ready to import as data rows: {out / 'by-field'}\n"
+    )
+    return 1 if result.differences or result.only_in_source else 0
+
+
+def _add_record(commands: Any) -> None:
+    """The ``record`` command and its options."""
+    record = commands.add_parser(
+        "record",
+        help="Record what you do in a browser and save it as a new card",
+    )
+    record.add_argument("name", help="Name of the new card")
+    record.add_argument("--url", default="", help="Page to open first")
+    record.add_argument(
+        "--profile", default="", help="Saved profile to record in (default: clean)"
+    )
+    record.add_argument("--group", default="", help="Board tab to file the card under")
+    record.add_argument(
+        "--permanent", action="store_true", help="Save into the committed cards folder"
+    )
+    record.add_argument("--json", action="store_true", help=argparse.SUPPRESS)
+    record.set_defaults(handler=_record)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Define the command-line interface."""
+    parser = argparse.ArgumentParser(
+        prog="sentinel", description="Agentic browser testing with test cards."
+    )
+    parser.add_argument(
+        "--version", action="version", version=f"sentinel {sentinel_version()}"
+    )
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    ui = commands.add_parser("ui", help="Start the web app")
+    ui.add_argument("--host", default="127.0.0.1")
+    ui.add_argument("--port", type=int, default=8080)
+    ui.add_argument(
+        "--no-browser", action="store_true", help="Do not open a browser tab"
+    )
+    ui.add_argument(
+        "--no-demo",
+        action="store_true",
+        help="Do not serve the demo site that the example cards run against",
+    )
+    ui.set_defaults(handler=_ui)
+
+    run = commands.add_parser("run", help="Run cards (all of them by default)")
+    run.add_argument("cards", nargs="*", help="Card ids or file paths")
+    run.add_argument(
+        "--compile", action="store_true", help="Let Claude compile new steps"
+    )
+    run.add_argument(
+        "--heal", action="store_true", help="Let Claude repair broken locators"
+    )
+    window = run.add_mutually_exclusive_group()
+    window.add_argument(
+        "--headed", action="store_true", help="Show the browser for every card"
+    )
+    window.add_argument(
+        "--headless", action="store_true", help="Hide the browser for every card"
+    )
+    run.add_argument("--browser", choices=sorted(BROWSERS), help="Browser to use")
+    run.add_argument("--device", choices=sorted(DEVICES), help="Device to emulate")
+    run.add_argument(
+        "--accessibility",
+        choices=sorted(STANDARDS),
+        metavar="STANDARD",
+        help="Also scan every card's pages for accessibility problems, against "
+        f"one of: {', '.join(STANDARDS)}",
+    )
+    run.set_defaults(handler=_run)
+
+    check = commands.add_parser("check", help="Validate card files without running")
+    check.add_argument("paths", nargs="*", help="Card files or folders (default: all)")
+    check.set_defaults(handler=_check)
+
+    demo = commands.add_parser("demo", help="Serve the bundled demo site")
+    demo.add_argument("--host", default=DEMO_HOST)
+    demo.add_argument("--port", type=int, default=DEMO_PORT)
+    demo.set_defaults(handler=_demo)
+
+    profile = commands.add_parser("profile", help="Manage saved browser profiles")
+    profile_commands = profile.add_subparsers(dest="profile_command", required=True)
+    profile_commands.add_parser("list", help="List saved profiles")
+    opener = profile_commands.add_parser(
+        "open", help="Open a profile in a visible browser to sign in by hand"
+    )
+    opener.add_argument("name")
+    opener.add_argument("--url", default="", help="Page to open first")
+    profile.set_defaults(handler=_profile)
+
+    _add_record(commands)
+
+    compare = commands.add_parser(
+        "compare",
+        help="Compare the files two cards exported; the first is the one to trust",
+    )
+    compare.add_argument("source", help="Card id or folder holding the trusted exports")
+    compare.add_argument("target", help="Card id or folder to bring in line")
+    compare.add_argument(
+        "--ignore", nargs="*", metavar="FIELD", help="Field names to leave out"
+    )
+    compare.set_defaults(handler=_compare)
+
+    locators = commands.add_parser(
+        "locators", help="Show or decide on locator repairs waiting for approval"
+    )
+    locator_commands = locators.add_subparsers(dest="locators_command")
+    locator_commands.add_parser("list", help="List the changes that are waiting")
+    for verb, text in (
+        ("approve", "Put a repair into its card"),
+        ("reject", "Turn a repair down; the card keeps its locators"),
+    ):
+        decide = locator_commands.add_parser(verb, help=text)
+        decide.add_argument("which", help="The change's number, or 'all'")
+    locators.set_defaults(handler=_locators)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Entry point of the ``sentinel`` command."""
+    args = build_parser().parse_args(argv)
+    return int(args.handler(args))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

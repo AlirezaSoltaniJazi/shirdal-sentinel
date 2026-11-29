@@ -1,0 +1,316 @@
+"""Web-app logic that needs no browser: summaries, time formatting, run events."""
+
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from sentinel.accessibility import LEVEL_NOTES
+from sentinel.describe import describe_compiled, describe_step, step_state
+from sentinel.pytest_plugin import format_result
+from sentinel.results import CardResult, Status, StepResult
+from sentinel.models import (
+    AccessibilityWatch,
+    Check,
+    CompiledAccessibility,
+    CompiledAction,
+    CompiledAssert,
+    CompiledNavigate,
+    Impact,
+    Locator,
+    Match,
+    Step,
+    StepMeta,
+    StepType,
+    Strategy,
+    Target,
+    Verb,
+)
+from sentinel.ui.components.accessibility_form import (
+    FAIL_CHOICES,
+    GUIDE_LINK,
+    set_step_option,
+    set_watch_fail,
+    step_standard_choices,
+    watch_fail_key,
+)
+from sentinel.runs import pass_to_show, run_passes
+from sentinel.ui.formatting import local_time, time_ago
+from sentinel.ui.guide import anchor_of, guide_sections, split_sections
+from sentinel.ui.layout import NAV_ITEMS
+from sentinel.ui.run_control import ACTIVE, RunHandle, poll
+
+FIELD = Target(
+    primary=Locator(strategy=Strategy.CSS, value="#q"), description="the search field"
+)
+TITLES = Target(primary=Locator(strategy=Strategy.ROLE, value="heading", level=3))
+
+
+class TestDescribe:
+    def test_actions(self) -> None:
+        fill = CompiledAction(verb=Verb.FILL, target=FIELD, value="Box", submit=True)
+        assert (
+            describe_compiled(fill)
+            == 'Type "Box" into the search field, then press Enter'
+        )
+        assert (
+            describe_compiled(CompiledAction(verb=Verb.PRESS, value="Escape"))
+            == "Press Escape"
+        )
+        assert describe_compiled(CompiledAction(verb=Verb.CLICK, target=FIELD)) == (
+            "Click the search field"
+        )
+
+    def test_assertions(self) -> None:
+        each = CompiledAssert(
+            check=Check.EACH_TEXT, target=TITLES, expected="box", first=5
+        )
+        assert describe_compiled(each) == (
+            'Each of the first 5 role=heading level=3 contains "box"'
+        )
+        count = CompiledAssert(
+            check=Check.COUNT, target=TITLES, expected="3", match=Match.AT_LEAST
+        )
+        assert (
+            describe_compiled(count)
+            == "The number of role=heading level=3 is at least 3"
+        )
+        image = CompiledAssert(check=Check.BACKGROUND_IMAGE, target=FIELD, negate=True)
+        assert describe_compiled(image) == "The search field has no background image"
+        there = CompiledAssert(check=Check.VISIBLE, target=FIELD, skip_rest=True)
+        assert describe_compiled(there) == (
+            "Skip the steps after this one when: The search field is visible"
+        )
+        hidden = CompiledAssert(check=Check.HIDDEN, target=FIELD)
+        assert describe_compiled(hidden) == "The search field is hidden"
+        title = CompiledAssert(check=Check.TITLE, expected="Shop", match=Match.EQUALS)
+        assert describe_compiled(title) == 'The page title is exactly "Shop"'
+
+    def test_navigate_and_accessibility(self) -> None:
+        assert (
+            describe_compiled(CompiledNavigate(url="https://a.test"))
+            == "Open https://a.test"
+        )
+        scan = CompiledAccessibility(
+            standard="wcag22aa", fail_on=Impact.SERIOUS, scope="main"
+        )
+        assert describe_compiled(scan) == (
+            "Accessibility scan inside main: WCAG 2.2 AA, fails on serious or worse"
+        )
+
+
+class TestAccessibilityChoices:
+    def test_a_step_follows_its_wording_until_a_choice_is_made(self) -> None:
+        step = Step(type=StepType.ACCESSIBILITY, text="page meets WCAG 2.2 AAA")
+        choices = step_standard_choices(step.text)
+        first = next(iter(choices))
+        assert choices[first] == "As the step text says (WCAG 2.2 AAA)"
+        assert "wcag21aa" in choices and "best-practice" in choices
+        set_step_option(step, "standard", "wcag21a")
+        set_step_option(step, "fail_on", "serious")
+        assert step.options == {"standard": "wcag21a", "fail_on": "serious"}
+        set_step_option(step, "standard", first)
+        assert step.options == {"fail_on": "serious"}
+
+    def test_never_failing_is_one_of_the_fail_choices_of_a_card(self) -> None:
+        watch = AccessibilityWatch(fail_on=Impact.SERIOUS)
+        assert watch_fail_key(watch) == "serious"
+        set_watch_fail(watch, "never")
+        assert watch.report_only and watch.fail_on is Impact.SERIOUS
+        assert watch_fail_key(watch) == "never"
+        set_watch_fail(watch, "critical")
+        assert not watch.report_only and watch.fail_on is Impact.CRITICAL
+        assert set(FAIL_CHOICES) == {impact.value for impact in Impact}
+
+    def test_a_scan_made_by_the_run_does_not_replace_its_step(
+        self, tmp_path: Path
+    ) -> None:
+        events = tmp_path / "events.jsonl"
+        lines = [
+            {"event": "step_finished", "index": 0, "status": "passed"},
+            {"event": "step_finished", "index": 0, "status": "failed", "auto": True},
+        ]
+        events.write_text("".join(json.dumps(line) + "\n" for line in lines))
+        handle = RunHandle("run", "card", events, tmp_path / "log")
+        assert poll(handle)
+        assert handle.steps[0]["status"] == "passed"
+        assert [scan["status"] for scan in handle.scans[0]] == ["failed"]
+
+
+class TestRunsOfACard:
+    def step(self, status: str = "passed", **more: Any) -> dict[str, Any]:
+        return {"status": status, "index": 0} | more
+
+    def test_a_card_that_ran_once_has_one_run(self) -> None:
+        (only,) = run_passes([self.step(), self.step("failed")])
+        assert (only.number, only.label, only.status) == (1, "", "failed")
+        assert run_passes([]) == []
+
+    def test_one_run_per_language_and_data_row(self) -> None:
+        steps = [
+            self.step(language="en-GB", row=0, row_label="word=a"),
+            self.step(language="en-GB", row=0, auto=True),
+            self.step(language="en-GB", row=1, row_label="word=b"),
+            self.step(language="de-DE", row=0, row_label="word=a"),
+            self.step("failed", language="de-DE", row=0),
+            self.step("skipped", language="de-DE", row=0),
+            self.step("skipped", language="de-DE", row=1, skip_rest=True),
+        ]
+        passes = run_passes(steps)
+        assert [(item.number, item.label, len(item.steps)) for item in passes] == [
+            (1, "en-GB · row 1", 2),
+            (2, "en-GB · row 2", 1),
+            (3, "de-DE · row 1", 3),
+            (4, "de-DE · row 2", 1),
+        ]
+        assert [item.status for item in passes] == [
+            "passed",
+            "passed",
+            "failed",
+            "skipped",
+        ]
+        assert passes[0].row_label == "word=a"
+        # The page opens on the first run that did not pass.
+        assert pass_to_show(passes) == 2
+        assert pass_to_show(passes[:2]) == 0
+
+    def test_rows_without_languages_and_languages_without_rows(self) -> None:
+        rows = run_passes([self.step(row=0), self.step(row=1)])
+        assert [item.label for item in rows] == ["row 1", "row 2"]
+        languages = run_passes(
+            [self.step(language="fr-FR"), self.step("error", language="es-ES")]
+        )
+        assert [(item.label, item.status) for item in languages] == [
+            ("fr-FR", "passed"),
+            ("es-ES", "error"),
+        ]
+
+
+class TestGuide:
+    def test_the_guide_is_cut_into_linked_sections(self) -> None:
+        sections = guide_sections()
+        anchors = [section.anchor for section in sections]
+        assert len(anchors) == len(set(anchors)) >= 6
+        # The card editor links to this section by name.
+        assert GUIDE_LINK == "/guide#accessibility" and "accessibility" in anchors
+        assert "record-a-flow" in anchors
+        assert all(section.body for section in sections)
+
+    def test_headings_inside_a_section_stay_in_it(self) -> None:
+        text = "intro\n## One thing\nfirst\n### Detail\nmore\n## Two\nsecond\n"
+        one, two = split_sections(text)
+        assert (one.title, one.anchor) == ("One thing", "one-thing")
+        assert one.body == "first\n### Detail\nmore"
+        assert (two.title, two.body) == ("Two", "second")
+        assert (
+            anchor_of("What a scan cannot tell you!") == "what-a-scan-cannot-tell-you"
+        )
+
+    def test_the_guide_names_every_level(self) -> None:
+        body = next(s.body for s in guide_sections() if s.anchor == "accessibility")
+        for level, note in LEVEL_NOTES.items():
+            assert f"| {level} | {note.split('.')[0]}" in body
+
+    def test_the_guide_is_in_the_navigation(self) -> None:
+        assert ("Guide", "/guide", "menu_book") in NAV_ITEMS
+
+
+class TestSoftChecks:
+    def test_a_soft_check_says_so_under_its_step(self) -> None:
+        title = CompiledAssert(check=Check.TITLE, expected="Shop", match=Match.EQUALS)
+        step = Step(type=StepType.ASSERT, text="the title is Shop", compiled=title)
+        assert describe_step(step) == 'The page title is exactly "Shop"'
+        step.soft = True
+        assert describe_step(step) == (
+            'The page title is exactly "Shop" · soft check: the run goes on if it fails'
+        )
+        assert describe_step(Step(type=StepType.ASSERT, text="new", soft=True)) == (
+            " · soft check: the run goes on if it fails"
+        )
+
+    def test_the_text_report_marks_a_soft_check_that_failed(self) -> None:
+        result = CardResult(card_id="c", name="Card")
+        result.steps = [
+            StepResult(
+                0, "a", "assert", "the title is right", Status.FAILED, soft=True
+            ),
+            StepResult(1, "b", "assert", "the heading is right", Status.PASSED),
+        ]
+        text = format_result(result)
+        assert (
+            "1. [FAIL] assert: the title is right (soft check: the run went on)" in text
+        )
+        assert "2. [PASS] assert: the heading is right" in text
+
+
+class TestStepState:
+    def test_states(self) -> None:
+        action = Step(type=StepType.ACTION, text="click Save")
+        assert step_state(action) == "stale"
+        assert step_state(Step(type=StepType.NAVIGATE, text="open a.test")) == "rule"
+        action.compiled = CompiledAction(verb=Verb.CLICK, target=FIELD)
+        action.meta = StepMeta(source_hash=action.source_hash(), compiled_at="now")
+        assert step_state(action) == "ready"
+        action.meta.needs_review = True
+        assert step_state(action) == "review"
+        action.text = "click Cancel"
+        assert step_state(action) == "stale"
+
+
+class TestFormatting:
+    def test_time_ago(self) -> None:
+        now = datetime(2026, 11, 16, 12, 0, tzinfo=UTC)
+        assert time_ago("2026-11-16T11:59:30+00:00", now) == "just now"
+        assert time_ago("2026-11-16T11:15:00+00:00", now) == "45 min ago"
+        assert time_ago("2026-11-16T07:00:00+00:00", now) == "5 h ago"
+        assert time_ago("2026-11-15T07:00:00+00:00", now) == "1 day ago"
+        assert time_ago("2026-11-01T07:00:00", now) == "15 days ago"
+        assert time_ago("not a date", now) == "not a date"
+
+    def test_local_time_keeps_bad_input(self) -> None:
+        assert "2026" in local_time("2026-11-16T11:59:30+00:00")
+        assert local_time("???") == "???"
+
+
+class TestPoll:
+    def _handle(self, tmp_path: Path) -> RunHandle:
+        return RunHandle(
+            run_id="r1",
+            card_id="c1",
+            events_path=tmp_path / "events.jsonl",
+            log_path=tmp_path / "pytest.log",
+        )
+
+    def test_follows_events_incrementally(self, tmp_path: Path) -> None:
+        handle = self._handle(tmp_path)
+        ACTIVE["c1"] = handle
+        assert not poll(handle)  # no file yet
+        with handle.events_path.open("a") as events:
+            events.write(json.dumps({"event": "step_started", "index": 0}) + "\n")
+            events.write(json.dumps({"event": "step_compiling", "index": 0}) + "\n")
+            events.write('{"event": "step_fin')  # half-written line
+        assert poll(handle)
+        assert (handle.current, handle.phase, handle.steps) == (0, "compiling", {})
+        with handle.events_path.open("a") as events:
+            events.write('ished", "index": 0, "status": "passed"}\n')
+            done = {
+                "event": "card_finished",
+                "status": "passed",
+                "steps": [{"index": 0}],
+            }
+            events.write(json.dumps(done) + "\n")
+        assert poll(handle)
+        assert handle.finished and handle.phase == "finished"
+        assert handle.summary is not None and handle.summary["status"] == "passed"
+        assert "c1" not in ACTIVE
+        assert not poll(handle)
+
+    def test_dead_process_is_reported(self, tmp_path: Path) -> None:
+        class Dead:
+            returncode = 4
+
+        handle = self._handle(tmp_path)
+        handle.process = Dead()  # type: ignore[assignment]
+        handle.log_path.write_text("ERROR: file not found")
+        assert poll(handle)
+        assert handle.failure is not None and "file not found" in handle.failure

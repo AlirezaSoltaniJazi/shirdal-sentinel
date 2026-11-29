@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Record Shop</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; color: #1c1f26; }
+    .hero {
+      padding: 48px 32px;
+      color: #fff;
+      background-color: #27306b;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='20' cy='20' r='6' fill='%233b4699'/%3E%3C/svg%3E");
+    }
+    main { padding: 24px 32px; max-width: 760px; }
+    .record { border: 1px solid #d5d9e2; border-radius: 8px; padding: 12px 16px; margin: 8px 0; }
+    .record h3 { margin: 0 0 4px; }
+    .plain { padding: 16px; background-color: #f1f3f8; }
+    [hidden] { display: none; }
+    input, select, button { font: inherit; padding: 6px 10px; }
+  </style>
+</head>
+<body>
+  <header class="hero" data-testid="hero">
+    <h1>Record Shop</h1>
+    <p>Find a record in the catalogue.</p>
+  </header>
+  <main>
+    <form id="search-form" role="search">
+      <input id="q" name="q" type="search" placeholder="Search records" aria-label="Search records">
+      <button type="submit">Search</button>
+      <label for="sort">Sort by</label>
+      <select id="sort" name="sort">
+        <option value="relevance">Relevance</option>
+        <option value="title">Title</option>
+      </select>
+      <label><input type="checkbox" id="in-stock" name="in-stock"> In stock only</label>
+    </form>
+    <p id="status" role="status">Type a word and press Search.</p>
+    <p id="error" hidden>Something went wrong.</p>
+    <section id="results" aria-label="Results"></section>
+    <div class="plain" data-testid="plain-panel">A panel with a flat colour and no image.</div>
+  </main>
+  <script>
+    const RECORDS = [
+      ['Box of Rain', 'Folk', true], ['The Black Box', 'Jazz', true],
+      ['Music Box Dancer', 'Pop', false], ['Boxer', 'Rock', true],
+      ['Jukebox Classics', 'Rock', true], ['Box Set: Volume One', 'Classical', false],
+      ['Cardboard Box Blues', 'Blues', true], ['Blue Train', 'Jazz', true],
+      ['Abbey Road', 'Rock', true], ['Kind of Blue', 'Jazz', false],
+    ];
+    const results = document.getElementById('results');
+    const status = document.getElementById('status');
+    function render() {
+      const query = document.getElementById('q').value.trim().toLowerCase();
+      const stockOnly = document.getElementById('in-stock').checked;
+      let found = RECORDS.filter(([title, , stock]) =>
+        title.toLowerCase().includes(query) && (!stockOnly || stock));
+      if (document.getElementById('sort').value === 'title') {
+        found = [...found].sort((a, b) => a[0].localeCompare(b[0]));
+      }
+      results.innerHTML = found.map(([title, genre]) =>
+        `<article class="record"><h3 class="record-title">${title}</h3><span class="genre">${genre}</span></article>`
+      ).join('');
+      status.textContent = found.length + ' records found';
+    }
+    document.getElementById('search-form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      status.textContent = 'Searching…';
+      setTimeout(render, 200);
+    });
+    document.getElementById('sort').addEventListener('change', render);
+    document.getElementById('in-stock').addEventListener('change', render);
+  </script>
+</body>
+</html>

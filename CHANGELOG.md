@@ -1,0 +1,48 @@
+# Changelog
+
+All notable changes to Sentinel will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-11-29
+
+### Added
+
+- **Test cards.** A card is one test case: typed steps, or a free description
+  that Claude works through once. Compiled steps are saved in the card and
+  replayed by pytest with no AI.
+- **Step types:** navigate, action, assert, accessibility and extract, with
+  locators that are verified on the live page and up to ten fallbacks each.
+- **Self-healing.** A step whose first locator stops matching carries on with a
+  fallback, and the corrected locators wait for approval.
+- **Data rows.** One card runs once per row, with `{{column}}` placeholders, and
+  a row whose work is already done can be skipped.
+- **Recorder.** `sentinel record` and **Record a flow** turn what is done in a
+  browser into a card whose steps need no AI.
+- **Accessibility checks**, as a step or while a card runs, for every WCAG
+  version and level: A, AA and AAA of 2.0, 2.1 and 2.2.
+- **Localization checks.** A card runs once per language and every page is
+  checked for text that is not translated, broken text, and dates, times and
+  numbers in the wrong format.
+- **Hard and soft checks.** A soft check records its failure and lets the run
+  go on.
+- **Actions on the browser:** wait until, refresh and hard refresh, clear
+  cookies, connection speed, scroll to the top or bottom of the page.
+- **Waiting times:** an implicit wait per project and per card, and an explicit
+  wait per step.
+- **Extract.** Tables, lists, forms and repeated blocks are saved to text, CSV,
+  JSON or Excel files, and the exports of two cards can be compared.
+- **Browsers:** Chrome, Edge, Firefox, Chromium and Safari's engine (WebKit),
+  the Beta, Dev and Canary channels, and a browser program of your own.
+- **Devices:** 41 phones, 6 tablets and three desktop sizes; a browser, device,
+  connection and user agent of its own for each card.
+- **Sessions:** clean sessions and saved profiles that stay signed in.
+- **Web app:** a board of cards with search, sorting and filters; a card editor;
+  run history with a chip per run, screenshots and videos; a dashboard; pages
+  for locators, profiles, test data, settings, system information and a guide;
+  and a search over all of it.
+- **Command line:** `sentinel ui`, `run`, `record`, `check`, `compare`,
+  `profile`, `locators`, `demo` and `--version`.

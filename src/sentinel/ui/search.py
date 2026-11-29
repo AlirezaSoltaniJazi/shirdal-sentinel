@@ -1,0 +1,122 @@
+"""Search over everything the web app holds: pages, the guide, cards, profiles."""
+
+import re
+from dataclasses import dataclass
+from typing import Any
+
+from sentinel.cards import CardLoad
+from sentinel.ui.guide import Section
+
+MAX_HITS = 40
+_SNIPPET = 90  # characters of text shown around a match
+# Each page of the web app: its name, its address, and the words it is found by.
+PAGES: tuple[tuple[str, str, str], ...] = (
+    ("Cards", "/", "board test cards new card record a flow sort filter groups tags"),
+    ("Runs", "/runs", "history results passed failed video screenshots recording"),
+    ("Locators", "/locators", "self-healing repairs approve reject elements"),
+    ("Dashboard", "/dashboard", "report pass rate flaky cost accessibility chart"),
+    ("Profiles", "/profiles", "saved browser profile sign in login cookies session"),
+    ("Test data", "/data", "random generator name phone address postal email uuid"),
+    (
+        "Settings",
+        "/settings",
+        "browser chrome edge firefox safari webkit version device responsive "
+        "implicit wait timeout connection offline user agent screenshots video "
+        "claude model budget",
+    ),
+    ("System", "/system", "versions playwright pytest python update release about"),
+    ("Guide", "/guide", "help documentation how to"),
+)
+
+
+@dataclass(frozen=True)
+class Hit:
+    """One thing a search found, and where a click on it leads."""
+
+    kind: str  # "Page", "Guide", "Card" or "Profile"
+    title: str
+    detail: str
+    link: str
+
+
+def _words(query: str) -> list[str]:
+    return [word for word in query.casefold().split() if word]
+
+
+def _has_all(text: str, words: list[str]) -> bool:
+    lowered = text.casefold()
+    return all(word in lowered for word in words)
+
+
+def snippet(text: str, word: str) -> str:
+    """The part of a text around the first place a word stands, on one line."""
+    plain = re.sub(r"[`*_#|>]+", "", " ".join(text.split()))
+    at = plain.casefold().find(word.casefold())
+    if at < 0:
+        return plain[:_SNIPPET]
+    start = max(at - _SNIPPET // 3, 0)
+    cut = plain[start : start + _SNIPPET].strip()
+    return ("…" if start else "") + cut + ("…" if start + _SNIPPET < len(plain) else "")
+
+
+def _card_hits(loads: list[CardLoad], words: list[str]) -> list[Hit]:
+    hits = []
+    for load in loads:
+        card = load.card
+        if card is None:
+            continue
+        link = f"/card/{card.id}"
+        about = " ".join([card.name, card.group, *card.tags])
+        if _has_all(about, words):
+            where = " · ".join(
+                part for part in (card.group, ", ".join(card.tags)) if part
+            )
+            hits.append(Hit("Card", card.name, where or "Card", link))
+            continue
+        if card.description and _has_all(card.description, words):
+            hits.append(
+                Hit("Card", card.name, snippet(card.description, words[0]), link)
+            )
+            continue
+        for number, step in enumerate(card.steps, 1):
+            if _has_all(step.text, words):
+                detail = f"Step {number}: {snippet(step.text, words[0])}"
+                hits.append(Hit("Card", card.name, detail, link))
+                break
+    return hits
+
+
+def search(
+    query: str,
+    loads: list[CardLoad],
+    sections: tuple[Section, ...],
+    profiles: list[Any],
+) -> list[Hit]:
+    """Everything that holds every word of the query, pages and the guide first.
+
+    A card is found by its name, group, tags, description or the text of a
+    step; a guide section by its title or its text; a profile by its name or
+    start page. Nothing is found for fewer than two letters.
+    """
+    words = _words(query)
+    if len("".join(words)) < 2:
+        return []
+    hits = [
+        Hit("Page", name, "Open this page", link)
+        for name, link, keywords in PAGES
+        if _has_all(f"{name} {keywords}", words)
+    ]
+    for section in sections:
+        if _has_all(f"{section.title} {section.body}", words):
+            in_title = _has_all(section.title, words)
+            detail = "Guide section" if in_title else snippet(section.body, words[0])
+            hits.append(Hit("Guide", section.title, detail, f"/guide#{section.anchor}"))
+    hits += _card_hits(loads, words)
+    for profile in profiles:
+        if _has_all(f"{profile.name} {profile.url}", words):
+            hits.append(
+                Hit(
+                    "Profile", profile.name, profile.url or "Saved profile", "/profiles"
+                )
+            )
+    return hits[:MAX_HITS]

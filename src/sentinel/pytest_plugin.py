@@ -1,0 +1,396 @@
+"""pytest plugin: every ``*.card.yaml`` file is collected as one test.
+
+Plain ``pytest cards/`` replays compiled cards with no AI at all. The extra
+flags let Claude compile new steps or heal broken ones, and let the web app
+follow a run through an event file.
+"""
+
+import json
+import os
+import re
+from collections.abc import Callable, Iterator
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from sentinel.accessibility import STANDARDS
+from sentinel.cards import CARD_SUFFIX, load_card, save_card
+from sentinel.compiler.claude_cli import ClaudeCli
+from sentinel.compiler.compiler import Compiler
+from sentinel.config import BROWSERS, DEVICES, Settings, for_card, load_settings
+from sentinel.engine.control import PAUSE, STOP, read_request
+from sentinel.engine.learning import Learner
+from sentinel.engine.runner import CardRunner, RunOptions
+from sentinel.engine.session import Sessions, resolve_headless, resolve_video
+from sentinel.locator_store import ElementRow, LocatorStore, locator_diff
+from sentinel.models import AccessibilityWatch, Card
+from sentinel.results import CardResult, Status
+from sentinel.runs import RunStore, new_run_id
+
+_SETTINGS_KEY = pytest.StashKey[Settings]()
+_FORCED_KEY = pytest.StashKey[tuple[str, ...]]()
+_TOTALS_KEY = pytest.StashKey[dict[str, float]]()
+_HEALED_KEY = pytest.StashKey[list[str]]()
+_REPAIRS_KEY = pytest.StashKey[list[ElementRow]]()
+_ICONS = {
+    Status.PASSED: "PASS",
+    Status.FAILED: "FAIL",
+    Status.ERROR: "ERROR",
+    Status.SKIPPED: "skip",
+}
+
+
+def pytest_addoption(parser: pytest.Parser) -> None:
+    """Register Sentinel's command-line flags."""
+    group = parser.getgroup("sentinel", "Sentinel test cards")
+    group.addoption(
+        "--sentinel-compile",
+        action="store_true",
+        help="Let Claude compile new or edited steps, and save the result to the card.",
+    )
+    group.addoption(
+        "--sentinel-heal",
+        action="store_true",
+        help="Let Claude re-find an element whose locators all stopped matching.",
+    )
+    group.addoption(
+        "--sentinel-headed",
+        action="store_true",
+        help="Show the browser window for every card, whatever the card says.",
+    )
+    group.addoption(
+        "--sentinel-headless",
+        action="store_true",
+        help="Hide the browser window for every card, whatever the card says.",
+    )
+    group.addoption(
+        "--sentinel-browser",
+        default=None,
+        choices=sorted(BROWSERS),
+        help="Browser to use for this session instead of the one in the settings.",
+    )
+    group.addoption(
+        "--sentinel-device",
+        default=None,
+        choices=sorted(DEVICES),
+        help="Device to emulate for this session instead of the one in the settings.",
+    )
+    group.addoption(
+        "--sentinel-accessibility",
+        default=None,
+        choices=sorted(STANDARDS),
+        metavar="STANDARD",
+        help="Also scan every card's pages for accessibility problems while it "
+        f"runs, against one of: {', '.join(STANDARDS)}.",
+    )
+    group.addoption(
+        "--sentinel-events",
+        default=None,
+        metavar="FILE",
+        help="Append one JSON line per run event to FILE (used by the web app).",
+    )
+    group.addoption(
+        "--sentinel-run-id",
+        default=None,
+        metavar="ID",
+        help="Run id to store results under (default: generated).",
+    )
+    group.addoption(
+        "--sentinel-control",
+        default=None,
+        metavar="FILE",
+        help="File holding 'pause', 'run' or 'stop', read before every step "
+        "(used by the web app).",
+    )
+    group.addoption(
+        "--sentinel-from-row",
+        type=int,
+        default=1,
+        metavar="N",
+        help="Start a card with data rows at row N instead of row 1.",
+    )
+    group.addoption(
+        "--sentinel-rows",
+        default="",
+        metavar="LIST",
+        help="Run only these data rows, for example 13,130,151.",
+    )
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Load settings once per session."""
+    settings = load_settings(config.rootpath)
+    browser = config.getoption("sentinel_browser", None)
+    if browser:
+        settings = replace(settings, browser=replace(settings.browser, name=browser))
+    device = config.getoption("sentinel_device", None)
+    if device:
+        settings = replace(settings, browser=replace(settings.browser, device=device))
+    config.stash[_SETTINGS_KEY] = settings
+    # What the command line chose wins over a card's own choice.
+    forced = (("name",) if browser else ()) + (("device",) if device else ())
+    config.stash[_FORCED_KEY] = forced
+    config.stash[_TOTALS_KEY] = {"input": 0, "output": 0, "cost": 0.0, "cards": 0}
+    config.stash[_HEALED_KEY] = []
+    config.stash[_REPAIRS_KEY] = []
+
+
+def pytest_collect_file(
+    file_path: Path, parent: pytest.Collector
+) -> pytest.Collector | None:
+    """Collect card files."""
+    if file_path.name.endswith(CARD_SUFFIX):
+        return CardFile.from_parent(parent, path=file_path)
+    return None
+
+
+class CardFailure(Exception):
+    """Raised inside pytest when a card does not pass."""
+
+    def __init__(self, result: CardResult) -> None:
+        super().__init__(result.status.value)
+        self.result = result
+
+
+class CardFile(pytest.File):
+    """One card file."""
+
+    def collect(self) -> Iterator[pytest.Item]:
+        """A card is a single test: its steps depend on each other.
+
+        Card tags become pytest markers, so ``-m "smoke and not external"`` works.
+        """
+        item = CardItem.from_parent(self, name=self.path.name.removesuffix(CARD_SUFFIX))
+        loaded = load_card(self.path)
+        for tag in loaded.card.tags if loaded.card else []:
+            marker = re.sub(r"\W", "_", tag)
+            if marker.isidentifier():
+                self.config.addinivalue_line("markers", f"{marker}: card tag")
+                item.add_marker(marker)
+        yield item
+
+
+def format_result(result: CardResult) -> str:
+    """Step-by-step text report of a card run."""
+    lines = [f"Card '{result.name}': {result.status.value}"]
+    if result.error:
+        lines.append(f"  {result.error}")
+    shown_row, shown_language = None, ""
+    for step in result.steps:
+        if step.language != shown_language:
+            shown_language, shown_row = step.language, None
+            lines.append(f"  Language {step.language}:")
+        if step.row is not None and step.row != shown_row:
+            shown_row = step.row
+            lines.append(f"  Row {step.row + 1} ({step.row_label}):")
+        mark = _ICONS[step.status]
+        healed = " (healed)" if step.healed else ""
+        healed += " (soft check: the run went on)" if step.soft else ""
+        # A scan the run made by itself has no number: it is not a step of the card.
+        number = "   +" if step.auto else f"{step.index + 1}."
+        lines.append(f"  {number} [{mark}] {step.type}: {step.text}{healed}")
+        if step.message:
+            lines.append(f"       {step.message}")
+        if step.screenshot:
+            lines.append(f"       screenshot: {step.screenshot}")
+        if step.artifact:
+            lines.append(f"       file: {step.artifact}")
+        for detail in step.details[:10]:
+            lines.append(f"       - {_detail_line(detail)}")
+    return "\n".join(lines)
+
+
+def _detail_line(detail: dict[str, Any]) -> str:
+    """One finding of an accessibility or localization check, on one line."""
+    if "level" in detail:  # a localization problem
+        note = f" ({detail['note']})" if detail.get("note") else ""
+        return f"{detail['level']}: {detail['help']}: \"{detail['text']}\"{note}"
+    return (
+        f"{detail['impact']}: {detail['id']} — {detail['help']} "
+        f"({detail['nodes']} elements)"
+    )
+
+
+def _forced_window(config: pytest.Config) -> bool | None:
+    """Headless choice from the command line: True, False, or None for no flag."""
+    if config.getoption("sentinel_headless"):
+        return True
+    if config.getoption("sentinel_headed"):
+        return False
+    return None
+
+
+def _chosen_rows(text: str) -> tuple[int, ...]:
+    """Row numbers given as ``13,130,151``, counted from 0; others are dropped."""
+    numbers = (part.strip() for part in text.split(","))
+    return tuple(int(number) - 1 for number in numbers if number.isdigit())
+
+
+def _watch(config: pytest.Config, card: Card) -> AccessibilityWatch | None:
+    """The accessibility scans asked for on the command line, if any.
+
+    Only the standard is replaced: a card that already checks accessibility
+    keeps its other choices, such as which severity fails the run.
+    """
+    standard = config.getoption("sentinel_accessibility")
+    if not standard:
+        return None
+    base = card.accessibility or AccessibilityWatch()
+    return base.model_copy(update={"standard": standard})
+
+
+def _control(path: str | None) -> Callable[[], str] | None:
+    """Reads the pause and stop requests of whoever started this run."""
+    if not path:
+        return None
+    starter = os.getppid()
+
+    def read() -> str:
+        request = read_request(Path(path))
+        if request == PAUSE and os.getppid() != starter:
+            return STOP  # the web app is gone: nobody is left to press Continue
+        return request
+
+    return read
+
+
+def _book(config: pytest.Config, result: CardResult) -> None:
+    """Add a finished card to the session totals and the list of repairs."""
+    totals = config.stash[_TOTALS_KEY]
+    totals["input"] += result.input_tokens
+    totals["output"] += result.output_tokens
+    totals["cost"] += result.cost_usd
+    totals["cards"] += 1
+    for step in result.steps:
+        if step.healed:
+            note = step.message or "passed only after a repair"
+            config.stash[_HEALED_KEY].append(
+                f"{result.name}, step {step.index + 1} ({step.text}): {note}"
+            )
+
+
+class CardItem(pytest.Item):
+    """Runs one card in its own browser session."""
+
+    def runtest(self) -> None:
+        """Load, run, store and judge the card."""
+        config = self.config
+        settings = config.stash[_SETTINGS_KEY]
+        run_id = config.getoption("sentinel_run_id") or new_run_id()
+        events_path = config.getoption("sentinel_events")
+        allow_ai = bool(config.getoption("sentinel_compile"))
+        heal = bool(config.getoption("sentinel_heal"))
+
+        def sink(event: dict[str, Any]) -> None:
+            if events_path:
+                with Path(events_path).open("a", encoding="utf-8") as handle:
+                    handle.write(json.dumps({"run_id": run_id, **event}) + "\n")
+
+        loaded = load_card(self.path)
+        if loaded.card is None:
+            result = CardResult(card_id=self.name, name=self.name, error=loaded.error)
+            sink({"event": "card_finished", **result.to_dict()})
+            raise CardFailure(result)
+        card = loaded.card
+        settings = for_card(settings, card.session, config.stash[_FORCED_KEY])
+        llm = (
+            ClaudeCli(settings.claude, settings.data_dir) if allow_ai or heal else None
+        )
+        options = RunOptions(
+            allow_ai=allow_ai,
+            heal=heal,
+            timeout_ms=settings.browser.timeout_ms,
+            artifacts_dir=settings.runs_dir / run_id,
+            screenshots=settings.capture.screenshots,
+            learner=Learner(
+                LocatorStore(settings.locators_path), settings.locator_order
+            ),
+            exports_dir=settings.exports_dir,
+            control=_control(config.getoption("sentinel_control")),
+            # Only a run that may use Claude changes a card.
+            keep_card=(lambda kept: save_card(kept, self.path)) if llm else None,
+            first_row=int(config.getoption("sentinel_from_row")) - 1,
+            only_rows=_chosen_rows(config.getoption("sentinel_rows")),
+            accessibility=_watch(config, card),
+        )
+        headless = resolve_headless(card.session.headless, _forced_window(config))
+        record = resolve_video(card.session.video, settings.capture.video)
+        video_dir = options.artifacts_dir if record else None
+        sessions = Sessions(settings, card, headless, video_dir)
+        options.open_language = sessions.open_language
+        first = card.localization.languages[0] if card.localization else None
+        try:
+            opened = sessions.open(first)
+            if opened.driver is None:
+                result = CardResult(card_id=card.id, name=card.name, error=opened.error)
+                sink({"event": "card_finished", **result.to_dict()})
+            else:
+                runner = CardRunner(
+                    opened.driver, Compiler(settings, llm), options, sink
+                )
+                result = runner.run(card)
+        finally:
+            sessions.close()
+        result.browser = settings.browser.name
+        result.device = settings.browser.device_label()
+        result.headless = headless
+        result.videos = sessions.videos
+        result.video = sessions.videos[0]["file"] if sessions.videos else None
+        RunStore(settings.db_path).save(run_id, result)
+        _book(config, result)
+        if options.learner is not None:
+            config.stash[_REPAIRS_KEY] += options.learner.proposed
+        self.user_properties.append(("sentinel_run_id", run_id))
+        self.user_properties.append(("sentinel_healed", result.healed))
+        if not result.passed:
+            raise CardFailure(result)
+
+    def repr_failure(  # type: ignore[override]
+        self, excinfo: pytest.ExceptionInfo[BaseException], style: Any = None
+    ) -> Any:
+        """Show the step report instead of a Python traceback."""
+        if isinstance(excinfo.value, CardFailure):
+            return format_result(excinfo.value.result)
+        return super().repr_failure(excinfo)
+
+    def reportinfo(self) -> tuple[Path, int | None, str]:
+        """Location line shown by pytest."""
+        return self.path, None, f"card: {self.name}"
+
+
+def pytest_terminal_summary(terminalreporter: Any, config: pytest.Config) -> None:
+    """Report how many tokens the session spent on compiling."""
+    totals = config.stash.get(_TOTALS_KEY, None)
+    if not totals or not totals["cards"]:
+        return
+    terminalreporter.write_sep("-", "sentinel")
+    terminalreporter.write_line(
+        f"{int(totals['cards'])} card(s) run. Claude tokens used: "
+        f"{int(totals['input'])} in / {int(totals['output'])} out "
+        f"(${totals['cost']:.4f})"
+    )
+    healed = config.stash.get(_HEALED_KEY, [])
+    if healed:
+        terminalreporter.write_line(
+            f"{len(healed)} step(s) passed only after a repair. Review them:",
+            yellow=True,
+        )
+        for line in healed:
+            terminalreporter.write_line(f"  - {line}", yellow=True)
+    repairs = config.stash.get(_REPAIRS_KEY, [])
+    if repairs:
+        terminalreporter.write_line(
+            f"{len(repairs)} locator change(s) are waiting for approval "
+            "(web app: Locators, or 'sentinel locators'):",
+            yellow=True,
+        )
+        for row in repairs:
+            number = int(row.doc.get("step_index", 0)) + 1
+            terminalreporter.write_line(
+                f"  #{row.id} {row.doc.get('card_name', row.card_id)}, "
+                f"step {number}: {row.doc.get('step_text', '')}"
+            )
+            for line in locator_diff(row.before, row.locators):
+                terminalreporter.write_line(f"      {line.sign} {line.text}")

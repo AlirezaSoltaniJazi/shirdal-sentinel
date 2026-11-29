@@ -1,0 +1,366 @@
+## Start here
+
+A **card** is one test case: a list of steps that a browser carries out in
+order. A card passes when every step did what it should.
+
+There are three ways to make a card. All three end up as the same thing, a list
+of steps you can read, edit and run.
+
+| Way | You do this | Good for |
+|---|---|---|
+| Write steps | Add steps one by one and say in plain words what each does | Full control |
+| Describe it | Write the whole test as a short text; Claude works out the steps | A quick first version |
+| Record it | Do the flow yourself in a browser; every click becomes a step | Long flows, no AI needed |
+
+Create a card with **New card** or **Record a flow** on the Cards page.
+
+Claude is only used when a step is new or was edited. It looks at the page
+once, finds the element the step means, and saves that in the card. After that
+the card replays without Claude, so runs are fast and cost nothing.
+
+## Steps
+
+Each step has a type. The type decides what the step can do and whether it
+needs Claude.
+
+| Type | What it does | Example | Uses Claude |
+|---|---|---|---|
+| Navigate | Opens an address | `open example.com/login` | Never |
+| Action | Clicks, types, chooses, ticks, presses a key, waits | `click Sign in` | Once |
+| Assert | Checks something on the page | `the title contains Welcome` | Once |
+| Accessibility | Scans the page for accessibility problems | `page meets WCAG 2.2 AA` | Never |
+| Extract | Saves a table, list or form to a file | `save every order to orders.csv` | Once |
+
+One step is one instruction. "Log in as admin" is three steps: type the name,
+type the password, click the button.
+
+A step that says **Needs compile** is new or was edited: press **Compile & run**
+and Claude compiles it. A step that says **Compiled** replays as it is.
+
+Under **Details** you can give a step its locator yourself, as options. Such a
+step never uses Claude. Recorded cards are written this way.
+
+### Actions on the browser itself
+
+Some actions are not about an element: refreshing the page, a hard refresh
+(without the browser's cache), clearing cookies, changing the internet
+connection, scrolling to the top or bottom of the page. Add an Action step,
+open its **Details** and pick one under **Ready-made action**. These never use
+Claude.
+
+### Waiting
+
+| Kind | What it is | Where |
+|---|---|---|
+| Implicit wait | How long every step waits for its element, and every check waits to hold | Settings, or a card's own time in Card settings |
+| Explicit wait | A time for one step only, longer or shorter | The step's Details |
+| Wait until | An action that waits for an element to be visible, hidden, enabled or disabled | Write it as a step: `wait until the spinner is gone` |
+| Fixed wait | A pause of so many seconds | A ready-made action. Use it last: it is either too short or wastes time |
+
+A check already waits until it holds, so "wait until the page says Saved" is
+simply an Assert step.
+
+### Hard and soft checks
+
+An Assert or Accessibility step is a check. When a check fails, there are two
+things the run can do:
+
+| Kind | When it fails | Use it for |
+|---|---|---|
+| Hard check (the default) | The steps after it are skipped | Something the rest depends on: the right page opened, the sign-in worked |
+| Soft check | The failure is recorded and the run goes on | Things that can be wrong on their own: a label, a heading, a price |
+
+The card fails either way. The difference is how much one run tells you: with
+soft checks you see every wrong text at once, not only the first.
+
+Switch a check to soft under its **Details**. Only a check can be soft: when
+an Action fails, the page is not where the next step expects it. A check that
+could not run at all, for example because it was never compiled, stops the
+run even when it is soft.
+
+## Record a flow
+
+Recording turns what you do in a browser into a card.
+
+1. On the Cards page press **Record a flow**.
+2. Give the card a name and the address to start at. Choose a saved profile if
+   the site needs you to be signed in.
+3. A browser window opens, with the recorder's window next to it. Do the flow.
+4. To check something, use the small toolbar at the top of the page: it can
+   check that an element is visible, what text it shows, or what value it has.
+   Pick the tool, then click the element.
+5. Close the browser window. The new card opens here with one step per action.
+
+What you should know:
+
+- **No AI is used.** Every recorded step carries its own locator, so the card
+  runs at once with **Run**.
+- **Typed text is saved as you typed it.** A password typed into a field named
+  "password" is not saved: the step gets `{{password}}` instead. Fill it in
+  under the card's data rows, or record in a profile that is already signed in.
+- **One tab only.** What you do in a second tab or window is left out, and the
+  card's description says so.
+- **Read the steps once.** A recorded locator is what the recorder saw. If a
+  step names something that changes, such as a row with today's date in it,
+  edit that step or let Claude compile it instead.
+
+From the command line: `uv run sentinel record "My flow" --url example.com`.
+
+## Data rows
+
+Write a name in double braces in a step, such as `search for {{product}}`, and
+a table appears on the card. The card then runs once per row, with that row's
+value in place of the name.
+
+- A row that fails does not stop the rows after it.
+- **Run the rows that failed last time** repeats only those rows.
+- A step whose value is empty in a row is left out for that row.
+- A check marked `skip_rest: true` skips the rest of a row when it holds. Use it
+  for "this is already done", so a row is skipped and not failed.
+
+## Accessibility
+
+Sentinel checks accessibility with axe-core, a rule engine that runs inside the
+page. It needs no AI.
+
+### The three levels
+
+The rules come from WCAG, the standard for accessible web pages. WCAG has three
+levels. Each level includes the ones below it.
+
+| Level | What it means | Examples of what it asks for |
+|---|---|---|
+| A | The minimum. Without it some people cannot use the page at all | Images have a text alternative; everything works with a keyboard; form fields have a label |
+| AA | What most laws and contracts ask for. The usual target | Text has enough contrast (4.5 to 1); focus is visible; the page works at 200% zoom |
+| AAA | The strictest level. Rarely required for a whole site | Higher contrast (7 to 1); a link's purpose is clear from its own text |
+
+WCAG also has versions: 2.0, 2.1 and 2.2. A newer version keeps the older rules
+and adds some. So "WCAG 2.1 AA" means every A and AA rule of 2.0 and 2.1.
+
+If you do not know which one to pick, use **WCAG 2.1 AA** or **WCAG 2.2 AA**.
+
+### Two ways to check
+
+**1. An Accessibility step.** Add it where the page should be scanned, for
+example right after the checkout form opened. Choose the standard and level in
+the step's **Details**, or say it in the step's text: `page meets WCAG 2.2 AAA`.
+You can also limit the scan to one part of the page with a `scope` option.
+
+**2. While the card runs.** Open **Card settings** and switch on **Check
+accessibility while the card runs**. Every run then also scans the pages the
+card visits, with no extra steps. You choose:
+
+- **Standard and level**: A, AA or AAA of WCAG 2.0, 2.1 or 2.2.
+- **The card fails on**: any problem, or only problems of a certain severity,
+  or never (the problems are then only reported).
+- **Scan**: each new page or screen, or after every step that acts. A page
+  counts as new when its address, its title or its headings changed, so the
+  screens of an app that keeps one address are found too. The second choice
+  also finds problems in dialogs and menus, and takes longer.
+
+A problem found this way fails the card, but its steps still run to the end.
+Each problem is reported once per run, even when the page is visited again for
+every data row. In the report these scans are marked with a plus sign.
+
+To scan with any card without changing it, from the command line:
+`uv run sentinel run my-card --accessibility wcag22aa`.
+
+### Severity
+
+Every problem has a severity: minor, moderate, serious or critical. The level
+says which rules are checked; the severity says how bad a broken rule is. "Fails
+on: serious or worse" still reports minor problems but does not fail for them.
+
+### What a scan cannot tell you
+
+- **A passed scan is not a certificate.** A tool can find a missing label or
+  low contrast. It cannot judge whether an image's text is a good description,
+  whether the order of things makes sense, or whether a video has captions.
+  Those need a person.
+- **Most rules are level A.** The scanner bundled with Sentinel has about 60
+  rules for level A, 7 for AA and 3 for AAA. So an AAA scan checks only a small
+  part of what AAA asks for.
+- **Only what is on screen is scanned.** A closed dialog or a menu that is not
+  open is not checked. Open it with a step first.
+
+## Localization
+
+A card can be run once per language, with every page checked in each one. Like
+the accessibility scans it needs no steps of its own and no AI.
+
+### Setting it up
+
+Open **Card settings** and switch on **Check localization**. Then say:
+
+- **Languages.** Add each one from the list. A language has two parts:
+
+  | Part | Example | What it is for |
+  |---|---|---|
+  | Code | `de-DE` | How browsers know the language. It becomes the browser's own language for that run and says how dates and numbers should look |
+  | Value in the app | `de_DE` | What the app under test itself writes for that language. It is what goes into the app's language setting |
+
+  **Value format** writes the value of every language in one way: `de_DE`,
+  `de` or `de-DE`. A single value that differs, such as `no_NO`, can be
+  corrected in its box. A language that is not in the list can be added by
+  typing its code.
+
+  The **first language is the reference**: the others are compared with it,
+  so put the language the app was written in first. The arrow moves a
+  language up.
+
+  A step can use the code as `{{language}}` and the value as
+  `{{language_key}}`, for example to pick the language in a menu.
+
+- **Where the app keeps its language**, and under which name:
+
+  | Where | Example name | Note |
+  |---|---|---|
+  | Browser storage | `i18nextLng` | Tick "stored in quotes" if the value shows with quotes in the browser's developer tools |
+  | A cookie | `django_language` | Sent with the very first request, so a site that picks its language on the server sees it |
+  | A parameter in the address | `lang` | Added to the address of every Navigate step |
+  | Nothing more | | The app follows the browser's language |
+
+  To find out which one an app uses, change its language by hand and look in
+  the browser's developer tools under Application: Local storage and Cookies.
+
+- **Texts that need no translation**, one per line: brand and product names.
+
+Each language runs in a fresh browser, so nothing from the language before is
+left, such as a sign-in.
+
+### The three levels
+
+| Level | What is reported |
+|---|---|
+| Not translated | A text that reads the same as in the first language. A translation key shown instead of a text, such as `order.state.label` |
+| Content | A placeholder that was not filled in, such as `{{name}}`. Broken characters. HTML shown as text. A button, label or heading that is cut off. A page that names another language than the one it is in |
+| Format | A date, a time or a number that is not written the language's way: `03/07/2026` or `1,234.50` on a German page, `2:05 PM` where the 24-hour clock is used |
+
+You choose which levels are checked, and whether a problem fails the card or is
+only reported. Each problem is reported once per language. In the report these
+checks are marked with a plus sign, under a heading for each language.
+
+How a language writes dates and numbers comes from the browser's own language
+data, not from a list in Sentinel.
+
+### Steps that compare wording
+
+A check such as "the page says Sign in to your account" has its expected text
+written in the first language. In the other languages it would fail, because
+the page then says something else. So in another language:
+
+- **A wording check only asks that there is some text.** This goes for checks
+  of an element's text, of every text in a list, and of the page title. The
+  step passes and tells you what it read: `In de-DE this reads "Melden Sie
+  sich bei Ihrem Konto an"`. Whether that text was translated is what the
+  localization check reports.
+- **Everything else is compared as always:** values of fields, counts,
+  attributes, addresses, whether something is visible or enabled, codes and
+  numbers, and any expected text that comes from a data row.
+- **To compare the wording too**, give the step the text for a language under
+  `expected_in` in its options. `de` stands for every German, `de-CH` for
+  Swiss German only:
+
+  ```yaml
+  check: text
+  expected: Sign in to your account
+  expected_in:
+    de: Melden Sie sich bei Ihrem Konto an
+    es: Inicia sesión en tu cuenta
+  ```
+
+Make such wording checks **soft**, so one wrong text in a language does not
+skip the checks after it.
+
+A step that **finds** its element by wording, such as "the button named
+Login", cannot find it in another language. Give such steps a locator that
+does not depend on the language, such as a test id.
+
+### What a check cannot tell you
+
+- **Whether a translation is good.** It finds text that was not translated and
+  text that is broken. It cannot tell a wrong or clumsy translation from a
+  right one: that needs a person who reads the language.
+- **Words that are right to stay.** "Email" or "Status" can be the same in two
+  languages and is then reported as not translated. Add such words to the
+  texts that need no translation.
+- **Data.** Text in table cells counts as data, such as a name, and is not
+  reported as not translated. Dates and numbers in it are still checked.
+- **Numbers that can be read two ways.** `1.234` is a thousand in German and a
+  fraction in English, so it is left alone.
+- **Only what is on screen.** A closed dialog or menu is not checked.
+
+Try it on the card **Example: Localization demo**: its German page has one
+defect of every kind.
+
+## Running a card
+
+- **Run** replays the compiled steps. It never uses Claude.
+- **Compile & run** lets Claude compile the steps that are new or edited, then
+  runs the card.
+- **Pause** waits before the next step and keeps the browser open. **Stop**
+  ends the run after the current step and keeps its report.
+- The menu next to the buttons can let Claude repair broken locators, start at
+  a chosen row, or repeat the rows that failed.
+
+When a page changed and a step's element is found by a fallback, the run still
+passes and the corrected locators wait for your approval on the Locators page.
+
+## Results
+
+- **Runs** lists every run. Open one to see each step, its message, a
+  screenshot of a failure and, if switched on, a video of the session.
+- **Dashboard** shows pass rates, slow or flaky cards, the steps that fail most
+  and the accessibility rules that are broken most.
+- Files saved by Extract steps are linked from the step that saved them.
+
+## Browsers, devices and sessions
+
+**Browser.** Chrome, Edge, Firefox, Chromium and Safari's engine (WebKit). The
+project's browser is chosen on the Settings page; a card can have its own in
+Card settings. Chrome and Edge are the ones installed on your computer, in the
+version that is installed. Their Beta, Dev and Canary versions can be chosen
+too when installed. The System page shows every version.
+
+**Device.** Three desktop sizes, 41 phones and 6 tablets. A phone or tablet
+also gets its user agent, pixel density and touch input. Again, per project in
+Settings or per card.
+
+**Connection.** Strong, medium, weak or offline, for the project, for a card,
+or changed by a step in the middle of a card. Slowing the connection down
+works in Chrome, Edge and Chromium only; offline works everywhere.
+
+**User agent.** What the browser tells a site it is can be replaced, for the
+project or for a card.
+
+**Session.** A card runs in a **clean session** (nothing remembered) or in a
+**saved profile**. A profile keeps cookies and sign-ins between runs: create it
+on the Profiles page, sign in by hand once, close the window, then choose the
+profile in the card's settings.
+
+Each card also decides whether its window is visible and whether a video is
+kept. A card checked in several languages keeps one video per language.
+
+## Tools
+
+- **Test data** makes up a person for filling in forms: name, phone, address,
+  postal code, e-mail, date of birth and more, as the chosen country writes
+  them, each with a Copy button.
+- **Search**, in the top bar, looks through cards, this guide, the pages of
+  the app and the profiles.
+- **System** shows the version of Sentinel and of everything it runs on, and
+  can check whether newer versions exist.
+- The Cards, Runs, Locators, Dashboard and Profiles pages each have a search
+  box and filters above their list.
+
+## Command line
+
+| Command | What it does |
+|---|---|
+| `uv run sentinel ui` | Starts this web app |
+| `uv run sentinel run` | Runs every card, or the ones you name |
+| `uv run sentinel run my-card --accessibility wcag21aa` | Runs with accessibility scans |
+| `uv run sentinel record "Name" --url example.com` | Records a flow as a new card |
+| `uv run sentinel check` | Checks card files without running them |
+| `uv run sentinel --version` | Says which version of Sentinel this is |
+| `uv run pytest cards/` | The same runs through pytest, for CI |
