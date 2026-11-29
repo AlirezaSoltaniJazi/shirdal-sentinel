@@ -330,13 +330,16 @@ environment. Pick environments from the list or type your own:
 
 | Suggested | Also stands for |
 |---|---|
-| Development, Integration, Training, Demo, Sandbox, Security | |
+| Development, Integration, Staging, Validation, Training, Demo, Sandbox, Security, Beta, Canary | |
 | QA | Regression |
-| Staging | Pre-prod, Release Candidate |
-| UAT | Acceptance, Validation |
+| UAT | Acceptance |
+| Pre-prod | Release Candidate |
 | Performance | Chaos |
-| Beta | Canary |
 | Production | Blue / Green, Mirror / Shadow |
+
+Only other names for the same environment share an entry. Staging, UAT,
+Validation and Pre-prod are four different environments, and so are Beta and
+Canary.
 
 One environment is the default: runs read it. Another one can be named for a
 run:

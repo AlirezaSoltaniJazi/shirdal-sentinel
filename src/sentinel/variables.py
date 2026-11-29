@@ -15,28 +15,32 @@ from typing import Any
 
 from cryptography.fernet import Fernet, InvalidToken
 
-# Environments offered for a start. Names that mean much the same are merged.
+# Environments offered for a start, roughly in the order a release passes them.
 SUGGESTED: tuple[str, ...] = (
     "Development",
     "Integration",
     "QA",
     "Staging",
     "UAT",
+    "Validation",
+    "Pre-prod",
     "Training",
     "Demo",
     "Sandbox",
     "Performance",
     "Security",
     "Beta",
+    "Canary",
     "Production",
 )
-# What each suggestion also stands for.
+# Other names for the same environment. Two environments that a project can
+# have side by side are never one entry: Staging is not Pre-prod, UAT is not
+# Validation, and Beta is not Canary.
 ALSO_CALLED: dict[str, tuple[str, ...]] = {
     "QA": ("Regression",),
-    "Staging": ("Pre-prod", "Release Candidate"),
-    "UAT": ("Acceptance", "Validation"),
+    "UAT": ("Acceptance",),
+    "Pre-prod": ("Release Candidate",),
     "Performance": ("Chaos",),
-    "Beta": ("Canary",),
     "Production": ("Blue / Green", "Mirror / Shadow"),
 }
 KEY_VARIABLE = "SENTINEL_KEY"  # the key itself, instead of the key file

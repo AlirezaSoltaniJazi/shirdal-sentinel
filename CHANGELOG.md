@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The environments offered under **Test data › Variables** no longer treat
+  different environments as one. Pre-prod, Validation and Canary are entries
+  of their own; before, Pre-prod was shown as another name for Staging,
+  Validation for UAT, and Canary for Beta. Environments that were already
+  added are not changed.
+
 ## [1.2.0] - 2026-11-29
 
 ### Added

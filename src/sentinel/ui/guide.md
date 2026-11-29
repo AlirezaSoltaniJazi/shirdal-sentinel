@@ -160,10 +160,11 @@ both.
 environment.
 
 - **Environments.** Pick from the list (Development, Integration, QA, Staging,
-  UAT, Training, Demo, Sandbox, Performance, Security, Beta, Production) or
-  type a name of your own. Names that mean much the same are one entry:
-  Staging also stands for Pre-prod and Release Candidate, UAT for Acceptance
-  and Validation.
+  UAT, Validation, Pre-prod, Training, Demo, Sandbox, Performance, Security,
+  Beta, Canary, Production) or type a name of your own. Only other names for
+  the same environment share an entry: UAT also stands for Acceptance, and
+  Pre-prod for Release Candidate. Staging, UAT, Validation and Pre-prod are
+  four different environments.
 - **The default environment** is the one runs read. **Use by default** changes
   it. One run can read another: `uv run sentinel run --env UAT`, or set
   `SENTINEL_ENV=UAT`.

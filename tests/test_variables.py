@@ -55,8 +55,20 @@ class TestEnvironments:
     def test_similar_names_are_merged_into_one_suggestion(self) -> None:
         merged = {name for names in ALSO_CALLED.values() for name in names}
         assert not merged & set(SUGGESTED) and set(ALSO_CALLED) <= set(SUGGESTED)
-        assert suggestion_label("UAT") == "UAT (also Acceptance, Validation)"
+        assert suggestion_label("UAT") == "UAT (also Acceptance)"
         assert suggestion_label("Demo") == "Demo"
+
+    def test_environments_that_exist_side_by_side_are_not_merged(self) -> None:
+        for apart in (
+            ("Staging", "Pre-prod"),
+            ("UAT", "Validation"),
+            ("Beta", "Canary"),
+        ):
+            assert set(apart) <= set(SUGGESTED), apart
+        assert suggestion_label("Staging") == "Staging"
+        assert suggestion_label("Pre-prod") == "Pre-prod (also Release Candidate)"
+        order = [SUGGESTED.index(name) for name in ("Staging", "UAT", "Pre-prod")]
+        assert order == sorted(order) and SUGGESTED[-1] == "Production"
 
     def test_the_first_one_becomes_the_default(self, store: VariableStore) -> None:
         assert store.default() == "" and store.environments() == []
