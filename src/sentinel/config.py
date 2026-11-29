@@ -263,6 +263,52 @@ class ClaudeSettings:
     explore_max_steps: int = 25  # most steps Claude may generate for a free card
 
 
+# The environments offered when one is added under Test data, roughly in the
+# order a release passes them. Every name is an environment of its own: a
+# project can have Staging and Pre-prod, or UAT and Validation, side by side.
+# A project sets its own list in [tool.sentinel.variables].
+DEFAULT_ENVIRONMENTS: tuple[str, ...] = (
+    "Development",
+    "Integration",
+    "QA",
+    "Regression",
+    "Staging",
+    "UAT",
+    "Acceptance",
+    "Validation",
+    "Pre-prod",
+    "Release Candidate",
+    "Training",
+    "Demo",
+    "Sandbox",
+    "Performance",
+    "Chaos",
+    "Security",
+    "Beta",
+    "Canary",
+    "Blue / Green",
+    "Mirror / Shadow",
+    "Production",
+)
+LONGEST_ENVIRONMENT = 40  # characters in an environment's name
+
+
+def clean_environments(names: Any) -> tuple[str, ...]:
+    """A list of environment names, tidied: trimmed, and each name only once.
+
+    Two names that differ only in capitals count as the same. Anything that is
+    not a text is left out.
+    """
+    if not isinstance(names, (list, tuple)):
+        return ()
+    kept: dict[str, str] = {}
+    for name in names:
+        tidy = " ".join(str(name).split()) if isinstance(name, str) else ""
+        if tidy:
+            kept.setdefault(tidy.casefold(), tidy)
+    return tuple(kept.values())
+
+
 @dataclass(frozen=True)
 class Settings:
     """All settings, with paths resolved against the project root."""
@@ -276,6 +322,8 @@ class Settings:
     capture: CaptureSettings = field(default_factory=CaptureSettings)
     claude: ClaudeSettings = field(default_factory=ClaudeSettings)
     locator_order: tuple[Strategy, ...] = DEFAULT_LOCATOR_ORDER
+    # The environments offered under Test data when one is added.
+    environments: tuple[str, ...] = DEFAULT_ENVIRONMENTS
 
     def card_folders(self) -> list[Path]:
         """The folders that hold cards, leaving out one that lies inside another."""
@@ -386,6 +434,8 @@ def load_settings(root: Path | None = None) -> Settings:
         capture=_pick(CaptureSettings, raw.get("capture", {})),
         claude=_pick(ClaudeSettings, raw.get("claude", {})),
         locator_order=order or DEFAULT_LOCATOR_ORDER,
+        environments=clean_environments(raw.get("variables", {}).get("environments"))
+        or DEFAULT_ENVIRONMENTS,
     )
 
 
@@ -414,6 +464,22 @@ def validate_values(values: dict[str, dict[str, Any]]) -> str | None:
             return f"{key.replace('_', ' ')} must be between {low} and {high}"
     if values.get("claude", {}).get("max_budget_usd", 0) < 0:
         return "The budget cannot be negative"
+    return _environments_problem(values.get("variables", {}))
+
+
+def _environments_problem(variables: dict[str, Any]) -> str | None:
+    """Why a list of environments cannot be saved, or None when it is fine."""
+    if "environments" not in variables:
+        return None
+    names = variables["environments"]
+    if not clean_environments(names) or list(clean_environments(names)) != list(names):
+        return "Give at least one environment, each name once"
+    long = [name for name in names if len(name) > LONGEST_ENVIRONMENT]
+    if long:
+        return (
+            f"An environment's name can have {LONGEST_ENVIRONMENT} characters: "
+            f"'{long[0]}' is longer"
+        )
     return None
 
 

@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from cryptography.fernet import Fernet
 
+from sentinel.config import DEFAULT_ENVIRONMENTS
 from sentinel.models import Card, Step, StepType
 from sentinel.secrets import read_source, resolve, split
 from sentinel.ui.components.variables_panel import (
@@ -15,13 +16,10 @@ from sentinel.ui.components.variables_panel import (
     suggestions,
 )
 from sentinel.variables import (
-    ALSO_CALLED,
     ENVIRONMENT_VARIABLE,
     KEY_VARIABLE,
-    SUGGESTED,
     Variable,
     VariableStore,
-    suggestion_label,
 )
 
 
@@ -52,11 +50,27 @@ def _card() -> Card:
 
 
 class TestEnvironments:
-    def test_similar_names_are_merged_into_one_suggestion(self) -> None:
-        merged = {name for names in ALSO_CALLED.values() for name in names}
-        assert not merged & set(SUGGESTED) and set(ALSO_CALLED) <= set(SUGGESTED)
-        assert suggestion_label("UAT") == "UAT (also Acceptance, Validation)"
-        assert suggestion_label("Demo") == "Demo"
+    def test_no_two_default_environments_are_one_entry(self) -> None:
+        # Staging is not Pre-prod, UAT is not Validation: each is offered apart.
+        for apart in (
+            ("Staging", "Pre-prod", "Release Candidate"),
+            ("UAT", "Acceptance", "Validation"),
+            ("QA", "Regression"),
+            ("Performance", "Chaos"),
+            ("Beta", "Canary"),
+            ("Production", "Blue / Green", "Mirror / Shadow"),
+        ):
+            assert set(apart) <= set(DEFAULT_ENVIRONMENTS), apart
+        assert not any("(" in name for name in DEFAULT_ENVIRONMENTS)
+        assert len(set(DEFAULT_ENVIRONMENTS)) == len(DEFAULT_ENVIRONMENTS) == 21
+        assert DEFAULT_ENVIRONMENTS[0] == "Development"
+        assert DEFAULT_ENVIRONMENTS[-1] == "Production"
+
+    def test_what_is_added_is_no_longer_offered(self, store: VariableStore) -> None:
+        offered = ("Staging", "Pre-prod", "Live")
+        assert suggestions(store, offered) == ["Staging", "Pre-prod", "Live"]
+        store.add_environment("pre-prod")
+        assert suggestions(store, offered) == ["Staging", "Live"]
 
     def test_the_first_one_becomes_the_default(self, store: VariableStore) -> None:
         assert store.default() == "" and store.environments() == []
@@ -69,7 +83,8 @@ class TestEnvironments:
             "Staging": "Staging",
             "Client demo": "Client demo (default)",
         }
-        assert "Staging" not in suggestions(store) and "UAT" in suggestions(store)
+        left = suggestions(store, DEFAULT_ENVIRONMENTS)
+        assert "Staging" not in left and "UAT" in left
 
     def test_names_that_cannot_be_added(self, store: VariableStore) -> None:
         store.add_environment("Staging")

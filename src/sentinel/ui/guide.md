@@ -159,11 +159,11 @@ both.
 **Test data › Variables** keeps the values your cards need, one set per
 environment.
 
-- **Environments.** Pick from the list (Development, Integration, QA, Staging,
-  UAT, Training, Demo, Sandbox, Performance, Security, Beta, Production) or
-  type a name of your own. Names that mean much the same are one entry:
-  Staging also stands for Pre-prod and Release Candidate, UAT for Acceptance
-  and Validation.
+- **Environments.** Pick one from the list or type a name of your own. Every
+  name on the list is an environment of its own: Staging is not Pre-prod, and
+  UAT is not Validation. The list is a setting: **Settings › Environments**
+  holds it, one name per line, and starts with a default list of 21. Change it
+  to the environments your project has.
 - **The default environment** is the one runs read. **Use by default** changes
   it. One run can read another: `uv run sentinel run --env UAT`, or set
   `SENTINEL_ENV=UAT`.

@@ -15,30 +15,6 @@ from typing import Any
 
 from cryptography.fernet import Fernet, InvalidToken
 
-# Environments offered for a start. Names that mean much the same are merged.
-SUGGESTED: tuple[str, ...] = (
-    "Development",
-    "Integration",
-    "QA",
-    "Staging",
-    "UAT",
-    "Training",
-    "Demo",
-    "Sandbox",
-    "Performance",
-    "Security",
-    "Beta",
-    "Production",
-)
-# What each suggestion also stands for.
-ALSO_CALLED: dict[str, tuple[str, ...]] = {
-    "QA": ("Regression",),
-    "Staging": ("Pre-prod", "Release Candidate"),
-    "UAT": ("Acceptance", "Validation"),
-    "Performance": ("Chaos",),
-    "Beta": ("Canary",),
-    "Production": ("Blue / Green", "Mirror / Shadow"),
-}
 KEY_VARIABLE = "SENTINEL_KEY"  # the key itself, instead of the key file
 ENVIRONMENT_VARIABLE = "SENTINEL_ENV"  # the environment a run uses
 _PREFIX = "enc:v1:"
@@ -58,12 +34,6 @@ class Variable:
     value: str
     secret: bool
     readable: bool = True
-
-
-def suggestion_label(name: str) -> str:
-    """A suggested environment with the names merged into it."""
-    also = ALSO_CALLED.get(name)
-    return f"{name} (also {', '.join(also)})" if also else name
 
 
 def keys_folder() -> Path:

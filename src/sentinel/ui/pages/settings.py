@@ -1,4 +1,7 @@
-"""Settings page: browser, evidence, timing and Claude. Saved to pyproject.toml."""
+"""Settings page: browser, evidence, Claude and the environments on offer.
+
+Saved to pyproject.toml.
+"""
 
 from collections.abc import Callable
 from typing import Any
@@ -8,11 +11,13 @@ from nicegui import ui
 from sentinel.config import (
     BROWSERS,
     DEFAULT_DEVICE,
+    DEFAULT_ENVIRONMENTS,
     DEFAULT_NETWORK,
     DEVICES,
     NETWORKS,
     SCREENSHOT_MODES,
     Settings,
+    clean_environments,
     save_settings,
 )
 from sentinel.ui.layout import header, page_body
@@ -223,6 +228,34 @@ def _claude_card(settings: Settings) -> Reader:
     return read
 
 
+def _environments_card(settings: Settings) -> Reader:
+    with ui.card().classes("w-full p-5 gap-4"):
+        _section(
+            "Environments",
+            "The environments offered under Test data › Variables when one is "
+            "added there. One name per line, in the order they are shown.",
+        )
+        names = ui.textarea(value="\n".join(settings.environments))
+        names.props("outlined dense autogrow").classes("w-full")
+        names.props('aria-label="Environments, one per line"')
+        with ui.row().classes("w-full items-center gap-3"):
+            ui.button(
+                "Use the default list",
+                icon="restart_alt",
+                on_click=lambda: names.set_value("\n".join(DEFAULT_ENVIRONMENTS)),
+            ).props("flat no-caps dense")
+            ui.label(
+                "Environments that were already added, and their variables, are "
+                "not changed by this list."
+            ).classes("text-xs s-muted")
+
+    def read() -> dict[str, Any] | None:
+        listed = clean_environments((names.value or "").splitlines())
+        return {"environments": list(listed)} if listed else None
+
+    return read
+
+
 @ui.page("/settings")
 def page_settings() -> None:
     """Edit the project's Sentinel settings."""
@@ -237,9 +270,10 @@ def page_settings() -> None:
         device = _device_card(settings)
         capture = _evidence_card(settings)
         claude = _claude_card(settings)
+        environments = _environments_card(settings)
 
         def save() -> None:
-            parts = (browser(), device(), capture(), claude())
+            parts = (browser(), device(), capture(), claude(), environments())
             if any(part is None for part in parts):
                 ui.notify("Fill in every field first", type="warning")
                 return
@@ -247,6 +281,7 @@ def page_settings() -> None:
                 "browser": {**(parts[0] or {}), **(parts[1] or {})},
                 "capture": parts[2] or {},
                 "claude": parts[3] or {},
+                "variables": parts[4] or {},
             }
             result = save_settings(settings.root, values)
             if not result.success:

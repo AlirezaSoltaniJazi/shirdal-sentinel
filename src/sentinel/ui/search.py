@@ -27,7 +27,7 @@ PAGES: tuple[tuple[str, str, str], ...] = (
         "/settings",
         "browser chrome edge firefox safari webkit version device responsive "
         "implicit wait timeout connection offline user agent screenshots video "
-        "claude model budget",
+        "claude model budget environments list staging pre-prod uat",
     ),
     ("System", "/system", "versions playwright pytest python update release about"),
     ("Guide", "/guide", "help documentation how to"),
