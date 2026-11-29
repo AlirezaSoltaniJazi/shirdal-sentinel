@@ -8,6 +8,7 @@ from sentinel.secrets import MASK
 from sentinel.ui.components.csv_upload import import_button
 from sentinel.variables import (
     KEY_VARIABLE,
+    NO_SECRET_HERE,
     SAMPLE_CSV,
     Variable,
     VariableStore,
@@ -38,6 +39,22 @@ def key_words(store: VariableStore) -> str:
     return "~" + place[len(home) :] if place.startswith(home) else place
 
 
+def permanent_words(variable: Variable, store: VariableStore) -> str:
+    """What the Permanent switch of a variable means, for its tooltip."""
+    if variable.secret:
+        return NO_SECRET_HERE
+    place = Path(store.permanent_place()).name or "a file that is committed"
+    if variable.permanent:
+        return (
+            f"Saved in {place}, which is committed: everyone with the project "
+            "has this value. Switch off to keep it on this computer only."
+        )
+    return (
+        f"Saved on this computer only. Switch on to save it in {place}, which "
+        "is committed, so everyone with the project has it."
+    )
+
+
 def shown_value(variable: Variable) -> str:
     """What the list shows for a variable: a secret is never written out."""
     if not variable.secret:
@@ -48,11 +65,17 @@ def shown_value(variable: Variable) -> str:
 def _variable_rows(
     store: VariableStore, environment: str, changed: Callable[[], None]
 ) -> None:
-    """The variables of one environment, each with a button to remove it."""
+    """The variables of one environment: value, marks and a button to remove."""
     from nicegui import ui
 
     def remove(name: str) -> None:
         store.remove(environment, name)
+        changed()
+
+    def move(name: str, permanent: bool) -> None:
+        problem = store.make_permanent(environment, name, permanent)
+        if problem:
+            ui.notify(problem, type="warning", timeout=8000)
         changed()
 
     found = store.variables(environment)
@@ -67,13 +90,30 @@ def _variable_rows(
                     "This secret was encrypted with a key that is not on this "
                     "computer. Save it again to replace it."
                 )
+            if item.overrides:
+                ui.label("Yours").classes("s-pill s-muted").tooltip(
+                    "The project has a permanent variable of this name. On this "
+                    "computer your own value is used instead. Remove it to go "
+                    "back to the permanent one."
+                )
             if item.secret:
                 ui.label("Secret").classes("s-pill s-muted").tooltip(
                     "Saved encrypted, and hidden in everything a run reports"
                 )
+            permanent = ui.switch(
+                "Permanent",
+                value=item.permanent,
+                on_change=lambda event, name=item.name: move(name, bool(event.value)),
+            ).props("dense")
+            permanent.set_enabled(not item.secret)
+            permanent.tooltip(permanent_words(item, store))
             ui.button(icon="close", on_click=lambda name=item.name: remove(name)).props(
                 f'flat round dense size=sm color=grey-6 aria-label="Remove {item.name}"'
-            ).tooltip("Remove")
+            ).tooltip(
+                "Remove. It is gone for everyone once you commit."
+                if item.permanent
+                else "Remove"
+            )
 
 
 def _add_row(
@@ -84,7 +124,11 @@ def _add_row(
 
     def save() -> None:
         problem = store.set(
-            environment, name.value or "", value.value or "", bool(secret.value)
+            environment,
+            name.value or "",
+            value.value or "",
+            bool(secret.value),
+            bool(permanent.value) and not secret.value,
         )
         if problem:
             ui.notify(problem, type="warning")
@@ -114,6 +158,13 @@ def _add_row(
             "Off: the value is saved and shown as it is. On: it is saved "
             "encrypted and never shown again, here or in a run. The switch "
             "turns itself on for a name such as SHOP_PASSWORD."
+        )
+        permanent = ui.switch("Permanent", value=False)
+        permanent.bind_enabled_from(secret, "value", lambda on: not on)
+        permanent.tooltip(
+            "Off: saved on this computer only. On: saved in a file that is "
+            "committed, so everyone with the project has it. A secret cannot "
+            "be permanent."
         )
         ui.button("Save variable", icon="save", on_click=save).props(
             "unelevated no-caps"
@@ -204,7 +255,10 @@ def variables_panel(
     async def remove(name: str) -> None:
         with ui.dialog() as dialog, ui.card():
             ui.label(f"Remove {name} and all its variables?").classes("font-medium")
-            ui.label("This cannot be undone.").classes("text-sm s-muted")
+            ui.label(
+                "This cannot be undone. Its permanent variables are removed too, "
+                "for everyone once you commit."
+            ).classes("text-sm s-muted")
             with ui.row().classes("w-full justify-end gap-2"):
                 ui.button("Cancel", on_click=lambda: dialog.submit(False)).props("flat")
                 ui.button("Remove", on_click=lambda: dialog.submit(True)).props(
@@ -271,9 +325,11 @@ def variables_panel(
         "{{name}}. Runs read the default environment, which the top bar shows."
     ).classes("text-sm s-muted max-w-3xl")
     with ui.row().classes("items-center gap-3"):
-        ui.label("Saved on this computer only. Secrets are saved encrypted.").classes(
-            "text-sm s-muted"
-        ).tooltip(
+        ui.label(
+            "Saved on this computer only, unless a variable is permanent: those "
+            "are in a file you commit. Secrets are saved encrypted, and are "
+            "never permanent."
+        ).classes("text-sm s-muted").tooltip(
             f"The key that opens the secrets is kept outside the project: "
             f"{key_words(store)}. {KEY_VARIABLE} can hold the key instead. In CI, "
             "set an environment variable of the same name as the variable: it "

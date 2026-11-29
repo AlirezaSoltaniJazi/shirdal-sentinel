@@ -7,7 +7,8 @@ from pathlib import Path
 import pytest
 from cryptography.fernet import Fernet
 
-from sentinel.config import DEFAULT_ENVIRONMENTS
+from sentinel.check import find_cards
+from sentinel.config import DEFAULT_ENVIRONMENTS, load_settings
 from sentinel.models import Card, Step, StepType
 from sentinel.secrets import (
     environment_prefix,
@@ -24,10 +25,12 @@ from sentinel.ui.components.variables_panel import (
 from sentinel.variables import (
     ENVIRONMENT_VARIABLE,
     KEY_VARIABLE,
+    NO_SECRET_HERE,
     SAMPLE_CSV,
     Variable,
     VariableStore,
     looks_secret,
+    open_store,
 )
 
 
@@ -41,7 +44,11 @@ def _own_environment(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture
 def store(tmp_path: Path) -> VariableStore:
     """A store in an empty project, its keys in a folder of their own."""
-    return VariableStore(tmp_path / "project" / "variables.json", tmp_path / "keys")
+    return VariableStore(
+        tmp_path / "project" / "variables.json",
+        tmp_path / "keys",
+        tmp_path / "project" / "cards" / "variables.yaml",
+    )
 
 
 def _staging(store: VariableStore) -> VariableStore:
@@ -321,9 +328,9 @@ class TestFiles:
         _staging(store)
         store.add_environment("Empty one")
         text = store.to_csv(with_secrets=True)
-        assert text.splitlines()[0] == "environment,name,value,secret"
-        assert "Staging,SHOP_PASSWORD,hunter2,yes" in text
-        assert "Empty one,,," in text
+        assert text.splitlines()[0] == "environment,name,value,secret,permanent"
+        assert "Staging,SHOP_PASSWORD,hunter2,yes,no" in text
+        assert "Empty one,,,," in text
         other = VariableStore(tmp_path / "other" / "variables.json", tmp_path / "keys2")
         done = other.from_csv(text)
         assert (done.added, done.replaced, done.skipped) == (2, 0, [])
@@ -337,7 +344,7 @@ class TestFiles:
     def test_an_export_without_secrets_holds_none(self, store: VariableStore) -> None:
         _staging(store)
         text = store.to_csv()
-        assert "hunter2" not in text and "Staging,SHOP_PASSWORD,,yes" in text
+        assert "hunter2" not in text and "Staging,SHOP_PASSWORD,,yes,no" in text
         assert "https://staging.example.org" in text
         again = store.from_csv(text)
         assert (again.added, again.replaced) == (0, 1)  # the address
@@ -349,9 +356,12 @@ class TestFiles:
         done = store.from_csv(SAMPLE_CSV)
         assert not done.problem and not done.skipped and done.added == 6
         assert store.environments() == ["Staging", "UAT"]
-        password = store.variables("UAT")[2]
-        assert (password.name, password.secret) == ("SHOP_PASSWORD", True)
-        assert not store.variables("UAT")[0].secret
+        by_name = {item.name: item for item in store.variables("UAT")}
+        assert by_name["SHOP_PASSWORD"].secret and not by_name["SHOP_URL"].secret
+        # The sample makes the address permanent, and nothing else.
+        assert [item.name for item in by_name.values() if item.permanent] == [
+            "SHOP_URL"
+        ]
 
     def test_files_from_a_spreadsheet(self, store: VariableStore) -> None:
         text = "\ufeffEnvironment;Name;Value\nQA;SHOP_URL;https://qa.example.org\n"
@@ -401,3 +411,154 @@ class TestFiles:
         for text in ("", "name,value\nA,1\n", "environment,name,value\n"):
             assert "columns environment, name and value" in store.from_csv(text).problem
         assert store.environments() == []
+
+
+class TestPermanentVariables:
+    def _friend(self, tmp_path: Path) -> VariableStore:
+        """The same project cloned by someone else: only the committed file."""
+        return VariableStore(
+            tmp_path / "clone" / "variables.json",
+            tmp_path / "keys-of-the-friend",
+            tmp_path / "project" / "cards" / "variables.yaml",
+        )
+
+    def test_a_permanent_variable_is_in_the_file_that_is_committed(
+        self, store: VariableStore, tmp_path: Path
+    ) -> None:
+        store.add_environment("UAT")
+        assert (
+            store.set("UAT", "SHOP_URL", "https://uat.example.org", False, True) == ""
+        )
+        assert store.set("UAT", "SHOP_USER", "ada@example.org", False) == ""
+        shared = tmp_path / "project" / "cards" / "variables.yaml"
+        text = shared.read_text(encoding="utf-8")
+        assert (
+            text.startswith("# Permanent variables") and "Never put a password" in text
+        )
+        assert "UAT:\n  SHOP_URL: https://uat.example.org" in text
+        assert "ada@example.org" not in text
+        personal = (tmp_path / "project" / "variables.json").read_text(encoding="utf-8")
+        assert "uat.example.org" not in personal and "ada@example.org" in personal
+        assert store.variables("UAT") == [
+            Variable("SHOP_URL", "https://uat.example.org", False, permanent=True),
+            Variable("SHOP_USER", "ada@example.org", False),
+        ]
+        assert store.permanent_place() == str(shared)
+
+    def test_someone_who_clones_the_project_has_them(
+        self, store: VariableStore, tmp_path: Path
+    ) -> None:
+        store.add_environment("UAT")
+        store.set("UAT", "SHOP_URL", "https://uat.example.org", False, True)
+        store.set("UAT", "SHOP_PASSWORD", "hunter2", True)
+        friend = self._friend(tmp_path)
+        assert friend.environments() == ["UAT"] and friend.default() == ""
+        assert friend.variables("UAT") == [
+            Variable("SHOP_URL", "https://uat.example.org", False, permanent=True)
+        ]
+        assert friend.use("UAT") == "" and friend.default() == "UAT"
+        source = read_source(tmp_path / "clone", friend)
+        assert source.values == source.values | {"SHOP_URL": "https://uat.example.org"}
+        assert source.place("SHOP_URL") == "UAT, under Test data (permanent)"
+        assert "SHOP_PASSWORD" not in friend.for_run("UAT")[0]
+
+    def test_a_secret_is_never_permanent(
+        self, store: VariableStore, tmp_path: Path
+    ) -> None:
+        store.add_environment("UAT")
+        assert (
+            store.set("UAT", "SHOP_PASSWORD", "hunter2", True, True) == NO_SECRET_HERE
+        )
+        assert store.variables("UAT") == []
+        store.set("UAT", "SHOP_PASSWORD", "hunter2", True)
+        assert store.make_permanent("UAT", "SHOP_PASSWORD", True) == NO_SECRET_HERE
+        assert not (tmp_path / "project" / "cards" / "variables.yaml").exists()
+        only_personal = VariableStore(tmp_path / "x" / "variables.json", tmp_path / "k")
+        only_personal.add_environment("UAT")
+        assert "no file" in only_personal.set("UAT", "SHOP_URL", "x", False, True)
+
+    def test_your_own_value_takes_the_place_of_the_permanent_one(
+        self, store: VariableStore, tmp_path: Path
+    ) -> None:
+        store.add_environment("UAT")
+        store.set("UAT", "SHOP_USER", "team@example.org", False, True)
+        store.set("UAT", "SHOP_USER", "me@example.org", False)
+        assert store.variables("UAT") == [
+            Variable("SHOP_USER", "me@example.org", False, overrides=True)
+        ]
+        assert store.for_run("UAT")[0] == {"SHOP_USER": "me@example.org"}
+        assert self._friend(tmp_path).for_run("UAT")[0] == {
+            "SHOP_USER": "team@example.org"
+        }
+        store.remove("UAT", "SHOP_USER")  # my own value first
+        assert store.variables("UAT")[0].value == "team@example.org"
+        store.remove("UAT", "SHOP_USER")  # then the permanent one
+        assert store.variables("UAT") == []
+        assert not (tmp_path / "project" / "cards" / "variables.yaml").exists()
+
+    def test_a_variable_moves_between_the_two_places(
+        self, store: VariableStore
+    ) -> None:
+        store.add_environment("UAT")
+        store.set("UAT", "SHOP_URL", "https://uat.example.org", False)
+        assert store.make_permanent("UAT", "SHOP_URL", True) == ""
+        assert store.variables("UAT")[0].permanent
+        assert store.make_permanent("UAT", "SHOP_URL", False) == ""
+        assert store.variables("UAT") == [
+            Variable("SHOP_URL", "https://uat.example.org", False)
+        ]
+
+    def test_where_a_permanent_value_stands_in_the_order(
+        self, store: VariableStore, tmp_path: Path
+    ) -> None:
+        root = tmp_path / "project"
+        store.add_environment("UAT")
+        store.set("UAT", "SHOP_URL", "https://permanent.example.org", False, True)
+        (root / ".env").write_text(
+            "SHOP_URL=https://all.example.org\n", encoding="utf-8"
+        )
+        assert (
+            read_source(root, store).values["SHOP_URL"].startswith("https://permanent")
+        )
+        store.set("UAT", "SHOP_URL", "https://mine.example.org", False)
+        assert read_source(root, store).values["SHOP_URL"].startswith("https://mine")
+        (root / ".env").write_text(
+            "UAT__SHOP_URL=https://file.example.org\n", encoding="utf-8"
+        )
+        assert read_source(root, store).values["SHOP_URL"].startswith("https://file")
+
+    def test_an_environment_goes_with_its_permanent_variables(
+        self, store: VariableStore, tmp_path: Path
+    ) -> None:
+        store.add_environment("UAT")
+        store.add_environment("Staging")
+        store.set("UAT", "SHOP_URL", "https://uat.example.org", False, True)
+        store.remove_environment("UAT")
+        assert store.environments() == ["Staging"] and store.default() == "Staging"
+        assert self._friend(tmp_path).environments() == []
+
+    def test_a_file_carries_what_is_permanent(
+        self, store: VariableStore, tmp_path: Path
+    ) -> None:
+        text = (
+            "environment,name,value,secret,permanent\n"
+            "UAT,SHOP_URL,https://uat.example.org,no,yes\n"
+            "UAT,SHOP_PASSWORD,hunter2,yes,yes\n"
+            "UAT,SHOP_USER,ada@example.org,no,\n"
+        )
+        done = store.from_csv(text)
+        assert done.added == 2 and len(done.skipped) == 1
+        assert "cannot be permanent" in done.skipped[0]
+        assert "UAT,SHOP_URL,https://uat.example.org,no,yes" in store.to_csv()
+        assert "UAT,SHOP_USER,ada@example.org,no,no" in store.to_csv()
+
+    def test_the_file_is_next_to_the_cards_and_is_no_card(self, tmp_path: Path) -> None:
+        settings = load_settings(tmp_path)
+        store = open_store(settings)
+        store.add_environment("UAT")
+        store.set("UAT", "SHOP_URL", "https://uat.example.org", False, True)
+        assert (
+            settings.permanent_variables_path == tmp_path / "cards" / "variables.yaml"
+        )
+        assert settings.permanent_variables_path.is_file()
+        assert find_cards([tmp_path / "cards"]) == []

@@ -342,7 +342,7 @@ The first of these that has a value wins:
 |---|---|---|
 | 1 | The shell: `UAT__SHOP_URL`, then `SHOP_URL` | CI, and one run with another value |
 | 2 | `.env` with the prefix: `UAT__SHOP_URL` | Values per environment, kept in a file. Git ignores the file. |
-| 3 | **Test data › Variables**, the environment in use | Values kept in the web app, secrets encrypted |
+| 3 | **Test data › Variables**, the environment in use: your own value, then the permanent one | Values kept in the web app |
 | 4 | `.env` without a prefix: `SHOP_URL` | What is the same in every environment |
 
 So the shell beats files and the web app, and a value for one environment
@@ -385,14 +385,28 @@ environments = ["Development", "UAT", "Validation", "Production"]
 The list only says what is offered. Environments that were already added, and
 their variables, are not changed by it.
 
+**Personal and permanent variables.** A variable is personal unless you make
+it permanent, the same way a card is.
+
+| | Saved in | Committed | Who has it |
+|---|---|---|---|
+| Personal variable (default) | `.sentinel/variables.json` | No | You |
+| Permanent variable | `cards/variables.yaml` | Yes | Everyone with the project |
+
+Switch **Permanent** on for what the whole team needs and may see, such as the
+address of each environment. A secret can never be permanent: it would stand
+in a file that is committed. Your own value of the same name takes the place
+of a permanent one on your computer, without changing it for anyone else.
+
 **Import and export.** The Variables tab imports a CSV file and exports one,
 so a set of variables can be handed to a colleague or kept as a starting
-point. The columns are `environment`, `name`, `value` and `secret`:
+point. The columns are `environment`, `name`, `value`, `secret` and
+`permanent`; the last two can be left out:
 
 ```csv
-environment,name,value,secret
-Staging,SHOP_URL,https://staging.example.org,no
-Staging,SHOP_PASSWORD,change-me,yes
+environment,name,value,secret,permanent
+Staging,SHOP_URL,https://staging.example.org,no,yes
+Staging,SHOP_PASSWORD,change-me,yes,no
 ```
 
 An import adds environments that are new, replaces a variable of the same
@@ -414,8 +428,8 @@ Each variable has a name, a value and a **Secret** switch. A secret is saved
 encrypted (Fernet: AES with an HMAC), is never shown again and is hidden in
 runs. A variable that is not a secret, such as an address, is shown as it is.
 
-Everything is saved in `.sentinel/variables.json`, which git ignores, so it
-stays on your computer. The key that opens the secrets is kept in
+Personal variables are saved in `.sentinel/variables.json`, which git ignores,
+so they stay on your computer. The key that opens the secrets is kept in
 `~/.sentinel/keys/`, outside the project: a copy of the project folder does
 not carry it, and without it a secret has to be saved again. `SENTINEL_KEY`
 can hold the key instead of the file. In CI, set environment variables of the

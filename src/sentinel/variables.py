@@ -1,8 +1,11 @@
 """Variables kept per environment, such as Staging: names, values and secrets.
 
-They are saved on this computer, in the project's data folder. A value marked
-as a secret is encrypted before it is written. The key is kept outside the
-project, in the home folder, so a copy of the project does not carry it.
+A variable is personal unless it is made permanent. Personal ones are saved on
+this computer, in the project's data folder, which git ignores; a value marked
+as a secret is encrypted before it is written, and the key is kept outside the
+project, in the home folder. Permanent ones are saved next to the permanent
+cards, in a file that is committed, so everyone with the project has them. A
+secret is never permanent.
 """
 
 import csv
@@ -15,7 +18,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+import yaml
 from cryptography.fernet import Fernet, InvalidToken
+
+from sentinel.config import Settings
 
 KEY_VARIABLE = "SENTINEL_KEY"  # the key itself, instead of the key file
 ENVIRONMENT_VARIABLE = "SENTINEL_ENV"  # the environment a run uses
@@ -36,19 +42,29 @@ class Variable:
     value: str
     secret: bool
     readable: bool = True
+    permanent: bool = False  # saved in the committed file, for everyone
+    overrides: bool = False  # a personal value that hides a permanent one
 
 
-CSV_COLUMNS: tuple[str, ...] = ("environment", "name", "value", "secret")
+CSV_COLUMNS: tuple[str, ...] = ("environment", "name", "value", "secret", "permanent")
 # A file to start from. The names and values are examples.
 SAMPLE_CSV = """\
-environment,name,value,secret
-Staging,SHOP_URL,https://staging.example.org,no
-Staging,SHOP_USER,tester@example.org,no
-Staging,SHOP_PASSWORD,change-me,yes
-UAT,SHOP_URL,https://uat.example.org,no
-UAT,SHOP_USER,tester@example.org,no
-UAT,SHOP_PASSWORD,change-me,yes
+environment,name,value,secret,permanent
+Staging,SHOP_URL,https://staging.example.org,no,yes
+Staging,SHOP_USER,tester@example.org,no,no
+Staging,SHOP_PASSWORD,change-me,yes,no
+UAT,SHOP_URL,https://uat.example.org,no,yes
+UAT,SHOP_USER,tester@example.org,no,no
+UAT,SHOP_PASSWORD,change-me,yes,no
 """
+_PERMANENT_HEADER = (
+    "# Permanent variables, per environment. This file is committed, so everyone\n"
+    "# with the project has these values. Never put a password or a key here.\n"
+)
+NO_SECRET_HERE = (
+    "A secret cannot be permanent: a permanent variable is written to a file "
+    "that is committed. Hand a secret over through an export, or set it in CI."
+)
 _NO = ("no", "n", "false", "0")
 _YES = ("yes", "y", "true", "1")
 # Names that say their value is a secret: PASSWORD, API_KEY, AUTH_TOKEN.
@@ -108,12 +124,57 @@ def keys_folder() -> Path:
     return Path.home() / ".sentinel" / "keys"
 
 
-class VariableStore:
-    """The environments of a project and their variables, in one JSON file."""
+def open_store(settings: Settings) -> "VariableStore":
+    """The variables of a project: the personal ones and the permanent ones."""
+    return VariableStore(
+        settings.variables_path, permanent=settings.permanent_variables_path
+    )
 
-    def __init__(self, path: Path, keys: Path | None = None) -> None:
+
+class VariableStore:
+    """The environments of a project and their variables.
+
+    Personal variables are in one JSON file, permanent ones in a YAML file
+    that is committed. Without ``permanent`` there are only personal ones.
+    """
+
+    def __init__(
+        self, path: Path, keys: Path | None = None, permanent: Path | None = None
+    ) -> None:
         self._path = path
         self._keys = keys
+        self._permanent = permanent
+
+    def _shared(self) -> dict[str, dict[str, str]]:
+        """The permanent variables: environment, then name and value."""
+        if self._permanent is None:
+            return {}
+        try:
+            raw = yaml.safe_load(self._permanent.read_text(encoding="utf-8"))
+        except OSError, yaml.YAMLError:
+            return {}
+        if not isinstance(raw, dict):
+            return {}
+        return {
+            str(environment): {str(name): str(value) for name, value in found.items()}
+            for environment, found in raw.items()
+            if isinstance(found, dict)
+        }
+
+    def _save_shared(self, data: dict[str, dict[str, str]]) -> None:
+        if self._permanent is None:
+            return
+        kept = {environment: found for environment, found in data.items() if found}
+        if not kept:
+            self._permanent.unlink(missing_ok=True)
+            return
+        self._permanent.parent.mkdir(parents=True, exist_ok=True)
+        text = yaml.safe_dump(kept, sort_keys=False, allow_unicode=True, width=1000)
+        self._permanent.write_text(_PERMANENT_HEADER + text, encoding="utf-8")
+
+    def permanent_place(self) -> str:
+        """The file the permanent variables are in; empty when there is none."""
+        return str(self._permanent) if self._permanent else ""
 
     def _load(self) -> dict[str, Any]:
         try:
@@ -174,13 +235,16 @@ class VariableStore:
         return str(path) if path is not None else str(self._keys or keys_folder())
 
     def environments(self) -> list[str]:
-        """The names of the environments, in the order they were added."""
-        return list(self._load()["environments"])
+        """The names of the environments: the ones added here, in that order,
+        then the ones that only have permanent variables."""
+        known = list(self._load()["environments"])
+        taken = {name.casefold() for name in known}
+        return known + [name for name in self._shared() if name.casefold() not in taken]
 
     def default(self) -> str:
         """The environment a run uses when it names none; empty when there is none."""
-        data = self._load()
-        return data["default"] if data["default"] in data["environments"] else ""
+        chosen = self._load()["default"]
+        return chosen if chosen in self.environments() else ""
 
     def find(self, name: str) -> str:
         """The environment written like ``name``, whatever its capitals; else empty."""
@@ -211,13 +275,17 @@ class VariableStore:
         return ""
 
     def remove_environment(self, name: str) -> None:
-        """Remove an environment with all its variables."""
+        """Remove an environment with all its variables, the permanent ones too."""
+        shared = self._shared()
+        if shared.pop(name, None) is not None:
+            self._save_shared(shared)
         data = self._load()
-        if data["environments"].pop(name, None) is None:
-            return
+        data["environments"].pop(name, None)
         if data["default"] == name:
-            data["default"] = next(iter(data["environments"]), "")
+            data["default"] = ""
         self._save(data)
+        if not self.default() and self.environments():
+            self.set_default(self.environments()[0])
 
     def use(self, name: str) -> str:
         """Make an environment the one runs read, adding it when it is new.
@@ -232,37 +300,64 @@ class VariableStore:
     def set_default(self, name: str) -> None:
         """Make an environment the one a run uses when it names none."""
         data = self._load()
-        if name in data["environments"]:
+        if name in self.environments():
             data["default"] = name
             self._save(data)
 
     def variables(self, environment: str) -> list[Variable]:
-        """The variables of an environment, secrets decrypted where possible."""
+        """The variables of an environment, secrets decrypted where possible.
+
+        The permanent ones come first. A personal variable of the same name
+        takes the place of a permanent one: on this computer it is what counts.
+        """
         data = self._load()
         box = self._box(data)
-        found = []
+        found = {
+            name: Variable(name, value, False, permanent=True)
+            for name, value in self._shared().get(environment, {}).items()
+        }
         for name, kept in data["environments"].get(environment, {}).items():
             value, secret = str(kept.get("value", "")), bool(kept.get("secret"))
-            if not secret:
-                found.append(Variable(name, value, False))
-                continue
-            plain = _decrypt(box, value)
-            found.append(Variable(name, plain or "", True, plain is not None))
-        return found
+            plain = _decrypt(box, value) if secret else value
+            found[name] = Variable(
+                name, plain or "", secret, plain is not None, overrides=name in found
+            )
+        return list(found.values())
 
-    def set(self, environment: str, name: str, value: str, secret: bool) -> str:
-        """Save a variable, replacing one of the same name.
+    def _set_permanent(self, environment: str, name: str, value: str) -> None:
+        shared = self._shared()
+        shared.setdefault(environment, {})[name] = value
+        self._save_shared(shared)
 
-        Returns what is wrong, and saves nothing, when it cannot be saved.
+    def set(
+        self,
+        environment: str,
+        name: str,
+        value: str,
+        secret: bool,
+        permanent: bool = False,
+    ) -> str:
+        """Save a variable, replacing one of the same name in the same place.
+
+        A permanent variable goes into the file that is committed, a personal
+        one stays on this computer. Returns what is wrong, and saves nothing,
+        when it cannot be saved.
         """
         name = name.strip()
         data = self._load()
-        if environment not in data["environments"]:
+        if environment not in self.environments():
             return "Choose an environment first."
         if not _NAME.match(name):
             return "A name can only have letters, digits and _, and no digit first."
         if not value:
             return "Give the variable a value."
+        if permanent and secret:
+            return NO_SECRET_HERE
+        if permanent and self._permanent is None:
+            return "This project has no file for permanent variables."
+        if permanent:
+            self._set_permanent(environment, name, value)
+            return ""
         if secret:
             box = self._box(data, create=True)
             if box is None:
@@ -271,15 +366,39 @@ class VariableStore:
                     f"({self.key_place()}), so the secret was not saved."
                 )
             value = _PREFIX + box.encrypt(value.encode()).decode()
-        data["environments"][environment][name] = {"value": value, "secret": secret}
+        data["environments"].setdefault(environment, {})[name] = {
+            "value": value,
+            "secret": secret,
+        }
         self._save(data)
         return ""
 
     def remove(self, environment: str, name: str) -> None:
-        """Remove one variable of an environment."""
+        """Remove one variable of an environment.
+
+        A personal one goes first: if it hid a permanent variable of the same
+        name, that one shows again. Otherwise the permanent one is removed.
+        """
         data = self._load()
         if data["environments"].get(environment, {}).pop(name, None) is not None:
             self._save(data)
+            return
+        shared = self._shared()
+        if shared.get(environment, {}).pop(name, None) is not None:
+            self._save_shared(shared)
+
+    def make_permanent(self, environment: str, name: str, permanent: bool) -> str:
+        """Move a variable to the committed file, or back to this computer.
+
+        Returns what is wrong, and moves nothing, when it cannot be moved.
+        """
+        found = {item.name: item for item in self.variables(environment)}.get(name)
+        if found is None or found.permanent == permanent:
+            return ""
+        if permanent and found.secret:
+            return NO_SECRET_HERE
+        self.remove(environment, name)
+        return self.set(environment, name, found.value, False, permanent)
 
     def to_csv(self, with_secrets: bool = False) -> str:
         """Every environment and variable as CSV text.
@@ -294,22 +413,25 @@ class VariableStore:
         for environment in self.environments():
             found = self.variables(environment)
             if not found:
-                writer.writerow([environment, "", "", ""])
+                writer.writerow([environment, "", "", "", ""])
             for item in found:
                 value = item.value if with_secrets or not item.secret else ""
-                writer.writerow(
-                    [environment, item.name, value, "yes" if item.secret else "no"]
-                )
+                marks = [
+                    "yes" if mark else "no" for mark in (item.secret, item.permanent)
+                ]
+                writer.writerow([environment, item.name, value, *marks])
         return buffer.getvalue()
 
     def from_csv(self, text: str) -> Imported:
         """Take the environments and variables of a CSV text in.
 
-        The columns are ``environment``, ``name``, ``value`` and ``secret``. A
-        row without a name only adds its environment. A variable of the same
-        name is replaced. ``secret`` is yes or no; left empty, a value is a
-        secret only when its name says so (see ``looks_secret``). A row that
-        cannot be used is left out and named; the other rows still come in.
+        The columns are ``environment``, ``name``, ``value``, ``secret`` and
+        ``permanent``; the last two can be left out. A row without a name only
+        adds its environment. A variable of the same name is replaced.
+        ``secret`` is yes or no; left empty, a value is a secret only when its
+        name says so (see ``looks_secret``). ``permanent`` is no unless it
+        says yes. A row that cannot be used is left out and named; the other
+        rows still come in.
         """
         done = Imported()
         rows = _table(text)
@@ -334,7 +456,10 @@ class VariableStore:
             had = any(item.name == name for item in self.variables(environment))
             said = row.get("secret", "").lower()
             secret = said in _YES or (said not in _NO and looks_secret(name))
-            problem = self.set(environment, name, row.get("value", ""), secret)
+            permanent = row.get("permanent", "").lower() in _YES
+            problem = self.set(
+                environment, name, row.get("value", ""), secret, permanent
+            )
             if problem:
                 done.skipped.append(f"row {number} ({name}): {problem}")
             elif had:

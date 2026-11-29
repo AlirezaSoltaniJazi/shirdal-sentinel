@@ -154,6 +154,9 @@ def read_source(
             values[key] = value
             places[key] = f"{place}{key}" if place.endswith("__") else place
     from_panel = {key for key in kept if places[key] == panel}
+    for item in store.variables(name) if name else []:
+        if item.permanent and item.name in from_panel:
+            places[item.name] = f"{panel} (permanent)"
     return Source(
         values,
         frozenset(from_panel & open_names),

@@ -33,10 +33,10 @@ def _environment_picker() -> None:
 
     from sentinel.secrets import known_environments
     from sentinel.ui.services import get_settings
-    from sentinel.variables import VariableStore
+    from sentinel.variables import open_store
 
     settings = get_settings()
-    store = VariableStore(settings.variables_path)
+    store = open_store(settings)
 
     def use(name: str) -> None:
         problem = store.use(name)

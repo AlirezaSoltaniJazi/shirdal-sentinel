@@ -29,7 +29,7 @@ from sentinel.models import AccessibilityWatch, Card
 from sentinel.results import CardResult, Status
 from sentinel.runs import RunStore, new_run_id
 from sentinel.secrets import Discreet, missing_message, read_source, resolve, split
-from sentinel.variables import VariableStore
+from sentinel.variables import open_store
 
 _SETTINGS_KEY = pytest.StashKey[Settings]()
 _FORCED_KEY = pytest.StashKey[tuple[str, ...]]()
@@ -334,7 +334,7 @@ class CardItem(pytest.Item):
         settings = for_card(settings, card.session, config.stash[_FORCED_KEY])
         source = read_source(
             settings.root,
-            VariableStore(settings.variables_path),
+            open_store(settings),
             str(config.getoption("sentinel_env") or ""),
             settings.environments,
         )

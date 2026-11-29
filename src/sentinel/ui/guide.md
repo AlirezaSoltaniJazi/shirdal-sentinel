@@ -145,7 +145,7 @@ A value is looked for in these places, and the first one that has it wins:
 |---|---|---|
 | 1 | The shell: `UAT__SHOP_URL`, then `SHOP_URL` | CI, and one run with another value |
 | 2 | The `.env` file with the environment's prefix: `UAT__SHOP_URL=...` | Values per environment, kept in a file |
-| 3 | **Test data**, tab **Variables**, the environment in use | Values kept in this web app |
+| 3 | **Test data**, tab **Variables**, the environment in use: your own value, then the permanent one | Values kept in this web app |
 | 4 | The `.env` file without a prefix: `SHOP_URL=...` | What is the same in every environment |
 
 The prefix is the environment's name in capitals, with `_` for anything that
@@ -184,12 +184,19 @@ environment.
 - **Variables.** Each has a name, a value and a **Secret** switch. A secret is
   saved encrypted, is never shown again and is hidden in runs. Switch it off
   for a value that may be seen, such as an address: runs then show it.
+- **Personal or permanent.** A variable is saved on this computer only, until
+  you switch **Permanent** on. A permanent variable is saved in
+  `cards/variables.yaml`, which you commit, so everyone with the project has
+  it. Use it for what the whole team needs and may see, such as the address
+  of each environment. A secret can never be permanent. Your own value of the
+  same name is used on your computer in place of a permanent one.
 - **Import and export.** **Import CSV** takes a file with the columns
-  `environment`, `name`, `value` and `secret`; **Sample file** downloads one to
+  `environment`, `name`, `value`, `secret` and `permanent`; **Sample file** downloads one to
   start from. **Export CSV** writes every environment to such a file. The
   values of secrets are left out unless you choose **With secret values**; that
   file holds them in plain text, so hand it over in a safe way and delete it.
-- **Where it is saved.** In `.sentinel/variables.json`, on this computer only.
+- **Where personal variables are saved.** In `.sentinel/variables.json`, on
+  this computer only.
   The key that opens the secrets is in `~/.sentinel/keys/`, outside the
   project, so a copy of the project folder does not carry it. Without the key
   a secret cannot be read and has to be saved again. `SENTINEL_KEY` can hold

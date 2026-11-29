@@ -363,6 +363,11 @@ class Settings:
         return self.data_dir / "variables.json"
 
     @property
+    def permanent_variables_path(self) -> Path:
+        """The permanent variables: next to the permanent cards, and committed."""
+        return self.cards_dir / "variables.yaml"
+
+    @property
     def locators_path(self) -> Path:
         """The store of learned elements and locator repairs."""
         return self.data_dir / "locators.db"

@@ -16,7 +16,7 @@ from sentinel.testdata import (
 from sentinel.ui.components.variables_panel import variables_panel
 from sentinel.ui.layout import header, page_body
 from sentinel.ui.services import get_settings
-from sentinel.variables import VariableStore
+from sentinel.variables import open_store
 
 _VARIABLES = "Variables"
 _MADE_UP = "Made-up person"
@@ -61,7 +61,7 @@ def page_testdata() -> None:
             with ui.tab_panel(_VARIABLES).classes("p-0 gap-4"):
                 settings = get_settings()
                 variables_panel(
-                    VariableStore(settings.variables_path),
+                    open_store(settings),
                     app.storage.user.setdefault("variables", {}),
                     settings.environments,
                 )
