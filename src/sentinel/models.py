@@ -10,7 +10,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from sentinel.accessibility import DEFAULT_STANDARD, STANDARDS
-from sentinel.platforms import Platform
+from sentinel.platforms import DEVICES, SCREENS, Platform, is_available
 
 
 class StepType(StrEnum):
@@ -67,6 +67,10 @@ class Verb(StrEnum):
     SET_STORAGE = "set_storage"
     SET_SESSION_STORAGE = "set_session_storage"
     SET_HEADER = "set_header"
+    # On a touch screen: drag a finger ``up``, ``down``, ``left`` or ``right``
+    # over the screen or over one list, and hold a finger on an element.
+    SWIPE = "swipe"
+    LONG_PRESS = "long_press"
 
 
 class Check(StrEnum):
@@ -137,12 +141,21 @@ TARGETLESS_VERBS: frozenset[Verb] = frozenset(
         Verb.SET_STORAGE,
         Verb.SET_SESSION_STORAGE,
         Verb.SET_HEADER,
+        Verb.SWIPE,
     }
 )
 # Verbs that hand the browser a value written ``name=value``.
 BROWSER_VALUE_VERBS: frozenset[Verb] = frozenset(
     {Verb.SET_COOKIE, Verb.SET_STORAGE, Verb.SET_SESSION_STORAGE, Verb.SET_HEADER}
 )
+# Verbs that are about a browser: an app on a device has nothing to do them to.
+BROWSER_ONLY_VERBS: frozenset[Verb] = BROWSER_VALUE_VERBS | {
+    Verb.HOVER,
+    Verb.RELOAD,
+    Verb.HARD_RELOAD,
+    Verb.CLEAR_COOKIES,
+    Verb.NETWORK,
+}
 # What a "wait until" can wait for, and where a page can be scrolled to.
 WAIT_STATES: tuple[str, ...] = ("visible", "hidden", "enabled", "disabled")
 PAGE_ENDS: tuple[str, ...] = ("top", "bottom")
@@ -555,6 +568,23 @@ class SessionConfig(_Model):
         return data
 
 
+class AppConfig(_Model):
+    """The app a card tests on a phone, a tablet or an emulator."""
+
+    # What the device knows the app by: its package name on Android, such as
+    # ``com.example.shop``.
+    id: str = ""
+    # An app file to install before the run (``.apk``), as a path from the
+    # project's folder. Empty: the app is on the device already.
+    file: str = ""
+    # True: the app's own data is cleared before the run, so it starts as it
+    # does after it was installed: signed out, with nothing remembered.
+    clear: bool = False
+    # The device to run on, by its serial number as ``adb devices`` lists it.
+    # Empty: as the Settings page says, or the one device that is connected.
+    device: str = ""
+
+
 class AccessibilityWatch(_Model):
     """Scan the pages a card visits for accessibility problems while it runs.
 
@@ -685,6 +715,8 @@ class Card(_Model):
     group: str = ""  # the tab of the board this card is filed under, if any
     start_url: str = ""
     session: SessionConfig = Field(default_factory=SessionConfig)
+    # The app the card tests, for a card with steps on a device.
+    app: AppConfig | None = None
     # Set: every run of this card also scans its pages for accessibility problems.
     accessibility: AccessibilityWatch | None = None
     # Set: the card runs once per language and its pages are checked in each.
@@ -730,10 +762,10 @@ class Card(_Model):
     def needs_ai(self, step: Step) -> bool:
         """True when compiling a step of this card would call Claude.
 
-        Only steps in a browser are compiled by Claude: a step on the API is
-        written out in its options.
+        Only a step on a screen is compiled by Claude, in a browser or in an
+        app: a step on the API is written out in its options.
         """
-        return self.platform_of(step) is Platform.WEB and step.needs_ai()
+        return self.platform_of(step) in SCREENS and step.needs_ai()
 
     def platforms(self) -> list[Platform]:
         """Every platform the card touches, its own first."""
@@ -744,6 +776,17 @@ class Card(_Model):
         """True when the card, or a step of it, runs in a browser. A card
         that only calls an API needs none, and none of a browser's settings."""
         return Platform.WEB in self.platforms()
+
+    def uses_device(self) -> bool:
+        """True when the card, or a step of it, runs in an app on a device.
+
+        Only a platform that is built counts: a step of one that is not does
+        not run, and needs no device.
+        """
+        return any(
+            platform in DEVICES and is_available(platform)
+            for platform in self.platforms()
+        )
 
     def kept(self) -> list[str]:
         """Every name a step of the card keeps a value under. Like a secret,

@@ -16,6 +16,11 @@ A long table lists its first rows cell by cell, then rows as single `row` lines,
 then "… N more rows not listed"; those rows exist and an extract still reads them.
 Lines nested under an `iframe` line are the embedded page inside it; pick them \
 by ref like any other element.
+The page can also be a screen of a mobile app. Its lines read
+  ref kind "name or text" id=... other attributes
+where kind is what the view is: button, textbox, text, switch, checkbox, img. \
+Treat it as a page: click taps, fill types into a field. A `locator` for a group \
+of views uses the strategy test_id with the id, or text, label or role; never css.
 
 Rules:
 - Pick elements only from the outline, by their ref (for example "e12").
@@ -159,6 +164,10 @@ enabled or disabled. For a step such as "wait until the spinner is gone" (hidden
 browser's cache, when the step says hard refresh or without cache.
 - clear_cookies: forget every cookie, or only the one named in `value`; no ref.
 - network: change the connection to `value`: strong, medium, weak or offline; no ref.
+- swipe: on a touch screen, drag a finger in the direction in `value`: up, down, \
+left or right. Up shows what is further down. `ref` is optional: a list to swipe \
+inside. long_press: hold a finger on an element (`ref`). Only in a mobile app. \
+There, press with `value` back goes back one screen.
 - set_cookie, set_storage, set_session_storage, set_header: hand the browser a \
 value, written name=value in `value` (for example session={{token}}); no ref. \
 Only when the step says to set a cookie, a storage entry or a header.

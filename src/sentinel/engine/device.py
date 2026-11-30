@@ -1,0 +1,169 @@
+"""Opens the app a card tests on a device, and closes everything again."""
+
+from contextlib import ExitStack
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from sentinel.config import Settings
+from sentinel.engine.android import AndroidDriver
+from sentinel.engine.appium import (
+    Appium,
+    AppiumError,
+    DeviceSession,
+    start_server,
+    stop_server,
+)
+from sentinel.models import AppConfig, Card
+
+NO_DEVICE = (
+    "No Android device is connected. Start an emulator (Android Studio, Device "
+    "Manager) or plug in a phone with USB debugging switched on, and check that "
+    "'adb devices' lists it."
+)
+NO_APP = (
+    "This card names no app. Give it one under Card settings: the package name "
+    "of the app, such as com.example.shop."
+)
+
+
+# An app file written this way is one that comes with Sentinel: the demo app.
+BUNDLED = "sentinel:"
+DEMO_APPS = Path(__file__).resolve().parents[1] / "demo_app"
+
+
+def app_file(name: str, root: Path) -> Path:
+    """Where an app file is: in the project, or among Sentinel's own demo apps."""
+    if name.startswith(BUNDLED):
+        return DEMO_APPS / Path(name.removeprefix(BUNDLED)).name
+    path = Path(name)
+    return path if path.is_absolute() else root / path
+
+
+@dataclass
+class DeviceOpen:
+    """An app that is open on a device, or why it could not be opened."""
+
+    driver: AndroidDriver | None = None
+    error: str | None = None
+    device: str = ""  # the device the run uses, in words
+
+
+def capabilities(app: AppConfig, device: str) -> dict[str, Any]:
+    """What Appium is asked for: an Android device, left as it is."""
+    wanted: dict[str, Any] = {
+        "platformName": "Android",
+        "appium:automationName": "UiAutomator2",
+        # The app is opened by its name once the session is there, so a
+        # session needs no app of its own and resets nothing by itself.
+        "appium:noReset": True,
+        "appium:newCommandTimeout": 600,
+        "appium:disableWindowAnimation": True,
+        # A screen that keeps moving is read after a second, not after ten.
+        "appium:waitForIdleTimeout": 1000,
+    }
+    serial = (app.device or device).strip()
+    if serial:
+        wanted["appium:udid"] = serial
+    return wanted
+
+
+def why_not(error: AppiumError) -> str:
+    """An Appium refusal, with a plain reason in front when it is a known one."""
+    text = str(error)
+    lowered = text.lower()
+    if "could not find a connected android device" in lowered:
+        return NO_DEVICE
+    if "was not in the list of connected devices" in lowered:
+        return f"{NO_DEVICE} ({text})"
+    if "uiautomator2" in lowered and "driver" in lowered and "find" in lowered:
+        return (
+            "Appium has no driver for Android. Install it with "
+            f"'appium driver install uiautomator2'. ({text})"
+        )
+    return text
+
+
+def _device_label(session: DeviceSession) -> str:
+    """The device a session runs on: ``Pixel 9 · Android 16``."""
+    seen = session.capabilities
+    name = seen.get("deviceModel") or seen.get("deviceName") or "Android device"
+    version = seen.get("platformVersion")
+    return f"{name} · Android {version}" if version else str(name)
+
+
+class DeviceSessions:
+    """Opens the app of a card on a device and closes it after the run.
+
+    Appium is started when nothing answers at its address and the settings
+    allow it; what this run started, this run stops.
+    """
+
+    def __init__(self, settings: Settings, card: Card) -> None:
+        self._settings = settings
+        self._card = card
+        self._stack = ExitStack()
+
+    def _prepare(self, session: DeviceSession, app: AppConfig) -> str:
+        """Install, empty and open the card's app. Returns what went wrong."""
+        try:
+            if app.file.strip():
+                path = app_file(app.file.strip(), self._settings.root)
+                if not path.is_file():
+                    return f"The app file {app.file} is not there"
+                self._install(session, app, path)
+            if app.clear:
+                session.mobile("clearApp", appId=app.id)
+        except AppiumError as error:
+            return f"The app could not be made ready: {error}"
+        return ""
+
+    @staticmethod
+    def _install(session: DeviceSession, app: AppConfig, path: Path) -> None:
+        """Install an app file. A device refuses a build signed with another
+        key than the one it has: that one is removed first, then."""
+        try:
+            session.mobile("installApp", appPath=str(path))
+        except AppiumError as error:
+            if "INSTALL_FAILED_UPDATE_INCOMPATIBLE" not in str(error):
+                raise
+            session.mobile("removeApp", appId=app.id)
+            session.mobile("installApp", appPath=str(path))
+
+    def open(self) -> DeviceOpen:
+        """Open the card's app; the driver, or the reason there is none."""
+        app = self._card.app or AppConfig()
+        if not app.id.strip():
+            return DeviceOpen(error=NO_APP)
+        mobile = self._settings.mobile
+        server = Appium(mobile.appium_url)
+        if not server.ready():
+            if not mobile.start_appium:
+                return DeviceOpen(
+                    error=f"Appium is not answering at {mobile.appium_url}. Start "
+                    "it with 'appium', or let Sentinel start it (Settings)."
+                )
+            running, problem = start_server(mobile.appium_url)
+            if running is None:
+                return DeviceOpen(error=problem)
+            self._stack.callback(stop_server, running)
+        try:
+            session = DeviceSession.open(server, capabilities(app, mobile.device))
+        except AppiumError as error:
+            return DeviceOpen(error=why_not(error))
+        self._stack.callback(session.close)
+        label = _device_label(session)
+        problem = self._prepare(session, app)
+        if problem:
+            return DeviceOpen(error=problem, device=label)
+        driver = AndroidDriver(session, app.id.strip())
+        opened = driver.goto("")
+        if not opened.success:
+            return DeviceOpen(
+                error=f"The app {app.id} did not open: {opened.error}", device=label
+            )
+        return DeviceOpen(driver=driver, device=label)
+
+    def close(self) -> None:
+        """End the session, and stop Appium if this run started it."""
+        self._stack.close()

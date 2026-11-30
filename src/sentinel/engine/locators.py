@@ -460,11 +460,17 @@ class Resolution:
         return self.locator is not None
 
 
-def resolve(driver: BrowserDriver, target: Target, timeout_ms: int) -> Resolution:
+def resolve(
+    driver: BrowserDriver, target: Target, timeout_ms: int, search: bool = True
+) -> Resolution:
     """Wait for a target to appear, falling back to its other locators.
 
     Fallbacks are only considered after a short grace period, so a page that is
     still loading does not trigger a needless fallback.
+
+    An app only holds the part of a long list that is showing. With ``search``,
+    a target that did not appear in time is looked for by scrolling, before it
+    is given up; a page in a browser has nothing more to show that way.
     """
     start = time.monotonic()
     deadline = start + timeout_ms / 1000
@@ -482,6 +488,8 @@ def resolve(driver: BrowserDriver, target: Target, timeout_ms: int) -> Resolutio
                         tried=[target.primary.describe()],
                     )
         if now >= deadline:
+            if search and driver.reveal(target.primary):
+                return Resolution(locator=target.primary)
             tried = [target.primary.describe()]
             tried += [fallback.describe() for fallback in target.fallbacks]
             return Resolution(tried=tried)

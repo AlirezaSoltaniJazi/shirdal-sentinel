@@ -21,12 +21,13 @@ from sentinel.compiler.claude_cli import ClaudeCli, Llm
 from sentinel.compiler.compiler import Compiler
 from sentinel.config import BROWSERS, DEVICES, Settings, for_card, load_settings
 from sentinel.engine.control import PAUSE, STOP, read_request
+from sentinel.engine.device import DeviceSessions
 from sentinel.engine.learning import Learner
 from sentinel.engine.runner import CardRunner, RunOptions
 from sentinel.engine.session import Sessions, resolve_headless, resolve_video
 from sentinel.locator_store import ElementRow, LocatorStore, locator_diff
 from sentinel.models import AccessibilityWatch, Card
-from sentinel.platforms import PLATFORMS, is_available, not_built
+from sentinel.platforms import PLATFORMS, Platform, is_available, not_built
 from sentinel.results import CardResult, Status
 from sentinel.runs import RunStore, new_run_id
 from sentinel.secrets import Discreet, missing_message, read_source, resolve, split
@@ -302,6 +303,34 @@ def _book(config: pytest.Config, result: CardResult) -> None:
             )
 
 
+def _run_card(
+    card: Card,
+    compiler: Compiler,
+    options: RunOptions,
+    headless: bool,
+    sink: Callable[[dict[str, Any]], None],
+) -> CardResult:
+    """Run the card with what its steps need: an app on a device, a browser,
+    both, or neither."""
+    if not card.uses_device():
+        return _in_browser(card, compiler, options, headless, sink)
+    devices = DeviceSessions(compiler.settings, card)
+    try:
+        opened = devices.open()
+        if opened.driver is None:
+            # Without its app the card cannot do what it says.
+            result = CardResult(card_id=card.id, name=card.name, error=opened.error)
+            result.platform = card.platform.value
+            sink({"event": "card_finished", **result.to_dict()})
+        else:
+            options.screens[Platform.ANDROID] = opened.driver
+            result = _in_browser(card, compiler, options, headless, sink)
+        result.device = opened.device
+    finally:
+        devices.close()
+    return result
+
+
 def _in_browser(
     card: Card,
     compiler: Compiler,
@@ -403,10 +432,11 @@ class CardItem(pytest.Item):
             sink({"event": "card_finished", **result.to_dict()})
         else:
             compiler = Compiler(settings, llm)
-            result = _in_browser(card, compiler, options, headless, sink)
+            result = _run_card(card, compiler, options, headless, sink)
         if card.uses_browser():
             result.browser = settings.browser.name
-            result.device = settings.browser.device_label()
+            # A card that also runs on a device names that device.
+            result.device = result.device or settings.browser.device_label()
         result.environment = source.environment if card.outside() else ""
         result.headless = headless
         RunStore(settings.db_path).save(run_id, result)

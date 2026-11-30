@@ -7,9 +7,9 @@ from typing import Any
 from nicegui import app, ui
 
 from sentinel.cards import CardLoad
-from sentinel.models import Card, CardKind, Step, StepType
+from sentinel.models import AppConfig, Card, CardKind, Step, StepType
 from sentinel.runs import RunRecord
-from sentinel.platforms import PLATFORMS, Platform, is_available
+from sentinel.platforms import DEVICES, PLATFORMS, Platform, is_available
 from sentinel.ui.board_tabs import (
     ALL,
     board_tabs,
@@ -50,6 +50,29 @@ _KINDS: dict[str, tuple[str, str]] = {
         "real page and saves the steps it took.",
     ),
 }
+
+
+# What the new-card dialog asks for where a card starts, per platform: the
+# field's label, an example, a tooltip, and how such a card is written.
+_START: dict[Platform, tuple[str, str, str, str]] = {
+    Platform.WEB: ("Start URL (optional)", "https://example.com", "", ""),
+    Platform.API: (
+        "Address of the API (optional)",
+        "https://api.example.com",
+        "A request whose address is a path, such as /orders, is added to it.",
+        "You write one step per line: a request, then the checks on its "
+        "answer. No AI is used.",
+    ),
+    Platform.ANDROID: (
+        "App: its package name",
+        "com.example.shop",
+        "The name Android knows the app by. The run opens this app on the "
+        "device before the first step.",
+        "You write one step per line and pick its type. Claude finds the "
+        "element on the screen once, as it does on a web page.",
+    ),
+}
+_START[Platform.IOS] = _START[Platform.ANDROID]
 
 
 def _platform_picker(chosen: Platform, choose: Callable[[Platform], None]) -> None:
@@ -100,24 +123,20 @@ def _new_card_dialog(groups: list[str], section: Platform) -> ui.dialog:
     def by_platform() -> None:
         """What depends on the platform: where the card starts, how it is written."""
         web = chosen["platform"] is Platform.WEB
+        label, sample, tip, how = _START[chosen["platform"]]
         url = ui.input(
-            "Start URL (optional)" if web else "Address of the API (optional)",
+            label,
             value=chosen["url"],
-            placeholder="https://example.com" if web else "https://api.example.com",
+            placeholder=sample,
             on_change=lambda event: chosen.update(url=event.value or ""),
         )
         url.props("outlined").classes("w-full")
-        if not web:
-            url.tooltip(
-                "A request whose address is a path, such as /orders, is added to it."
-            )
+        if tip:
+            url.tooltip(tip)
         ui.label("How do you want to write it?").classes("text-sm font-medium")
         if not web:
             # Claude works a free card out in a browser, which only web cards have.
-            ui.label(
-                "You write one step per line: a request, then the checks on its "
-                "answer. No AI is used."
-            ).classes("text-xs s-muted -mt-3")
+            ui.label(how).classes("text-xs s-muted -mt-3")
             return
         kind = ui.radio(
             {key: label for key, (label, _) in _KINDS.items()},
@@ -162,6 +181,9 @@ def _new_card_dialog(groups: list[str], section: Platform) -> ui.dialog:
             start = str(chosen["url"]).strip()
             card = Card(name=title, start_url=start, kind=CardKind(chosen["kind"]))
             card.platform = platform
+            if platform in DEVICES:
+                # What was typed is the app, not an address.
+                card.start_url, card.app = "", AppConfig(id=start)
             card.group = (group.value or "").strip()
             if start and card.kind is CardKind.STEPS and platform is Platform.WEB:
                 card.steps.append(Step(type=StepType.NAVIGATE, text=f"open {start}"))

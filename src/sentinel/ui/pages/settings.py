@@ -228,6 +228,41 @@ def _claude_card(settings: Settings) -> Reader:
     return read
 
 
+def _mobile_card(settings: Settings) -> Reader:
+    with ui.card().classes("w-full p-5 gap-4"):
+        _section(
+            "Phones, tablets and emulators",
+            "Android cards run in an app on a device. Appium drives the device: "
+            "install it with 'npm install -g appium' and 'appium driver install "
+            "uiautomator2'. Start an emulator, or plug in a phone with USB "
+            "debugging on, before a run.",
+        )
+        address = ui.input("Address of Appium", value=settings.mobile.appium_url)
+        address.props("outlined dense").classes("w-full")
+        start = ui.switch(
+            "Start Appium for a run when it is not running, and stop it after",
+            value=settings.mobile.start_appium,
+        )
+        device = ui.input(
+            "Device (optional)",
+            value=settings.mobile.device,
+            placeholder="The one that is connected",
+        ).props("outlined dense clearable")
+        device.classes("w-full").tooltip(
+            "The serial number 'adb devices' lists, such as emulator-5554. "
+            "Needed only when more than one device is connected."
+        )
+
+    def read() -> dict[str, Any] | None:
+        return {
+            "appium_url": (address.value or "").strip(),
+            "start_appium": bool(start.value),
+            "device": (device.value or "").strip(),
+        }
+
+    return read
+
+
 def _environments_card(settings: Settings) -> Reader:
     with ui.card().classes("w-full p-5 gap-4"):
         _section(
@@ -270,10 +305,18 @@ def page_settings() -> None:
         device = _device_card(settings)
         capture = _evidence_card(settings)
         claude = _claude_card(settings)
+        mobile = _mobile_card(settings)
         environments = _environments_card(settings)
 
         def save() -> None:
-            parts = (browser(), device(), capture(), claude(), environments())
+            parts = (
+                browser(),
+                device(),
+                capture(),
+                claude(),
+                environments(),
+                mobile(),
+            )
             if any(part is None for part in parts):
                 ui.notify("Fill in every field first", type="warning")
                 return
@@ -282,6 +325,7 @@ def page_settings() -> None:
                 "capture": parts[2] or {},
                 "claude": parts[3] or {},
                 "variables": parts[4] or {},
+                "mobile": parts[5] or {},
             }
             result = save_settings(settings.root, values)
             if not result.success:

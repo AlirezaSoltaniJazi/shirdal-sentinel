@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Record Shop</string>
+    <item type="id" name="title" />
+    <item type="id" name="search" />
+    <item type="id" name="search_button" />
+    <item type="id" name="in_stock" />
+    <item type="id" name="status" />
+    <item type="id" name="results" />
+    <item type="id" name="record_title" />
+    <item type="id" name="record_genre" />
+    <item type="id" name="detail_title" />
+    <item type="id" name="detail_genre" />
+    <item type="id" name="detail_stock" />
+    <item type="id" name="add_to_basket" />
+    <item type="id" name="detail_status" />
+</resources>

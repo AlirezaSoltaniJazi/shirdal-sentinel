@@ -87,6 +87,7 @@ packages = ["src/sentinel"]
 "cards/record-shop-api-query-params.card.yaml" = "sentinel/examples/record-shop-api-query-params.card.yaml"
 "cards/record-shop-api-schema.card.yaml" = "sentinel/examples/record-shop-api-schema.card.yaml"
 "cards/record-shop-api-response-time-and-size.card.yaml" = "sentinel/examples/record-shop-api-response-time-and-size.card.yaml"
+"cards/record-shop-app.card.yaml" = "sentinel/examples/record-shop-app.card.yaml"
 "cards/record-shop-demo.card.yaml" = "sentinel/examples/record-shop-demo.card.yaml"
 "cards/record-shop-free.card.yaml" = "sentinel/examples/record-shop-free.card.yaml"
 
