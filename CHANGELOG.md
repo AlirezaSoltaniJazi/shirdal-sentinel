@@ -21,9 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `body`, `time` or `size` looks at the answer of the request before it. A
   field of a JSON body is named by its place: `user.name`, `items[0].id`,
   `items.length`, `title.length`.
-- **The shape of an answer.** `check: schema` compares a JSON body, or one
+- **Response schema.** `check: schema` compares a JSON body, or one
   field of it, with a JSON Schema, and names every place where it differs.
-- **Query values.** A request's `query` option, and a field for it in the
+- **Query params.** A request's `query` option, and a field for it in the
   form, add values to the address.
 - **Values kept between steps.** A request keeps values of its answer under a
   name (`save: {token: body.token}`), and every later step uses one as
@@ -40,9 +40,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   before the step that keeps it, and a secret written into a request.
 - The settings of an API card leave out everything about a browser: the
   window, the session, the device, and the scans of pages.
+- **New card** asks which platform the card is of: Web or API, with Android
+  and iOS shown as coming soon.
 - The demo site has an API under `/api/` and an account page, and six example
-  cards use them: signing in and an order, the shape of an answer, time and
-  size, query values, a data set, and the API together with the web.
+  cards use them: signing in and an order, response schema, response time
+  and size, query params, a data set, and the API together with the web.
 
 ### Fixed
 

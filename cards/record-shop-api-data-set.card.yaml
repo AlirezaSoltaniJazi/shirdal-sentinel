@@ -7,13 +7,14 @@ description: 'Runs the same three steps once for every row of its data: a genre,
 tags:
 - demo
 - api
+- data
 group: Examples
 start_url: http://127.0.0.1:8765
 data:
-- {first: The Black Box, genre: Jazz, records: '3'}
-- {first: Boxer, genre: Rock, records: '3'}
-- {first: Box of Rain, genre: Folk, records: '1'}
-- {first: '', genre: Polka, records: '0'}
+- {genre: Jazz, records: '3', first: The Black Box}
+- {genre: Rock, records: '3', first: Boxer}
+- {genre: Folk, records: '1', first: Box of Rain}
+- {genre: Polka, records: '0', first: ''}
 steps:
 - id: dc9cbd46
   type: request

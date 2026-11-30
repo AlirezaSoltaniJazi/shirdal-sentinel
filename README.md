@@ -102,7 +102,9 @@ a section of its own.
 | **Android** | The Android app on a device or an emulator | Under development |
 | **iOS** | The iOS app on a device or a simulator | Under development |
 
-The platform is a field of the card file. A card without it is a web card, so
+**New card** asks which platform the card is of. Web and API can be chosen;
+Android and iOS are shown as coming soon. The platform is a field of the card
+file. A card without it is a web card, so
 cards written before platforms existed are unchanged:
 
 ```yaml
@@ -171,7 +173,7 @@ options say the rest, and win over the text.
 |---|---|
 | `method`, `url` | `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD` or `OPTIONS`, and a whole address or a path starting with `/` |
 | `headers` | Headers of the request, name and value |
-| `query` | Values added to the address after `?`, such as `{genre: Jazz, q: kind of}`. A value takes the place of one of the same name written in the address, and a space or an accent is written the way an address needs it |
+| `query` | Query params: values added to the address after `?`, such as `{genre: Jazz, q: kind of}`. A value takes the place of one of the same name written in the address, and a space or an accent is written the way an address needs it |
 | `body` | A mapping or a list is sent as JSON. A text is sent as it is written |
 | `form` | Sent as a filled-in form, in place of a body |
 | `status` | The status the answer must have: `200`, a group such as `2xx`, several (`200, 201`) or `any`. Without it, every status below 400 passes |
@@ -196,7 +198,7 @@ before it:
 | `status` | The status code. `expected` can be `200`, `2xx` or `200, 201` | exactly |
 | `header` | The header called `name` | contains |
 | `body` | The whole body, or with `name` one field of a JSON body | contains; a field exactly |
-| `schema` | The shape of a JSON body, or with `name` of one field of it, against the JSON Schema in `schema` | fits or not |
+| `schema` | The schema of a JSON body, or with `name` of one field of it: it must fit the JSON Schema in `schema` | fits or not |
 | `time` | How long the answer took, in milliseconds | at most |
 | `size` | How many bytes the body has | at most |
 
@@ -207,7 +209,7 @@ the last item, `items.length` for the number of items of a list and
 `expected`, a header or a field only has to be there. Values are compared
 exactly, capital letters included, unless the step says `ignore_case: true`.
 
-A check on the shape takes a [JSON Schema](https://json-schema.org). It says
+A schema check takes a [JSON Schema](https://json-schema.org). It says
 which fields must be there and of what kind, and a run names every place
 where the answer differs:
 
@@ -315,9 +317,9 @@ Six example cards run against the demo site, which answers under `/api/`:
 | Card | What it shows |
 |---|---|
 | **Example: Record shop API** | Signing in, keeping the token, placing an order and reading it back |
-| **Example: Record shop API, the shape of an answer** | Checking a body, and one field of it, against a JSON Schema |
-| **Example: Record shop API, time, size and length** | The time an answer took, its size, its headers, the items of a list, the length of a text |
-| **Example: Record shop API, query values** | Query values in the options, in the address, and both |
+| **Example: Record shop API, response schema** | Checking a body, and one field of it, against a JSON Schema |
+| **Example: Record shop API, response time, size and length** | The time an answer took, its size, its headers, the items of a list, the length of a text |
+| **Example: Record shop API, query params** | Query params in the options, in the address, and both |
 | **Example: Record shop API, a data set** | One card run once per row of its data: a genre, how many records, which comes first |
 | **Example: Record shop, API and web** | The API and the browser in one card |
 

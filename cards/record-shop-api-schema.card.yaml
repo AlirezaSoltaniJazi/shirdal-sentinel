@@ -1,4 +1,4 @@
-name: 'Example: Record shop API, the shape of an answer'
+name: 'Example: Record shop API, response schema'
 platform: api
 description: 'Checks that the answers of the shop''s API have the shape a JSON Schema describes: every
   field is there and of the right kind. A schema can describe the whole body, or one field of it. Runs
@@ -7,6 +7,7 @@ description: 'Checks that the answers of the shop''s API have the shape a JSON S
 tags:
 - demo
 - api
+- schema
 group: Examples
 start_url: http://127.0.0.1:8765
 steps:

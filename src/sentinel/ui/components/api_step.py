@@ -14,7 +14,7 @@ CHECK_LABELS: dict[str, str] = {
     "status": "Status",
     "header": "Header",
     "body": "Body, or a field of it",
-    "schema": "Shape (JSON Schema)",
+    "schema": "Schema (JSON Schema)",
     "time": "Time (ms)",
     "size": "Size of the body (bytes)",
 }

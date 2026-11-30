@@ -1,4 +1,4 @@
-name: 'Example: Record shop API, query values'
+name: 'Example: Record shop API, query params'
 platform: api
 description: 'Sends requests with query values: written in the step''s options, written in the address,
   and both. A value with a space in it is written the way an address needs it. Runs against the bundled
@@ -6,6 +6,7 @@ description: 'Sends requests with query values: written in the step''s options, 
 tags:
 - demo
 - api
+- query
 group: Examples
 start_url: http://127.0.0.1:8765
 steps:

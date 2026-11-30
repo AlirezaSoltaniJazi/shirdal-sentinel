@@ -16,6 +16,8 @@ from sentinel.ui.board_tabs import (
     cards_in_tab,
     cards_of_platform,
     group_names,
+    new_card_platform,
+    platform_buttons,
     platform_choices,
     platform_from,
     tag_names,
@@ -50,17 +52,59 @@ _KINDS: dict[str, tuple[str, str]] = {
 }
 
 
-def _new_card_dialog(groups: list[str], platform: Platform) -> ui.dialog:
-    with ui.dialog() as dialog, ui.card().classes("p-6 gap-4").style("width: 460px"):
-        ui.label("New test card").classes("text-lg font-semibold")
-        web = platform is Platform.WEB
-        name = ui.input(
-            "Name", placeholder="Search for Box" if web else "Place an order"
-        ).props("outlined autofocus")
-        name.classes("w-full")
+def _platform_picker(chosen: Platform, choose: Callable[[Platform], None]) -> None:
+    """One button per platform. One that is not built yet is shown and cannot
+    be chosen."""
+    buttons: dict[Platform, ui.button] = {}
+
+    def mark(now: Platform) -> None:
+        for platform, button in buttons.items():
+            on = platform is now
+            button.props(
+                add="unelevated" if on else "outline",
+                remove="outline" if on else "unelevated",
+            )
+            button.props(f'aria-pressed="{str(on).lower()}"')
+
+    def pick(platform: Platform) -> None:
+        mark(platform)
+        choose(platform)
+
+    with ui.row().classes("w-full gap-2").props('role="group" aria-label="Platform"'):
+        for platform, label, ready in platform_buttons():
+            button = ui.button(
+                label,
+                icon=PLATFORMS[platform].icon,
+                on_click=lambda platform=platform: pick(platform),
+            ).props("no-caps dense")
+            button.classes("px-3").set_enabled(ready)
+            button.tooltip(
+                PLATFORMS[platform].about
+                if ready
+                else f"{PLATFORMS[platform].label} cards are under development "
+                "and will be added soon."
+            )
+            buttons[platform] = button
+    mark(chosen)
+
+
+def _new_card_dialog(groups: list[str], section: Platform) -> ui.dialog:
+    """The dialog that makes a card: of which platform, its name and where it starts."""
+    chosen: dict[str, Any] = {
+        "platform": new_card_platform(section),
+        "url": "",
+        "kind": CardKind.STEPS.value,
+    }
+
+    @ui.refreshable
+    def by_platform() -> None:
+        """What depends on the platform: where the card starts, how it is written."""
+        web = chosen["platform"] is Platform.WEB
         url = ui.input(
             "Start URL (optional)" if web else "Address of the API (optional)",
+            value=chosen["url"],
             placeholder="https://example.com" if web else "https://api.example.com",
+            on_change=lambda event: chosen.update(url=event.value or ""),
         )
         url.props("outlined").classes("w-full")
         if not web:
@@ -68,21 +112,44 @@ def _new_card_dialog(groups: list[str], platform: Platform) -> ui.dialog:
                 "A request whose address is a path, such as /orders, is added to it."
             )
         ui.label("How do you want to write it?").classes("text-sm font-medium")
-        kind = ui.radio(
-            {key: label for key, (label, _) in _KINDS.items()},
-            value=CardKind.STEPS.value,
-        ).classes("-mt-3")
-        hint = ui.label(_KINDS[CardKind.STEPS.value][1]).classes(
-            "text-xs s-muted -mt-3"
-        )
-        kind.on_value_change(lambda event: hint.set_text(_KINDS[event.value][1]))
         if not web:
             # Claude works a free card out in a browser, which only web cards have.
-            kind.set_visibility(False)
-            hint.set_text(
+            ui.label(
                 "You write one step per line: a request, then the checks on its "
                 "answer. No AI is used."
-            )
+            ).classes("text-xs s-muted -mt-3")
+            return
+        kind = ui.radio(
+            {key: label for key, (label, _) in _KINDS.items()},
+            value=chosen["kind"],
+        ).classes("-mt-3")
+        hint = ui.label(_KINDS[chosen["kind"]][1]).classes("text-xs s-muted -mt-3")
+
+        def choose_kind(event: Any) -> None:
+            chosen["kind"] = event.value
+            hint.set_text(_KINDS[event.value][1])
+
+        kind.on_value_change(choose_kind)
+
+    with (
+        ui.dialog() as dialog,
+        ui.card().classes("p-6 gap-4").style("width: 560px; max-width: 94vw"),
+    ):
+        ui.label("New test card").classes("text-lg font-semibold")
+        ui.label("What does it test?").classes("text-sm font-medium")
+
+        def choose_platform(platform: Platform) -> None:
+            chosen["platform"] = platform
+            if platform is not Platform.WEB:
+                chosen["kind"] = CardKind.STEPS.value
+            by_platform.refresh()
+
+        _platform_picker(chosen["platform"], choose_platform)
+        name = ui.input("Name", placeholder="Search for Box").props(
+            "outlined autofocus"
+        )
+        name.classes("w-full")
+        by_platform()
         group = group_input("", groups, lambda value: None).classes("w-full")
         permanent = permanent_switch(False)
 
@@ -91,13 +158,16 @@ def _new_card_dialog(groups: list[str], platform: Platform) -> ui.dialog:
             if not title:
                 ui.notify("Give the card a name", type="warning")
                 return
-            start = (url.value or "").strip()
-            card = Card(name=title, start_url=start, kind=CardKind(kind.value))
+            platform: Platform = chosen["platform"]
+            start = str(chosen["url"]).strip()
+            card = Card(name=title, start_url=start, kind=CardKind(chosen["kind"]))
             card.platform = platform
             card.group = (group.value or "").strip()
-            if start and card.kind is CardKind.STEPS and web:
+            if start and card.kind is CardKind.STEPS and platform is Platform.WEB:
                 card.steps.append(Step(type=StepType.NAVIGATE, text=f"open {start}"))
             get_cards().save(card, permanent=bool(permanent.value))
+            # Back on the board, the section of the new card is the one shown.
+            app.storage.user["board_platform"] = platform.value
             dialog.close()
             ui.navigate.to(f"/card/{card.id}")
 
@@ -268,7 +338,7 @@ def _board() -> None:
             record.tooltip("Do the flow in a browser; every action becomes a step")
             new = ui.button("New card", icon="add", on_click=dialog.open)
             new.props("unelevated")
-            new.set_enabled(ready)
+            new.tooltip("A card of any platform that is built: you choose which")
             # A flow is recorded in a browser: only a web card can come of it.
             record.set_enabled(ready and platform is Platform.WEB)
     sections = ui.toggle(

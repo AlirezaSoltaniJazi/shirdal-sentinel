@@ -1,4 +1,4 @@
-name: 'Example: Record shop API, time, size and length'
+name: 'Example: Record shop API, response time, size and length'
 platform: api
 description: 'Checks an answer by more than its content: how long it took, how large it is, what its headers
   say, how many items a list has and how long a text is. Runs against the bundled demo site, which the

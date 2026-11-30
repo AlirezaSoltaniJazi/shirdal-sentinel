@@ -17,6 +17,8 @@ from sentinel.results import CardResult
 from sentinel.runs import RunStore
 from sentinel.ui.board_tabs import (
     cards_of_platform,
+    new_card_platform,
+    platform_buttons,
     platform_choices,
     platform_from,
     platform_of,
@@ -173,6 +175,19 @@ class TestTheBoard:
             "android": "Android · soon",
             "ios": "iOS · soon",
         }
+
+    def test_a_new_card_is_of_a_platform_that_is_built(self) -> None:
+        # Every platform is offered; one under development cannot be chosen.
+        assert platform_buttons() == [
+            (Platform.WEB, "Web", True),
+            (Platform.API, "API", True),
+            (Platform.ANDROID, "Android · soon", False),
+            (Platform.IOS, "iOS · soon", False),
+        ]
+        # The dialog starts with the section being looked at, where it can.
+        assert new_card_platform(Platform.API) is Platform.API
+        assert new_card_platform(Platform.WEB) is Platform.WEB
+        assert new_card_platform(Platform.IOS) is Platform.WEB
 
     def test_the_section_last_looked_at(self) -> None:
         assert platform_from("api") is Platform.API

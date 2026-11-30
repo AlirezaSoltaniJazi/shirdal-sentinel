@@ -23,7 +23,8 @@ the card replays without Claude, so runs are fast and cost nothing.
 The Cards page has a section per platform: **Web**, **API**, **Android** and
 **iOS**. Web cards test pages in a browser. API cards call the server behind
 the app: see **API cards** below. Android and iOS are under development: their
-sections say so and take no cards yet.
+sections say so and take no cards yet. **New card** asks which platform the
+new card is of.
 
 ## Steps
 
@@ -66,13 +67,13 @@ press **New card**; give it the address of the API, so a step can name a path.
   the step's text, such as `POST /api/login`. Under **Details** are the
   headers, the body, the status the answer must have (empty: any status below
   400 passes), and what to keep from the answer.
-- **Query values** go under *Query values*, one per line, such as
+- **Query params** go under *Query values*, one per line, such as
   `genre = Jazz`. They are added to the address after the question mark.
 - **An Assert step** checks the answer of the request before it: its status,
   a header, the body or one field of it, its shape, the time it took or its
   size. A field is named by its place, such as `user.name`, `items[0].id`,
   `items.length` (how many items) or `title.length` (how many characters).
-- **The shape of an answer.** Choose *Shape (JSON Schema)* and paste a JSON
+- **The schema of an answer.** Choose *Schema (JSON Schema)* and paste a JSON
   Schema: it says which fields must be there and of what kind. A run names
   every place where the answer differs from it.
 - **A data set.** An API card has data rows like any other card. Use
@@ -104,8 +105,8 @@ before it, not the page**. In an API card, a step in the browser says so under
 one of its steps runs in one.
 
 Six example cards show all of this. Their names start with **Example: Record
-shop API**: the sign-in and an order, the shape of an answer, time and size,
-query values, a data set, and the API together with the web.
+shop API**: the sign-in and an order, response schema, response time and
+size, query params, a data set, and the API together with the web.
 
 ### Waiting
 

@@ -829,7 +829,12 @@ class TestRuns:
         assert Card(name="Shop", steps=[_request("GET /api/orders")]).uses_browser()
 
     def test_the_example_cards_pass(self, settings: Settings, site_url: str) -> None:
-        steps = {"shape": 8, "time-and-size": 11, "query": 10, "data-set": 12}
+        steps = {
+            "schema": 8,
+            "response-time-and-size": 11,
+            "query-params": 10,
+            "data-set": 12,
+        }
         for name, expected in steps.items():
             path = ROOT / "cards" / f"record-shop-api-{name}.card.yaml"
             card = load_card(path).card
