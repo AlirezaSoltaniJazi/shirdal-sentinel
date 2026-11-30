@@ -478,6 +478,16 @@ connected device and runs against it: the card names it as
 `file: sentinel:record-shop.apk`. Its source and build script are in
 `demo_app/`.
 
+### Where there is no device
+
+An Android card that finds no Appium or no device does not pass: it ends with
+an error that says what is missing. A card's platform is a pytest marker, so a
+machine without a device, such as most CI machines, leaves those cards out:
+
+```bash
+uv run pytest cards -m "not android"
+```
+
 ### What Android cards do not do yet
 
 - Accessibility scans, localization checks and extract steps work in a
@@ -838,6 +848,7 @@ same names: they win over what is saved in the web app.
 ```bash
 uv run pytest cards                         # replay everything, no AI
 uv run pytest cards -m "smoke and not external"   # card tags are pytest markers
+uv run pytest cards -m "not android"        # leave out the cards that need a device
 uv run pytest cards --sentinel-compile      # let Claude compile new or edited steps
 uv run pytest cards --sentinel-heal         # let Claude repair broken locators
 uv run pytest cards --sentinel-headless     # hide the browser for every card
