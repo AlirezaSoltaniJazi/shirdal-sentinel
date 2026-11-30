@@ -38,7 +38,7 @@ PLATFORMS: dict[Platform, PlatformInfo] = {
     Platform.API: PlatformInfo(
         "API",
         "dns",
-        False,
+        True,
         "The server behind the app: send a request, check the answer, and "
         "keep a value from it, such as a token, for the steps that follow.",
     ),

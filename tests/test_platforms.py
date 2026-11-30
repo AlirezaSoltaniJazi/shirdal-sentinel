@@ -38,19 +38,17 @@ def _names(loads: list[CardLoad]) -> list[str]:
 
 
 class TestThePlatforms:
-    def test_web_can_run_and_the_others_are_announced(self) -> None:
+    def test_web_and_api_can_run_and_the_others_are_announced(self) -> None:
         assert list(PLATFORMS) == [
             Platform.WEB,
             Platform.API,
             Platform.ANDROID,
             Platform.IOS,
         ]
-        assert available() == [Platform.WEB]
-        assert not any(
-            map(is_available, (Platform.API, Platform.ANDROID, Platform.IOS))
-        )
-        assert not_built(Platform.API) == (
-            "API cards are under development and will be added soon: "
+        assert available() == [Platform.WEB, Platform.API]
+        assert not any(map(is_available, (Platform.ANDROID, Platform.IOS)))
+        assert not_built(Platform.ANDROID) == (
+            "Android cards are under development and will be added soon: "
             "this card did not run."
         )
         assert "this step will not run" in not_built(Platform.IOS, "step", ran=False)
@@ -69,21 +67,40 @@ class TestCards:
 
     def test_a_step_can_run_on_another_platform(self, tmp_path: Path) -> None:
         card = Card(
-            name="Token, then the page",
-            steps=[_step("get a token", platform=Platform.API), _step()],
+            name="The app, then the page",
+            steps=[_step("open the app", platform=Platform.ANDROID), _step()],
         )
         assert [card.platform_of(step) for step in card.steps] == [
-            Platform.API,
+            Platform.ANDROID,
             Platform.WEB,
         ]
-        assert card.platforms() == [Platform.WEB, Platform.API]
+        assert card.platforms() == [Platform.WEB, Platform.ANDROID]
         path = tmp_path / "mixed.card.yaml"
         save_card(card, path)
         text = path.read_text(encoding="utf-8")
-        assert text.count("platform: api") == 1  # on the step, not on the card
+        assert text.count("platform: android") == 1  # on the step, not on the card
         loaded = load_card(path).card
-        assert loaded is not None and loaded.steps[0].platform is Platform.API
+        assert loaded is not None and loaded.steps[0].platform is Platform.ANDROID
         assert loaded.steps[1].platform is None
+
+    def test_a_request_runs_on_the_api_in_any_card(self) -> None:
+        request = Step(type=StepType.REQUEST, text="GET /api/records")
+        check = Step(type=StepType.ASSERT, options={"check": "status"})
+        page = Step(type=StepType.ASSERT, text="the title is right")
+        card = Card(name="Shop", steps=[_step(), request, check, page])
+        assert [card.platform_of(step) for step in card.steps] == [
+            Platform.WEB,
+            Platform.API,
+            Platform.API,
+            Platform.WEB,
+        ]
+        # Naming another platform does not move a request off the API.
+        request.platform = Platform.WEB
+        assert card.platform_of(request) is Platform.API
+        # Only a step in a browser is compiled by Claude.
+        assert [card.needs_ai(step) for step in card.steps] == [False] * 3 + [True]
+        orders = Card(name="Orders", platform=Platform.API, steps=[page])
+        assert not orders.needs_ai(page) and orders.ai_steps_pending() == 0
 
     def test_naming_a_platform_does_not_make_older_steps_stale(self) -> None:
         plain = _step()
@@ -94,13 +111,13 @@ class TestCards:
     def test_the_check_says_what_will_not_run(self, tmp_path: Path) -> None:
         card = Card(
             name="Mixed",
-            steps=[_step(), _step("get a token", platform=Platform.API)],
+            steps=[_step(), _step("open the app", platform=Platform.ANDROID)],
         )
         path = tmp_path / "mixed.card.yaml"
         save_card(card, path)
         result = check_card(path)
         assert result.success
-        assert not_built(Platform.API, "step", ran=False) in result.warnings
+        assert not_built(Platform.ANDROID, "step", ran=False) in result.warnings
         save_card(Card(name="App", platform=Platform.IOS, steps=[_step()]), path)
         assert not_built(Platform.IOS, "card", ran=False) in check_card(path).warnings
 
@@ -116,9 +133,9 @@ class TestRuns:
             RunOptions(),
             events.append,
         )
-        result = runner.run(Card(id="orders", name="Orders", platform=Platform.API))
-        assert not result.passed and result.error == not_built(Platform.API)
-        assert result.platform == "api" and not result.steps
+        result = runner.run(Card(id="app", name="App", platform=Platform.ANDROID))
+        assert not result.passed and result.error == not_built(Platform.ANDROID)
+        assert result.platform == "android" and not result.steps
         assert [event["event"] for event in events] == ["card_finished"]
 
     def test_the_run_history_keeps_the_platform(self, tmp_path: Path) -> None:
@@ -152,7 +169,7 @@ class TestTheBoard:
         loads = [_load("shop", Platform.WEB), _load("cart", Platform.WEB)]
         assert platform_choices(loads) == {
             "web": "Web (2)",
-            "api": "API · soon",
+            "api": "API (0)",
             "android": "Android · soon",
             "ios": "iOS · soon",
         }

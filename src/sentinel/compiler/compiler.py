@@ -13,6 +13,7 @@ from urllib.parse import urljoin
 
 from pydantic import ValidationError
 
+from sentinel.compiler.api_rules import build_api_step
 from sentinel.compiler.claude_cli import Llm, LlmResult
 from sentinel.compiler.prompts import (
     ACTION_SCHEMA,
@@ -31,6 +32,7 @@ from sentinel.engine.executor import ACCESSIBILITY_STANDARDS
 from sentinel.engine.extract import Table, keep_fields, pick_columns, safe_file_name
 from sentinel.engine.locators import build_target
 from sentinel.models import (
+    BROWSER_VALUE_VERBS,
     GROUP_CHECKS,
     PAGE_CHECKS,
     PAGE_ENDS,
@@ -53,6 +55,7 @@ from sentinel.models import (
     Target,
     Verb,
 )
+from sentinel.platforms import Platform
 
 MAX_ATTEMPTS = 2
 _PROMPTS = {
@@ -68,6 +71,7 @@ _HOST = re.compile(
 _PATH = re.compile(r"(?<!\S)(/[^\s'\"]*)")
 _VALUE_VERBS = frozenset(
     {Verb.FILL, Verb.TYPE, Verb.SELECT, Verb.WAIT, Verb.NETWORK, Verb.WAIT_UNTIL}
+    | BROWSER_VALUE_VERBS
 )
 _EXPECTED_CHECKS = frozenset(
     {
@@ -189,15 +193,27 @@ class Compiler:
         return self._llm is not None
 
     def compile(
-        self, step: Step, card: Card, driver: BrowserDriver, healing: bool = False
+        self,
+        step: Step,
+        card: Card,
+        driver: BrowserDriver | None,
+        healing: bool = False,
     ) -> CompileResult:
-        """Compile one step against the page the driver is currently on."""
+        """Compile one step against the page the driver is currently on.
+
+        A step on the API is worked out from what it says alone: the driver
+        is not touched, and may be missing.
+        """
+        if step.type is StepType.REQUEST or card.platform_of(step) is Platform.API:
+            return self._api(step)
         if step.type is StepType.NAVIGATE:
             return self._navigate(step, card)
         if step.type is StepType.ACCESSIBILITY:
             return self._accessibility(step)
         if not step.needs_ai():
             return self._manual(step)
+        if driver is None:
+            return CompileResult(error="This step needs a browser to be compiled in")
         if self._llm is None:
             return CompileResult(error="This step needs Claude, which is not available")
         if not step.text.strip():
@@ -214,6 +230,15 @@ class Compiler:
 
     def _done(self, step: Step, compiled: Compiled, by: str = "rule") -> CompileResult:
         return CompileResult(compiled=compiled, meta=self._meta(step, by))
+
+    def _api(self, step: Step) -> CompileResult:
+        """A request, a check on its answer or a wait: written out, no AI."""
+        try:
+            return self._done(step, build_api_step(step), "manual")
+        except ValidationError as error:
+            return CompileResult(error=f"Invalid step options: {_problems(error)}")
+        except ValueError as error:
+            return CompileResult(error=str(error))
 
     def _navigate(self, step: Step, card: Card) -> CompileResult:
         url = step.options.get("url") or parse_url(step.text, card.start_url)

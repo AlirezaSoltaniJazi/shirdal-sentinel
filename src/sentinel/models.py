@@ -21,6 +21,7 @@ class StepType(StrEnum):
     ASSERT = "assert"
     ACCESSIBILITY = "accessibility"
     EXTRACT = "extract"
+    REQUEST = "request"  # one call to a server's API; written out, never compiled by AI
 
 
 class Strategy(StrEnum):
@@ -59,6 +60,13 @@ class Verb(StrEnum):
     HARD_RELOAD = "hard_reload"  # load it again without the browser's cache
     CLEAR_COOKIES = "clear_cookies"  # all of them, or the one named in the value
     NETWORK = "network"  # change the connection: strong, medium, weak or offline
+    # Hand the browser a value, written ``name=value``: a cookie of the site,
+    # an entry of its local or session storage, or a header sent with every
+    # request. How a value an API step saved gets into the pages.
+    SET_COOKIE = "set_cookie"
+    SET_STORAGE = "set_storage"
+    SET_SESSION_STORAGE = "set_session_storage"
+    SET_HEADER = "set_header"
 
 
 class Check(StrEnum):
@@ -125,11 +133,22 @@ TARGETLESS_VERBS: frozenset[Verb] = frozenset(
         Verb.HARD_RELOAD,
         Verb.CLEAR_COOKIES,
         Verb.NETWORK,
+        Verb.SET_COOKIE,
+        Verb.SET_STORAGE,
+        Verb.SET_SESSION_STORAGE,
+        Verb.SET_HEADER,
     }
+)
+# Verbs that hand the browser a value written ``name=value``.
+BROWSER_VALUE_VERBS: frozenset[Verb] = frozenset(
+    {Verb.SET_COOKIE, Verb.SET_STORAGE, Verb.SET_SESSION_STORAGE, Verb.SET_HEADER}
 )
 # What a "wait until" can wait for, and where a page can be scrolled to.
 WAIT_STATES: tuple[str, ...] = ("visible", "hidden", "enabled", "disabled")
 PAGE_ENDS: tuple[str, ...] = ("top", "bottom")
+
+
+_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
 class _Model(BaseModel):
@@ -322,12 +341,82 @@ class CompiledExtract(_Model):
         return self
 
 
+class AnswerPart(StrEnum):
+    """What a check on an API answer looks at."""
+
+    STATUS = "status"  # the status code, such as 200
+    HEADER = "header"  # one header of the answer
+    BODY = "body"  # the whole body, or one field of a JSON body
+    TIME = "time"  # how long the answer took, in milliseconds
+
+
+METHODS: tuple[str, ...] = ("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS")
+ANSWER_CHECKS: frozenset[str] = frozenset(part.value for part in AnswerPart)
+
+
+class CompiledRequest(_Model):
+    """Send one request to a server's API and keep its answer."""
+
+    kind: Literal["request"] = "request"
+    method: str = "GET"
+    # A whole address, or a path starting with "/" that is added to the
+    # card's start URL when the request is sent.
+    url: str
+    headers: dict[str, str] = Field(default_factory=dict)
+    query: dict[str, str] = Field(default_factory=dict)
+    # A list or a mapping is sent as JSON; a text is sent as it is written.
+    body: Any = None
+    form: dict[str, str] = Field(default_factory=dict)  # sent as a filled-in form
+    # The status the answer must have: "200", "2xx", "200, 201", or "any".
+    # Empty: any status below 400.
+    status: str = ""
+    # Values kept for the steps that follow: a name, and where its value is in
+    # the answer, such as ``body.token``, ``header.Location`` or ``status``.
+    save: dict[str, str] = Field(default_factory=dict)
+    redirects: bool = True  # False: a redirect is the answer, and is not followed
+
+    @field_validator("method")
+    @classmethod
+    def _known_method(cls, value: str) -> str:
+        method = value.strip().upper()
+        if method not in METHODS:
+            raise ValueError(f"unknown method; use one of: {', '.join(METHODS)}")
+        return method
+
+    @model_validator(mode="after")
+    def _one_body_and_named_values(self) -> "CompiledRequest":
+        if self.body is not None and self.form:
+            raise ValueError("a request has a 'body' or a 'form', not both")
+        for name in self.save:
+            if not _NAME.match(name):
+                raise ValueError(f"the name '{name}' must be letters, digits and _")
+        return self
+
+
+class CompiledAnswer(_Model):
+    """Check the answer to the request before it."""
+
+    kind: Literal["answer"] = "answer"
+    check: AnswerPart
+    # The header's name, or the place of a field in a JSON body, such as
+    # ``user.name`` or ``items[0].id``. Empty for a body: the whole text.
+    name: str | None = None
+    # None: the header or field only has to be there.
+    expected: str | None = None
+    match: Match = Match.EQUALS
+    ignore_case: bool = False
+    negate: bool = False
+    skip_rest: bool = False  # as for a check on a page: see ``CompiledAssert``
+
+
 Compiled = Annotated[
     CompiledNavigate
     | CompiledAction
     | CompiledAssert
     | CompiledAccessibility
-    | CompiledExtract,
+    | CompiledExtract
+    | CompiledRequest
+    | CompiledAnswer,
     Field(discriminator="kind"),
 ]
 
@@ -399,11 +488,26 @@ class Step(_Model):
 
     def needs_ai(self) -> bool:
         """True when compiling this step would call Claude."""
-        if self.type in (StepType.NAVIGATE, StepType.ACCESSIBILITY):
+        if self.type in (StepType.NAVIGATE, StepType.ACCESSIBILITY, StepType.REQUEST):
             return False
         if _is_page_check(self.options) or _needs_no_element(self.options):
             return False
-        return "locator" not in self.options
+        return "locator" not in self.options and not self.checks_answer()
+
+    def checks_answer(self) -> bool:
+        """True for a check on the answer to an API request."""
+        return (
+            self.type is StepType.ASSERT and self.options.get("check") in ANSWER_CHECKS
+        )
+
+    def is_api(self) -> bool:
+        """True for a step that is about a server's API whatever card it is in."""
+        return self.type is StepType.REQUEST or self.checks_answer()
+
+    def keeps(self) -> list[str]:
+        """The names a request step keeps values under, for the steps after it."""
+        save = self.options.get("save") if self.type is StepType.REQUEST else None
+        return [str(name) for name in save] if isinstance(save, dict) else []
 
 
 def _is_page_check(options: dict[str, Any]) -> bool:
@@ -549,7 +653,6 @@ class Localization(_Model):
 
 # Names a step can use for the language a card is running in.
 LANGUAGE_COLUMNS: tuple[str, ...] = ("language", "language_key")
-_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
 class CardKind(StrEnum):
@@ -610,13 +713,32 @@ class Card(_Model):
         return self
 
     def platform_of(self, step: Step) -> Platform:
-        """What a step of this card runs on: its own platform, or the card's."""
+        """What a step of this card runs on.
+
+        A request and a check on its answer run on the API in any card. Every
+        other step runs on the platform it names, or else on the card's own.
+        """
+        if step.is_api():
+            return Platform.API
         return step.platform or self.platform
+
+    def needs_ai(self, step: Step) -> bool:
+        """True when compiling a step of this card would call Claude.
+
+        Only steps in a browser are compiled by Claude: a step on the API is
+        written out in its options.
+        """
+        return self.platform_of(step) is Platform.WEB and step.needs_ai()
 
     def platforms(self) -> list[Platform]:
         """Every platform the card touches, its own first."""
         found = dict.fromkeys([self.platform, *map(self.platform_of, self.steps)])
         return list(found)
+
+    def kept(self) -> list[str]:
+        """Every name a step of the card keeps a value under. Like a secret,
+        such a name is filled in by the run and is no column of the data rows."""
+        return list(dict.fromkeys(name for step in self.steps for name in step.keeps()))
 
     def outside(self) -> dict[str, str]:
         """What the card takes from outside itself: its variables and secrets,
@@ -649,4 +771,4 @@ class Card(_Model):
         """
         if self.plan_stale():
             return 1
-        return sum(1 for step in self.steps if step.is_stale() and step.needs_ai())
+        return sum(1 for step in self.steps if step.is_stale() and self.needs_ai(step))

@@ -54,6 +54,23 @@ READY_ACTIONS: dict[str, tuple[str, dict[str, str]]] = {
         {"verb": "scroll_to", "value": "bottom"},
     ),
     "wait": ("Wait 5 seconds", {"verb": "wait", "value": "5"}),
+    # Each hands the browser a value an earlier step kept, such as a token.
+    "cookie": (
+        "Give the site a cookie",
+        {"verb": "set_cookie", "value": "session={{token}}"},
+    ),
+    "storage": (
+        "Put an entry into the site's local storage",
+        {"verb": "set_storage", "value": "token={{token}}"},
+    ),
+    "session_storage": (
+        "Put an entry into the site's session storage",
+        {"verb": "set_session_storage", "value": "token={{token}}"},
+    ),
+    "header": (
+        "Send a header with every request of the browser",
+        {"verb": "set_header", "value": "Authorization=Bearer {{token}}"},
+    ),
 }
 
 
@@ -97,9 +114,11 @@ def ready_actions(step: Step, on_change: Callable[[], None]) -> None:
     ).props("dense outlined options-dense clearable")
     picker.style("width: 330px").tooltip(
         "Things done to the browser and not to an element: refreshing, cookies, "
-        "the connection, scrolling the page. Choosing one fills in the options "
-        "below. To wait until an element shows, write the step in words, such "
-        "as 'wait until the spinner is gone'."
+        "the connection, scrolling the page, and handing it a value an API "
+        "step kept, such as a token (change the name and the value in the "
+        "options below). Choosing one fills in those options. To wait until "
+        "an element shows, write the step in words, such as 'wait until the "
+        "spinner is gone'."
     )
 
 
@@ -131,10 +150,22 @@ def step_timeout(step: Step) -> None:
     )
 
 
+LOCATOR_HINT = (
+    "Options (YAML). Give a locator here to skip Claude entirely, e.g. "
+    "check: visible / locator: {strategy: css, value: '#logo'}"
+)
+API_HINT = (
+    "Options (YAML): everything the form above writes, and what it has no "
+    "field for, such as query: {genre: Jazz}, form: {name: value} or "
+    "redirects: false"
+)
+
+
 def options_editor(
     step: Step,
     apply: Callable[[Step, str], None],
     on_change: Callable[[], None] | None = None,
+    hint: str = LOCATOR_HINT,
 ) -> None:
     """A YAML box for a step's options; ``apply`` gets the text once it changed.
 
@@ -147,7 +178,7 @@ def options_editor(
         with ui.row().classes("w-full items-center gap-3"):
             if step.type is StepType.ACTION:
                 ready_actions(step, on_change)
-            if step.type is not StepType.NAVIGATE:
+            if step.type is not StepType.NAVIGATE and not step.checks_answer():
                 step_timeout(step)
         if step.type in CHECK_STEPS:
             soft_switch(step, on_change)
@@ -157,10 +188,7 @@ def options_editor(
             apply(step, text or "")
 
     with ui.column().classes("w-full gap-1"):
-        ui.label(
-            "Options (YAML). Give a locator here to skip Claude entirely, e.g. "
-            "check: visible / locator: {strategy: css, value: '#logo'}"
-        ).classes("text-xs")
+        ui.label(hint).classes("text-xs")
         box = ui.textarea(value=options_text(step))
         box.props("outlined dense autogrow input-class='s-mono'").classes("w-full")
         box.on("blur", lambda _: leave(box.value))

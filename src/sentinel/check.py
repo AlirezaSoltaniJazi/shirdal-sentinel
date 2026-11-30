@@ -1,14 +1,24 @@
 """Static checks on card files, run before a commit. No browser, no AI."""
 
+import json
 import re
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from sentinel.cards import CARD_SUFFIX, load_card
+from sentinel.compiler.api_rules import build_api_step
 from sentinel.data_rows import placeholders
-from sentinel.models import LANGUAGE_COLUMNS, Card, CardKind, StepType
-from sentinel.platforms import is_available, not_built
+from sentinel.engine.api import secret_fields
+from sentinel.models import (
+    BROWSER_VALUE_VERBS,
+    LANGUAGE_COLUMNS,
+    Card,
+    CardKind,
+    CompiledRequest,
+    StepType,
+)
+from sentinel.platforms import Platform, is_available, not_built
 
 _SECRET_WORDS = re.compile(r"pass(word|wd)?|secret|token|api[_ -]?key", re.IGNORECASE)
 
@@ -33,9 +43,11 @@ def _step_label(card: Card, index: int) -> str:
 
 
 def _is_secret(value: str, card: Card) -> bool:
-    """True when a typed value is nothing but secrets of the card."""
+    """True when what a typed value holds is not written in the card file:
+    secrets of the card, and values a step keeps from an answer."""
+    kept = card.kept()
     names = placeholders(value)
-    return bool(names) and all(name in card.outside() for name in names)
+    return bool(names) and all(name in card.outside() or name in kept for name in names)
 
 
 def _check_steps(card: Card, result: CardCheck) -> None:
@@ -53,7 +65,7 @@ def _check_steps(card: Card, result: CardCheck) -> None:
                 f"{label} was repaired by Claude and not reviewed yet: open the card "
                 "and approve the new locator, or compile the step again"
             )
-        if step.is_stale() and step.needs_ai():
+        if step.is_stale() and card.needs_ai(step):
             pending += 1
         filled = getattr(step.compiled, "value", None)
         if (
@@ -96,12 +108,18 @@ def check_card(path: Path) -> CardCheck:
         result.warnings.append("the card has no steps")
     if card.session.mode == "profile" and not card.session.profile:
         result.errors.append("session mode is 'profile' but no profile is named")
-    first = card.steps[0] if card.steps else None
-    if first is not None and first.type is not StepType.NAVIGATE:
+    if _starts_blank(card):
         result.warnings.append(
-            "the first step is not a navigate step, so the card starts on a blank page"
+            "the first step in the browser is not a navigate step, so the card "
+            "starts on a blank page"
+        )
+    if card.kind is CardKind.FREE and card.platform is not Platform.WEB:
+        result.errors.append(
+            "a free card is worked out in a browser: write a card of another "
+            "platform as steps"
         )
     _check_steps(card, result)
+    _check_api(card, result)
     _check_data(card, result)
     for platform in card.platforms():
         if not is_available(platform):
@@ -110,10 +128,97 @@ def check_card(path: Path) -> CardCheck:
     return result
 
 
+def _starts_blank(card: Card) -> bool:
+    """True when the first thing a card does in the browser is not opening a page.
+
+    Handing the browser a cookie or a header comes before the first page on
+    purpose, so those steps do not count.
+    """
+    for step in card.steps:
+        if card.platform_of(step) is not Platform.WEB:
+            continue
+        verb = step.options.get("verb")
+        if verb in {verb.value for verb in BROWSER_VALUE_VERBS}:
+            continue
+        return step.type is not StepType.NAVIGATE
+    return False
+
+
+def _plain_secrets(request: CompiledRequest) -> list[str]:
+    """The fields of a request that hold a secret written into the card."""
+    sent = {"headers": request.headers, "form": request.form, "body": request.body}
+    return [name for name, value in secret_fields(sent) if not placeholders(value)] + [
+        name
+        for name, value in request.headers.items()
+        if name.lower() == "authorization" and not placeholders(value)
+    ]
+
+
+def _check_api(card: Card, result: CardCheck) -> None:
+    """A step on the API must be written out well enough to run."""
+    for index, step in enumerate(card.steps):
+        if card.platform_of(step) is not Platform.API:
+            continue
+        label = _step_label(card, index)
+        try:
+            compiled = build_api_step(step)
+        except ValueError as error:
+            result.errors.append(f"{label}: {str(error).splitlines()[0]}")
+            continue
+        if not isinstance(compiled, CompiledRequest):
+            continue
+        if compiled.url.startswith("/") and not card.start_url.strip():
+            result.errors.append(
+                f"{label}: the address is a path, and the card has no start URL "
+                "to add it to"
+            )
+        plain = _plain_secrets(compiled)
+        if plain:
+            result.warnings.append(
+                f"{label} sends {', '.join(dict.fromkeys(plain))} as plain text "
+                "stored in the card file: name it under the card's secrets and "
+                "keep the value in an environment variable"
+            )
+
+
+def _check_kept(card: Card, columns: list[str], result: CardCheck) -> set[str]:
+    """A value a step keeps must be kept before it is used. Returns the names."""
+    kept: dict[str, int] = {}
+    for index, step in enumerate(card.steps):
+        for name in step.keeps():
+            kept.setdefault(name, index)
+    taken = [*columns, *card.outside()]
+    used: set[str] = set()
+    for index, step in enumerate(card.steps):
+        names = placeholders(" ".join([step.text, json.dumps(step.options)]))
+        for name in names:
+            if name not in kept or name in taken:
+                continue
+            used.add(name)
+            if kept[name] >= index:
+                result.errors.append(
+                    f"{{{{{name}}}}} is used in {_step_label(card, index)}, before "
+                    f"step {kept[name] + 1} keeps it"
+                )
+    for name, index in kept.items():
+        if name in taken:
+            result.warnings.append(
+                f"step {index + 1} keeps a value as '{name}', which the card "
+                "already has: the kept value takes its place from that step on"
+            )
+        elif name not in used:
+            result.warnings.append(
+                f"step {index + 1} keeps a value as '{name}', which no later "
+                "step uses"
+            )
+    return set(kept)
+
+
 def _check_data(card: Card, result: CardCheck) -> None:
     """Placeholders and data rows must fit each other."""
     used = placeholders(" ".join(card.texts()))
     columns = list(card.data[0]) if card.data else []
+    kept = _check_kept(card, columns, result)
     named = [name for name in used if name in LANGUAGE_COLUMNS]
     if named and card.localization is None:
         result.errors.append(
@@ -125,7 +230,9 @@ def _check_data(card: Card, result: CardCheck) -> None:
     used = [
         name
         for name in used
-        if name not in LANGUAGE_COLUMNS and name not in card.outside()
+        if name not in LANGUAGE_COLUMNS
+        and name not in card.outside()
+        and (name not in kept or name in columns)
     ]
     columns = [name for name in columns if name not in card.outside()]
     for name in used:

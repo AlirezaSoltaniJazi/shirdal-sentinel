@@ -80,6 +80,8 @@ packages = ["src/sentinel"]
 "cards/accessibility-demo.card.yaml" = "sentinel/examples/accessibility-demo.card.yaml"
 "cards/duckduckgo-search-box.card.yaml" = "sentinel/examples/duckduckgo-search-box.card.yaml"
 "cards/localization-demo.card.yaml" = "sentinel/examples/localization-demo.card.yaml"
+"cards/record-shop-api.card.yaml" = "sentinel/examples/record-shop-api.card.yaml"
+"cards/record-shop-api-and-web.card.yaml" = "sentinel/examples/record-shop-api-and-web.card.yaml"
 "cards/record-shop-demo.card.yaml" = "sentinel/examples/record-shop-demo.card.yaml"
 "cards/record-shop-free.card.yaml" = "sentinel/examples/record-shop-free.card.yaml"
 

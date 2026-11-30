@@ -10,7 +10,7 @@ from typing import Any
 from sentinel.accessibility import STANDARDS
 from sentinel.config import NETWORKS
 from sentinel.engine.axe import detail, failing, name_worst, scan_page, worst_first
-from sentinel.engine.driver import BrowserDriver
+from sentinel.engine.driver import BrowserDriver, DriverResult
 from sentinel.engine.extract import (
     Table,
     add_to,
@@ -27,6 +27,7 @@ from sentinel.engine.extract import (
 from sentinel.engine.locators import Learned, relearn, resolve
 from sentinel.models import (
     ABSENCE_CHECKS,
+    BROWSER_VALUE_VERBS,
     PAGE_CHECKS,
     WAIT_STATES,
     Check,
@@ -77,6 +78,12 @@ class Outcome:
     repair: Learned | None = None
     file: str = ""  # name of the file an extract step saved
     skip_rest: bool = False  # a skip check held: the steps after it are skipped
+    # What a request step kept from its answer for the steps that follow.
+    saved: dict[str, str] = field(default_factory=dict)
+    # A request and its answer, for the report; None for every other step.
+    exchange: dict[str, Any] | None = None
+    # Values seen while the step ran that no report may show, such as a token.
+    hidden: list[str] = field(default_factory=list)
 
     @property
     def passed(self) -> bool:
@@ -174,9 +181,52 @@ def _navigate(driver: BrowserDriver, compiled: CompiledNavigate) -> Outcome:
     return Outcome(message=f"Opened {compiled.url}")
 
 
-def _page_action(driver: BrowserDriver, compiled: CompiledAction) -> Outcome | None:
+def _hand_over(driver: BrowserDriver, compiled: CompiledAction, site: str) -> Outcome:
+    """Give the browser a value written ``name=value``: a cookie, an entry of
+    its storage, or a header for every request."""
+    name, mark, value = (compiled.value or "").partition("=")
+    name = name.strip()
+    what = compiled.verb.value.removeprefix("set_").replace("_", " ")
+    if not name or not mark:
+        return Outcome(
+            status=Status.ERROR,
+            message=f"A {what} is written name=value, such as session={{{{token}}}}",
+        )
+    if compiled.verb is Verb.SET_HEADER:
+        result = driver.set_header(name, value.strip())
+        done = f"Every request of the browser now carries the header {name}"
+    else:
+        # A cookie and a storage entry belong to a site: the one that is
+        # open, or before any page is open the one the card starts at.
+        page = driver.url()
+        site = page if page.startswith(("http://", "https://")) else site
+        if not site.startswith(("http://", "https://")):
+            return Outcome(
+                status=Status.ERROR,
+                message=f"A {what} belongs to a site: open a page first, or "
+                "give the card a start URL",
+            )
+        if compiled.verb is Verb.SET_COOKIE:
+            ok = driver.set_cookie(name, value, site)
+            result = DriverResult(ok, None if ok else "the browser refused it")
+        else:
+            kept = compiled.verb is Verb.SET_SESSION_STORAGE
+            result = driver.set_storage(name, value, site, session=kept)
+        done = f"Set the {what} {name}"
+    if not result.success:
+        return Outcome(
+            status=Status.FAILED, message=f"Could not set the {what}: {result.error}"
+        )
+    return Outcome(message=done)
+
+
+def _page_action(
+    driver: BrowserDriver, compiled: CompiledAction, site: str = ""
+) -> Outcome | None:
     """Do an action that is about the whole browser; None for any other action."""
     value = (compiled.value or "").strip()
+    if compiled.verb in BROWSER_VALUE_VERBS:
+        return _hand_over(driver, compiled, site)
     match compiled.verb:
         case Verb.RELOAD | Verb.HARD_RELOAD:
             hard = compiled.verb is Verb.HARD_RELOAD
@@ -245,10 +295,11 @@ def _action(
     compiled: CompiledAction,
     timeout_ms: int,
     order: tuple[Strategy, ...] | None,
+    site: str = "",
 ) -> Outcome:
-    about_page = _page_action(driver, compiled)
+    about_page = _page_action(driver, compiled, site)
     if about_page is not None:
-        if about_page.passed:
+        if about_page.passed and compiled.verb not in BROWSER_VALUE_VERBS:
             driver.settle()
         return about_page
     if compiled.verb is Verb.WAIT_UNTIL:
@@ -357,7 +408,7 @@ def _assert(
         if compiled.check not in ABSENCE_CHECKS and not compiled.negate:
             found = resolve(driver, target, timeout_ms)
             if not found.found and compiled.skip_rest:
-                return _skip_or_go_on(outcome, False, "element not found")
+                return skip_or_go_on(outcome, False, "element not found")
             if not found.found:
                 missing = _missing(target, found.tried)
                 missing.expected = outcome.expected
@@ -372,7 +423,7 @@ def _assert(
 
     ok, actual = _poll(probe, timeout_ms)
     if compiled.skip_rest:
-        return _skip_or_go_on(outcome, ok, actual)
+        return skip_or_go_on(outcome, ok, actual)
     outcome.actual = actual
     if not ok:
         outcome.status = Status.FAILED
@@ -380,7 +431,7 @@ def _assert(
     return outcome
 
 
-def _skip_or_go_on(outcome: Outcome, holds: bool, actual: str) -> Outcome:
+def skip_or_go_on(outcome: Outcome, holds: bool, actual: str) -> Outcome:
     """The result of a skip check: skip what follows when it holds, else go on."""
     outcome.actual = actual
     if holds:
@@ -527,22 +578,28 @@ def execute(
     timeout_ms: int,
     relearn_order: tuple[Strategy, ...] | None = None,
     save_dirs: tuple[Path, ...] = (),
+    site: str = "",
 ) -> Outcome:
-    """Run one compiled step and report what happened.
+    """Run one compiled step in the browser and report what happened.
 
     With ``relearn_order``, a step that had to use a fallback locator also
     returns freshly built locators for its element in ``Outcome.repair``.
     An extract step writes its file into every folder of ``save_dirs``.
+    ``site`` is the card's start URL: where a cookie or a storage entry goes
+    when no page is open yet.
     """
     match compiled:
         case CompiledNavigate():
             return _navigate(driver, compiled)
         case CompiledAction():
-            return _action(driver, compiled, timeout_ms, relearn_order)
+            return _action(driver, compiled, timeout_ms, relearn_order, site)
         case CompiledAssert():
             return _assert(driver, compiled, timeout_ms, relearn_order)
         case CompiledAccessibility():
             return _accessibility(driver, compiled)
         case CompiledExtract():
             return _extract(driver, compiled, timeout_ms, relearn_order, save_dirs)
-    return Outcome(status=Status.ERROR, message="Unknown compiled step")
+    return Outcome(
+        status=Status.ERROR,
+        message="This step is about a server's API and cannot run in a browser",
+    )

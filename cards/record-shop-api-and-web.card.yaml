@@ -1,0 +1,181 @@
+name: 'Example: Record shop, API and web'
+description: Signs in and places an order through the shop's API, hands the token to the browser, and
+  checks that the page shows the order. Then it cancels the order through the API and checks that the
+  page lost it. Runs against the bundled demo site, which the web app serves. Without the web app, start
+  it with "uv run sentinel demo".
+tags:
+- demo
+- api
+group: Examples
+start_url: http://127.0.0.1:8765
+data:
+- {email: ada@recordshop.example, password: vinyl-1979}
+steps:
+- id: c4db18df
+  type: request
+  text: POST /api/login
+  options:
+    body:
+      email: '{{email}}'
+      password: '{{password}}'
+    save:
+      token: body.token
+  compiled:
+    kind: request
+    method: POST
+    url: /api/login
+    body:
+      email: '{{email}}'
+      password: '{{password}}'
+    save:
+      token: body.token
+  meta:
+    source_hash: 37559e3c23e5
+    compiled_at: '2026-11-30T00:26:47+00:00'
+    compiled_by: manual
+- id: 4e01a883
+  type: request
+  text: POST /api/orders
+  options:
+    body:
+      quantity: 2
+      record_id: 8
+    headers:
+      Authorization: Bearer {{token}}
+    save:
+      order: body.id
+    status: '201'
+  compiled:
+    kind: request
+    method: POST
+    url: /api/orders
+    headers:
+      Authorization: Bearer {{token}}
+    body:
+      quantity: 2
+      record_id: 8
+    status: '201'
+    save:
+      order: body.id
+  meta:
+    source_hash: f0e9d781de45
+    compiled_at: '2026-11-30T00:26:47+00:00'
+    compiled_by: manual
+- id: afa3015d
+  type: action
+  text: hand the token to the browser
+  options:
+    value: shop_token={{token}}
+    verb: set_storage
+  compiled:
+    kind: action
+    verb: set_storage
+    value: shop_token={{token}}
+  meta:
+    source_hash: ae8b44cf2d60
+    compiled_at: '2026-11-30T00:26:47+00:00'
+    compiled_by: manual
+- id: d9f30f49
+  type: navigate
+  text: open the account page
+  options:
+    url: http://127.0.0.1:8765/account.html
+  compiled:
+    kind: navigate
+    url: http://127.0.0.1:8765/account.html
+  meta:
+    source_hash: 9929172dc3a7
+    compiled_at: '2026-11-30T00:26:47+00:00'
+- id: e755b939
+  type: assert
+  text: the page knows who is signed in
+  options:
+    check: text
+    expected: Signed in as Ada Lovelace
+    locator:
+      strategy: css
+      value: '#who'
+  compiled:
+    kind: assert
+    check: text
+    target:
+      primary:
+        strategy: css
+        value: '#who'
+    expected: Signed in as Ada Lovelace
+  meta:
+    source_hash: a626d839153e
+    compiled_at: '2026-11-30T00:26:47+00:00'
+    compiled_by: manual
+- id: fe418d23
+  type: assert
+  text: the order placed through the API is on the page
+  options:
+    check: text
+    expected: 2 × Blue Train
+    locator:
+      strategy: css
+      value: '[data-order="{{order}}"]'
+  compiled:
+    kind: assert
+    check: text
+    target:
+      primary:
+        strategy: css
+        value: '[data-order="{{order}}"]'
+    expected: 2 × Blue Train
+  meta:
+    source_hash: fa0e8f022a05
+    compiled_at: '2026-11-30T00:26:47+00:00'
+    compiled_by: manual
+- id: 82a75d18
+  type: request
+  text: DELETE /api/orders/{{order}}
+  options:
+    headers:
+      Authorization: Bearer {{token}}
+    status: '204'
+  compiled:
+    kind: request
+    method: DELETE
+    url: /api/orders/{{order}}
+    headers:
+      Authorization: Bearer {{token}}
+    status: '204'
+  meta:
+    source_hash: 65beda9f16e8
+    compiled_at: '2026-11-30T00:26:47+00:00'
+    compiled_by: manual
+- id: b5b96694
+  type: action
+  text: refresh the page (soft refresh)
+  options:
+    verb: reload
+  compiled:
+    kind: action
+    verb: reload
+  meta:
+    source_hash: f80d8a04c8c1
+    compiled_at: '2026-11-30T00:26:47+00:00'
+    compiled_by: manual
+- id: 72aa77d7
+  type: assert
+  text: the order is gone from the page
+  options:
+    check: count
+    expected: '0'
+    locator:
+      strategy: css
+      value: '[data-order="{{order}}"]'
+  compiled:
+    kind: assert
+    check: count
+    target:
+      primary:
+        strategy: css
+        value: '[data-order="{{order}}"]'
+    expected: '0'
+  meta:
+    source_hash: 8a41d861e7de
+    compiled_at: '2026-11-30T00:26:47+00:00'
+    compiled_by: manual

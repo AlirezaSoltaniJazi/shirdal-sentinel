@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **API cards.** A card of the API platform calls the server behind the app
+  and checks what it answers. No browser opens and no AI is used. The API
+  section of the Cards page now takes cards.
+- **A Request step** sends one request: method, address, headers, query, a
+  JSON or text body or a form, and the status the answer must have. Written as
+  the step's text (`POST /api/login`), in its options, or in the form under
+  the step's Details. A path is added to the card's start URL, and cookies are
+  kept between the requests of a card.
+- **Checks on an answer.** An assert step with `check: status`, `header`,
+  `body` or `time` looks at the answer of the request before it. A field of a
+  JSON body is named by its place: `user.name`, `items[0].id`, `items.length`.
+- **Values kept between steps.** A request keeps values of its answer under a
+  name (`save: {token: body.token}`), and every later step uses one as
+  `{{token}}`, on any platform.
+- **The API and the browser in one card.** A request runs on the API in any
+  card. The new actions `set_cookie`, `set_storage`, `set_session_storage` and
+  `set_header` hand a kept value to the browser. A card that touches no page
+  runs without a browser.
+- The run page shows every request with its answer, and a failed request is
+  printed in the terminal. The card's secrets, kept values named like a
+  secret, headers such as `Authorization`, and fields of a JSON body named
+  like a password or a token are shown as `••••••`.
+- `sentinel check` reports a request that cannot be sent, a value that is used
+  before the step that keeps it, and a secret written into a request.
+- The demo site has an API under `/api/` and an account page, and two example
+  cards use them: **Example: Record shop API** and **Example: Record shop, API
+  and web**.
+
+### Fixed
+
+- The card editor could not show a card that had a compiled refresh, hard
+  refresh, clear cookies, connection or wait-until step: the summary line of
+  such a step had no wording.
+
 ## [1.5.0] - 2026-11-29
 
 ### Added

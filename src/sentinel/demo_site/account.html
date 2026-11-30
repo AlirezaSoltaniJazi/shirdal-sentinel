@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your account · Record Shop</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; color: #1c1f26; }
+    header { padding: 24px 32px; color: #fff; background-color: #27306b; }
+    header a { color: #fff; }
+    main { padding: 24px 32px; max-width: 760px; }
+    .order { border: 1px solid #d5d9e2; border-radius: 8px; padding: 12px 16px; margin: 8px 0; }
+    [hidden] { display: none; }
+    button { font: inherit; padding: 6px 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Your account</h1>
+    <a href="index.html">Back to the shop</a>
+  </header>
+  <main>
+    <p id="who" role="status">Looking you up…</p>
+    <button id="sign-out" type="button" hidden>Sign out</button>
+    <section aria-labelledby="orders-title">
+      <h2 id="orders-title">Your orders</h2>
+      <p id="no-orders" hidden>No orders yet.</p>
+      <ul id="orders" aria-label="Orders"></ul>
+    </section>
+  </main>
+  <script>
+    // The shop signs a visitor in by a token: in the "shop_token" entry of the
+    // browser's storage, or in the "shop_session" cookie the API sets itself.
+    const who = document.getElementById('who');
+    const orders = document.getElementById('orders');
+    const signOut = document.getElementById('sign-out');
+    function headers() {
+      const token = localStorage.getItem('shop_token') || sessionStorage.getItem('shop_token');
+      return token ? { Authorization: 'Bearer ' + token } : {};
+    }
+    async function show() {
+      const me = await fetch('/api/me', { headers: headers() });
+      if (!me.ok) {
+        who.textContent = 'You are not signed in.';
+        return;
+      }
+      const user = await me.json();
+      who.textContent = 'Signed in as ' + user.name;
+      signOut.hidden = false;
+      const reply = await fetch('/api/orders', { headers: headers() });
+      const found = (await reply.json()).orders;
+      document.getElementById('no-orders').hidden = found.length > 0;
+      orders.replaceChildren(...found.map((order) => {
+        const item = document.createElement('li');
+        item.className = 'order';
+        item.dataset.order = order.id;
+        item.textContent = order.quantity + ' × ' + order.record;
+        return item;
+      }));
+    }
+    signOut.addEventListener('click', () => {
+      localStorage.removeItem('shop_token');
+      sessionStorage.removeItem('shop_token');
+      document.cookie = 'shop_session=; Max-Age=0; Path=/';
+      location.reload();
+    });
+    show();
+  </script>
+</body>
+</html>

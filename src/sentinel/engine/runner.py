@@ -15,6 +15,7 @@ from pydantic import TypeAdapter
 from sentinel import data_rows
 from sentinel.compiler.compiler import Compiler, CompileResult
 from sentinel.compiler.explorer import Explorer
+from sentinel.engine.api import ApiSession, execute_api
 from sentinel.engine.control import Gate
 from sentinel.engine.driver import BrowserDriver
 from sentinel.engine.executor import Outcome, execute
@@ -32,11 +33,17 @@ from sentinel.models import (
     Step,
     StepType,
 )
-from sentinel.platforms import Platform, not_built
+from sentinel.platforms import Platform, is_available, not_built
 from sentinel.results import CardResult, Status, StepResult
 from sentinel.secrets import MASK, hide, hide_in, own_columns
+from sentinel.variables import looks_secret
 
 EventSink = Callable[[dict[str, Any]], None]
+NO_BROWSER = "This step runs in a browser, and this run has none."
+FREE_NEEDS_BROWSER = (
+    "A free card is worked out in a browser. Write an API card as steps: a "
+    "request, then the checks on its answer."
+)
 LOCALIZATION = "localization"  # the type of a localization check in a report
 SOFT_NOTE = "This is a soft check, so the run went on."
 _COMPILED: TypeAdapter[Compiled] = TypeAdapter(Compiled)
@@ -154,21 +161,27 @@ def _record(result: StepResult, outcome: Outcome) -> None:
     result.details = outcome.details
     result.artifact = outcome.file or result.artifact
     result.skip_rest = outcome.skip_rest
+    result.exchange = outcome.exchange
 
 
 class CardRunner:
-    """Runs one card against one browser session."""
+    """Runs one card: in a browser, against a server's API, or both."""
 
     def __init__(
         self,
-        driver: BrowserDriver,
+        driver: BrowserDriver | None,
         compiler: Compiler,
         options: RunOptions,
         on_event: EventSink | None = None,
     ) -> None:
-        # One session per platform. The browser is the web platform's; the
-        # sessions of the other platforms are added when they can run.
-        self._sessions: dict[Platform, BrowserDriver] = {Platform.WEB: driver}
+        # One session per platform. The browser is the web platform's, and a
+        # card that never touches a page runs without one. The API's session
+        # costs nothing until a request is sent.
+        self._sessions: dict[Platform, Any] = {Platform.API: ApiSession()}
+        if driver is not None:
+            self._sessions[Platform.WEB] = driver
+        # What the steps of the row being run kept for the steps after them.
+        self._saved: dict[str, str] = {}
         self._compiler = compiler
         self._options = options
         self._on_event = on_event
@@ -182,7 +195,13 @@ class CardRunner:
     @property
     def _driver(self) -> BrowserDriver:
         """The browser of the run: the session of the web platform."""
-        return self._sessions[Platform.WEB]
+        driver: BrowserDriver = self._sessions[Platform.WEB]
+        return driver
+
+    @property
+    def _browser(self) -> BrowserDriver | None:
+        """The browser of the run, or None for a run that has none."""
+        return self._sessions.get(Platform.WEB)
 
     @_driver.setter
     def _driver(self, driver: BrowserDriver) -> None:
@@ -207,15 +226,22 @@ class CardRunner:
             started_at=datetime.now(UTC).isoformat(timespec="seconds"),
             platform=card.platform.value,
         )
-        if card.platform not in self._sessions:
+        exploring = card.plan_stale()
+        if not is_available(card.platform):
             result.error = not_built(card.platform)
+        elif exploring and (card.platform is not Platform.WEB or not self._browser):
+            result.error = FREE_NEEDS_BROWSER
+        if result.error:
             _emit(self._on_event, "card_finished", **result.to_dict())
             return result
-        exploring = card.plan_stale()
+        # Pages are only scanned by a run that has a browser.
         watch = self._options.accessibility or card.accessibility
-        self._watcher = AccessibilityWatcher(watch) if watch else None
+        scans = self._browser is not None
+        self._watcher = AccessibilityWatcher(watch) if watch and scans else None
         self._l10n = (
-            LocalizationWatcher(card.localization) if card.localization else None
+            LocalizationWatcher(card.localization)
+            if card.localization and scans
+            else None
         )
         languages: list[Language | None] = [None]
         if card.localization:
@@ -265,7 +291,7 @@ class CardRunner:
         self._language = language
         if language is None:
             return True
-        if self._options.open_language is not None:
+        if self._options.open_language is not None and self._browser is not None:
             driver, problem = self._options.open_language(language)
             if driver is None:
                 result.error = (
@@ -332,6 +358,7 @@ class CardRunner:
         nothing is reported when it had not begun.
         """
         broken = False
+        self._saved = {}
         label = data_rows.row_label(row) if row else ""
         code = self._language.code if self._language else ""
         row = in_language(row, self._language)
@@ -352,13 +379,15 @@ class CardRunner:
                 index=index,
                 step_id=step.id,
                 type=step.type.value,
-                text=data_rows.render_text(step.text, shown) if shown else step.text,
+                text=data_rows.render_text(step.text, {**shown, **self._kept()}),
                 row=number,
                 row_label=label,
                 language=code,
                 platform=card.platform_of(step).value,
             )
-            missing = data_rows.blank(row, _columns_of(step)) if row else []
+            # A value an earlier step kept stands in for a column of its name.
+            asked = [name for name in _columns_of(step) if name not in self._saved]
+            missing = data_rows.blank(row, asked) if row else []
             if missing and not broken:
                 # Nothing to do for this row: the step is left out, not failed.
                 step_result.status = Status.PASSED
@@ -410,7 +439,7 @@ class CardRunner:
         translated, is not a reason to stop testing what it does.
         """
         compiled = step.compiled
-        if compiled is None:
+        if compiled is None or after.platform != Platform.WEB.value:
             return
         watchers = (
             (StepType.ACCESSIBILITY.value, "Accessibility", self._watcher),
@@ -535,9 +564,12 @@ class CardRunner:
     def _run_step(
         self, card: Card, step: Step, result: StepResult, row: Row | None = None
     ) -> None:
-        if card.platform_of(step) not in self._sessions:
+        platform = card.platform_of(step)
+        if not is_available(platform) or platform not in self._sessions:
             result.status = Status.ERROR
-            result.message = not_built(card.platform_of(step), "step")
+            result.message = (
+                NO_BROWSER if is_available(platform) else not_built(platform, "step")
+            )
             return
         fresh = step.is_stale()
         if fresh and not self._compile(card, step, result, row):
@@ -547,6 +579,9 @@ class CardRunner:
             result.message = "Step has no compiled form"
             return
         compiled, wording = self._ready(card, step.compiled, row)
+        if platform is Platform.API:
+            self._call(card, step, compiled, result, row)
+            return
         learner = self._options.learner
         # The address is kept with a repair; a secret in it must not be.
         url = hide(self._driver.url(), self._options.secrets) if learner else ""
@@ -559,6 +594,7 @@ class CardRunner:
             # cards with data rows do not propose locator changes.
             learner.order if learner and row is None else None,
             self._save_dirs(card),
+            self._base(card, row),
         )
         _record(result, outcome)
         self._note_wording(result, outcome, wording)
@@ -566,6 +602,58 @@ class CardRunner:
             self._learn(learner, card, step, result, outcome, seen, url or "")
         if outcome.target_missing and self._can_heal(step):
             self._heal(card, step, result, row)
+
+    def _call(
+        self,
+        card: Card,
+        step: Step,
+        compiled: Compiled,
+        result: StepResult,
+        row: Row | None,
+    ) -> None:
+        """Run a step on the API, and keep what it saved for the steps after it."""
+        outcome = execute_api(
+            self._sessions[Platform.API],
+            compiled,
+            self._patience(step),
+            self._base(card, row),
+        )
+        _record(result, outcome)
+        for value in outcome.hidden:
+            self._keep_out(value)
+        for name, value in outcome.saved.items():
+            self._saved[name] = value
+            if looks_secret(name):
+                self._keep_out(value)
+
+    def _keep_out(self, value: str) -> None:
+        """Count a value seen in an answer as a secret from now on.
+
+        It joins the card's own secrets, so reports show it as dots and
+        Claude is never asked about a page with it in the question.
+        """
+        secrets = self._options.secrets
+        if value not in secrets.values():
+            # The name is none a step could use: it only stands for the value.
+            secrets[f"kept:{len(secrets)}"] = value
+
+    def _kept(self) -> dict[str, str]:
+        """What the steps kept, as a step's text shows it: a secret as dots."""
+        return {
+            name: MASK if looks_secret(name) else value
+            for name, value in self._saved.items()
+        }
+
+    def _base(self, card: Card, row: Row | None) -> str:
+        """The card's start URL as this row has it: where a request whose
+        address is a path goes, and the site a cookie is set for."""
+        return data_rows.render_text(card.start_url, self._values(row))
+
+    def _values(self, row: Row | None) -> dict[str, str]:
+        """Everything a placeholder can stand for at this moment: the data
+        row, the card's variables and secrets, and what earlier steps kept."""
+        own = data_rows.values_of(row) if row else {}
+        return {**own, **self._outside(), **self._saved}
 
     def _outside(self) -> dict[str, str]:
         """What a step gets from outside the card: its variables and secrets."""
@@ -585,6 +673,7 @@ class CardRunner:
         result.expected = hide(result.expected, secrets)
         result.actual = hide(result.actual, secrets)
         result.details = hide_in(result.details, secrets)
+        result.exchange = hide_in(result.exchange, secrets)
 
     def _patience(self, step: Step) -> int:
         """How long a step waits, in milliseconds: its own time, or the run's."""
@@ -600,8 +689,9 @@ class CardRunner:
         The second value is the expected text of a wording check that is not
         compared in this language; empty for every other step.
         """
-        values = {**(data_rows.values_of(row) if row else {}), **self._outside()}
-        compiled = self._in_language(card, _with_row(template, values or None))
+        compiled = self._in_language(
+            card, _with_row(template, self._values(row) or None)
+        )
         language, watcher = self._language, self._l10n
         if language is None or watcher is None or language == watcher.first:
             return compiled, ""
@@ -678,14 +768,15 @@ class CardRunner:
         The result is turned back into a template, so it is saved once and
         fits every row.
         """
+        browser = self._browser
         if row is None:
-            return self._compiler.compile(step, card, self._driver, healing=healing)
+            return self._compiler.compile(step, card, browser, healing=healing)
         if _is_written_out(step):
             # A hand-written step is its own template: it is taken as it is.
             # Filling a row in and swapping the values back could put a
             # placeholder where a value merely appears again, such as
             # "furnished" in "furnished_state=furnished".
-            exact = self._compiler.compile(step, card, self._driver, healing=healing)
+            exact = self._compiler.compile(step, card, browser, healing=healing)
             if exact.compiled is not None and _keeps_placeholders(step, exact.compiled):
                 return exact
         # Only the columns this step names are filled in and swapped back, so a
@@ -701,7 +792,7 @@ class CardRunner:
         compiled = self._compiler.compile(
             step.model_copy(update=filled),
             card.model_copy(update=start),
-            self._driver,
+            browser,
             healing=healing,
         )
         if compiled.compiled is not None and compiled.meta is not None:
@@ -712,14 +803,14 @@ class CardRunner:
     def _compile(
         self, card: Card, step: Step, result: StepResult, row: Row | None = None
     ) -> bool:
-        if step.needs_ai() and not self._options.allow_ai:
+        if card.needs_ai(step) and not self._options.allow_ai:
             result.status = Status.ERROR
             result.message = (
                 "Step is new or was edited and needs compiling. "
                 "Use 'Compile & run' in the web app, or pytest --sentinel-compile."
             )
             return False
-        if step.needs_ai():  # a rule step is worked out at once, without Claude
+        if card.needs_ai(step):  # a rule step is worked out at once, without Claude
             _emit(self._on_event, "step_compiling", index=result.index, step_id=step.id)
         compiled = self._compile_step(card, step, row)
         _apply(step, compiled, result)
@@ -767,8 +858,10 @@ class CardRunner:
 
     def _screenshot(self, result: StepResult) -> None:
         folder = self._options.artifacts_dir
-        if folder is None:
+        if folder is None or self._browser is None:
             return
+        if result.platform not in ("", Platform.WEB.value):
+            return  # an API step has no page to take a picture of
         name = f"step-{result.index + 1}{'-' + result.type if result.auto else ''}.png"
         if result.row is not None:
             name = f"row-{result.row + 1}-{name}"

@@ -49,6 +49,8 @@ class StepResult:
     output_tokens: int = 0
     cost_usd: float = 0.0
     details: list[dict[str, Any]] = field(default_factory=list)
+    # For a request step: the request that was sent and the answer to it.
+    exchange: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Plain-dict form for JSON storage and events."""

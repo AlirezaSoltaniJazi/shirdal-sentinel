@@ -1,0 +1,188 @@
+name: 'Example: Record shop API'
+platform: api
+description: 'Signs in, searches the records and places an order, all through the shop''s API: no browser
+  opens. Runs against the bundled demo site, which the web app serves. Without the web app, start it with
+  "uv run sentinel demo". The account in the data row is made up; a real password belongs under the card''s
+  secrets.'
+tags:
+- demo
+- api
+group: Examples
+start_url: http://127.0.0.1:8765
+data:
+- {email: ada@recordshop.example, password: vinyl-1979}
+steps:
+- id: 8ac402e2
+  type: request
+  text: POST /api/login
+  options:
+    body:
+      email: '{{email}}'
+      password: '{{password}}'
+    save:
+      token: body.token
+  compiled:
+    kind: request
+    method: POST
+    url: /api/login
+    body:
+      email: '{{email}}'
+      password: '{{password}}'
+    save:
+      token: body.token
+  meta:
+    source_hash: 37559e3c23e5
+    compiled_at: '2026-11-30T00:26:47+00:00'
+    compiled_by: manual
+- id: 2527aa7c
+  type: assert
+  text: the answer names the account
+  options:
+    check: body
+    expected: Ada Lovelace
+    name: user.name
+  compiled:
+    kind: answer
+    check: body
+    name: user.name
+    expected: Ada Lovelace
+  meta:
+    source_hash: a9ff14ae2f91
+    compiled_at: '2026-11-30T00:26:47+00:00'
+    compiled_by: manual
+- id: 93df4ea2
+  type: request
+  text: GET /api/records?genre=Jazz
+  compiled:
+    kind: request
+    url: /api/records?genre=Jazz
+  meta:
+    source_hash: d753bd04881b
+    compiled_at: '2026-11-30T00:26:47+00:00'
+    compiled_by: manual
+- id: b589a8ad
+  type: assert
+  text: there are three jazz records
+  options:
+    check: body
+    expected: '3'
+    name: count
+  compiled:
+    kind: answer
+    check: body
+    name: count
+    expected: '3'
+  meta:
+    source_hash: c3c61579b66f
+    compiled_at: '2026-11-30T00:26:47+00:00'
+    compiled_by: manual
+- id: 23c83f69
+  type: assert
+  text: the first one is The Black Box
+  options:
+    check: body
+    expected: The Black Box
+    name: records[0].title
+  compiled:
+    kind: answer
+    check: body
+    name: records[0].title
+    expected: The Black Box
+  meta:
+    source_hash: f6e44b743311
+    compiled_at: '2026-11-30T00:26:47+00:00'
+    compiled_by: manual
+- id: 4bf09db6
+  type: request
+  text: POST /api/orders
+  options:
+    body:
+      quantity: 1
+      record_id: 2
+    headers:
+      Authorization: Bearer {{token}}
+    save:
+      order: body.id
+    status: '201'
+  compiled:
+    kind: request
+    method: POST
+    url: /api/orders
+    headers:
+      Authorization: Bearer {{token}}
+    body:
+      quantity: 1
+      record_id: 2
+    status: '201'
+    save:
+      order: body.id
+  meta:
+    source_hash: e12119debcd9
+    compiled_at: '2026-11-30T00:26:47+00:00'
+    compiled_by: manual
+- id: fcf76593
+  type: request
+  text: GET /api/orders/{{order}}
+  options:
+    headers:
+      Authorization: Bearer {{token}}
+  compiled:
+    kind: request
+    url: /api/orders/{{order}}
+    headers:
+      Authorization: Bearer {{token}}
+  meta:
+    source_hash: b7297cffa5cd
+    compiled_at: '2026-11-30T00:26:47+00:00'
+    compiled_by: manual
+- id: f117b3e2
+  type: assert
+  text: it is the order that was placed
+  options:
+    check: body
+    expected: The Black Box
+    name: record
+  compiled:
+    kind: answer
+    check: body
+    name: record
+    expected: The Black Box
+  meta:
+    source_hash: bebe1df8c643
+    compiled_at: '2026-11-30T00:26:47+00:00'
+    compiled_by: manual
+- id: ff27c442
+  type: request
+  text: DELETE /api/orders/{{order}}
+  options:
+    headers:
+      Authorization: Bearer {{token}}
+    status: '204'
+  compiled:
+    kind: request
+    method: DELETE
+    url: /api/orders/{{order}}
+    headers:
+      Authorization: Bearer {{token}}
+    status: '204'
+  meta:
+    source_hash: 65beda9f16e8
+    compiled_at: '2026-11-30T00:26:47+00:00'
+    compiled_by: manual
+- id: 947b0dca
+  type: request
+  text: GET /api/orders/{{order}}
+  options:
+    headers:
+      Authorization: Bearer {{token}}
+    status: '404'
+  compiled:
+    kind: request
+    url: /api/orders/{{order}}
+    headers:
+      Authorization: Bearer {{token}}
+    status: '404'
+  meta:
+    source_hash: 41fa7ab4a5b3
+    compiled_at: '2026-11-30T00:26:47+00:00'
+    compiled_by: manual

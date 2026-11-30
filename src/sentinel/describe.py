@@ -2,13 +2,17 @@
 
 from sentinel.accessibility import standard_label
 from sentinel.models import (
+    BROWSER_VALUE_VERBS,
+    AnswerPart,
     Check,
     Compiled,
     CompiledAccessibility,
     CompiledAction,
+    CompiledAnswer,
     CompiledAssert,
     CompiledExtract,
     CompiledNavigate,
+    CompiledRequest,
     Impact,
     Match,
     Step,
@@ -32,6 +36,21 @@ _VERB_PHRASES: dict[Verb, str] = {
     Verb.SCROLL_TO: "Scroll to",
     Verb.WAIT: "Wait",
 }
+# What an action on the whole browser does, for the verbs that take no element.
+_BROWSER_PHRASES: dict[Verb, str] = {
+    Verb.RELOAD: "Refresh the page",
+    Verb.HARD_RELOAD: "Refresh the page without the browser's cache",
+    Verb.SET_COOKIE: "Give the site the cookie",
+    Verb.SET_STORAGE: "Put into the site's local storage:",
+    Verb.SET_SESSION_STORAGE: "Put into the site's session storage:",
+    Verb.SET_HEADER: "Send with every request of the browser the header",
+}
+_PART_PHRASES: dict[AnswerPart, str] = {
+    AnswerPart.STATUS: "The status of the answer",
+    AnswerPart.HEADER: "The header",
+    AnswerPart.BODY: "The body of the answer",
+    AnswerPart.TIME: "The time the answer took, in milliseconds,",
+}
 _MATCH_PHRASES: dict[Match, str] = {
     Match.CONTAINS: "contains",
     Match.EQUALS: "is exactly",
@@ -51,7 +70,24 @@ def target_name(target: Target | None) -> str:
     return target.description or target.primary.describe()
 
 
+def _browser_action(compiled: CompiledAction) -> str | None:
+    """What an action on the whole browser does; None for an action on an element."""
+    value = (compiled.value or "").strip()
+    if compiled.verb in BROWSER_VALUE_VERBS:
+        return f"{_BROWSER_PHRASES[compiled.verb]} {value.partition('=')[0].strip()}"
+    if compiled.verb is Verb.CLEAR_COOKIES:
+        return f"Clear the cookie {value}" if value else "Clear every cookie"
+    if compiled.verb is Verb.NETWORK:
+        return f"Connection: {value}"
+    if compiled.verb is Verb.WAIT_UNTIL:
+        return f"Wait until {target_name(compiled.target)} is {value or 'visible'}"
+    return _BROWSER_PHRASES.get(compiled.verb)
+
+
 def _action(compiled: CompiledAction) -> str:
+    about_browser = _browser_action(compiled)
+    if about_browser is not None:
+        return about_browser
     name = target_name(compiled.target)
     if compiled.verb is Verb.FILL:
         ending = ", then press Enter" if compiled.submit else ""
@@ -106,6 +142,27 @@ def _assert(compiled: CompiledAssert) -> str:
             return _sentence(f"{name} is {no}{compiled.check.value}")
 
 
+def _request(compiled: CompiledRequest) -> str:
+    text = f"Send {compiled.method} {compiled.url}"
+    if compiled.status:
+        text += f", expecting status {compiled.status}"
+    if compiled.save:
+        text += f", and keep {', '.join(compiled.save)}"
+    return text
+
+
+def _answer(compiled: CompiledAnswer) -> str:
+    what = _PART_PHRASES[compiled.check]
+    if compiled.name and compiled.check is AnswerPart.HEADER:
+        what = f'{what} "{compiled.name}"'
+    elif compiled.name and compiled.check is AnswerPart.BODY:
+        what = f'The field "{compiled.name}" of the answer'
+    no = "not " if compiled.negate else ""
+    if compiled.expected is None:
+        return f"{what} is {no}there"
+    return f'{what} {no}{_MATCH_PHRASES[compiled.match]} "{compiled.expected}"'
+
+
 def _sentence(text: str) -> str:
     """Capitalise the first letter only, leaving names inside the text alone."""
     return text[:1].upper() + text[1:]
@@ -146,6 +203,13 @@ def describe_compiled(compiled: Compiled) -> str:
             return _accessibility(compiled)
         case CompiledExtract():
             return _extract(compiled)
+        case CompiledRequest():
+            return _request(compiled)
+        case CompiledAnswer():
+            check = _answer(compiled)
+            if compiled.skip_rest:
+                return f"Skip the steps after this one when: {check}"
+            return check
     return ""
 
 
@@ -177,4 +241,5 @@ def default_text(step_type: StepType) -> str:
         StepType.ASSERT: "top 5 record titles should contain box",
         StepType.ACCESSIBILITY: "page has no serious accessibility problems",
         StepType.EXTRACT: "save the name and price of every record to records.csv",
+        StepType.REQUEST: "GET /api/records?genre=Jazz",
     }[step_type]

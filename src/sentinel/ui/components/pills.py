@@ -16,6 +16,7 @@ TYPE_HEX: dict[str, str] = {
     "assert": "#0d9488",
     "accessibility": "#9333ea",
     "extract": "#b45309",
+    "request": "#be123c",
 }
 TYPE_LABELS: dict[str, str] = {
     "navigate": "Navigate",
@@ -23,6 +24,7 @@ TYPE_LABELS: dict[str, str] = {
     "assert": "Assert",
     "accessibility": "Accessibility",
     "extract": "Extract",
+    "request": "Request",
 }
 TYPE_ICONS: dict[str, str] = {
     "navigate": "public",
@@ -30,6 +32,7 @@ TYPE_ICONS: dict[str, str] = {
     "assert": "fact_check",
     "accessibility": "accessibility_new",
     "extract": "table_view",
+    "request": "swap_horiz",
 }
 # Checks a run adds by itself. They are not step types, so a step cannot be one.
 CHECK_TYPES: dict[str, tuple[str, str, str]] = {

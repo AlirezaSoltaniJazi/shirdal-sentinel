@@ -53,12 +53,20 @@ _KINDS: dict[str, tuple[str, str]] = {
 def _new_card_dialog(groups: list[str], platform: Platform) -> ui.dialog:
     with ui.dialog() as dialog, ui.card().classes("p-6 gap-4").style("width: 460px"):
         ui.label("New test card").classes("text-lg font-semibold")
-        name = ui.input("Name", placeholder="Search for Box").props(
-            "outlined autofocus"
-        )
+        web = platform is Platform.WEB
+        name = ui.input(
+            "Name", placeholder="Search for Box" if web else "Place an order"
+        ).props("outlined autofocus")
         name.classes("w-full")
-        url = ui.input("Start URL (optional)", placeholder="https://example.com")
+        url = ui.input(
+            "Start URL (optional)" if web else "Address of the API (optional)",
+            placeholder="https://example.com" if web else "https://api.example.com",
+        )
         url.props("outlined").classes("w-full")
+        if not web:
+            url.tooltip(
+                "A request whose address is a path, such as /orders, is added to it."
+            )
         ui.label("How do you want to write it?").classes("text-sm font-medium")
         kind = ui.radio(
             {key: label for key, (label, _) in _KINDS.items()},
@@ -68,6 +76,13 @@ def _new_card_dialog(groups: list[str], platform: Platform) -> ui.dialog:
             "text-xs s-muted -mt-3"
         )
         kind.on_value_change(lambda event: hint.set_text(_KINDS[event.value][1]))
+        if not web:
+            # Claude works a free card out in a browser, which only web cards have.
+            kind.set_visibility(False)
+            hint.set_text(
+                "You write one step per line: a request, then the checks on its "
+                "answer. No AI is used."
+            )
         group = group_input("", groups, lambda value: None).classes("w-full")
         permanent = permanent_switch(False)
 
@@ -80,7 +95,7 @@ def _new_card_dialog(groups: list[str], platform: Platform) -> ui.dialog:
             card = Card(name=title, start_url=start, kind=CardKind(kind.value))
             card.platform = platform
             card.group = (group.value or "").strip()
-            if start and card.kind is CardKind.STEPS:
+            if start and card.kind is CardKind.STEPS and web:
                 card.steps.append(Step(type=StepType.NAVIGATE, text=f"open {start}"))
             get_cards().save(card, permanent=bool(permanent.value))
             dialog.close()
@@ -253,8 +268,9 @@ def _board() -> None:
             record.tooltip("Do the flow in a browser; every action becomes a step")
             new = ui.button("New card", icon="add", on_click=dialog.open)
             new.props("unelevated")
-            for button in (record, new):
-                button.set_enabled(ready)
+            new.set_enabled(ready)
+            # A flow is recorded in a browser: only a web card can come of it.
+            record.set_enabled(ready and platform is Platform.WEB)
     sections = ui.toggle(
         platform_choices(every), value=platform.value, on_change=choose_platform
     )
