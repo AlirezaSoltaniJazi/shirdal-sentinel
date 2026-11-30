@@ -21,6 +21,10 @@ from urllib.request import (
     build_opener,
 )
 
+from jsonschema import Draft202012Validator
+from jsonschema.exceptions import SchemaError
+from jsonschema.validators import validator_for
+
 from sentinel.engine.driver import wait_seconds
 from sentinel.engine.executor import Outcome, compare, skip_or_go_on
 from sentinel.models import (
@@ -38,7 +42,8 @@ from sentinel.system_info import sentinel_version
 
 MAX_BODY = 5_000_000  # bytes of an answer that are read
 SHOWN_BODY = 20_000  # characters of a body that are kept in a report
-PLACES = "status, time, url, header.<name>, cookie.<name>, body or body.<field>"
+PLACES = "status, time, size, url, header.<name>, cookie.<name>, body or body.<field>"
+SHOWN_DIFFERENCES = 5  # how many ways a body differs from its schema are listed
 # Headers whose value is never written into a report.
 _HIDDEN_HEADERS = frozenset(
     {
@@ -58,7 +63,9 @@ _SECRET_FIELD = re.compile(
     r"pass|secret|token|credential|api_?key|private_?key", re.IGNORECASE
 )
 _SECRET_LENGTH = 16
-_PLACE = re.compile(r"^(status|time|url|header|cookie|body)\b\.?(.*)$", re.IGNORECASE)
+_PLACE = re.compile(
+    r"^(status|time|size|url|header|cookie|body)\b\.?(.*)$", re.IGNORECASE
+)
 _PATH_STEP = re.compile(r'\[(-?\d+)\]|\["([^"]*)"\]|([^.\[\]]+)')
 _STATUS = re.compile(r"^(\d{3}|\dxx|any)$")
 _TEXT_TYPES = ("json", "text", "xml", "html", "javascript", "urlencoded", "yaml")
@@ -357,14 +364,15 @@ def walk(data: Any, path: str) -> Any:
     """The value at a place in JSON data; ``ABSENT`` when there is none.
 
     A place is written ``user.name``, ``items[0].id`` or ``items.0.id``;
-    ``items[-1]`` is the last item and ``items.length`` the number of items.
+    ``items[-1]`` is the last item. ``items.length`` is the number of items
+    of a list, and ``title.length`` the number of characters of a text.
     """
     for found in _PATH_STEP.finditer(path):
         index, quoted, key = found.groups()
+        if key == "length" and isinstance(data, (list, str)):
+            data = len(data)
+            continue
         if index is None and isinstance(data, list) and key is not None:
-            if key == "length":
-                data = len(data)
-                continue
             index = key if key.lstrip("-").isdigit() else None
         if index is not None:
             if not isinstance(data, list) or not -len(data) <= int(index) < len(data):
@@ -393,8 +401,9 @@ def _read_body(answer: Answer, path: str) -> tuple[str | None, str]:
 def read_place(session: ApiSession, place: str) -> tuple[str | None, str]:
     """The value at a place in the last answer, or None and why there is none.
 
-    A place is ``status``, ``time`` (milliseconds), ``url``, ``header.<name>``,
-    ``cookie.<name>``, ``body`` (all of it) or ``body.<field>``.
+    A place is ``status``, ``time`` (milliseconds), ``size`` (bytes of the
+    body), ``url``, ``header.<name>``, ``cookie.<name>``, ``body`` (all of it)
+    or ``body.<field>``.
     """
     answer = session.last
     if answer is None:
@@ -410,8 +419,62 @@ def read_place(session: ApiSession, place: str) -> tuple[str | None, str]:
             return None, f"'{place}' does not say which {part}"
         value = answer.header(rest) if part == "header" else session.cookie(rest)
         return value, "" if value is not None else f"the answer has no {part} '{rest}'"
-    values = {"status": str(answer.status), "time": str(answer.ms), "url": answer.url}
+    values = {
+        "status": str(answer.status),
+        "time": str(answer.ms),
+        "size": str(answer.size),
+        "url": answer.url,
+    }
     return values[part], ""
+
+
+def schema_problem(schema: Any) -> str:
+    """Why a mapping is not a JSON Schema; empty when it is one."""
+    if not isinstance(schema, (dict, bool)):
+        return "the schema must be a mapping, as a JSON Schema is"
+    try:
+        validator_for(schema, default=Draft202012Validator).check_schema(schema)
+    except SchemaError as error:
+        return f"the schema is not a JSON Schema: {error.message}"
+    return ""
+
+
+def _where(path: Any) -> str:
+    """A place inside JSON data as a step writes it: ``records[2].title``."""
+    text = ""
+    for part in path:
+        text += f"[{part}]" if isinstance(part, int) else f".{part}"
+    return text.lstrip(".")
+
+
+def differences(data: Any, schema: Any) -> list[str]:
+    """Every way JSON data differs from a JSON Schema, each with its place."""
+    kind = validator_for(schema, default=Draft202012Validator)
+    checker = kind(schema, format_checker=kind.FORMAT_CHECKER)
+    found = sorted(
+        checker.iter_errors(data), key=lambda error: _where(error.absolute_path)
+    )
+    return [
+        f"{_where(error.absolute_path) or 'the whole of it'}: {error.message}"
+        for error in found
+    ]
+
+
+def _fits(answer: Answer, compiled: CompiledAnswer) -> tuple[bool, str]:
+    """Whether a body, or one field of it, has the shape its schema describes."""
+    data = answer.json()
+    if data is ABSENT:
+        return False, "the body of the answer is not JSON"
+    if compiled.name:
+        data = walk(data, compiled.name)
+        if data is ABSENT:
+            return False, f"the body of the answer has no field '{compiled.name}'"
+    found = differences(data, compiled.json_schema or {})
+    if not found:
+        return True, "it fits the schema"
+    more = len(found) - SHOWN_DIFFERENCES
+    listed = "; ".join(found[:SHOWN_DIFFERENCES])
+    return False, listed + (f"; and {more} more" if more > 0 else "")
 
 
 def place_problem(place: str) -> str:
@@ -463,6 +526,9 @@ def _request(
 def expectation(compiled: CompiledAnswer) -> str:
     """What a check on an answer asks for, in a few words."""
     parts = ["not"] if compiled.negate else []
+    if compiled.check is AnswerPart.SCHEMA:
+        what = f"body {compiled.name}" if compiled.name else "body"
+        return " ".join([*parts, what, "fits the schema"])
     parts.append(compiled.check.value)
     if compiled.name and compiled.check in (AnswerPart.HEADER, AnswerPart.BODY):
         parts.append(compiled.name)
@@ -481,9 +547,13 @@ def _check(session: ApiSession, compiled: CompiledAnswer) -> Outcome:
         )
     named = compiled.check in (AnswerPart.HEADER, AnswerPart.BODY) and compiled.name
     place = f"{compiled.check.value}.{compiled.name}" if named else compiled.check.value
-    value, problem = read_place(session, place)
     outcome = Outcome(expected=expectation(compiled))
-    if value is None:
+    value, problem = None, ""
+    if compiled.check is not AnswerPart.SCHEMA:
+        value, problem = read_place(session, place)
+    if compiled.check is AnswerPart.SCHEMA:
+        holds, actual = _fits(session.last, compiled)
+    elif value is None:
         holds, actual = False, problem
     elif compiled.expected is None:
         holds, actual = True, value
@@ -493,7 +563,7 @@ def _check(session: ApiSession, compiled: CompiledAnswer) -> Outcome:
         holds = compare(value, compiled.expected, compiled.match, compiled.ignore_case)
         actual = value
     holds = holds != compiled.negate
-    actual = _brief(actual)
+    actual = _brief(actual, 900 if compiled.check is AnswerPart.SCHEMA else 300)
     if compiled.skip_rest:
         return skip_or_go_on(outcome, holds, actual)
     outcome.actual = actual

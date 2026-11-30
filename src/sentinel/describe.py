@@ -50,6 +50,8 @@ _PART_PHRASES: dict[AnswerPart, str] = {
     AnswerPart.HEADER: "The header",
     AnswerPart.BODY: "The body of the answer",
     AnswerPart.TIME: "The time the answer took, in milliseconds,",
+    AnswerPart.SIZE: "The size of the answer's body, in bytes,",
+    AnswerPart.SCHEMA: "The body of the answer",
 }
 _MATCH_PHRASES: dict[Match, str] = {
     Match.CONTAINS: "contains",
@@ -155,9 +157,11 @@ def _answer(compiled: CompiledAnswer) -> str:
     what = _PART_PHRASES[compiled.check]
     if compiled.name and compiled.check is AnswerPart.HEADER:
         what = f'{what} "{compiled.name}"'
-    elif compiled.name and compiled.check is AnswerPart.BODY:
+    elif compiled.name and compiled.check in (AnswerPart.BODY, AnswerPart.SCHEMA):
         what = f'The field "{compiled.name}" of the answer'
     no = "not " if compiled.negate else ""
+    if compiled.check is AnswerPart.SCHEMA:
+        return f"{what} {'does not fit' if compiled.negate else 'fits'} its schema"
     if compiled.expected is None:
         return f"{what} is {no}there"
     return f'{what} {no}{_MATCH_PHRASES[compiled.match]} "{compiled.expected}"'

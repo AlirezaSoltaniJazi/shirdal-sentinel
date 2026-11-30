@@ -347,7 +347,9 @@ class AnswerPart(StrEnum):
     STATUS = "status"  # the status code, such as 200
     HEADER = "header"  # one header of the answer
     BODY = "body"  # the whole body, or one field of a JSON body
+    SCHEMA = "schema"  # the shape of a JSON body, or of one field of it
     TIME = "time"  # how long the answer took, in milliseconds
+    SIZE = "size"  # how many bytes the body has
 
 
 METHODS: tuple[str, ...] = ("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS")
@@ -403,6 +405,9 @@ class CompiledAnswer(_Model):
     name: str | None = None
     # None: the header or field only has to be there.
     expected: str | None = None
+    # For a check on the shape: the JSON Schema the body, or the field named
+    # by ``name``, must fit.
+    json_schema: dict[str, Any] | None = None
     match: Match = Match.EQUALS
     ignore_case: bool = False
     negate: bool = False
@@ -734,6 +739,11 @@ class Card(_Model):
         """Every platform the card touches, its own first."""
         found = dict.fromkeys([self.platform, *map(self.platform_of, self.steps)])
         return list(found)
+
+    def uses_browser(self) -> bool:
+        """True when the card, or a step of it, runs in a browser. A card
+        that only calls an API needs none, and none of a browser's settings."""
+        return Platform.WEB in self.platforms()
 
     def kept(self) -> list[str]:
         """Every name a step of the card keeps a value under. Like a secret,

@@ -5,6 +5,7 @@ from collections.abc import Callable
 from typing import Any
 
 from sentinel.compiler.api_rules import request_line
+from sentinel.engine.api import schema_problem
 from sentinel.models import ANSWER_CHECKS, METHODS, Card, Match, Step, StepType
 from sentinel.platforms import PLATFORMS, Platform, available
 
@@ -13,8 +14,16 @@ CHECK_LABELS: dict[str, str] = {
     "status": "Status",
     "header": "Header",
     "body": "Body, or a field of it",
+    "schema": "Shape (JSON Schema)",
     "time": "Time (ms)",
+    "size": "Size of the body (bytes)",
 }
+# The checks that say where to look: a header's name, or a field's place.
+NAMED_CHECKS = ("header", "body", "schema")
+SCHEMA_SAMPLE = (
+    '{"type": "object", "required": ["id", "title"], '
+    '"properties": {"id": {"type": "integer"}, "title": {"type": "string"}}}'
+)
 _MATCH_LABELS: dict[str, str] = {
     Match.EQUALS.value: "is exactly",
     Match.CONTAINS.value: "contains",
@@ -25,8 +34,8 @@ _MATCH_LABELS: dict[str, str] = {
     Match.AT_MOST.value: "is at most",
 }
 PLACES_HINT = (
-    "A place is status, time, url, header.<name>, cookie.<name>, body or "
-    "body.<field>, such as body.token or body.items[0].id."
+    "A place is status, time, size, url, header.<name>, cookie.<name>, body "
+    "or body.<field>, such as body.token or body.items[0].id."
 )
 
 
@@ -71,6 +80,18 @@ def parse_body(text: str) -> Any:
     except ValueError:
         return text
     return parsed if isinstance(parsed, (dict, list)) else text
+
+
+def parse_schema(text: str) -> tuple[Any, str]:
+    """A schema typed as JSON, and why it cannot be used; None for nothing typed."""
+    if not text.strip():
+        return None, ""
+    try:
+        parsed = json.loads(text)
+    except ValueError as error:
+        return None, f"The schema is not JSON: {error}"
+    problem = schema_problem(parsed)
+    return (None, problem[:1].upper() + problem[1:]) if problem else (parsed, "")
 
 
 def set_option(step: Step, key: str, value: Any) -> bool:
@@ -152,6 +173,16 @@ def _request_form(step: Step, on_change: Callable[[], None]) -> None:
         )
         status.on("blur", lambda: keep("status", (status.value or "").strip()))
     with ui.row().classes("w-full items-start gap-3 no-wrap"):
+        query = ui.textarea(
+            "Query values, one per line: name = value",
+            value=format_pairs(step.options.get("query"), " = "),
+            placeholder="genre = Jazz",
+        ).props("dense outlined autogrow input-class='s-mono'")
+        query.classes("w-1/2").tooltip(
+            "Added to the address after the question mark, with spaces and "
+            "other signs written the way an address needs them."
+        )
+        query.on("blur", lambda: keep_pairs("query", query.value or "", "="))
         headers = ui.textarea(
             "Headers, one per line",
             value=format_pairs(step.options.get("headers"), ": "),
@@ -159,13 +190,13 @@ def _request_form(step: Step, on_change: Callable[[], None]) -> None:
         ).props("dense outlined autogrow input-class='s-mono'")
         headers.classes("w-1/2")
         headers.on("blur", lambda: keep_pairs("headers", headers.value or "", ":"))
-        body = ui.textarea(
-            "Body: JSON, or text sent as written",
-            value=body_text(step.options.get("body")),
-            placeholder='{"email": "{{email}}", "password": "{{password}}"}',
-        ).props("dense outlined autogrow input-class='s-mono'")
-        body.classes("w-1/2")
-        body.on("blur", lambda: keep("body", parse_body(body.value or "")))
+    body = ui.textarea(
+        "Body: JSON, or text sent as written",
+        value=body_text(step.options.get("body")),
+        placeholder='{"email": "{{email}}", "password": "{{password}}"}',
+    ).props("dense outlined autogrow input-class='s-mono'")
+    body.classes("w-full")
+    body.on("blur", lambda: keep("body", parse_body(body.value or "")))
     save = ui.textarea(
         "Keep from the answer, one per line: name = place",
         value=format_pairs(step.options.get("save"), " = "),
@@ -204,13 +235,14 @@ def _answer_form(step: Step, on_change: Callable[[], None]) -> None:
             "user.name, items[0].id or items.length; empty for the whole body."
         )
         name.on("blur", lambda: keep("name", (name.value or "").strip()))
-        name.set_visibility(check in ("header", "body"))
-        ui.select(
+        name.set_visibility(check in NAMED_CHECKS)
+        compare = ui.select(
             _MATCH_LABELS,
             value=step.options.get("match"),
             label="Compare",
             on_change=lambda event: keep("match", event.value),
-        ).props("dense outlined options-dense clearable").style("width: 190px")
+        ).props("dense outlined options-dense clearable")
+        compare.style("width: 190px")
         expected = ui.input(
             "Expected",
             value=(
@@ -222,10 +254,33 @@ def _answer_form(step: Step, on_change: Callable[[], None]) -> None:
         ).props("dense outlined")
         expected.classes("grow")
         expected.on("blur", lambda: keep("expected", (expected.value or "").strip()))
+        for control in (compare, expected):
+            control.set_visibility(check != "schema")
+    if check == "schema":
+        _schema_box(step, keep)
     ui.label(
         "The check looks at the answer of the request before it. Values are "
         "compared exactly, capital letters included."
     ).classes("text-xs")
+
+
+def _schema_box(step: Step, keep: Callable[[str, Any], None]) -> None:
+    """The JSON Schema a body must fit, typed as JSON."""
+    from nicegui import ui
+
+    def leave() -> None:
+        parsed, problem = parse_schema(box.value or "")
+        if problem:
+            ui.notify(problem, type="negative")
+            return
+        keep("schema", parsed)
+
+    box = ui.textarea(
+        "JSON Schema the body, or the field named above, must fit",
+        value=body_text(step.options.get("schema")),
+        placeholder=SCHEMA_SAMPLE,
+    ).props("dense outlined autogrow input-class='s-mono'")
+    box.classes("w-full").on("blur", leave)
 
 
 def api_step_form(step: Step, card: Card, on_change: Callable[[], None]) -> None:

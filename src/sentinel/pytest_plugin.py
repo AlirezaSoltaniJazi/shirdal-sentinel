@@ -26,7 +26,7 @@ from sentinel.engine.runner import CardRunner, RunOptions
 from sentinel.engine.session import Sessions, resolve_headless, resolve_video
 from sentinel.locator_store import ElementRow, LocatorStore, locator_diff
 from sentinel.models import AccessibilityWatch, Card
-from sentinel.platforms import PLATFORMS, Platform, is_available, not_built
+from sentinel.platforms import PLATFORMS, is_available, not_built
 from sentinel.results import CardResult, Status
 from sentinel.runs import RunStore, new_run_id
 from sentinel.secrets import Discreet, missing_message, read_source, resolve, split
@@ -311,7 +311,7 @@ def _in_browser(
 ) -> CardResult:
     """Run the card: in a browser of its own when any of its steps needs one."""
     settings = compiler.settings
-    if Platform.WEB not in card.platforms():
+    if not card.uses_browser():
         # Nothing of the card happens on a page: no browser is opened for it.
         return CardRunner(None, compiler, options, sink).run(card)
     record = resolve_video(card.session.video, settings.capture.video)
@@ -404,7 +404,7 @@ class CardItem(pytest.Item):
         else:
             compiler = Compiler(settings, llm)
             result = _in_browser(card, compiler, options, headless, sink)
-        if Platform.WEB in card.platforms():
+        if card.uses_browser():
             result.browser = settings.browser.name
             result.device = settings.browser.device_label()
         result.environment = source.environment if card.outside() else ""

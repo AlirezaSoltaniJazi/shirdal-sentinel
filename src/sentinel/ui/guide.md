@@ -66,9 +66,18 @@ press **New card**; give it the address of the API, so a step can name a path.
   the step's text, such as `POST /api/login`. Under **Details** are the
   headers, the body, the status the answer must have (empty: any status below
   400 passes), and what to keep from the answer.
+- **Query values** go under *Query values*, one per line, such as
+  `genre = Jazz`. They are added to the address after the question mark.
 - **An Assert step** checks the answer of the request before it: its status,
-  a header, the body or one field of it, or the time it took. A field is
-  named by its place, such as `user.name`, `items[0].id` or `items.length`.
+  a header, the body or one field of it, its shape, the time it took or its
+  size. A field is named by its place, such as `user.name`, `items[0].id`,
+  `items.length` (how many items) or `title.length` (how many characters).
+- **The shape of an answer.** Choose *Shape (JSON Schema)* and paste a JSON
+  Schema: it says which fields must be there and of what kind. A run names
+  every place where the answer differs from it.
+- **A data set.** An API card has data rows like any other card. Use
+  `{{column}}` in an address, a query value, a body or an expected value, and
+  the card runs once per row.
 - **Keeping a value.** Under *Keep from the answer*, write a name and the
   place of its value, such as `token = body.token`. Every later step uses it
   as `{{token}}`. A place is `status`, `time`, `url`, `header.<name>`,
@@ -91,8 +100,12 @@ its options:
 
 An Assert step in a web card has a switch, **Check the answer of the request
 before it, not the page**. In an API card, a step in the browser says so under
-**Runs on**. Two example cards show all of this: **Example: Record shop API**
-and **Example: Record shop, API and web**.
+**Runs on**. The settings of an API card have nothing about a browser, until
+one of its steps runs in one.
+
+Six example cards show all of this. Their names start with **Example: Record
+shop API**: the sign-in and an order, the shape of an answer, time and size,
+query values, a data set, and the API together with the web.
 
 ### Waiting
 

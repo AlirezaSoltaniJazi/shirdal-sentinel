@@ -1,0 +1,347 @@
+name: 'Example: Record shop API, the shape of an answer'
+platform: api
+description: 'Checks that the answers of the shop''s API have the shape a JSON Schema describes: every
+  field is there and of the right kind. A schema can describe the whole body, or one field of it. Runs
+  against the bundled demo site, which the web app serves. Without the web app, start it with "uv run
+  sentinel demo".'
+tags:
+- demo
+- api
+group: Examples
+start_url: http://127.0.0.1:8765
+steps:
+- id: 2856b389
+  type: request
+  text: GET /api/records
+  compiled:
+    kind: request
+    url: /api/records
+  meta:
+    source_hash: 34fb9ff60c22
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: 47c77771
+  type: assert
+  text: the list has the shape of a list of records
+  options:
+    check: schema
+    schema:
+      properties:
+        count:
+          minimum: 0
+          type: integer
+        records:
+          items:
+            additionalProperties: false
+            properties:
+              genre:
+                enum:
+                - Blues
+                - Classical
+                - Folk
+                - Jazz
+                - Pop
+                - Rock
+              id:
+                minimum: 1
+                type: integer
+              in_stock:
+                type: boolean
+              title:
+                minLength: 1
+                type: string
+            required:
+            - id
+            - title
+            - genre
+            - in_stock
+            type: object
+          type: array
+      required:
+      - count
+      - records
+      type: object
+  compiled:
+    kind: answer
+    check: schema
+    json_schema:
+      properties:
+        count:
+          minimum: 0
+          type: integer
+        records:
+          items:
+            additionalProperties: false
+            properties:
+              genre:
+                enum:
+                - Blues
+                - Classical
+                - Folk
+                - Jazz
+                - Pop
+                - Rock
+              id:
+                minimum: 1
+                type: integer
+              in_stock:
+                type: boolean
+              title:
+                minLength: 1
+                type: string
+            required:
+            - id
+            - title
+            - genre
+            - in_stock
+            type: object
+          type: array
+      required:
+      - count
+      - records
+      type: object
+  meta:
+    source_hash: e591da506d02
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: ea38658a
+  type: assert
+  text: the first record has the shape of a record
+  options:
+    check: schema
+    name: records[0]
+    schema:
+      additionalProperties: false
+      properties:
+        genre:
+          enum:
+          - Blues
+          - Classical
+          - Folk
+          - Jazz
+          - Pop
+          - Rock
+        id:
+          minimum: 1
+          type: integer
+        in_stock:
+          type: boolean
+        title:
+          minLength: 1
+          type: string
+      required:
+      - id
+      - title
+      - genre
+      - in_stock
+      type: object
+  compiled:
+    kind: answer
+    check: schema
+    name: records[0]
+    json_schema:
+      additionalProperties: false
+      properties:
+        genre:
+          enum:
+          - Blues
+          - Classical
+          - Folk
+          - Jazz
+          - Pop
+          - Rock
+        id:
+          minimum: 1
+          type: integer
+        in_stock:
+          type: boolean
+        title:
+          minLength: 1
+          type: string
+      required:
+      - id
+      - title
+      - genre
+      - in_stock
+      type: object
+  meta:
+    source_hash: a2cd96f2cfd5
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: 5d12a387
+  type: request
+  text: GET /api/records/8
+  compiled:
+    kind: request
+    url: /api/records/8
+  meta:
+    source_hash: 04101ba79a32
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: 97c21e15
+  type: assert
+  text: one record has the same shape
+  options:
+    check: schema
+    schema:
+      additionalProperties: false
+      properties:
+        genre:
+          enum:
+          - Blues
+          - Classical
+          - Folk
+          - Jazz
+          - Pop
+          - Rock
+        id:
+          minimum: 1
+          type: integer
+        in_stock:
+          type: boolean
+        title:
+          minLength: 1
+          type: string
+      required:
+      - id
+      - title
+      - genre
+      - in_stock
+      type: object
+  compiled:
+    kind: answer
+    check: schema
+    json_schema:
+      additionalProperties: false
+      properties:
+        genre:
+          enum:
+          - Blues
+          - Classical
+          - Folk
+          - Jazz
+          - Pop
+          - Rock
+        id:
+          minimum: 1
+          type: integer
+        in_stock:
+          type: boolean
+        title:
+          minLength: 1
+          type: string
+      required:
+      - id
+      - title
+      - genre
+      - in_stock
+      type: object
+  meta:
+    source_hash: de70716ce77f
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: f36277ac
+  type: request
+  text: GET /api/records/99
+  options:
+    status: '404'
+  compiled:
+    kind: request
+    url: /api/records/99
+    status: '404'
+  meta:
+    source_hash: eb47a8fd2e9f
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: 47395ebd
+  type: assert
+  text: a problem is told the same way
+  options:
+    check: schema
+    schema:
+      properties:
+        error:
+          minLength: 1
+          type: string
+      required:
+      - error
+      type: object
+  compiled:
+    kind: answer
+    check: schema
+    json_schema:
+      properties:
+        error:
+          minLength: 1
+          type: string
+      required:
+      - error
+      type: object
+  meta:
+    source_hash: 04e02db0d884
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: 81d3edd8
+  type: assert
+  text: a problem is not shaped like a record
+  options:
+    check: schema
+    negate: true
+    schema:
+      additionalProperties: false
+      properties:
+        genre:
+          enum:
+          - Blues
+          - Classical
+          - Folk
+          - Jazz
+          - Pop
+          - Rock
+        id:
+          minimum: 1
+          type: integer
+        in_stock:
+          type: boolean
+        title:
+          minLength: 1
+          type: string
+      required:
+      - id
+      - title
+      - genre
+      - in_stock
+      type: object
+  compiled:
+    kind: answer
+    check: schema
+    json_schema:
+      additionalProperties: false
+      properties:
+        genre:
+          enum:
+          - Blues
+          - Classical
+          - Folk
+          - Jazz
+          - Pop
+          - Rock
+        id:
+          minimum: 1
+          type: integer
+        in_stock:
+          type: boolean
+        title:
+          minLength: 1
+          type: string
+      required:
+      - id
+      - title
+      - genre
+      - in_stock
+      type: object
+    negate: true
+  meta:
+    source_hash: f3615eb13e0b
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual

@@ -159,6 +159,8 @@ steps:
 
 In the web app, pick **API** on the Cards page and press **New card**. A step's
 **Details** has a form for all of this, and the same options as YAML under it.
+An API card's settings have nothing about a browser: no window, session,
+device, or scans of pages. They appear when a step of the card runs in one.
 
 ### A request step
 
@@ -169,7 +171,7 @@ options say the rest, and win over the text.
 |---|---|
 | `method`, `url` | `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD` or `OPTIONS`, and a whole address or a path starting with `/` |
 | `headers` | Headers of the request, name and value |
-| `query` | Values added to the address after `?` |
+| `query` | Values added to the address after `?`, such as `{genre: Jazz, q: kind of}`. A value takes the place of one of the same name written in the address, and a space or an accent is written the way an address needs it |
 | `body` | A mapping or a list is sent as JSON. A text is sent as it is written |
 | `form` | Sent as a filled-in form, in place of a body |
 | `status` | The status the answer must have: `200`, a group such as `2xx`, several (`200, 201`) or `any`. Without it, every status below 400 passes |
@@ -194,13 +196,42 @@ before it:
 | `status` | The status code. `expected` can be `200`, `2xx` or `200, 201` | exactly |
 | `header` | The header called `name` | contains |
 | `body` | The whole body, or with `name` one field of a JSON body | contains; a field exactly |
+| `schema` | The shape of a JSON body, or with `name` of one field of it, against the JSON Schema in `schema` | fits or not |
 | `time` | How long the answer took, in milliseconds | at most |
+| `size` | How many bytes the body has | at most |
 
 `name` is the place of a field: `user.name`, `items[0].id`, `items[-1].id` for
-the last item, `items.length` for the number of items. `match`, `negate`,
+the last item, `items.length` for the number of items of a list and
+`title.length` for the number of characters of a text. `match`, `negate`,
 `skip_rest` and a soft check work as they do for a check on a page. Without
 `expected`, a header or a field only has to be there. Values are compared
 exactly, capital letters included, unless the step says `ignore_case: true`.
+
+A check on the shape takes a [JSON Schema](https://json-schema.org). It says
+which fields must be there and of what kind, and a run names every place
+where the answer differs:
+
+```yaml
+- type: assert
+  text: every record has the shape of a record
+  options:
+    check: schema
+    name: records            # leave out for the whole body
+    schema:
+      type: array
+      items:
+        type: object
+        required: [id, title, in_stock]
+        properties:
+          id: {type: integer, minimum: 1}
+          title: {type: string, minLength: 1}
+          in_stock: {type: boolean}
+```
+
+```
+Expected body records fits the schema, but got: [2].in_stock: 'yes' is not
+of type 'boolean'; [4]: 'title' is a required property
+```
 
 ### Keeping a value for the steps that follow
 
@@ -213,7 +244,7 @@ card uses one as `{{name}}`, in a request, a check or a step in the browser.
 | `body` | The whole body |
 | `header.Location` | A header |
 | `cookie.session` | A cookie the server set |
-| `status`, `time`, `url` | The status code, the milliseconds, the address that answered |
+| `status`, `time`, `size`, `url` | The status code, the milliseconds, the bytes of the body, the address that answered |
 
 A request whose value is not there fails, and says which. Each data row starts
 with nothing kept. `sentinel check` reports a value that is used before the
@@ -276,9 +307,43 @@ In an API card, a step in the browser names the web platform
 (`platform: web`), and the run then opens a browser for it. The other way
 round needs nothing.
 
-Two example cards run against the demo site: **Example: Record shop API** and
-**Example: Record shop, API and web**. The demo site answers under `/api/`:
+### Example cards
+
+Six example cards run against the demo site, which answers under `/api/`:
 `POST /api/login`, `GET /api/me`, `GET /api/records`, and `/api/orders`.
+
+| Card | What it shows |
+|---|---|
+| **Example: Record shop API** | Signing in, keeping the token, placing an order and reading it back |
+| **Example: Record shop API, the shape of an answer** | Checking a body, and one field of it, against a JSON Schema |
+| **Example: Record shop API, time, size and length** | The time an answer took, its size, its headers, the items of a list, the length of a text |
+| **Example: Record shop API, query values** | Query values in the options, in the address, and both |
+| **Example: Record shop API, a data set** | One card run once per row of its data: a genre, how many records, which comes first |
+| **Example: Record shop, API and web** | The API and the browser in one card |
+
+### A data set
+
+An API card has data rows like any other card: it runs once for every row,
+with `{{column}}` standing for the row's value in an address, a query value, a
+body or an expected value. A row with an empty cell leaves out the step that
+uses it. Rows can be typed, pasted or imported from a CSV file. See
+[Data rows](#data-rows-one-card-many-values).
+
+```yaml
+data:
+- {genre: Jazz, records: '3', first: The Black Box}
+- {genre: Polka, records: '0', first: ''}
+steps:
+- type: request
+  text: GET /api/records for {{genre}}
+  options: {url: /api/records, query: {genre: '{{genre}}'}}
+- type: assert
+  text: there are {{records}} of them
+  options: {check: body, name: count, expected: '{{records}}'}
+- type: assert
+  text: the first is {{first}}
+  options: {check: body, name: 'records[0].title', expected: '{{first}}'}
+```
 
 ### What API cards do not do yet
 

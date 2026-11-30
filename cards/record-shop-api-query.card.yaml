@@ -1,0 +1,166 @@
+name: 'Example: Record shop API, query values'
+platform: api
+description: 'Sends requests with query values: written in the step''s options, written in the address,
+  and both. A value with a space in it is written the way an address needs it. Runs against the bundled
+  demo site, which the web app serves. Without the web app, start it with "uv run sentinel demo".'
+tags:
+- demo
+- api
+group: Examples
+start_url: http://127.0.0.1:8765
+steps:
+- id: 07cb3434
+  type: request
+  text: GET /api/records
+  options:
+    query:
+      genre: Rock
+      q: box
+  compiled:
+    kind: request
+    url: /api/records
+    query:
+      genre: Rock
+      q: box
+  meta:
+    source_hash: ea93c30140ad
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: 2b04ae78
+  type: assert
+  text: two rock records have box in their title
+  options:
+    check: body
+    expected: '2'
+    name: count
+  compiled:
+    kind: answer
+    check: body
+    name: count
+    expected: '2'
+  meta:
+    source_hash: 43d661f91fbe
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: 0c2221e7
+  type: assert
+  text: the first is Boxer
+  options:
+    check: body
+    expected: Boxer
+    name: records[0].title
+  compiled:
+    kind: answer
+    check: body
+    name: records[0].title
+    expected: Boxer
+  meta:
+    source_hash: a9b4129b5554
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: 7b552cb3
+  type: request
+  text: GET /api/records?genre=Jazz&q=blue
+  compiled:
+    kind: request
+    url: /api/records?genre=Jazz&q=blue
+  meta:
+    source_hash: b53ae2f16d33
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: 8efe7966
+  type: assert
+  text: two jazz records have blue in their title
+  options:
+    check: body
+    expected: '2'
+    name: count
+  compiled:
+    kind: answer
+    check: body
+    name: count
+    expected: '2'
+  meta:
+    source_hash: 0ac13cc979aa
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: d50a88cd
+  type: request
+  text: GET /api/records?genre=Pop
+  options:
+    query:
+      genre: Jazz
+      q: kind of
+  compiled:
+    kind: request
+    url: /api/records?genre=Pop
+    query:
+      genre: Jazz
+      q: kind of
+  meta:
+    source_hash: 569984dcbe1d
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: af11aea5
+  type: assert
+  text: the value in the options took the place of the one in the address
+  options:
+    check: body
+    expected: Jazz
+    name: records[0].genre
+  compiled:
+    kind: answer
+    check: body
+    name: records[0].genre
+    expected: Jazz
+  meta:
+    source_hash: 80a6e9adc495
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: ba0f3c2d
+  type: assert
+  text: one jazz record has kind of in its title
+  options:
+    check: body
+    expected: '1'
+    name: count
+  compiled:
+    kind: answer
+    check: body
+    name: count
+    expected: '1'
+  meta:
+    source_hash: 2a4b4cea3714
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: bc8517a1
+  type: request
+  text: GET /api/records
+  options:
+    query:
+      genre: Polka
+  compiled:
+    kind: request
+    url: /api/records
+    query:
+      genre: Polka
+  meta:
+    source_hash: f4663c646c45
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: fb84d48c
+  type: assert
+  text: no record is a polka
+  options:
+    check: body
+    expected: '0'
+    name: records.length
+  compiled:
+    kind: answer
+    check: body
+    name: records.length
+    expected: '0'
+  meta:
+    source_hash: 08c668d25fed
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual

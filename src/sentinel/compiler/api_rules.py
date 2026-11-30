@@ -7,7 +7,12 @@ text: ``GET /api/records``. A check names what it looks at in the answer.
 import re
 from typing import Any
 
-from sentinel.engine.api import as_text, place_problem, status_problem
+from sentinel.engine.api import (
+    as_text,
+    place_problem,
+    schema_problem,
+    status_problem,
+)
 from sentinel.models import (
     ANSWER_CHECKS,
     METHODS,
@@ -63,7 +68,7 @@ def _request(step: Step) -> CompiledRequest:
 
 def _default_match(part: AnswerPart, named: bool) -> Match:
     """How a check compares when the step does not say."""
-    if part is AnswerPart.TIME:
+    if part in (AnswerPart.TIME, AnswerPart.SIZE):
         return Match.AT_MOST
     if part is AnswerPart.HEADER or (part is AnswerPart.BODY and not named):
         return Match.CONTAINS
@@ -83,23 +88,33 @@ def _answer(step: Step) -> CompiledAnswer:
     if options.get("expected") is not None:
         options["expected"] = as_text(options["expected"])
     options.setdefault("match", _default_match(part, bool(name)).value)
+    if "schema" in options:
+        # In the card it is called what it is; the model cannot call a field so.
+        options["json_schema"] = options.pop("schema")
+    if part is AnswerPart.SCHEMA:
+        problem = schema_problem(options.get("json_schema"))
+        if problem:
+            raise ValueError(f"A check on the shape needs a schema: {problem}")
     compiled = CompiledAnswer.model_validate(options)
     if part is AnswerPart.HEADER and not name:
         raise ValueError("A check on a header needs the header's name (name)")
     # A header, or a field of the body, can be checked for being there at all.
-    may_be_bare = part is AnswerPart.HEADER or (part is AnswerPart.BODY and name)
+    may_be_bare = part in (AnswerPart.HEADER, AnswerPart.SCHEMA) or (
+        part is AnswerPart.BODY and name
+    )
     if compiled.expected is None and not may_be_bare:
         raise ValueError(f"A check on the {part.value} needs an expected value")
     if part is AnswerPart.STATUS and compiled.match is Match.EQUALS:
         problem = status_problem(compiled.expected or "")
         if problem:
             raise ValueError(problem)
-    if part is AnswerPart.TIME:
+    if part in (AnswerPart.TIME, AnswerPart.SIZE):
+        unit = "milliseconds" if part is AnswerPart.TIME else "bytes"
         try:
             float(compiled.expected or "")
         except ValueError as error:
             raise ValueError(
-                "A check on the time needs a number of milliseconds"
+                f"A check on the {part.value} needs a number of {unit}"
             ) from error
     return compiled
 

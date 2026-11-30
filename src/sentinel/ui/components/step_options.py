@@ -156,8 +156,8 @@ LOCATOR_HINT = (
 )
 API_HINT = (
     "Options (YAML): everything the form above writes, and what it has no "
-    "field for, such as query: {genre: Jazz}, form: {name: value} or "
-    "redirects: false"
+    "field for, such as form: {name: value}, redirects: false or "
+    "ignore_case: true"
 )
 
 

@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from sentinel.cards import save_card
+from sentinel.cards import load_card, save_card
 from sentinel.check import check_card
 from sentinel.compiler.api_rules import build_api_step, request_line
 from sentinel.compiler.compiler import Compiler
@@ -19,11 +19,13 @@ from sentinel.engine.api import (
     ABSENT,
     ApiSession,
     as_text,
+    differences,
     execute_api,
     full_url,
     names_secret,
     place_problem,
     read_place,
+    schema_problem,
     secret_values,
     status_matches,
     status_problem,
@@ -51,6 +53,7 @@ from sentinel.ui.components.api_step import (
     format_pairs,
     parse_body,
     parse_pairs,
+    parse_schema,
     platform_choices,
     set_answer_check,
     set_option,
@@ -69,7 +72,13 @@ from sentinel.ui.components.step_options import (
     use_ready_action,
 )
 
+ROOT = Path(__file__).resolve().parents[1]
 LOGIN = {"email": ACCOUNT["email"], "password": ACCOUNT["password"]}
+RECORD = {
+    "type": "object",
+    "required": ["id", "title"],
+    "properties": {"id": {"type": "integer"}, "title": {"type": "string"}},
+}
 BEARER = {"Authorization": "Bearer {{token}}"}
 
 
@@ -188,6 +197,8 @@ class TestPlaces:
         assert walk(self.DATA, "items.1.id") == 8
         assert walk(self.DATA, "items[-1].id") == 8
         assert walk(self.DATA, "items.length") == 2
+        assert walk(self.DATA, "user.name.length") == 3  # the letters of a text
+        assert walk({"length": 9}, "length") == 9  # a field called length is itself
         assert walk(self.DATA, '["odd.key"]') == "found"
         assert walk(self.DATA, "user.note") is None  # there, and empty
 
@@ -219,6 +230,7 @@ class TestPlaces:
         token = read_place(session, "body.token")[0]
         assert token and read_place(session, "cookie.shop_session") == (token, "")
         assert read_place(session, "url") == (f"{site_url}/api/login", "")
+        assert read_place(session, "size") == (str(len(session.last.body)), "")  # type: ignore[union-attr]
         assert int(read_place(session, "time")[0] or -1) >= 0
         assert read_place(session, "body")[0].startswith('{"token"')  # type: ignore[union-attr]
         assert read_place(session, "body.user.age") == (
@@ -232,7 +244,7 @@ class TestPlaces:
         assert "is not a place" in read_place(session, "headers")[1]
 
     def test_a_place_is_checked_before_a_run(self) -> None:
-        for place in ("status", "body", "body.token", "body[0].id", "header.Location"):
+        for place in ("status", "size", "body", "body[0].id", "header.Location"):
             assert place_problem(place) == "", place
         for place in ("token", "header", "cookie", "bodyguard"):
             assert "is not a place in an answer" in place_problem(place), place
@@ -304,6 +316,7 @@ class TestRules:
 
         assert match_of("status", expected=200) is Match.EQUALS
         assert match_of("time") is Match.AT_MOST
+        assert match_of("size") is Match.AT_MOST
         assert match_of("header", name="Content-Type") is Match.CONTAINS
         assert match_of("body") is Match.CONTAINS
         assert match_of("body", name="count") is Match.EQUALS
@@ -322,12 +335,25 @@ class TestRules:
             (_check("body"), "needs an expected value"),
             (_check("header"), "needs the header's name"),
             (_check("time", expected="fast"), "number of milliseconds"),
+            (_check("size", expected="small"), "number of bytes"),
+            (_check("schema"), "needs a schema: the schema must be a mapping"),
+            (_check("schema", schema={"type": "record"}), "is not a JSON Schema"),
             (_check("status", expected="fine"), "is not a status"),
             (Step(type=StepType.ASSERT, text="it works"), "says what it looks at"),
             (Step(type=StepType.NAVIGATE, text="open the shop"), "works in a browser"),
         ):
             with pytest.raises(ValueError, match=problem):
                 build_api_step(step)
+
+    def test_a_check_on_the_shape_carries_its_schema(self) -> None:
+        compiled = build_api_step(_check("schema", name="records[0]", schema=RECORD))
+        assert isinstance(compiled, CompiledAnswer)
+        assert compiled.json_schema == RECORD and compiled.expected is None
+        assert compiled.name == "records[0]"
+        assert schema_problem(RECORD) == "" and schema_problem(True) == ""
+        assert schema_problem("a record") == (
+            "the schema must be a mapping, as a JSON Schema is"
+        )
 
     def test_a_wait_is_the_one_action_on_the_api(self) -> None:
         wait = Step(type=StepType.ACTION, options={"verb": "wait", "value": 2})
@@ -527,6 +553,57 @@ class TestChecks:
         title = {"name": "records[0].title"}
         assert not held("body", **title, expected="the black box")
         assert held("body", **title, expected="the black box", ignore_case=True)
+
+    def test_the_size_of_the_body(self, session: ApiSession) -> None:
+        assert session.last is not None
+        size = session.last.size
+
+        def held(expected: int, match: Match = Match.AT_MOST) -> bool:
+            check = CompiledAnswer(check="size", expected=str(expected), match=match)
+            return execute_api(session, check, 0).passed
+
+        assert size == len(session.last.body.encode()) > 100
+        assert held(size) and not held(size - 1) and held(1, Match.AT_LEAST)
+
+    def test_the_shape_of_the_body(self, session: ApiSession) -> None:
+        records = {
+            "type": "object",
+            "required": ["count", "records"],
+            "properties": {"records": {"type": "array", "items": RECORD}},
+        }
+
+        def run(schema: dict[str, Any], **fields: Any) -> Any:
+            check = CompiledAnswer(check="schema", json_schema=schema, **fields)
+            return execute_api(session, check, 0)
+
+        fits = run(records)
+        assert fits.passed and fits.expected == "body fits the schema"
+        assert fits.actual == "it fits the schema"
+        one = run(RECORD, name="records[0]")
+        assert one.passed and one.expected == "body records[0] fits the schema"
+        wrong = run({"type": "object", "required": ["total"]})
+        assert wrong.status is Status.FAILED and wrong.message == (
+            "Expected body fits the schema, but got: the whole of it: 'total' "
+            "is a required property"
+        )
+        assert run(RECORD, name="records[9]").actual == (
+            "the body of the answer has no field 'records[9]'"
+        )
+        assert run(RECORD, negate=True).passed  # the list is no record
+        assert not run(records, negate=True).passed
+
+    def test_every_difference_is_named_with_its_place(self) -> None:
+        data = {"records": [{"id": 1, "title": "A"}, {"id": "2"}, {"title": 3}]}
+        schema = {"properties": {"records": {"type": "array", "items": RECORD}}}
+        assert differences(data, schema) == [
+            "records[1]: 'title' is a required property",
+            "records[1].id: '2' is not of type 'integer'",
+            "records[2]: 'id' is a required property",
+            "records[2].title: 3 is not of type 'string'",
+        ]
+        assert differences({"records": []}, schema) == []
+        # A format is checked too, where the schema names one.
+        assert differences({"at": "noon"}, {"properties": {"at": {"format": "date"}}})
 
     def test_there_or_not_there(self, session: ApiSession) -> None:
         def run(**fields: Any) -> Any:
@@ -741,6 +818,36 @@ class TestRuns:
         told = _run(lost, settings).steps[0]
         assert told.status is Status.ERROR and "works in a browser" in told.message
 
+    def test_a_card_that_only_calls_an_api_uses_no_browser(self) -> None:
+        orders = _orders("https://shop.example", _request("GET /api/orders"))
+        assert not orders.uses_browser()
+        orders.steps.append(
+            Step(type=StepType.NAVIGATE, text="open the shop", platform=Platform.WEB)
+        )
+        assert orders.uses_browser()
+        # A web card uses one, even when all its steps so far are requests.
+        assert Card(name="Shop", steps=[_request("GET /api/orders")]).uses_browser()
+
+    def test_the_example_cards_pass(self, settings: Settings, site_url: str) -> None:
+        steps = {"shape": 8, "time-and-size": 11, "query": 10, "data-set": 12}
+        for name, expected in steps.items():
+            path = ROOT / "cards" / f"record-shop-api-{name}.card.yaml"
+            card = load_card(path).card
+            assert card is not None and not card.uses_browser(), name
+            assert check_card(path).errors == check_card(path).warnings == [], name
+            # The examples name the address the demo site has for a person.
+            moved = card.model_dump_json().replace("http://127.0.0.1:8765", site_url)
+            result = _run(Card.model_validate_json(moved), settings)
+            assert result.passed, (name, [step.message for step in result.steps])
+            assert len(result.steps) == expected, name
+        # The data set ran once per row; the row without a first title left
+        # the step that names it out.
+        last = result.steps[-1]
+        assert last.row == 3 and last.message == (
+            "Left out: this row has no value for first."
+        )
+        assert result.steps[0].text == "GET /api/records for Jazz"
+
     def test_a_free_card_is_not_for_the_api(self, settings: Settings) -> None:
         card = Card(
             name="Orders",
@@ -910,6 +1017,16 @@ class TestInWords:
         assert describe_compiled(field) == (
             'The field "user.name" of the answer is exactly "Ada"'
         )
+        shape = CompiledAnswer(check="schema", json_schema=RECORD)
+        assert describe_compiled(shape) == "The body of the answer fits its schema"
+        part = shape.model_copy(update={"name": "records[0]", "negate": True})
+        assert describe_compiled(part) == (
+            'The field "records[0]" of the answer does not fit its schema'
+        )
+        size = CompiledAnswer(check="size", expected="2000", match=Match.AT_MOST)
+        assert describe_compiled(size) == (
+            'The size of the answer\'s body, in bytes, is at most "2000"'
+        )
         there = CompiledAnswer(check="header", name="Location", negate=True)
         assert describe_compiled(there) == 'The header "Location" is not there'
         done = CompiledAnswer(check="status", expected="200", skip_rest=True)
@@ -939,6 +1056,17 @@ class TestTheForms:
         assert parse_body("5") == "5"
         assert body_text({"a": 1}) == '{\n  "a": 1\n}'
         assert body_text("as written") == "as written" and body_text(None) == ""
+
+    def test_a_schema_is_typed_as_json(self) -> None:
+        assert parse_schema('{"type": "object"}') == ({"type": "object"}, "")
+        assert parse_schema("  ") == (None, "")
+        assert parse_schema("{type: object}")[1].startswith("The schema is not JSON")
+        assert parse_schema('{"type": "record"}')[1].startswith(
+            "The schema is not a JSON Schema"
+        )
+        assert parse_schema('"object"')[1] == (
+            "The schema must be a mapping, as a JSON Schema is"
+        )
 
     def test_an_empty_field_takes_its_option_away(self) -> None:
         step = _request("GET /api/records", status="200")

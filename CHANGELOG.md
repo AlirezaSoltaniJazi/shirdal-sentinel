@@ -18,8 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the step's Details. A path is added to the card's start URL, and cookies are
   kept between the requests of a card.
 - **Checks on an answer.** An assert step with `check: status`, `header`,
-  `body` or `time` looks at the answer of the request before it. A field of a
-  JSON body is named by its place: `user.name`, `items[0].id`, `items.length`.
+  `body`, `time` or `size` looks at the answer of the request before it. A
+  field of a JSON body is named by its place: `user.name`, `items[0].id`,
+  `items.length`, `title.length`.
+- **The shape of an answer.** `check: schema` compares a JSON body, or one
+  field of it, with a JSON Schema, and names every place where it differs.
+- **Query values.** A request's `query` option, and a field for it in the
+  form, add values to the address.
 - **Values kept between steps.** A request keeps values of its answer under a
   name (`save: {token: body.token}`), and every later step uses one as
   `{{token}}`, on any platform.
@@ -33,9 +38,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   like a password or a token are shown as `••••••`.
 - `sentinel check` reports a request that cannot be sent, a value that is used
   before the step that keeps it, and a secret written into a request.
-- The demo site has an API under `/api/` and an account page, and two example
-  cards use them: **Example: Record shop API** and **Example: Record shop, API
-  and web**.
+- The settings of an API card leave out everything about a browser: the
+  window, the session, the device, and the scans of pages.
+- The demo site has an API under `/api/` and an account page, and six example
+  cards use them: signing in and an order, the shape of an answer, time and
+  size, query values, a data set, and the API together with the web.
 
 ### Fixed
 
