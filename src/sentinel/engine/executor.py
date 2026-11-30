@@ -176,9 +176,9 @@ def _navigate(driver: BrowserDriver, compiled: CompiledNavigate) -> Outcome:
         reason = _why_not_opened(result.error or "")
         return Outcome(
             status=Status.FAILED,
-            message=f"Could not open {compiled.url}: {reason}",
+            message=f"Could not open {compiled.url or 'the app'}: {reason}",
         )
-    return Outcome(message=f"Opened {compiled.url}")
+    return Outcome(message=f"Opened {compiled.url or 'the app'}")
 
 
 def _hand_over(driver: BrowserDriver, compiled: CompiledAction, site: str) -> Outcome:
@@ -310,7 +310,8 @@ def _action(
         patience = (
             min(timeout_ms, _OPTIONAL_WAIT_MS) if compiled.optional else timeout_ms
         )
-        found = resolve(driver, compiled.target, patience)
+        # Something that may be missing is not searched the whole screen for.
+        found = resolve(driver, compiled.target, patience, not compiled.optional)
         if not found.found and compiled.optional:
             what = compiled.target.description or compiled.target.primary.describe()
             return Outcome(message=f"Left out: {what} is not on the page")
@@ -406,7 +407,7 @@ def _assert(
             return Outcome(status=Status.ERROR, message="This check needs a target")
         locator = target.primary
         if compiled.check not in ABSENCE_CHECKS and not compiled.negate:
-            found = resolve(driver, target, timeout_ms)
+            found = resolve(driver, target, timeout_ms, not compiled.skip_rest)
             if not found.found and compiled.skip_rest:
                 return skip_or_go_on(outcome, False, "element not found")
             if not found.found:

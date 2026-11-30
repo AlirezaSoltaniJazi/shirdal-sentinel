@@ -45,7 +45,7 @@ PLATFORMS: dict[Platform, PlatformInfo] = {
     Platform.ANDROID: PlatformInfo(
         "Android",
         "android",
-        False,
+        True,
         "The Android app on a device or an emulator: tap, type and check.",
     ),
     Platform.IOS: PlatformInfo(
@@ -55,6 +55,13 @@ PLATFORMS: dict[Platform, PlatformInfo] = {
         "The iOS app on a device or a simulator: tap, type and check.",
     ),
 }
+
+
+# The platforms with a screen a person looks at: a step on one of them finds
+# an element and can be compiled by Claude. A step on the API cannot.
+SCREENS: frozenset[Platform] = frozenset({Platform.WEB, Platform.ANDROID, Platform.IOS})
+# The platforms that run in an app on a phone, a tablet or an emulator.
+DEVICES: frozenset[Platform] = frozenset({Platform.ANDROID, Platform.IOS})
 
 
 def is_available(platform: Platform) -> bool:

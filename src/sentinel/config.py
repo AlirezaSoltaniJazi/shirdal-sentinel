@@ -251,6 +251,23 @@ class CaptureSettings:
     video: bool = False  # record the whole session
 
 
+DEFAULT_APPIUM_URL = "http://127.0.0.1:4723"
+
+
+@dataclass(frozen=True)
+class MobileSettings:
+    """How cards reach an app on a phone, a tablet or an emulator."""
+
+    # Where Appium answers. It drives the device for Sentinel.
+    appium_url: str = DEFAULT_APPIUM_URL
+    # True: when nothing answers at a local address, Appium is started for
+    # the run and stopped after it.
+    start_appium: bool = True
+    # The device to use, by its serial number as ``adb devices`` lists it.
+    # Empty: the one device that is connected.
+    device: str = ""
+
+
 @dataclass(frozen=True)
 class ClaudeSettings:
     """How the Claude CLI is called when a step is compiled."""
@@ -321,6 +338,7 @@ class Settings:
     browser: BrowserSettings = field(default_factory=BrowserSettings)
     capture: CaptureSettings = field(default_factory=CaptureSettings)
     claude: ClaudeSettings = field(default_factory=ClaudeSettings)
+    mobile: MobileSettings = field(default_factory=MobileSettings)
     locator_order: tuple[Strategy, ...] = DEFAULT_LOCATOR_ORDER
     # The environments offered under Test data when one is added.
     environments: tuple[str, ...] = DEFAULT_ENVIRONMENTS
@@ -438,6 +456,7 @@ def load_settings(root: Path | None = None) -> Settings:
         browser=_pick(BrowserSettings, raw.get("browser", {})),
         capture=_pick(CaptureSettings, raw.get("capture", {})),
         claude=_pick(ClaudeSettings, raw.get("claude", {})),
+        mobile=_pick(MobileSettings, raw.get("mobile", {})),
         locator_order=order or DEFAULT_LOCATOR_ORDER,
         environments=clean_environments(raw.get("variables", {}).get("environments"))
         or DEFAULT_ENVIRONMENTS,
@@ -469,6 +488,9 @@ def validate_values(values: dict[str, dict[str, Any]]) -> str | None:
             return f"{key.replace('_', ' ')} must be between {low} and {high}"
     if values.get("claude", {}).get("max_budget_usd", 0) < 0:
         return "The budget cannot be negative"
+    address = str(values.get("mobile", {}).get("appium_url", DEFAULT_APPIUM_URL))
+    if not address.startswith(("http://", "https://")):
+        return "The address of Appium must start with http:// or https://"
     return _environments_problem(values.get("variables", {}))
 
 

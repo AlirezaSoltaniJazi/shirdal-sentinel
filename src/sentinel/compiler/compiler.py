@@ -55,7 +55,7 @@ from sentinel.models import (
     Target,
     Verb,
 )
-from sentinel.platforms import Platform
+from sentinel.platforms import DEVICES, Platform
 
 MAX_ATTEMPTS = 2
 _PROMPTS = {
@@ -69,6 +69,8 @@ _HOST = re.compile(
     re.IGNORECASE,
 )
 _PATH = re.compile(r"(?<!\S)(/[^\s'\"]*)")
+_LINK = re.compile(r"\b[a-z][a-z0-9+.-]*://[^\s'\"]+", re.IGNORECASE)
+_PACKAGE = re.compile(r"\b[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*){2,}\b")
 _VALUE_VERBS = frozenset(
     {Verb.FILL, Verb.TYPE, Verb.SELECT, Verb.WAIT, Verb.NETWORK, Verb.WAIT_UNTIL}
     | BROWSER_VALUE_VERBS
@@ -119,6 +121,15 @@ def parse_url(text: str, start_url: str = "") -> str | None:
     if found and start_url:
         return urljoin(start_url, found.group(1))
     return start_url or None
+
+
+def app_target(text: str) -> str:
+    """What a navigate step in an app opens: a link, or an app's package name.
+
+    Empty when the step names neither: it then opens the card's own app.
+    """
+    found = _LINK.search(text) or _PACKAGE.search(text)
+    return found.group(0).rstrip(".,)") if found else ""
 
 
 def parse_accessibility(text: str) -> tuple[str, Impact]:
@@ -241,6 +252,11 @@ class Compiler:
             return CompileResult(error=str(error))
 
     def _navigate(self, step: Step, card: Card) -> CompileResult:
+        if card.platform_of(step) in DEVICES:
+            # In an app: a link the app opens, another app by its package, or
+            # with neither the card's own app, opened afresh.
+            where = str(step.options.get("url") or app_target(step.text))
+            return self._done(step, CompiledNavigate(url=where))
         url = step.options.get("url") or parse_url(step.text, card.start_url)
         if not url:
             return CompileResult(
@@ -343,7 +359,7 @@ class Compiler:
         built = build_target(
             driver,
             ref,
-            self._settings.locator_order,
+            driver.locator_order(self._settings.locator_order),
             pinned=self._pinned(step),
             description=description,
             anchors=self.anchors,

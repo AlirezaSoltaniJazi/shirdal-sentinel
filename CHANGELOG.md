@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Android cards.** A card of the Android platform tests an app on a phone,
+  a tablet or an emulator, through Appium. It is written like a web card: the
+  same step types and checks, steps in plain words that Claude compiles once
+  from the screen, fallbacks and self-healing. The Android section of the
+  Cards page now takes cards.
+- A card names its app (`app: {id: com.example.shop}`), and can have an `.apk`
+  file installed first and the app's data cleared before every run. The run
+  opens the app before the first step.
+- Locators in an app: the view's id (`test_id`), its content description
+  (`label`), what it is and says (`role`), its text, a field's hint
+  (`placeholder`) and XPath. A view's id is tried first.
+- New actions for a touch screen: `swipe`, `long_press`, and `press` with a
+  key of the device such as `back`. An element further down a long list is
+  scrolled to by itself.
+- A Navigate step in an app starts the app afresh, opens a link in it, or
+  brings another app to the front.
+- One card can use the API and an app, or a browser and an app: a request
+  runs on the API in any card, and what it keeps is used in the app's steps.
+- **Settings › Phones, tablets and emulators**: the address of Appium, whether
+  a run starts it, and the device to use (`[tool.sentinel.mobile]`). A run
+  starts Appium when it is not running, and stops it afterwards.
+- A demo Android app, the Record Shop, comes with Sentinel, and **Example:
+  Record shop app (Android)** installs it and runs against it.
+- `sentinel check` reports a card with steps in an app that names no app, and
+  a step that only works in a browser.
+
 ## [1.6.0] - 2026-11-30
 
 ### Added

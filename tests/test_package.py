@@ -42,6 +42,7 @@ class TestTheWheel:
             "sentinel/engine/js/snapshot.js",
             "sentinel/demo_site/index.html",
             "sentinel/demo_site/account.html",
+            "sentinel/demo_app/record-shop.apk",
             "sentinel/CHANGELOG.md",
             *(f"sentinel/examples/{name}" for name in EXAMPLES),
         ):

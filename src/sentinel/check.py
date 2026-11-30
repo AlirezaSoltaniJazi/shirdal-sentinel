@@ -11,6 +11,7 @@ from sentinel.compiler.api_rules import build_api_step
 from sentinel.data_rows import placeholders
 from sentinel.engine.api import secret_fields
 from sentinel.models import (
+    BROWSER_ONLY_VERBS,
     BROWSER_VALUE_VERBS,
     LANGUAGE_COLUMNS,
     Card,
@@ -18,7 +19,7 @@ from sentinel.models import (
     CompiledRequest,
     StepType,
 )
-from sentinel.platforms import Platform, is_available, not_built
+from sentinel.platforms import DEVICES, Platform, is_available, not_built
 
 _SECRET_WORDS = re.compile(r"pass(word|wd)?|secret|token|api[_ -]?key", re.IGNORECASE)
 
@@ -120,6 +121,7 @@ def check_card(path: Path) -> CardCheck:
         )
     _check_steps(card, result)
     _check_api(card, result)
+    _check_app(card, result)
     _check_data(card, result)
     for platform in card.platforms():
         if not is_available(platform):
@@ -152,6 +154,30 @@ def _plain_secrets(request: CompiledRequest) -> list[str]:
         for name, value in request.headers.items()
         if name.lower() == "authorization" and not placeholders(value)
     ]
+
+
+def _check_app(card: Card, result: CardCheck) -> None:
+    """A card with steps in an app names the app, and asks what an app can do."""
+    if not card.uses_device():
+        return
+    if card.app is None or not card.app.id.strip():
+        result.errors.append(
+            "the card has steps in an app but names no app: give it one under "
+            "Card settings, or in the file as app: {id: com.example.shop}"
+        )
+    browser_only = {verb.value for verb in BROWSER_ONLY_VERBS}
+    for index, step in enumerate(card.steps):
+        if card.platform_of(step) not in DEVICES:
+            continue
+        label = _step_label(card, index)
+        if step.type in (StepType.ACCESSIBILITY, StepType.EXTRACT):
+            result.errors.append(
+                f"{label}: a step of type {step.type.value} works in a browser, "
+                "not in an app"
+            )
+        verb = step.options.get("verb") or getattr(step.compiled, "verb", None)
+        if verb in browser_only:
+            result.errors.append(f"{label}: '{verb}' works in a browser, not in an app")
 
 
 def _check_api(card: Card, result: CardCheck) -> None:

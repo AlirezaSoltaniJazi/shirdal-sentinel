@@ -294,6 +294,12 @@ class BrowserDriver(Protocol):  # pylint: disable=too-many-public-methods
     def set_header(self, name: str, value: str) -> DriverResult:
         """Send a header with every request the browser makes from now on."""
 
+    def reveal(self, locator: Locator) -> bool:
+        """Scroll until an element that is not there yet is; False if it never is."""
+
+    def locator_order(self, usual: tuple[Strategy, ...]) -> tuple[Strategy, ...]:
+        """The order in which locator strategies are tried on this kind of screen."""
+
     def page_texts(self) -> dict[str, Any]:
         """The texts the page shows (``texts``) and its ``lang`` attribute."""
 
@@ -877,6 +883,17 @@ class PlaywrightDriver:  # pylint: disable=too-many-public-methods
         except PlaywrightError as error:
             return DriverResult(success=False, error=_first_line(error))
         return DriverResult()
+
+    def reveal(self, locator: Locator) -> bool:
+        """A page holds its elements wherever it is scrolled to: one that is
+        not found is not further down either."""
+        del locator
+        return False
+
+    def locator_order(self, usual: tuple[Strategy, ...]) -> tuple[Strategy, ...]:
+        """On a page, the order the project's settings give."""
+        del self
+        return usual
 
     def page_texts(self) -> dict[str, Any]:
         """Every text a person can read on the page, with where it is.

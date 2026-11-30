@@ -33,13 +33,14 @@ from sentinel.models import (
     Step,
     StepType,
 )
-from sentinel.platforms import Platform, is_available, not_built
+from sentinel.platforms import DEVICES, SCREENS, Platform, is_available, not_built
 from sentinel.results import CardResult, Status, StepResult
 from sentinel.secrets import MASK, hide, hide_in, own_columns
 from sentinel.variables import looks_secret
 
 EventSink = Callable[[dict[str, Any]], None]
 NO_BROWSER = "This step runs in a browser, and this run has none."
+NO_DEVICE = "This step runs in an app on a device, and this run has none."
 FREE_NEEDS_BROWSER = (
     "A free card is worked out in a browser. Write an API card as steps: a "
     "request, then the checks on its answer."
@@ -76,6 +77,9 @@ class RunOptions:
     # Values the card reads the same way that are no secrets, such as an
     # address: filled in at the same moment, and shown as they are.
     variables: dict[str, str] = field(default_factory=dict)
+    # The sessions the run has besides its browser, by platform: the app that
+    # is open on a device, for a card with steps there.
+    screens: dict[Platform, BrowserDriver] = field(default_factory=dict)
 
 
 def _emit(sink: EventSink | None, event: str, **data: Any) -> None:
@@ -178,8 +182,11 @@ class CardRunner:
         # card that never touches a page runs without one. The API's session
         # costs nothing until a request is sent.
         self._sessions: dict[Platform, Any] = {Platform.API: ApiSession()}
+        self._sessions.update(options.screens)
         if driver is not None:
             self._sessions[Platform.WEB] = driver
+        # The screen the step being run is on: a browser, or an app on a device.
+        self._on = Platform.WEB
         # What the steps of the row being run kept for the steps after them.
         self._saved: dict[str, str] = {}
         self._compiler = compiler
@@ -194,8 +201,8 @@ class CardRunner:
 
     @property
     def _driver(self) -> BrowserDriver:
-        """The browser of the run: the session of the web platform."""
-        driver: BrowserDriver = self._sessions[Platform.WEB]
+        """The screen the step being run is on: the browser, or an app."""
+        driver: BrowserDriver = self._sessions[self._on]
         return driver
 
     @property
@@ -567,10 +574,13 @@ class CardRunner:
         platform = card.platform_of(step)
         if not is_available(platform) or platform not in self._sessions:
             result.status = Status.ERROR
+            missing = NO_DEVICE if platform in DEVICES else NO_BROWSER
             result.message = (
-                NO_BROWSER if is_available(platform) else not_built(platform, "step")
+                missing if is_available(platform) else not_built(platform, "step")
             )
             return
+        if platform in SCREENS:
+            self._on = platform
         fresh = step.is_stale()
         if fresh and not self._compile(card, step, result, row):
             return
@@ -730,6 +740,8 @@ class CardRunner:
             return compiled
         if not isinstance(compiled, CompiledNavigate):
             return compiled
+        if self._on is not Platform.WEB:
+            return compiled  # an app is not told its language by a cookie
         if config.switch == "cookie":
             self._driver.set_cookie(config.name, language.name, compiled.url)
         if config.switch != "query":
@@ -768,7 +780,7 @@ class CardRunner:
         The result is turned back into a template, so it is saved once and
         fits every row.
         """
-        browser = self._browser
+        browser = self._sessions.get(self._on)
         if row is None:
             return self._compiler.compile(step, card, browser, healing=healing)
         if _is_written_out(step):
@@ -858,10 +870,11 @@ class CardRunner:
 
     def _screenshot(self, result: StepResult) -> None:
         folder = self._options.artifacts_dir
-        if folder is None or self._browser is None:
+        # An API step has no screen to take a picture of.
+        screen = Platform(result.platform or Platform.WEB.value)
+        if folder is None or screen not in SCREENS or screen not in self._sessions:
             return
-        if result.platform not in ("", Platform.WEB.value):
-            return  # an API step has no page to take a picture of
+        self._on = screen
         name = f"step-{result.index + 1}{'-' + result.type if result.auto else ''}.png"
         if result.row is not None:
             name = f"row-{result.row + 1}-{name}"

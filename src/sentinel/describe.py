@@ -83,6 +83,11 @@ def _browser_action(compiled: CompiledAction) -> str | None:
         return f"Connection: {value}"
     if compiled.verb is Verb.WAIT_UNTIL:
         return f"Wait until {target_name(compiled.target)} is {value or 'visible'}"
+    if compiled.verb is Verb.SWIPE:
+        where = f" inside {target_name(compiled.target)}" if compiled.target else ""
+        return f"Swipe {value}{where}"
+    if compiled.verb is Verb.LONG_PRESS:
+        return f"Hold a finger on {target_name(compiled.target)}"
     return _BROWSER_PHRASES.get(compiled.verb)
 
 
@@ -195,7 +200,7 @@ def describe_compiled(compiled: Compiled) -> str:
     """One sentence saying exactly what a compiled step will do."""
     match compiled:
         case CompiledNavigate():
-            return f"Open {compiled.url}"
+            return f"Open {compiled.url or 'the app'}"
         case CompiledAction():
             return _action(compiled)
         case CompiledAssert():

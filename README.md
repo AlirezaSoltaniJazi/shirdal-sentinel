@@ -99,11 +99,11 @@ a section of its own.
 |---|---|---|
 | **Web** | Pages in a browser: click, type and check what a person sees | Available |
 | **API** | The server behind the app: send a request, check the answer, keep a value from it | Available |
-| **Android** | The Android app on a device or an emulator | Under development |
+| **Android** | The Android app on a device or an emulator: tap, type and check | Available |
 | **iOS** | The iOS app on a device or a simulator | Under development |
 
-**New card** asks which platform the card is of. Web and API can be chosen;
-Android and iOS are shown as coming soon. The platform is a field of the card
+**New card** asks which platform the card is of. Web, API and Android can be
+chosen; iOS is shown as coming soon. The platform is a field of the card
 file. A card without it is a web card, so
 cards written before platforms existed are unchanged:
 
@@ -115,7 +115,8 @@ platform: api
 One card can cross platforms: get a token from the API, use it in the browser,
 and check the result on the page. A request step runs on the API in any card,
 and any other step can name another platform than its card's
-(`platform: web`). See [API cards](#api-cards). Until a platform is built, its
+(`platform: web`). See [API cards](#api-cards) and
+[Android cards](#android-cards). Until a platform is built, its
 section says so and takes no new cards; a card or a step of it does not run
 and says why, and `sentinel check` warns about it.
 
@@ -354,6 +355,137 @@ steps:
   as steps.
 - A request is not repeated until its answer is the wanted one. A `wait`
   action between two requests is the way to give a server time.
+
+## Android cards
+
+An Android card tests an app on a phone, a tablet or an emulator. It is written
+like a web card: the same step types, the same checks, steps in plain words
+that Claude compiles once, and replays with no AI.
+
+```yaml
+name: Search for a record
+platform: android
+app:
+  id: com.example.shop          # the app's package name
+steps:
+- type: action
+  text: search for blue
+- type: assert
+  text: the status says 3 records
+- type: action
+  text: open Blue Train
+- type: assert
+  text: the add to basket button is enabled
+```
+
+In the web app, pick **Android** on the Cards page and press **New card**.
+
+### What it needs
+
+- **A device**: an emulator from Android Studio's Device Manager, or a phone
+  with USB debugging switched on. `adb devices` must list it.
+- **[Appium](https://appium.io)** with its Android driver:
+  `npm install -g appium`, then `appium driver install uiautomator2`. Appium
+  needs Java and the Android SDK (`ANDROID_HOME`).
+
+Sentinel talks to Appium itself and adds no Python package for it. When
+Appium is not running, a run starts it and stops it again afterwards.
+
+**Settings › Phones, tablets and emulators**, or `pyproject.toml`:
+
+```toml
+[tool.sentinel.mobile]
+appium_url = "http://127.0.0.1:4723"
+start_appium = true     # start Appium for a run when nothing answers there
+device = ""             # a serial number from 'adb devices'; empty: the one connected
+```
+
+### The app of a card
+
+| `app` | What it is |
+|---|---|
+| `id` | The app's package name, such as `com.example.shop`. The run opens this app before the first step |
+| `file` | An `.apk` file to install first, as a path from the project's folder. Empty: the app is on the device already |
+| `clear: true` | The app's data is cleared before the run, so it starts as it does after it was installed |
+| `device` | The device to run on, by its serial number. Empty: as the settings say |
+
+### Steps in an app
+
+| Step | In an app |
+|---|---|
+| Navigate | `open the app` starts the card's app afresh. With a link (`open shop://records/8`) the app opens that link; with a package name (`open com.android.settings`) that app comes to the front |
+| Action | `click` taps, `fill` types into a field (and with `submit` presses Enter), `clear`, `check` and `uncheck` for a switch or a box, `select`, `double_click`, `wait`, `wait_until`, and the ones below |
+| Assert | `visible`, `hidden`, `enabled`, `disabled`, `checked`, `unchecked`, `focused`, `text`, `each_text`, `count`, `value` and `attribute`. `url` compares `package/activity`, the screen the app is on |
+
+Actions only an app has, also offered as ready-made actions:
+
+| Options | What it does |
+|---|---|
+| `verb: press`, `value: back` | Presses a key of the device: `back`, `home`, `enter`, `search`, `tab`, `delete`, `menu`, `recents` and the arrows |
+| `verb: swipe`, `value: up` | Drags a finger `up`, `down`, `left` or `right`. Up shows what is further down. With a locator, inside that list |
+| `verb: long_press` | Holds a finger on an element |
+
+**Scrolling.** An app only holds the part of a long list that is showing. A
+step whose element is not on the screen scrolls down, then back up, looking
+for it, before it fails. A step marked `optional` and a skip check do not.
+
+### Locators in an app
+
+The same strategies as on a page, read from what Android says about a view:
+
+| Strategy | Matches | Example |
+|---|---|---|
+| `test_id` | The view's id, with or without its package | `{strategy: test_id, value: search_button}` |
+| `label` | Its content description, which a screen reader says | `{strategy: label, value: Open basket}` |
+| `role` | What it is (`button`, `textbox`, `text`, `heading`, `switch`, `checkbox`, `radio`, `img`, `combobox`, `slider`, `list`), with `name` its text | `{strategy: role, value: button, name: Search}` |
+| `text` | Its text | `{strategy: text, value: Blue Train}` |
+| `placeholder` | The hint of an empty field | `{strategy: placeholder, value: Search records}` |
+| `xpath` | A path through the views, or conditions on their attributes | `{strategy: xpath, value: "//*[contains(@text, 'Box')]"}` |
+
+CSS, alt and title belong to web pages and find nothing in an app. When Claude
+compiles a step, a view's id is tried first: it stays when the wording
+changes. The other locators are kept as fallbacks, as on a page.
+
+### One card across platforms
+
+A request runs on the API in any card, so an Android card can prepare its data
+through the API and check the app, with the values the API step kept. A step
+of a web card can name `platform: android`, and the run then opens the
+browser and the app.
+
+```yaml
+name: An order placed through the API shows in the app
+platform: android
+app: {id: com.example.shop}
+start_url: https://shop.example      # where a request's path is added
+steps:
+- type: request
+  text: POST /api/orders
+  options:
+    body: {record_id: 8}
+    save: {record: body.record}
+- type: action
+  text: open my orders
+- type: assert
+  text: the order of {{record}} is listed
+```
+
+### The demo app and its example card
+
+Sentinel comes with a small Android app, the Record Shop, as the demo site is
+for web cards. **Example: Record shop app (Android)** installs it on the
+connected device and runs against it: the card names it as
+`file: sentinel:record-shop.apk`. Its source and build script are in
+`demo_app/`.
+
+### What Android cards do not do yet
+
+- Accessibility scans, localization checks and extract steps work in a
+  browser only, and `sentinel check` says so.
+- A free card and the recorder work in a browser only.
+- Runs are not recorded on video; a failed step gets a screenshot.
+- What is inside a web view of an app is seen only as far as Android describes it.
+- An emulator is not started by a run: start it first.
 
 ## Card types
 
@@ -1445,8 +1577,10 @@ src/sentinel/
   favorites.py       the cards you starred
   demo.py            serves the demo site
   demo_api.py        the API of the demo shop
+  demo_app/          the demo Android app, built from demo_app/ at the top
   engine/            driver (Playwright), locators, executor, runner, sessions,
-                     and api.py: the requests and checks of the API platform
+                     api.py: the requests and checks of the API platform,
+                     appium.py, android.py and device.py: apps on a device
   compiler/          Claude CLI adapter, prompts, compiler
   pytest_plugin.py   collects cards as pytest tests
   check.py           static card checks for the pre-commit hook
@@ -1455,6 +1589,7 @@ src/sentinel/
   ui/                web app (NiceGUI)
   demo_site/         pages used by the demo cards and the tests
 cards/               permanent cards, committed (the examples live here)
+demo_app/            source and build script of the demo Android app
 cards/local/         your personal cards, never committed
 tests/               unit and real-browser tests
 CHANGELOG.md         what changed in every release

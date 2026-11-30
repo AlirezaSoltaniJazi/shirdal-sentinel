@@ -9,6 +9,8 @@ from playwright.sync_api import Browser
 
 import yaml
 
+from android_fake import PACKAGE, FakeShop, fake_appium
+
 from sentinel.cards import load_card
 from sentinel.models import Card
 from sentinel.runs import RunStore
@@ -598,7 +600,7 @@ class TestPlatforms:
     ) -> None:
         cards = project.path / "cards"
         (cards / "app.card.yaml").write_text(
-            f"name: App\nplatform: android\nstart_url: {site_url}\n"
+            f"name: App\nplatform: ios\nstart_url: {site_url}\n"
             "steps:\n  - type: navigate\n    text: open the shop\n",
             encoding="utf-8",
         )
@@ -606,7 +608,7 @@ class TestPlatforms:
             f"name: The page, then the app\nstart_url: {site_url}\n"
             "steps:\n"
             "  - type: navigate\n    text: open the shop\n"
-            "  - type: navigate\n    text: open the app\n    platform: android\n"
+            "  - type: navigate\n    text: open the app\n    platform: ios\n"
             "  - type: assert\n    text: the title is right\n"
             "    options: {check: title, expected: Record Shop}\n",
             encoding="utf-8",
@@ -616,11 +618,11 @@ class TestPlatforms:
         )
         app.assert_outcomes(failed=1)
         app.stdout.fnmatch_lines(
-            ["*Android cards are under development*this card did not run*"]
+            ["*iOS cards are under development*this card did not run*"]
         )
         runs = RunStore(project.path / ".sentinel" / "runs.db")
         record = runs.get("app")
-        assert record is not None and record.platform == "android"
+        assert record is not None and record.platform == "ios"
         assert not record.steps
 
         mixed = project.runpytest_subprocess(
@@ -631,7 +633,7 @@ class TestPlatforms:
         assert record is not None and record.platform == "web"
         assert [(step["platform"], step["status"]) for step in record.steps] == [
             ("web", "passed"),
-            ("android", "error"),
+            ("ios", "error"),
             ("web", "skipped"),
         ]
         assert "this step did not run" in record.steps[1]["message"]
@@ -674,6 +676,53 @@ class TestPlatforms:
         assert record is not None and record.platform == "api"
         assert (record.browser, record.video) == ("", None)
         assert record.steps[0]["exchange"]["status"] == 200
+
+    def test_an_android_card_runs_in_its_app(
+        self, project: pytest.Pytester, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        cards = project.path / "cards"
+        (cards / "app.card.yaml").write_text(
+            "name: Shop app\nplatform: android\n"
+            f"app: {{id: {PACKAGE}, file: 'sentinel:record-shop.apk', clear: true}}\n"
+            "steps:\n"
+            "  - type: action\n    text: search for blue\n"
+            "    options: {verb: fill, value: blue, submit: true,\n"
+            "              locator: {strategy: test_id, value: search}}\n"
+            "  - type: assert\n    text: three records\n"
+            "    options: {check: text, expected: 3 records,\n"
+            "              locator: {strategy: test_id, value: status}}\n"
+            "  - type: assert\n    text: nine records\n"
+            "    options: {check: count, expected: '9',\n"
+            "              locator: {strategy: test_id, value: record_title}}\n",
+            encoding="utf-8",
+        )
+        # No browser is installed where this run looks: an app needs none.
+        monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", str(tmp_path / "none"))
+        shop = FakeShop()
+        with fake_appium(shop) as server:
+            with (project.path / "pyproject.toml").open("a", encoding="utf-8") as file:
+                file.write(f'\n[tool.sentinel.mobile]\nappium_url = "{server.url}"\n')
+            run = project.runpytest_subprocess(
+                str(cards / "app.card.yaml"),
+                "--sentinel-run-id",
+                "app",
+                "-m",
+                "android",
+            )
+        run.assert_outcomes(failed=1)
+        run.stdout.fnmatch_lines(
+            [
+                "*1. [[]PASS[]] action: search for blue",
+                "*2. [[]PASS[]] assert: three records",
+                "*3. [[]FAIL[]] assert: nine records",
+                "*Expected count *'9', but got: 3",
+                "*screenshot: step-3.png",
+            ]
+        )
+        record = RunStore(project.path / ".sentinel" / "runs.db").get("app")
+        assert record is not None and record.platform == "android"
+        assert (record.browser, record.device) == ("", "emulator-5554 · Android 16")
+        assert shop.query == "blue" and shop.calls[-1] == ("close",)
 
     def test_the_platform_is_a_marker(self, project: pytest.Pytester) -> None:
         (project.path / "cards" / "orders.card.yaml").write_text(

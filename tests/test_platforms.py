@@ -47,10 +47,10 @@ class TestThePlatforms:
             Platform.ANDROID,
             Platform.IOS,
         ]
-        assert available() == [Platform.WEB, Platform.API]
-        assert not any(map(is_available, (Platform.ANDROID, Platform.IOS)))
-        assert not_built(Platform.ANDROID) == (
-            "Android cards are under development and will be added soon: "
+        assert available() == [Platform.WEB, Platform.API, Platform.ANDROID]
+        assert not is_available(Platform.IOS)
+        assert not_built(Platform.IOS) == (
+            "iOS cards are under development and will be added soon: "
             "this card did not run."
         )
         assert "this step will not run" in not_built(Platform.IOS, "step", ran=False)
@@ -70,19 +70,19 @@ class TestCards:
     def test_a_step_can_run_on_another_platform(self, tmp_path: Path) -> None:
         card = Card(
             name="The app, then the page",
-            steps=[_step("open the app", platform=Platform.ANDROID), _step()],
+            steps=[_step("open the app", platform=Platform.IOS), _step()],
         )
         assert [card.platform_of(step) for step in card.steps] == [
-            Platform.ANDROID,
+            Platform.IOS,
             Platform.WEB,
         ]
-        assert card.platforms() == [Platform.WEB, Platform.ANDROID]
+        assert card.platforms() == [Platform.WEB, Platform.IOS]
         path = tmp_path / "mixed.card.yaml"
         save_card(card, path)
         text = path.read_text(encoding="utf-8")
-        assert text.count("platform: android") == 1  # on the step, not on the card
+        assert text.count("platform: ios") == 1  # on the step, not on the card
         loaded = load_card(path).card
-        assert loaded is not None and loaded.steps[0].platform is Platform.ANDROID
+        assert loaded is not None and loaded.steps[0].platform is Platform.IOS
         assert loaded.steps[1].platform is None
 
     def test_a_request_runs_on_the_api_in_any_card(self) -> None:
@@ -113,13 +113,13 @@ class TestCards:
     def test_the_check_says_what_will_not_run(self, tmp_path: Path) -> None:
         card = Card(
             name="Mixed",
-            steps=[_step(), _step("open the app", platform=Platform.ANDROID)],
+            steps=[_step(), _step("open the app", platform=Platform.IOS)],
         )
         path = tmp_path / "mixed.card.yaml"
         save_card(card, path)
         result = check_card(path)
         assert result.success
-        assert not_built(Platform.ANDROID, "step", ran=False) in result.warnings
+        assert not_built(Platform.IOS, "step", ran=False) in result.warnings
         save_card(Card(name="App", platform=Platform.IOS, steps=[_step()]), path)
         assert not_built(Platform.IOS, "card", ran=False) in check_card(path).warnings
 
@@ -135,9 +135,9 @@ class TestRuns:
             RunOptions(),
             events.append,
         )
-        result = runner.run(Card(id="app", name="App", platform=Platform.ANDROID))
-        assert not result.passed and result.error == not_built(Platform.ANDROID)
-        assert result.platform == "android" and not result.steps
+        result = runner.run(Card(id="app", name="App", platform=Platform.IOS))
+        assert not result.passed and result.error == not_built(Platform.IOS)
+        assert result.platform == "ios" and not result.steps
         assert [event["event"] for event in events] == ["card_finished"]
 
     def test_the_run_history_keeps_the_platform(self, tmp_path: Path) -> None:
@@ -172,7 +172,7 @@ class TestTheBoard:
         assert platform_choices(loads) == {
             "web": "Web (2)",
             "api": "API (0)",
-            "android": "Android · soon",
+            "android": "Android (0)",
             "ios": "iOS · soon",
         }
 
@@ -181,7 +181,7 @@ class TestTheBoard:
         assert platform_buttons() == [
             (Platform.WEB, "Web", True),
             (Platform.API, "API", True),
-            (Platform.ANDROID, "Android · soon", False),
+            (Platform.ANDROID, "Android", True),
             (Platform.IOS, "iOS · soon", False),
         ]
         # The dialog starts with the section being looked at, where it can.

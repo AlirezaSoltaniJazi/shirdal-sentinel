@@ -22,9 +22,10 @@ the card replays without Claude, so runs are fast and cost nothing.
 
 The Cards page has a section per platform: **Web**, **API**, **Android** and
 **iOS**. Web cards test pages in a browser. API cards call the server behind
-the app: see **API cards** below. Android and iOS are under development: their
-sections say so and take no cards yet. **New card** asks which platform the
-new card is of.
+the app: see **API cards** below. Android cards test an app on a phone or an
+emulator: see **Android cards** below. iOS is under development: its section
+says so and takes no cards yet. **New card** asks which platform the new card
+is of.
 
 ## Steps
 
@@ -107,6 +108,47 @@ one of its steps runs in one.
 Six example cards show all of this. Their names start with **Example: Record
 shop API**: the sign-in and an order, response schema, response time and
 size, query params, a data set, and the API together with the web.
+
+### Android cards
+
+An Android card tests an app on a phone, a tablet or an emulator. You write it
+like a web card: Action and Assert steps in plain words, which Claude compiles
+once from the screen, or with a locator of your own under **Details**.
+
+**Before the first run:**
+
+1. Install Appium and its Android driver: `npm install -g appium`, then
+   `appium driver install uiautomator2`.
+2. Start an emulator (Android Studio › Device Manager), or plug in a phone
+   with USB debugging on. `adb devices` must list it.
+
+A run starts Appium by itself when it is not running. **Settings › Phones,
+tablets and emulators** has its address and the device to use.
+
+**The card's app.** Pick **Android** on the Cards page, press **New card** and
+give the app's package name, such as `com.example.shop`. Under **Card
+settings** you can also name an `.apk` file to install first, and have the
+app's data cleared before every run. The run opens the app before the first
+step.
+
+**What is the same.** Click (a tap), type, clear, tick, choose, wait, and the
+checks: visible, enabled, checked, text, count, value. Soft checks, data rows,
+secrets and steps that may have nothing to do work as on a page.
+
+**What an app adds.** Under **Ready-made action**: press the Back key, swipe
+up or down. A Navigate step that says `open the app` starts the app afresh.
+An element further down a long list is scrolled to by itself.
+
+**How an element is found.** By its id (`test_id`), its description for
+screen readers (`label`), what it is and says (`role`), its text, the hint of
+an empty field (`placeholder`), or an XPath. CSS finds nothing in an app.
+
+**With the API.** Add a Request step to an Android card: it runs on the API,
+and what it keeps can be used in the app's steps as `{{name}}`.
+
+Accessibility scans, localization checks, extract steps, free cards, the
+recorder and video are for web cards only. **Example: Record shop app
+(Android)** installs the demo app that comes with Sentinel and runs against it.
 
 ### Waiting
 

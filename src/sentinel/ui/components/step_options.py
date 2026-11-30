@@ -54,6 +54,15 @@ READY_ACTIONS: dict[str, tuple[str, dict[str, str]]] = {
         {"verb": "scroll_to", "value": "bottom"},
     ),
     "wait": ("Wait 5 seconds", {"verb": "wait", "value": "5"}),
+    "back": ("Press the Back key (in an app)", {"verb": "press", "value": "back"}),
+    "swipe_up": (
+        "Swipe up: show what is further down (in an app)",
+        {"verb": "swipe", "value": "up"},
+    ),
+    "swipe_down": (
+        "Swipe down: show what is further up (in an app)",
+        {"verb": "swipe", "value": "down"},
+    ),
     # Each hands the browser a value an earlier step kept, such as a token.
     "cookie": (
         "Give the site a cookie",

@@ -1100,6 +1100,7 @@ class TestTheForms:
             OWN: "As the card (API)",
             "web": "Web",
             "api": "API",
+            "android": "Android",
         }
         step = Step(type=StepType.NAVIGATE, text="open the shop")
         set_platform(step, "web")
