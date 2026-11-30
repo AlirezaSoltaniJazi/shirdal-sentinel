@@ -214,7 +214,23 @@ def format_result(result: CardResult) -> str:
             lines.append(f"       file: {step.artifact}")
         for detail in step.details[:10]:
             lines.append(f"       - {_detail_line(detail)}")
+        if step.exchange and step.status in (Status.FAILED, Status.ERROR):
+            lines += [f"       {line}" for line in _exchange_lines(step.exchange)]
     return "\n".join(lines)
+
+
+def _exchange_lines(exchange: dict[str, Any]) -> list[str]:
+    """A request that failed and the answer to it, short enough for a terminal."""
+    lines = [f"> {exchange.get('method', '')} {exchange.get('url', '')}"]
+    sent = str(exchange.get("request_body") or "")
+    if sent:
+        lines.append(f"> {sent[:300]}")
+    if "status" in exchange:
+        lines.append(f"< {exchange['status']} {exchange.get('reason', '')}".rstrip())
+        body = " ".join(str(exchange.get("body") or "").split())
+        if body:
+            lines.append(f"< {body[:500]}")
+    return lines
 
 
 def _detail_line(detail: dict[str, Any]) -> str:
@@ -293,8 +309,11 @@ def _in_browser(
     headless: bool,
     sink: Callable[[dict[str, Any]], None],
 ) -> CardResult:
-    """Open the browser, run the card in it and close it again."""
+    """Run the card: in a browser of its own when any of its steps needs one."""
     settings = compiler.settings
+    if not card.uses_browser():
+        # Nothing of the card happens on a page: no browser is opened for it.
+        return CardRunner(None, compiler, options, sink).run(card)
     record = resolve_video(card.session.video, settings.capture.video)
     video_dir = options.artifacts_dir if record else None
     sessions = Sessions(settings, card, headless, video_dir)
@@ -385,8 +404,9 @@ class CardItem(pytest.Item):
         else:
             compiler = Compiler(settings, llm)
             result = _in_browser(card, compiler, options, headless, sink)
-        result.browser = settings.browser.name
-        result.device = settings.browser.device_label()
+        if card.uses_browser():
+            result.browser = settings.browser.name
+            result.device = settings.browser.device_label()
         result.environment = source.environment if card.outside() else ""
         result.headless = headless
         RunStore(settings.db_path).save(run_id, result)

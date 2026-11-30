@@ -159,6 +159,9 @@ enabled or disabled. For a step such as "wait until the spinner is gone" (hidden
 browser's cache, when the step says hard refresh or without cache.
 - clear_cookies: forget every cookie, or only the one named in `value`; no ref.
 - network: change the connection to `value`: strong, medium, weak or offline; no ref.
+- set_cookie, set_storage, set_session_storage, set_header: hand the browser a \
+value, written name=value in `value` (for example session={{token}}); no ref. \
+Only when the step says to set a cookie, a storage entry or a header.
 - select: choose the option labelled `value` in a dropdown (`ref`). It works \
 for a real select and for a button or combobox that opens a list of options: \
 one select, not a click on the dropdown and another on the option.

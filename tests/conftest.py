@@ -2,36 +2,24 @@
 
 import threading
 from collections.abc import Callable, Iterator
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
 import pytest
 from playwright.sync_api import Browser, Playwright, sync_playwright
 
-import sentinel
 from sentinel.compiler.claude_cli import LlmResult
 from sentinel.config import Settings, load_settings
+from sentinel.demo import demo_server
 from sentinel.engine.driver import PlaywrightDriver
 
 pytest_plugins = ["pytester"]
 
-SITE_DIR = Path(sentinel.__file__).parent / "demo_site"
-
-
-class _QuietHandler(SimpleHTTPRequestHandler):
-    def log_message(
-        self, format: str, *args: Any
-    ) -> None:  # pylint: disable=redefined-builtin
-        """Keep test output clean."""
-
 
 @pytest.fixture(scope="session")
 def site_url() -> Iterator[str]:
-    """Serve the bundled demo site on a free local port."""
-    handler = partial(_QuietHandler, directory=str(SITE_DIR))
-    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    """Serve the bundled demo site, pages and API, on a free local port."""
+    server = demo_server("127.0.0.1", 0, quiet=True)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     yield f"http://127.0.0.1:{server.server_address[1]}"

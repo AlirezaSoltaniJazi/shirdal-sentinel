@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from sentinel.ui.components.exchange import exchange_view
 from sentinel.ui.components.findings import findings
 from sentinel.ui.components.pills import CHECK_TYPES, STATUS_HEX
 
@@ -32,10 +33,11 @@ def step_result(result: dict[str, Any], run_id: str | None) -> None:
     details = result.get("details") or []
     screenshot = result.get("screenshot")
     artifact = result.get("artifact")
+    exchange = result.get("exchange")
     cost = format_cost(result)
     # A step that was never run has nothing to show; a skip check that held does.
     idle = status == "skipped" and not result.get("skip_rest")
-    if idle or not (message or details or screenshot or cost):
+    if idle or not (message or details or screenshot or cost or exchange):
         return
     with ui.column().classes("w-full gap-2"):
         if message and not (status == "passed" and message.startswith("Opened ")):
@@ -49,6 +51,9 @@ def step_result(result: dict[str, Any], run_id: str | None) -> None:
                 ui.label(f"Compiled by Claude in this run: {cost}").classes("text-xs")
         if details:
             findings(result)
+        if exchange:
+            # A request that failed is opened: its answer is why it failed.
+            exchange_view(exchange, opened=status in ("failed", "error"))
         if artifact and run_id:
             with ui.row().classes("items-center gap-1"):
                 ui.icon("description", size="16px").classes("s-muted")

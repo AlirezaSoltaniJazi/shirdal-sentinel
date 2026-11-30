@@ -597,30 +597,31 @@ class TestPlatforms:
         self, project: pytest.Pytester, site_url: str
     ) -> None:
         cards = project.path / "cards"
-        (cards / "orders.card.yaml").write_text(
-            f"name: Orders\nplatform: api\nstart_url: {site_url}\n"
+        (cards / "app.card.yaml").write_text(
+            f"name: App\nplatform: android\nstart_url: {site_url}\n"
             "steps:\n  - type: navigate\n    text: open the shop\n",
             encoding="utf-8",
         )
         (cards / "mixed.card.yaml").write_text(
-            f"name: Token, then the page\nstart_url: {site_url}\n"
+            f"name: The page, then the app\nstart_url: {site_url}\n"
             "steps:\n"
             "  - type: navigate\n    text: open the shop\n"
-            "  - type: navigate\n    text: get a token\n    platform: api\n"
+            "  - type: navigate\n    text: open the app\n    platform: android\n"
             "  - type: assert\n    text: the title is right\n"
             "    options: {check: title, expected: Record Shop}\n",
             encoding="utf-8",
         )
-        api = project.runpytest_subprocess(
-            str(cards / "orders.card.yaml"), "--sentinel-run-id", "api"
+        app = project.runpytest_subprocess(
+            str(cards / "app.card.yaml"), "--sentinel-run-id", "app"
         )
-        api.assert_outcomes(failed=1)
-        api.stdout.fnmatch_lines(
-            ["*API cards are under development*this card did not run*"]
+        app.assert_outcomes(failed=1)
+        app.stdout.fnmatch_lines(
+            ["*Android cards are under development*this card did not run*"]
         )
         runs = RunStore(project.path / ".sentinel" / "runs.db")
-        record = runs.get("api")
-        assert record is not None and record.platform == "api" and not record.steps
+        record = runs.get("app")
+        assert record is not None and record.platform == "android"
+        assert not record.steps
 
         mixed = project.runpytest_subprocess(
             str(cards / "mixed.card.yaml"), "--sentinel-run-id", "mixed"
@@ -630,10 +631,49 @@ class TestPlatforms:
         assert record is not None and record.platform == "web"
         assert [(step["platform"], step["status"]) for step in record.steps] == [
             ("web", "passed"),
-            ("api", "error"),
+            ("android", "error"),
             ("web", "skipped"),
         ]
         assert "this step did not run" in record.steps[1]["message"]
+
+    def test_an_api_card_opens_no_browser(
+        self,
+        project: pytest.Pytester,
+        site_url: str,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+    ) -> None:
+        cards = project.path / "cards"
+        (cards / "orders.card.yaml").write_text(
+            f"name: Orders\nplatform: api\nstart_url: {site_url}\n"
+            "steps:\n"
+            "  - type: request\n    text: GET /api/records?genre=Jazz\n"
+            "  - type: assert\n    text: three of them\n"
+            "    options: {check: body, name: count, expected: 3}\n"
+            "  - type: request\n    text: GET /api/me\n",
+            encoding="utf-8",
+        )
+        # No browser is installed where this run looks: it must not ask for one.
+        monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", str(tmp_path / "none"))
+        run = project.runpytest_subprocess(
+            str(cards / "orders.card.yaml"), "--sentinel-run-id", "orders", "-m", "api"
+        )
+        run.assert_outcomes(failed=1)
+        run.stdout.fnmatch_lines(
+            [
+                "*1. [[]PASS[]] request: GET /api/records[?]genre=Jazz",
+                "*2. [[]PASS[]] assert: three of them",
+                "*3. [[]FAIL[]] request: GET /api/me",
+                "*answered 401 Unauthorized*but the step expects status below 400",
+                "*> GET */api/me",
+                "*< 401 Unauthorized",
+                '*< {"error": "Sign in first"}',
+            ]
+        )
+        record = RunStore(project.path / ".sentinel" / "runs.db").get("orders")
+        assert record is not None and record.platform == "api"
+        assert (record.browser, record.video) == ("", None)
+        assert record.steps[0]["exchange"]["status"] == 200
 
     def test_the_platform_is_a_marker(self, project: pytest.Pytester) -> None:
         (project.path / "cards" / "orders.card.yaml").write_text(

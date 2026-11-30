@@ -1,0 +1,181 @@
+name: 'Example: Record shop API, response time, size and length'
+platform: api
+description: 'Checks an answer by more than its content: how long it took, how large it is, what its headers
+  say, how many items a list has and how long a text is. Runs against the bundled demo site, which the
+  web app serves. Without the web app, start it with "uv run sentinel demo".'
+tags:
+- demo
+- api
+group: Examples
+start_url: http://127.0.0.1:8765
+steps:
+- id: '73334674'
+  type: request
+  text: GET /api/records
+  compiled:
+    kind: request
+    url: /api/records
+  meta:
+    source_hash: 34fb9ff60c22
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: 2c190456
+  type: assert
+  text: the status is 200
+  options:
+    check: status
+    expected: '200'
+  compiled:
+    kind: answer
+    check: status
+    expected: '200'
+  meta:
+    source_hash: b0d89ccf6604
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: 7d890ce8
+  type: assert
+  text: the answer came within a second
+  options:
+    check: time
+    expected: '1000'
+  compiled:
+    kind: answer
+    check: time
+    expected: '1000'
+    match: at_most
+  meta:
+    source_hash: a870d7321814
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: c4d244c7
+  type: assert
+  text: the body is under 2 kB
+  options:
+    check: size
+    expected: '2000'
+  compiled:
+    kind: answer
+    check: size
+    expected: '2000'
+    match: at_most
+  meta:
+    source_hash: 23572c89e634
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: 507fab1e
+  type: assert
+  text: the body is not empty
+  options:
+    check: size
+    expected: '1'
+    match: at_least
+  compiled:
+    kind: answer
+    check: size
+    expected: '1'
+    match: at_least
+  meta:
+    source_hash: 9a8b46630efc
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: 3643f6ea
+  type: assert
+  text: the answer says it is JSON
+  options:
+    check: header
+    expected: application/json
+    name: Content-Type
+  compiled:
+    kind: answer
+    check: header
+    name: Content-Type
+    expected: application/json
+    match: contains
+  meta:
+    source_hash: 596800e37f91
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: 3a5d75e7
+  type: assert
+  text: the answer is not kept by a cache
+  options:
+    check: header
+    expected: no-store
+    name: Cache-Control
+  compiled:
+    kind: answer
+    check: header
+    name: Cache-Control
+    expected: no-store
+    match: contains
+  meta:
+    source_hash: b78a28579327
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: 0d2512dd
+  type: assert
+  text: the list has ten records
+  options:
+    check: body
+    expected: '10'
+    name: records.length
+  compiled:
+    kind: answer
+    check: body
+    name: records.length
+    expected: '10'
+  meta:
+    source_hash: 982551eb168b
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: d6738b56
+  type: assert
+  text: the count says the same
+  options:
+    check: body
+    expected: '10'
+    name: count
+  compiled:
+    kind: answer
+    check: body
+    name: count
+    expected: '10'
+  meta:
+    source_hash: 237e4f7d5e49
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: 09d7d318
+  type: assert
+  text: the first title is at least three letters long
+  options:
+    check: body
+    expected: '3'
+    match: at_least
+    name: records[0].title.length
+  compiled:
+    kind: answer
+    check: body
+    name: records[0].title.length
+    expected: '3'
+    match: at_least
+  meta:
+    source_hash: 3d0a493db61b
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: 46016e4f
+  type: assert
+  text: the last record is Kind of Blue
+  options:
+    check: body
+    expected: Kind of Blue
+    name: records[-1].title
+  compiled:
+    kind: answer
+    check: body
+    name: records[-1].title
+    expected: Kind of Blue
+  meta:
+    source_hash: 2f32f41f1a98
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual

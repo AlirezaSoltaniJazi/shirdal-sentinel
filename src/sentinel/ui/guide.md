@@ -21,11 +21,10 @@ the card replays without Claude, so runs are fast and cost nothing.
 ### Platforms
 
 The Cards page has a section per platform: **Web**, **API**, **Android** and
-**iOS**. Web cards test pages in a browser, and they are what you can write
-today. The other three are under development: their sections say so and take
-no cards yet. Later, a step of a card will be able to run on another platform
-than its card's, so one card can get a token from the API, use it on the web
-and check the result in an app.
+**iOS**. Web cards test pages in a browser. API cards call the server behind
+the app: see **API cards** below. Android and iOS are under development: their
+sections say so and take no cards yet. **New card** asks which platform the
+new card is of.
 
 ## Steps
 
@@ -39,6 +38,7 @@ needs Claude.
 | Assert | Checks something on the page | `the title contains Welcome` | Once |
 | Accessibility | Scans the page for accessibility problems | `page meets WCAG 2.2 AA` | Never |
 | Extract | Saves a table, list or form to a file | `save every order to orders.csv` | Once |
+| Request | Calls a server's API | `GET /api/orders` | Never |
 
 One step is one instruction. "Log in as admin" is three steps: type the name,
 type the password, click the button.
@@ -56,6 +56,57 @@ Some actions are not about an element: refreshing the page, a hard refresh
 connection, scrolling to the top or bottom of the page. Add an Action step,
 open its **Details** and pick one under **Ready-made action**. These never use
 Claude.
+
+### API cards
+
+An API card calls the server behind the app and checks what it answers. No
+browser opens and Claude is never used. Pick **API** on the Cards page and
+press **New card**; give it the address of the API, so a step can name a path.
+
+- **A Request step** sends one request. Write the method and the address as
+  the step's text, such as `POST /api/login`. Under **Details** are the
+  headers, the body, the status the answer must have (empty: any status below
+  400 passes), and what to keep from the answer.
+- **Query params** go under *Query values*, one per line, such as
+  `genre = Jazz`. They are added to the address after the question mark.
+- **An Assert step** checks the answer of the request before it: its status,
+  a header, the body or one field of it, its shape, the time it took or its
+  size. A field is named by its place, such as `user.name`, `items[0].id`,
+  `items.length` (how many items) or `title.length` (how many characters).
+- **The schema of an answer.** Choose *Schema (JSON Schema)* and paste a JSON
+  Schema: it says which fields must be there and of what kind. A run names
+  every place where the answer differs from it.
+- **A data set.** An API card has data rows like any other card. Use
+  `{{column}}` in an address, a query value, a body or an expected value, and
+  the card runs once per row.
+- **Keeping a value.** Under *Keep from the answer*, write a name and the
+  place of its value, such as `token = body.token`. Every later step uses it
+  as `{{token}}`. A place is `status`, `time`, `url`, `header.<name>`,
+  `cookie.<name>`, `body` or `body.<field>`.
+
+The run page shows every request with its answer. The card's secrets, a kept
+value named like a secret (such as `token`), and headers such as
+`Authorization` are shown as dots.
+
+**The API and the browser in one card.** Add a Request step to a web card: it
+runs on the API. To use what it kept in the pages, add an Action step and pick
+one of these under **Ready-made action**, then put your own name and value in
+its options:
+
+| Action | Options |
+|---|---|
+| Give the site a cookie | `verb: set_cookie`, `value: session={{token}}` |
+| Put an entry into the site's storage | `verb: set_storage` (or `set_session_storage`), `value: token={{token}}` |
+| Send a header with every request of the browser | `verb: set_header`, `value: Authorization=Bearer {{token}}` |
+
+An Assert step in a web card has a switch, **Check the answer of the request
+before it, not the page**. In an API card, a step in the browser says so under
+**Runs on**. The settings of an API card have nothing about a browser, until
+one of its steps runs in one.
+
+Six example cards show all of this. Their names start with **Example: Record
+shop API**: the sign-in and an order, response schema, response time and
+size, query params, a data set, and the API together with the web.
 
 ### Waiting
 

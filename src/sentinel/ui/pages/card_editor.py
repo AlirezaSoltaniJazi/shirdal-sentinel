@@ -18,7 +18,7 @@ from sentinel.models import (
     Strategy,
     Target,
 )
-from sentinel.platforms import PLATFORMS
+from sentinel.platforms import PLATFORMS, Platform
 from sentinel.runs import failed_rows
 from sentinel.ui.components.accessibility_form import scan_options
 from sentinel.ui.components.card_settings import card_settings
@@ -42,7 +42,12 @@ from sentinel.ui.components.pills import (
     type_pill,
 )
 from sentinel.ui.components.row_picker import pick_row
-from sentinel.ui.components.step_options import options_editor
+from sentinel.ui.components.api_step import api_step_form
+from sentinel.ui.components.step_options import (
+    API_HINT,
+    LOCATOR_HINT,
+    options_editor,
+)
 from sentinel.ui.components.step_result import (
     format_cost,
     format_duration,
@@ -59,6 +64,8 @@ _STATUS_ICONS = {
     "skipped": "remove_circle_outline",
 }
 _AUTO = "auto"
+# The step types whose element Claude finds, so a locator strategy can be pinned.
+_LOCATED = (StepType.ACTION, StepType.ASSERT, StepType.EXTRACT)
 
 
 class CardEditor:
@@ -402,9 +409,10 @@ class CardEditor:
     def _columns(self) -> list[str]:
         """The ``{{placeholder}}`` names used anywhere in the card."""
         used = placeholders(" ".join(self.card.texts()))
-        # The language of a run is filled in by the run and a secret is read
-        # from the environment: neither is a column of the data rows.
-        apart = {*LANGUAGE_COLUMNS, *self.card.outside()}
+        # The language of a run is filled in by the run, a secret is read from
+        # the environment and a kept value comes from an answer: none of them
+        # is a column of the data rows.
+        apart = {*LANGUAGE_COLUMNS, *self.card.outside(), *self.card.kept()}
         return [name for name in used if name not in apart]
 
     def _data_key(self) -> tuple[int, tuple[str, ...]]:
@@ -703,11 +711,14 @@ class CardEditor:
                     ui.label(line).classes("text-xs")
                 if not editable:
                     return
-                if step.type in (StepType.ACTION, StepType.ASSERT, StepType.EXTRACT):
+                on_api = self.card.platform_of(step) is Platform.API
+                if step.type in _LOCATED and not on_api:
                     self._strategy_picker(step)
                 if step.type is StepType.ACCESSIBILITY:
                     scan_options(step, self.refresh)
-                options_editor(step, self.set_options, self.refresh)
+                api_step_form(step, self.card, self.refresh)
+                hint = API_HINT if on_api else LOCATOR_HINT
+                options_editor(step, self.set_options, self.refresh, hint)
                 if step.compiled is not None:
                     ui.button(
                         "Compile this step again",
@@ -881,8 +892,9 @@ class CardEditor:
                     ).props("outline no-caps dense")
                     button.classes("px-3").style(f"color: {colour} !important")
             ui.label(
-                "Navigate and Accessibility steps never use Claude. Action and Assert "
-                "steps use it once, when they are first compiled."
+                "Navigate, Accessibility and Request steps never use Claude. Action "
+                "and Assert steps in a browser use it once, when they are first "
+                "compiled. A Request step calls a server's API."
             ).classes("text-xs s-muted")
 
 

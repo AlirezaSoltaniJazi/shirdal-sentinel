@@ -102,6 +102,25 @@ def platform_choices(loads: list[CardLoad]) -> dict[str, str]:
     }
 
 
+def platform_buttons() -> list[tuple[Platform, str, bool]]:
+    """What a new card can be: every platform with its label and whether it
+    can be chosen. One that is still under development is shown, as "soon"."""
+    return [
+        (
+            platform,
+            info.label if is_available(platform) else f"{info.label} · soon",
+            is_available(platform),
+        )
+        for platform, info in PLATFORMS.items()
+    ]
+
+
+def new_card_platform(section: Platform) -> Platform:
+    """The platform a new card starts with: the section being looked at, or
+    the web when that section takes no cards yet."""
+    return section if is_available(section) else Platform.WEB
+
+
 def platform_from(stored: object) -> Platform:
     """The section last looked at; the web one when nothing valid is stored."""
     try:

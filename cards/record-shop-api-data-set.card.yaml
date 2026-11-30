@@ -1,0 +1,66 @@
+name: 'Example: Record shop API, a data set'
+platform: api
+description: 'Runs the same three steps once for every row of its data: a genre, how many records it must
+  have, and which comes first. A row with an empty cell leaves out the step that uses it. Rows can be
+  imported from a CSV file. Runs against the bundled demo site, which the web app serves. Without the
+  web app, start it with "uv run sentinel demo".'
+tags:
+- demo
+- api
+- data
+group: Examples
+start_url: http://127.0.0.1:8765
+data:
+- {genre: Jazz, records: '3', first: The Black Box}
+- {genre: Rock, records: '3', first: Boxer}
+- {genre: Folk, records: '1', first: Box of Rain}
+- {genre: Polka, records: '0', first: ''}
+steps:
+- id: dc9cbd46
+  type: request
+  text: GET /api/records for {{genre}}
+  options:
+    query:
+      genre: '{{genre}}'
+    url: /api/records
+  compiled:
+    kind: request
+    url: /api/records
+    query:
+      genre: '{{genre}}'
+  meta:
+    source_hash: 0372313796ce
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: 961b87c6
+  type: assert
+  text: there are {{records}} of them
+  options:
+    check: body
+    expected: '{{records}}'
+    name: count
+  compiled:
+    kind: answer
+    check: body
+    name: count
+    expected: '{{records}}'
+  meta:
+    source_hash: 284167154a46
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual
+- id: c8230ce5
+  type: assert
+  text: the first is {{first}}
+  options:
+    check: body
+    expected: '{{first}}'
+    name: records[0].title
+  compiled:
+    kind: answer
+    check: body
+    name: records[0].title
+    expected: '{{first}}'
+  meta:
+    source_hash: a501aafc69e8
+    compiled_at: '2026-11-30T01:22:54+00:00'
+    compiled_by: manual

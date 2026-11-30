@@ -5,10 +5,12 @@ only on ``BrowserDriver``, so the browser layer can be swapped without
 touching cards, the compiler or the web app.
 """
 
+import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
+from urllib.parse import urlsplit
 
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Frame, FrameLocator
@@ -284,6 +286,14 @@ class BrowserDriver(Protocol):  # pylint: disable=too-many-public-methods
     def set_cookie(self, name: str, value: str, url: str) -> bool:
         """Give the site at ``url`` a cookie before a page of it is opened."""
 
+    def set_storage(
+        self, name: str, value: str, site: str, session: bool = False
+    ) -> DriverResult:
+        """Put an entry into the local or session storage of the site at ``site``."""
+
+    def set_header(self, name: str, value: str) -> DriverResult:
+        """Send a header with every request the browser makes from now on."""
+
     def page_texts(self) -> dict[str, Any]:
         """The texts the page shows (``texts``) and its ``lang`` attribute."""
 
@@ -306,6 +316,7 @@ class PlaywrightDriver:  # pylint: disable=too-many-public-methods
         # selector chain that leads to that frame.
         self._ref_frames: dict[str, tuple[Frame, tuple[str, ...]]] = {}
         self._throttle: Any = None  # the browser connection that slows the network
+        self._headers: dict[str, str] = {}  # sent with every request, once set
         page.set_default_timeout(timeout_ms)
 
     @property
@@ -828,6 +839,44 @@ class PlaywrightDriver:  # pylint: disable=too-many-public-methods
         except PlaywrightError:
             return False
         return True
+
+    def set_storage(
+        self, name: str, value: str, site: str, session: bool = False
+    ) -> DriverResult:
+        """Put an entry into the local or session storage of a site.
+
+        On an open page of the site it is written at once. Otherwise it is
+        written before the scripts of the first page of that site that opens,
+        and only then: what the app does with the entry afterwards, such as
+        removing it when a person signs out, is left alone.
+        """
+        parts = urlsplit(site)
+        origin = f"{parts.scheme}://{parts.netloc}"
+        store = "sessionStorage" if session else "localStorage"
+        write = f"{store}.setItem({json.dumps(name)}, {json.dumps(value)});"
+        here = urlsplit(self._page.url)
+        try:
+            if f"{here.scheme}://{here.netloc}" == origin:
+                self._page.evaluate(f"() => {{ {write} }}")
+            else:
+                done = json.dumps(f"sentinel-set:{store}:{name}")
+                self._page.context.add_init_script(
+                    f"if (location.origin === {json.dumps(origin)}) {{ try {{ "
+                    f"if (!sessionStorage.getItem({done})) {{ {write} "
+                    f"sessionStorage.setItem({done}, '1'); }} }} catch (error) {{}} }}"
+                )
+        except PlaywrightError as error:
+            return DriverResult(success=False, error=_first_line(error))
+        return DriverResult()
+
+    def set_header(self, name: str, value: str) -> DriverResult:
+        """Send a header with every request the browser makes from now on."""
+        self._headers[name] = value
+        try:
+            self._page.context.set_extra_http_headers(self._headers)
+        except PlaywrightError as error:
+            return DriverResult(success=False, error=_first_line(error))
+        return DriverResult()
 
     def page_texts(self) -> dict[str, Any]:
         """Every text a person can read on the page, with where it is.

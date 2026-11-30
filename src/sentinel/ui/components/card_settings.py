@@ -84,20 +84,12 @@ def _browser_fields(card: Callable[[], Card], settings: Settings) -> None:
         "Offline works in every browser. Weak and medium slow the connection "
         "down, which only Chrome, Edge and Chromium can do."
     )
-    wait = ui.number(
+    _wait_field(
+        card,
+        settings,
         "Implicit wait: every step waits for its element up to",
-        value=session.wait,
-        min=0.5,
-        max=3600,
-        suffix="s",
-        placeholder=f"As in Settings ({project.timeout_ms / 1000:g} s)",
-        on_change=lambda event: setattr(
-            card().session, "wait", parse_wait(event.value)
-        ),
-    ).props("outlined dense clearable")
-    wait.tooltip(
         "How long a step looks for its element, or waits for a check to hold, "
-        "before it fails. A single step can have a time of its own under Details."
+        "before it fails. A single step can have a time of its own under Details.",
     )
     agent = ui.input(
         "User agent",
@@ -111,6 +103,26 @@ def _browser_fields(card: Callable[[], Card], settings: Settings) -> None:
         "What the browser tells a site it is. Leave empty unless a site must "
         "see a particular browser."
     )
+
+
+def _wait_field(
+    card: Callable[[], Card], settings: Settings, label: str, tooltip: str
+) -> None:
+    """How long the steps of this card wait; empty for the project's time."""
+    from nicegui import ui
+
+    wait = ui.number(
+        label,
+        value=card().session.wait,
+        min=0.5,
+        max=3600,
+        suffix="s",
+        placeholder=f"As in Settings ({settings.browser.timeout_ms / 1000:g} s)",
+        on_change=lambda event: setattr(
+            card().session, "wait", parse_wait(event.value)
+        ),
+    ).props("outlined dense clearable")
+    wait.tooltip(tooltip)
 
 
 def _session_fields(card: Callable[[], Card], settings: Settings) -> None:
@@ -164,11 +176,16 @@ def card_settings(
     object when it reloads the card, and a control still holding the old one
     would change a card nobody saves or runs. ``secrets_changed`` is called
     when a secret is added or removed.
+
+    A card that only calls an API has no browser, so everything that is about
+    one is left out: the window, the session, the device, and the scans of
+    pages for accessibility and localization.
     """
     from nicegui import ui
 
     start = card()
     settings = get_settings()
+    browser = start.uses_browser()
 
     def set_tags(event: Any) -> None:
         typed = (event.value or "").split(",")
@@ -177,13 +194,18 @@ def card_settings(
     with ui.expansion("Card settings", icon="tune").classes("w-full").props("dense"):
         with ui.grid().classes("w-full gap-4 grid-cols-1 md:grid-cols-2 pt-2"):
             url = ui.input(
-                "Start URL",
+                "Start URL" if browser else "Address of the API",
                 value=start.start_url,
                 on_change=lambda event: setattr(
                     card(), "start_url", (event.value or "").strip()
                 ),
             ).props("outlined dense")
-            url.tooltip("Used when a Navigate step names no address")
+            url.tooltip(
+                "Used when a Navigate step names no address"
+                if browser
+                else "A request whose address is a path, such as /orders, is "
+                "added to it"
+            )
             ui.input(
                 "Tags (comma separated)",
                 value=", ".join(start.tags),
@@ -195,10 +217,20 @@ def card_settings(
                 lambda value: setattr(card(), "group", value),
             )
             permanent_switch(get_cards().is_permanent(start.id), set_permanent)
-            _session_fields(card, settings)
-        ui.label("Browser for this card").classes("text-sm font-medium pt-4")
-        with ui.grid().classes("w-full gap-4 grid-cols-1 md:grid-cols-2"):
-            _browser_fields(card, settings)
+            if browser:
+                _session_fields(card, settings)
+            else:
+                _wait_field(
+                    card,
+                    settings,
+                    "Every request waits for its answer up to",
+                    "How long a request waits before it fails. A single step "
+                    "can have a time of its own under Details.",
+                )
+        if browser:
+            ui.label("Browser for this card").classes("text-sm font-medium pt-4")
+            with ui.grid().classes("w-full gap-4 grid-cols-1 md:grid-cols-2"):
+                _browser_fields(card, settings)
         secrets_form(
             card,
             lambda: read_source(
@@ -206,8 +238,9 @@ def card_settings(
             ),
             secrets_changed,
         )
-        accessibility_watch(card)
-        localization_form(card)
+        if browser:
+            accessibility_watch(card)
+            localization_form(card)
         if not free:
             description = ui.textarea(
                 "Description",
