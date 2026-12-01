@@ -1,0 +1,298 @@
+name: 'Example: Record shop app (iOS)'
+platform: ios
+description: 'Searches the records in the demo app, keeps the ones in stock, opens one and puts it in
+  the basket. It needs a Mac with Xcode, an iOS simulator that is running, and Appium with its xcuitest
+  driver. The run installs the demo app, which comes with Sentinel. The first run on a simulator takes
+  a few minutes: Appium builds the helper that drives it.'
+tags:
+- demo
+- ios
+group: Examples
+app:
+  id: dev.sentinel.recordshop
+  file: sentinel:record-shop-ios.zip
+  clear: true
+steps:
+- id: 212ad683
+  type: assert
+  text: the shop is open
+  options:
+    check: text
+    expected: Record Shop
+    locator:
+      strategy: test_id
+      value: title
+    match: equals
+  compiled:
+    kind: assert
+    check: text
+    target:
+      primary:
+        strategy: test_id
+        value: title
+    expected: Record Shop
+    match: equals
+  meta:
+    source_hash: a1ab3d20ba3e
+    compiled_at: '2026-11-30T23:53:28+00:00'
+    compiled_by: manual
+- id: df08bf28
+  type: action
+  text: type blue into the search field
+  options:
+    locator:
+      strategy: test_id
+      value: search
+    value: blue
+    verb: fill
+  compiled:
+    kind: action
+    verb: fill
+    target:
+      primary:
+        strategy: test_id
+        value: search
+    value: blue
+  meta:
+    source_hash: 8b1d65623141
+    compiled_at: '2026-11-30T23:53:28+00:00'
+    compiled_by: manual
+- id: b8f7bef3
+  type: action
+  text: press Search
+  options:
+    locator:
+      name: Search
+      strategy: role
+      value: button
+    verb: click
+  compiled:
+    kind: action
+    verb: click
+    target:
+      primary:
+        strategy: role
+        value: button
+        name: Search
+  meta:
+    source_hash: 9966028b637e
+    compiled_at: '2026-11-30T23:53:28+00:00'
+    compiled_by: manual
+- id: 8defafbb
+  type: assert
+  text: three records are found
+  options:
+    check: text
+    expected: 3 records
+    locator:
+      strategy: test_id
+      value: status
+    match: equals
+  compiled:
+    kind: assert
+    check: text
+    target:
+      primary:
+        strategy: test_id
+        value: status
+    expected: 3 records
+    match: equals
+  meta:
+    source_hash: dc49702b6565
+    compiled_at: '2026-11-30T23:53:28+00:00'
+    compiled_by: manual
+- id: 592cb429
+  type: assert
+  text: every title has blue in it
+  options:
+    check: each_text
+    expected: blue
+    locator:
+      strategy: test_id
+      value: record_title
+  compiled:
+    kind: assert
+    check: each_text
+    target:
+      primary:
+        strategy: test_id
+        value: record_title
+    expected: blue
+  meta:
+    source_hash: 90081f74c708
+    compiled_at: '2026-11-30T23:53:28+00:00'
+    compiled_by: manual
+- id: b5a7ae38
+  type: action
+  text: only the ones in stock
+  options:
+    locator:
+      strategy: test_id
+      value: in_stock
+    verb: check
+  compiled:
+    kind: action
+    verb: check
+    target:
+      primary:
+        strategy: test_id
+        value: in_stock
+  meta:
+    source_hash: 7f62de96f3da
+    compiled_at: '2026-11-30T23:53:28+00:00'
+    compiled_by: manual
+- id: b6ee5ed4
+  type: assert
+  text: two records are left
+  options:
+    check: count
+    expected: '2'
+    locator:
+      strategy: test_id
+      value: record_title
+  compiled:
+    kind: assert
+    check: count
+    target:
+      primary:
+        strategy: test_id
+        value: record_title
+    expected: '2'
+  meta:
+    source_hash: ee1aa7ab874b
+    compiled_at: '2026-11-30T23:53:28+00:00'
+    compiled_by: manual
+- id: ab72c5a5
+  type: action
+  text: open Blue Train
+  options:
+    locator:
+      strategy: text
+      value: Blue Train
+    verb: click
+  compiled:
+    kind: action
+    verb: click
+    target:
+      primary:
+        strategy: text
+        value: Blue Train
+  meta:
+    source_hash: f2e3ed3455c0
+    compiled_at: '2026-11-30T23:53:28+00:00'
+    compiled_by: manual
+- id: 2dd6b0a6
+  type: assert
+  text: it is in stock
+  options:
+    check: text
+    expected: In stock
+    locator:
+      strategy: test_id
+      value: detail_stock
+  compiled:
+    kind: assert
+    check: text
+    target:
+      primary:
+        strategy: test_id
+        value: detail_stock
+    expected: In stock
+  meta:
+    source_hash: 6c195112c165
+    compiled_at: '2026-11-30T23:53:28+00:00'
+    compiled_by: manual
+- id: 992120e8
+  type: action
+  text: add it to the basket
+  options:
+    locator:
+      strategy: test_id
+      value: add_to_basket
+    verb: click
+  compiled:
+    kind: action
+    verb: click
+    target:
+      primary:
+        strategy: test_id
+        value: add_to_basket
+  meta:
+    source_hash: 19ecc36086a3
+    compiled_at: '2026-11-30T23:53:28+00:00'
+    compiled_by: manual
+- id: 5b3ba67f
+  type: assert
+  text: the basket has it
+  options:
+    check: text
+    expected: 'Added to your basket: Blue Train'
+    locator:
+      strategy: test_id
+      value: detail_status
+  compiled:
+    kind: assert
+    check: text
+    target:
+      primary:
+        strategy: test_id
+        value: detail_status
+    expected: 'Added to your basket: Blue Train'
+  meta:
+    source_hash: 1b1941196f2f
+    compiled_at: '2026-11-30T23:53:28+00:00'
+    compiled_by: manual
+- id: 4fdb36e3
+  type: action
+  text: go back
+  options:
+    value: back
+    verb: press
+  compiled:
+    kind: action
+    verb: press
+    value: back
+  meta:
+    source_hash: 41a60c950e4a
+    compiled_at: '2026-11-30T23:53:28+00:00'
+    compiled_by: manual
+- id: 81e7d0e4
+  type: assert
+  text: the search is as it was left
+  options:
+    check: value
+    expected: blue
+    locator:
+      strategy: test_id
+      value: search
+  compiled:
+    kind: assert
+    check: value
+    target:
+      primary:
+        strategy: test_id
+        value: search
+    expected: blue
+  meta:
+    source_hash: 06c7239f3df2
+    compiled_at: '2026-11-30T23:53:28+00:00'
+    compiled_by: manual
+- id: c0ae8e84
+  type: assert
+  text: the switch is still on
+  options:
+    check: checked
+    locator:
+      strategy: test_id
+      value: in_stock
+  compiled:
+    kind: assert
+    check: checked
+    target:
+      primary:
+        strategy: test_id
+        value: in_stock
+  meta:
+    source_hash: eea4a2dd6b57
+    compiled_at: '2026-11-30T23:53:28+00:00'
+    compiled_by: manual

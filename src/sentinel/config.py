@@ -263,9 +263,12 @@ class MobileSettings:
     # True: when nothing answers at a local address, Appium is started for
     # the run and stopped after it.
     start_appium: bool = True
-    # The device to use, by its serial number as ``adb devices`` lists it.
-    # Empty: the one device that is connected.
+    # The Android device to use, by its serial number as ``adb devices``
+    # lists it. Empty: the one device that is connected.
     device: str = ""
+    # The iOS simulator or iPhone to use, by its id as ``xcrun simctl list``
+    # gives it. Empty: the simulator that is running.
+    ios_device: str = ""
 
 
 @dataclass(frozen=True)

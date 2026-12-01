@@ -1101,6 +1101,7 @@ class TestTheForms:
             "web": "Web",
             "api": "API",
             "android": "Android",
+            "ios": "iOS",
         }
         step = Step(type=StepType.NAVIGATE, text="open the shop")
         set_platform(step, "web")

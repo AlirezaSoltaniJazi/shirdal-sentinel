@@ -165,7 +165,8 @@ class DeviceSession:
             AppiumError: When no device takes it.
         """
         asked = {"capabilities": {"alwaysMatch": capabilities, "firstMatch": [{}]}}
-        answer = server.call("POST", "/session", asked, timeout_s=240)
+        # The first session on an iOS simulator builds a helper app first.
+        answer = server.call("POST", "/session", asked, timeout_s=600)
         if not isinstance(answer, dict) or not answer.get("sessionId"):
             raise AppiumError("Appium opened no session")
         return cls(server, str(answer["sessionId"]), answer.get("capabilities") or {})

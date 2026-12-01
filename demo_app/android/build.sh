@@ -2,7 +2,7 @@
 # Builds the demo app the Android example card runs against, with the Android
 # SDK's own tools and no build system: the app is two small screens.
 #
-#   ANDROID_HOME=~/Library/Android/sdk sh demo_app/build.sh
+#   ANDROID_HOME=~/Library/Android/sdk sh demo_app/android/build.sh
 #
 # The result is written to src/sentinel/demo_app/record-shop.apk.
 set -eu
@@ -12,7 +12,7 @@ sdk=${ANDROID_HOME:?Set ANDROID_HOME to the folder of the Android SDK}
 tools=$(ls -d "$sdk"/build-tools/* | grep -v rc | sort -V | tail -1)
 platform=$(ls -d "$sdk"/platforms/android-* | sort -V | tail -1)/android.jar
 work=$(mktemp -d)
-out="$here/../src/sentinel/demo_app"
+out="$here/../../src/sentinel/demo_app"
 mkdir -p "$work/gen" "$work/classes" "$work/dex" "$out"
 
 "$tools/aapt2" compile --dir "$here/res" -o "$work/res.zip"

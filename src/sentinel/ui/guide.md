@@ -23,9 +23,8 @@ the card replays without Claude, so runs are fast and cost nothing.
 The Cards page has a section per platform: **Web**, **API**, **Android** and
 **iOS**. Web cards test pages in a browser. API cards call the server behind
 the app: see **API cards** below. Android cards test an app on a phone or an
-emulator: see **Android cards** below. iOS is under development: its section
-says so and takes no cards yet. **New card** asks which platform the new card
-is of.
+emulator, and iOS cards on an iPhone simulator: see **Android cards** and
+**iOS cards** below. **New card** asks which platform the new card is of.
 
 ## Steps
 
@@ -149,6 +148,27 @@ and what it keeps can be used in the app's steps as `{{name}}`.
 Accessibility scans, localization checks, extract steps, free cards, the
 recorder and video are for web cards only. **Example: Record shop app
 (Android)** installs the demo app that comes with Sentinel and runs against it.
+
+### iOS cards
+
+An iOS card tests an app on an iPhone simulator. It is written and run like an
+Android card.
+
+**Before the first run:** a Mac with Xcode; Appium with its iOS driver
+(`appium driver install xcuitest`); and a simulator that is running (Xcode ›
+Open Developer Tool › Simulator). The first run on a simulator takes a few
+minutes, while Appium builds the helper that drives it.
+
+**The card's app** is named by its bundle id. Under **Card settings** you can
+name an `.app` folder (or a `.zip` of one) to install first.
+
+**What differs.** An iPhone has no Back key: *Press the Back key* touches the
+back button of the screen. An element is found by its accessibility
+identifier (`test_id`), its accessibility label (`label`), what it is and says
+(`role`), its text, a field's placeholder, or an XPath.
+
+**Example: Record shop app (iOS)** installs the demo app on the running
+simulator and runs the same steps as the Android example.
 
 ### Waiting
 

@@ -1,5 +1,8 @@
 """Opens the app a card tests on a device, and closes everything again."""
 
+import json
+import shutil
+import subprocess
 from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path
@@ -7,6 +10,7 @@ from typing import Any
 
 from sentinel.config import Settings
 from sentinel.engine.android import AndroidDriver
+from sentinel.engine.app import AppDriver
 from sentinel.engine.appium import (
     Appium,
     AppiumError,
@@ -14,16 +18,23 @@ from sentinel.engine.appium import (
     start_server,
     stop_server,
 )
+from sentinel.engine.ios import IosDriver
 from sentinel.models import AppConfig, Card
+from sentinel.platforms import Platform
 
 NO_DEVICE = (
     "No Android device is connected. Start an emulator (Android Studio, Device "
     "Manager) or plug in a phone with USB debugging switched on, and check that "
     "'adb devices' lists it."
 )
+NO_SIMULATOR = (
+    "No iOS simulator is running. Start one (Xcode, Open Developer Tool, "
+    "Simulator, or 'xcrun simctl boot' with the name of a device), or name a "
+    "device under Card settings."
+)
 NO_APP = (
     "This card names no app. Give it one under Card settings: the package name "
-    "of the app, such as com.example.shop."
+    "of the app on Android, or its bundle id on iOS, such as com.example.shop."
 )
 
 
@@ -44,9 +55,55 @@ def app_file(name: str, root: Path) -> Path:
 class DeviceOpen:
     """An app that is open on a device, or why it could not be opened."""
 
-    driver: AndroidDriver | None = None
+    driver: AppDriver | None = None
     error: str | None = None
     device: str = ""  # the device the run uses, in words
+
+
+def running_simulators() -> list[dict[str, str]]:
+    """The iOS simulators that are running: each with its ``udid`` and ``name``.
+
+    Empty where there is no Xcode, and when none is running.
+    """
+    program = shutil.which("xcrun")
+    if program is None:
+        return []
+    try:
+        # A fixed program with a fixed list of arguments, and no shell.
+        listed = subprocess.run(
+            [program, "simctl", "list", "devices", "booted", "--json"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        devices = json.loads(listed.stdout or "{}").get("devices", {})
+    except OSError, ValueError, subprocess.SubprocessError:
+        return []
+    return [
+        {"udid": str(item.get("udid", "")), "name": str(item.get("name", ""))}
+        for found in devices.values()
+        for item in found
+        if item.get("state") == "Booted"
+    ]
+
+
+def ios_capabilities(device: str) -> dict[str, Any]:
+    """What Appium is asked for: a simulator or an iPhone, left as it is."""
+    return {
+        "platformName": "iOS",
+        "appium:automationName": "XCUITest",
+        "appium:udid": device,
+        "appium:noReset": True,
+        "appium:newCommandTimeout": 600,
+        # The simulator runs without its window; open Simulator to watch it.
+        "appium:isHeadless": True,
+        # The first session on a simulator builds the helper app that drives
+        # it, which takes a few minutes.
+        "appium:wdaLaunchTimeout": 480000,
+        # A screen that keeps moving is read after a second, not after ten.
+        "appium:waitForIdleTimeout": 1,
+    }
 
 
 def capabilities(app: AppConfig, device: str) -> dict[str, Any]:
@@ -76,20 +133,23 @@ def why_not(error: AppiumError) -> str:
         return NO_DEVICE
     if "was not in the list of connected devices" in lowered:
         return f"{NO_DEVICE} ({text})"
-    if "uiautomator2" in lowered and "driver" in lowered and "find" in lowered:
+    if "could not find a driver" in lowered or "driver to support" in lowered:
+        name = "xcuitest" if "xcuitest" in lowered else "uiautomator2"
+        system = "iOS" if name == "xcuitest" else "Android"
         return (
-            "Appium has no driver for Android. Install it with "
-            f"'appium driver install uiautomator2'. ({text})"
+            f"Appium has no driver for {system}. Install it with "
+            f"'appium driver install {name}'. ({text})"
         )
     return text
 
 
-def _device_label(session: DeviceSession) -> str:
+def _device_label(session: DeviceSession, system: str, name: str = "") -> str:
     """The device a session runs on: ``Pixel 9 · Android 16``."""
     seen = session.capabilities
-    name = seen.get("deviceModel") or seen.get("deviceName") or "Android device"
+    name = name or seen.get("deviceModel") or seen.get("deviceName") or ""
+    name = name or f"{system} device"
     version = seen.get("platformVersion")
-    return f"{name} · Android {version}" if version else str(name)
+    return f"{name} · {system} {version}" if version else str(name)
 
 
 class DeviceSessions:
@@ -99,9 +159,12 @@ class DeviceSessions:
     allow it; what this run started, this run stops.
     """
 
-    def __init__(self, settings: Settings, card: Card) -> None:
+    def __init__(
+        self, settings: Settings, card: Card, platform: Platform = Platform.ANDROID
+    ) -> None:
         self._settings = settings
         self._card = card
+        self._ios = platform is Platform.IOS
         self._stack = ExitStack()
 
     def _prepare(self, session: DeviceSession, app: AppConfig) -> str:
@@ -109,19 +172,22 @@ class DeviceSessions:
         try:
             if app.file.strip():
                 path = app_file(app.file.strip(), self._settings.root)
-                if not path.is_file():
+                if not path.exists():
                     return f"The app file {app.file} is not there"
                 self._install(session, app, path)
             if app.clear:
-                session.mobile("clearApp", appId=app.id)
+                key = "bundleId" if self._ios else "appId"
+                session.mobile("clearApp", **{key: app.id})
         except AppiumError as error:
             return f"The app could not be made ready: {error}"
         return ""
 
-    @staticmethod
-    def _install(session: DeviceSession, app: AppConfig, path: Path) -> None:
+    def _install(self, session: DeviceSession, app: AppConfig, path: Path) -> None:
         """Install an app file. A device refuses a build signed with another
         key than the one it has: that one is removed first, then."""
+        if self._ios:
+            session.mobile("installApp", app=str(path))
+            return
         try:
             session.mobile("installApp", appPath=str(path))
         except AppiumError as error:
@@ -147,16 +213,26 @@ class DeviceSessions:
             if running is None:
                 return DeviceOpen(error=problem)
             self._stack.callback(stop_server, running)
+        asked, name = capabilities(app, mobile.device), ""
+        if self._ios:
+            device = (app.device or mobile.ios_device).strip()
+            running = running_simulators()
+            if not device and not running:
+                return DeviceOpen(error=NO_SIMULATOR)
+            device = device or running[0]["udid"]
+            name = next((s["name"] for s in running if s["udid"] == device), "")
+            asked = ios_capabilities(device)
         try:
-            session = DeviceSession.open(server, capabilities(app, mobile.device))
+            session = DeviceSession.open(server, asked)
         except AppiumError as error:
             return DeviceOpen(error=why_not(error))
         self._stack.callback(session.close)
-        label = _device_label(session)
+        label = _device_label(session, "iOS" if self._ios else "Android", name)
         problem = self._prepare(session, app)
         if problem:
             return DeviceOpen(error=problem, device=label)
-        driver = AndroidDriver(session, app.id.strip())
+        kind = IosDriver if self._ios else AndroidDriver
+        driver: AppDriver = kind(session, app.id.strip())
         opened = driver.goto("")
         if not opened.success:
             return DeviceOpen(

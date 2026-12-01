@@ -595,49 +595,6 @@ class TestSecrets:
 
 
 class TestPlatforms:
-    def test_only_what_is_built_runs(
-        self, project: pytest.Pytester, site_url: str
-    ) -> None:
-        cards = project.path / "cards"
-        (cards / "app.card.yaml").write_text(
-            f"name: App\nplatform: ios\nstart_url: {site_url}\n"
-            "steps:\n  - type: navigate\n    text: open the shop\n",
-            encoding="utf-8",
-        )
-        (cards / "mixed.card.yaml").write_text(
-            f"name: The page, then the app\nstart_url: {site_url}\n"
-            "steps:\n"
-            "  - type: navigate\n    text: open the shop\n"
-            "  - type: navigate\n    text: open the app\n    platform: ios\n"
-            "  - type: assert\n    text: the title is right\n"
-            "    options: {check: title, expected: Record Shop}\n",
-            encoding="utf-8",
-        )
-        app = project.runpytest_subprocess(
-            str(cards / "app.card.yaml"), "--sentinel-run-id", "app"
-        )
-        app.assert_outcomes(failed=1)
-        app.stdout.fnmatch_lines(
-            ["*iOS cards are under development*this card did not run*"]
-        )
-        runs = RunStore(project.path / ".sentinel" / "runs.db")
-        record = runs.get("app")
-        assert record is not None and record.platform == "ios"
-        assert not record.steps
-
-        mixed = project.runpytest_subprocess(
-            str(cards / "mixed.card.yaml"), "--sentinel-run-id", "mixed"
-        )
-        mixed.assert_outcomes(failed=1)
-        record = runs.get("mixed")
-        assert record is not None and record.platform == "web"
-        assert [(step["platform"], step["status"]) for step in record.steps] == [
-            ("web", "passed"),
-            ("ios", "error"),
-            ("web", "skipped"),
-        ]
-        assert "this step did not run" in record.steps[1]["message"]
-
     def test_an_api_card_opens_no_browser(
         self,
         project: pytest.Pytester,
@@ -722,6 +679,36 @@ class TestPlatforms:
         record = RunStore(project.path / ".sentinel" / "runs.db").get("app")
         assert record is not None and record.platform == "android"
         assert (record.browser, record.device) == ("", "emulator-5554 · Android 16")
+        assert shop.query == "blue" and shop.calls[-1] == ("close",)
+
+    def test_an_ios_card_runs_in_its_app(self, project: pytest.Pytester) -> None:
+        cards = project.path / "cards"
+        (cards / "app.card.yaml").write_text(
+            "name: Shop app\nplatform: ios\n"
+            f"app: {{id: {PACKAGE}, file: 'sentinel:record-shop-ios.zip'}}\n"
+            "steps:\n"
+            "  - type: action\n    text: search for blue\n"
+            "    options: {verb: fill, value: blue, submit: true,\n"
+            "              locator: {strategy: test_id, value: search}}\n"
+            "  - type: assert\n    text: three records\n"
+            "    options: {check: text, expected: 3 records,\n"
+            "              locator: {strategy: test_id, value: status}}\n",
+            encoding="utf-8",
+        )
+        shop = FakeShop(ios=True)
+        with fake_appium(shop) as server:
+            with (project.path / "pyproject.toml").open("a", encoding="utf-8") as file:
+                file.write(
+                    f'\n[tool.sentinel.mobile]\nappium_url = "{server.url}"\n'
+                    'ios_device = "SIM-1"\n'
+                )
+            run = project.runpytest_subprocess(
+                str(cards / "app.card.yaml"), "--sentinel-run-id", "app", "-m", "ios"
+            )
+        run.assert_outcomes(passed=1)
+        record = RunStore(project.path / ".sentinel" / "runs.db").get("app")
+        assert record is not None and record.platform == "ios"
+        assert (record.browser, record.device) == ("", "iOS device · iOS 26.5")
         assert shop.query == "blue" and shop.calls[-1] == ("close",)
 
     def test_the_platform_is_a_marker(self, project: pytest.Pytester) -> None:

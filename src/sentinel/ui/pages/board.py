@@ -72,7 +72,13 @@ _START: dict[Platform, tuple[str, str, str, str]] = {
         "element on the screen once, as it does on a web page.",
     ),
 }
-_START[Platform.IOS] = _START[Platform.ANDROID]
+_START[Platform.IOS] = (
+    "App: its bundle id",
+    "com.example.shop",
+    "The name iOS knows the app by. The run opens this app on the simulator "
+    "before the first step.",
+    _START[Platform.ANDROID][3],
+)
 
 
 def _platform_picker(chosen: Platform, choose: Callable[[Platform], None]) -> None:

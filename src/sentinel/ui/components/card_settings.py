@@ -5,6 +5,7 @@ from typing import Any
 
 from sentinel.config import BROWSERS, DEVICES, NETWORKS, Settings
 from sentinel.models import AppConfig, Card
+from sentinel.platforms import Platform
 from sentinel.profiles import find_profile, list_profiles
 from sentinel.secrets import read_source
 from sentinel.ui.board_tabs import group_names
@@ -125,6 +126,36 @@ def _wait_field(
     wait.tooltip(tooltip)
 
 
+# What the fields of a card's app are called on each kind of device.
+APP_WORDS: dict[Platform, dict[str, str]] = {
+    Platform.ANDROID: {
+        "id": "App: its package name",
+        "id_tip": "The name Android knows the app by, such as com.example.shop. "
+        "The run opens this app on the device before the first step.",
+        "file": "builds/shop.apk",
+        "file_tip": "An .apk file, as a path from the project's folder. Leave "
+        "empty when the app is on the device already.",
+        "device": "The one that is connected",
+        "device_tip": "The serial number 'adb devices' lists, such as "
+        "emulator-5554. Empty: as the Settings page says, or the one device "
+        "that is connected.",
+    },
+    Platform.IOS: {
+        "id": "App: its bundle id",
+        "id_tip": "The name iOS knows the app by, such as com.example.shop. The "
+        "run opens this app on the simulator before the first step.",
+        "file": "builds/Shop.app",
+        "file_tip": "An .app folder built for the simulator, or a .zip or .ipa "
+        "of one, as a path from the project's folder. Leave empty when the app "
+        "is on the device already.",
+        "device": "The simulator that is running",
+        "device_tip": "The id 'xcrun simctl list devices' gives, a long row of "
+        "letters and digits. Empty: as the Settings page says, or the "
+        "simulator that is running.",
+    },
+}
+
+
 def set_app(card: Card, name: str, value: Any) -> None:
     """Change one thing about the app a card tests, making the entry if needed."""
     app = card.app or AppConfig()
@@ -137,34 +168,28 @@ def _app_fields(card: Callable[[], Card], settings: Settings) -> None:
     from nicegui import ui
 
     app = card().app or AppConfig()
+    ios = Platform.IOS in card().device_platforms()
+    words = APP_WORDS[Platform.IOS if ios else Platform.ANDROID]
+    usual = settings.mobile.ios_device if ios else settings.mobile.device
 
     def own(name: str) -> Callable[[Any], None]:
         return lambda event: set_app(card(), name, event.value or "")
 
-    ui.input("App: its package name", value=app.id, on_change=own("id")).props(
+    ui.input(words["id"], value=app.id, on_change=own("id")).props(
         "outlined dense"
-    ).tooltip(
-        "The name Android knows the app by, such as com.example.shop. The run "
-        "opens this app on the device before the first step."
-    )
+    ).tooltip(words["id_tip"])
     ui.input(
         "App file to install first (optional)",
         value=app.file,
-        placeholder="builds/shop.apk",
+        placeholder=words["file"],
         on_change=own("file"),
-    ).props("outlined dense clearable").tooltip(
-        "An .apk file, as a path from the project's folder. Leave empty when "
-        "the app is on the device already."
-    )
+    ).props("outlined dense clearable").tooltip(words["file_tip"])
     ui.input(
         "Device (optional)",
         value=app.device,
-        placeholder=settings.mobile.device or "The one that is connected",
+        placeholder=usual or words["device"],
         on_change=own("device"),
-    ).props("outlined dense clearable").tooltip(
-        "The serial number 'adb devices' lists, such as emulator-5554. Empty: "
-        "as the Settings page says, or the one device that is connected."
-    )
+    ).props("outlined dense clearable").tooltip(words["device_tip"])
     ui.switch(
         "Clear the app's data before every run",
         value=app.clear,

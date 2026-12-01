@@ -100,10 +100,10 @@ a section of its own.
 | **Web** | Pages in a browser: click, type and check what a person sees | Available |
 | **API** | The server behind the app: send a request, check the answer, keep a value from it | Available |
 | **Android** | The Android app on a device or an emulator: tap, type and check | Available |
-| **iOS** | The iOS app on a device or a simulator | Under development |
+| **iOS** | The iOS app on a simulator: tap, type and check | Available |
 
-**New card** asks which platform the card is of. Web, API and Android can be
-chosen; iOS is shown as coming soon. The platform is a field of the card
+**New card** asks which platform the card is of: Web, API, Android or iOS.
+The platform is a field of the card
 file. A card without it is a web card, so
 cards written before platforms existed are unchanged:
 
@@ -115,8 +115,8 @@ platform: api
 One card can cross platforms: get a token from the API, use it in the browser,
 and check the result on the page. A request step runs on the API in any card,
 and any other step can name another platform than its card's
-(`platform: web`). See [API cards](#api-cards) and
-[Android cards](#android-cards). Until a platform is built, its
+(`platform: web`). See [API cards](#api-cards),
+[Android cards](#android-cards) and [iOS cards](#ios-cards). Until a platform is built, its
 section says so and takes no new cards; a card or a step of it does not run
 and says why, and `sentinel check` warns about it.
 
@@ -476,16 +476,17 @@ Sentinel comes with a small Android app, the Record Shop, as the demo site is
 for web cards. **Example: Record shop app (Android)** installs it on the
 connected device and runs against it: the card names it as
 `file: sentinel:record-shop.apk`. Its source and build script are in
-`demo_app/`.
+`demo_app/android/`.
 
 ### Where there is no device
 
-An Android card that finds no Appium or no device does not pass: it ends with
-an error that says what is missing. A card's platform is a pytest marker, so a
-machine without a device, such as most CI machines, leaves those cards out:
+An Android or iOS card that finds no Appium or no device does not pass: it
+ends with an error that says what is missing. A card's platform is a pytest
+marker, so a machine without a device, such as most CI machines, leaves those
+cards out:
 
 ```bash
-uv run pytest cards -m "not android"
+uv run pytest cards -m "not android and not ios"
 ```
 
 ### What Android cards do not do yet
@@ -496,6 +497,85 @@ uv run pytest cards -m "not android"
 - Runs are not recorded on video; a failed step gets a screenshot.
 - What is inside a web view of an app is seen only as far as Android describes it.
 - An emulator is not started by a run: start it first.
+
+## iOS cards
+
+An iOS card tests an app on an iPhone simulator. It is written like an
+Android card, and like a web card: the same step types and checks, steps in
+plain words that Claude compiles once, and replays with no AI.
+
+```yaml
+name: Search for a record
+platform: ios
+app:
+  id: com.example.shop          # the app's bundle id
+steps:
+- type: action
+  text: search for blue
+- type: assert
+  text: the status says 3 records
+- type: action
+  text: open Blue Train
+- type: action
+  text: go back
+```
+
+### What it needs
+
+- **A Mac with Xcode**, and **a simulator that is running**: start one from
+  Xcode (Open Developer Tool › Simulator), or with `xcrun simctl boot "iPhone 17"`.
+- **[Appium](https://appium.io)** with its iOS driver:
+  `npm install -g appium`, then `appium driver install xcuitest`.
+
+A run uses the simulator that is running, without its window. The first run on
+a simulator takes a few minutes: Appium builds the helper app that drives it.
+Later runs start in seconds.
+
+```toml
+[tool.sentinel.mobile]
+ios_device = ""    # the id of a simulator, from 'xcrun simctl list devices'; empty: the one running
+```
+
+### What differs from Android
+
+| | On iOS |
+|---|---|
+| `app.id` | The app's bundle id |
+| `app.file` | An `.app` folder built for the simulator, or a `.zip` or `.ipa` of one |
+| `app.clear` | Works on a simulator |
+| `app.device` | The id of a simulator |
+| Keys (`verb: press`) | `enter`, `home`, and `back`. An iPhone has no Back key: `back` touches the back button of the screen, and fails on a screen that has none |
+| `url` check | Compares `bundle id/title of the screen` |
+
+Locators read what iOS says about a view:
+
+| Strategy | Matches |
+|---|---|
+| `test_id` | The view's accessibility identifier |
+| `label` | Its accessibility label, which VoiceOver says |
+| `role` | What it is (`button`, `link`, `textbox`, `text`, `heading`, `switch`, `img`, `slider`, `combobox`, `list`, `dialog`), with `name` its text |
+| `text` | Its label; for a field, what is in it |
+| `placeholder` | The placeholder of an empty field |
+| `xpath` | A path through the views, such as `//XCUIElementTypeButton[@name='buy']` |
+
+Swiping, long presses, scrolling to an element that is further down, and
+using the API in the same card work as on Android.
+
+### The demo app and its example card
+
+The Record Shop demo app is there for iOS too. **Example: Record shop app
+(iOS)** installs it on the running simulator (`file: sentinel:record-shop-ios.zip`)
+and runs the same steps as the Android example. Its source and build script
+are in `demo_app/ios/`.
+
+### What iOS cards do not do yet
+
+- A real iPhone needs the signing set-up Appium describes for its helper app,
+  and was not tried: these cards were built and tested on simulators.
+- A simulator is not started by a run: start it first.
+- A picker wheel is not turned by `select`.
+- As on Android: no accessibility scans, localization checks, extract steps,
+  free cards, recorder or video.
 
 ## Card types
 
@@ -848,7 +928,7 @@ same names: they win over what is saved in the web app.
 ```bash
 uv run pytest cards                         # replay everything, no AI
 uv run pytest cards -m "smoke and not external"   # card tags are pytest markers
-uv run pytest cards -m "not android"        # leave out the cards that need a device
+uv run pytest cards -m "not android and not ios"   # leave out the cards that need a device
 uv run pytest cards --sentinel-compile      # let Claude compile new or edited steps
 uv run pytest cards --sentinel-heal         # let Claude repair broken locators
 uv run pytest cards --sentinel-headless     # hide the browser for every card
@@ -1588,10 +1668,11 @@ src/sentinel/
   favorites.py       the cards you starred
   demo.py            serves the demo site
   demo_api.py        the API of the demo shop
-  demo_app/          the demo Android app, built from demo_app/ at the top
+  demo_app/          the demo apps for Android and iOS, built from demo_app/ at the top
   engine/            driver (Playwright), locators, executor, runner, sessions,
                      api.py: the requests and checks of the API platform,
-                     appium.py, android.py and device.py: apps on a device
+                     appium.py, app.py, android.py, ios.py and device.py:
+                     apps on a device
   compiler/          Claude CLI adapter, prompts, compiler
   pytest_plugin.py   collects cards as pytest tests
   check.py           static card checks for the pre-commit hook
@@ -1600,7 +1681,7 @@ src/sentinel/
   ui/                web app (NiceGUI)
   demo_site/         pages used by the demo cards and the tests
 cards/               permanent cards, committed (the examples live here)
-demo_app/            source and build script of the demo Android app
+demo_app/            source and build scripts of the demo apps (android/, ios/)
 cards/local/         your personal cards, never committed
 tests/               unit and real-browser tests
 CHANGELOG.md         what changed in every release
