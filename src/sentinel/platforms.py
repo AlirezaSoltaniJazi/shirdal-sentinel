@@ -51,7 +51,7 @@ PLATFORMS: dict[Platform, PlatformInfo] = {
     Platform.IOS: PlatformInfo(
         "iOS",
         "phone_iphone",
-        False,
+        True,
         "The iOS app on a device or a simulator: tap, type and check.",
     ),
 }

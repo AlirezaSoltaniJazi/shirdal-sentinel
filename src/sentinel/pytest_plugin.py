@@ -27,7 +27,7 @@ from sentinel.engine.runner import CardRunner, RunOptions
 from sentinel.engine.session import Sessions, resolve_headless, resolve_video
 from sentinel.locator_store import ElementRow, LocatorStore, locator_diff
 from sentinel.models import AccessibilityWatch, Card
-from sentinel.platforms import PLATFORMS, Platform, is_available, not_built
+from sentinel.platforms import PLATFORMS, is_available, not_built
 from sentinel.results import CardResult, Status
 from sentinel.runs import RunStore, new_run_id
 from sentinel.secrets import Discreet, missing_message, read_source, resolve, split
@@ -312,9 +312,12 @@ def _run_card(
 ) -> CardResult:
     """Run the card with what its steps need: an app on a device, a browser,
     both, or neither."""
-    if not card.uses_device():
+    on_devices = card.device_platforms()
+    if not on_devices:
         return _in_browser(card, compiler, options, headless, sink)
-    devices = DeviceSessions(compiler.settings, card)
+    # One card tests one app, so it has one device platform (the check says
+    # so for a card that names two).
+    devices = DeviceSessions(compiler.settings, card, on_devices[0])
     try:
         opened = devices.open()
         if opened.driver is None:
@@ -323,7 +326,7 @@ def _run_card(
             result.platform = card.platform.value
             sink({"event": "card_finished", **result.to_dict()})
         else:
-            options.screens[Platform.ANDROID] = opened.driver
+            options.screens[on_devices[0]] = opened.driver
             result = _in_browser(card, compiler, options, headless, sink)
         result.device = opened.device
     finally:

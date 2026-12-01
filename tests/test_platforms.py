@@ -1,5 +1,6 @@
 """Platforms: a card's home, a step's own, and what is not built yet."""
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -39,14 +40,29 @@ def _names(loads: list[CardLoad]) -> list[str]:
     return [load.card.id if load.card else str(load.error) for load in loads]
 
 
+@pytest.fixture
+def soon(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Make iOS a platform that is still under development.
+
+    All four platforms are built. What a platform that is not built does is
+    kept, for the next one, and is tested by taking one back.
+    """
+    unbuilt = replace(PLATFORMS[Platform.IOS], available=False)
+    monkeypatch.setitem(PLATFORMS, Platform.IOS, unbuilt)
+
+
 class TestThePlatforms:
-    def test_web_and_api_can_run_and_the_others_are_announced(self) -> None:
+    def test_every_platform_can_run(self) -> None:
         assert list(PLATFORMS) == [
             Platform.WEB,
             Platform.API,
             Platform.ANDROID,
             Platform.IOS,
         ]
+        assert available() == list(PLATFORMS)
+
+    @pytest.mark.usefixtures("soon")
+    def test_a_platform_that_is_not_built_is_announced(self) -> None:
         assert available() == [Platform.WEB, Platform.API, Platform.ANDROID]
         assert not is_available(Platform.IOS)
         assert not_built(Platform.IOS) == (
@@ -110,6 +126,7 @@ class TestCards:
         assert _step().source_hash() == before
         assert _step(platform=Platform.API).source_hash() != before
 
+    @pytest.mark.usefixtures("soon")
     def test_the_check_says_what_will_not_run(self, tmp_path: Path) -> None:
         card = Card(
             name="Mixed",
@@ -125,6 +142,33 @@ class TestCards:
 
 
 class TestRuns:
+    @pytest.mark.usefixtures("soon")
+    def test_a_step_of_a_platform_that_is_not_built_stops_its_row(
+        self, settings: Settings, site_url: str
+    ) -> None:
+        request = Step(type=StepType.REQUEST, text="GET /api/records")
+        card = Card(
+            id="mixed",
+            name="Records, then the app",
+            platform=Platform.API,
+            start_url=site_url,
+            steps=[
+                request,
+                _step("open the app", platform=Platform.IOS),
+                request.model_copy(update={"id": "again"}),
+            ],
+        )
+        # The card needs no device: the step on iOS does not run at all.
+        assert not card.uses_device() and card.device_platforms() == []
+        result = CardRunner(None, Compiler(settings, None), RunOptions()).run(card)
+        assert [(step.platform, step.status.value) for step in result.steps] == [
+            ("api", "passed"),
+            ("ios", "error"),
+            ("api", "skipped"),
+        ]
+        assert result.steps[1].message == not_built(Platform.IOS, "step")
+
+    @pytest.mark.usefixtures("soon")
     def test_a_card_of_a_platform_that_is_not_built_does_not_run(
         self, settings: Settings
     ) -> None:
@@ -167,6 +211,18 @@ class TestTheBoard:
         assert len(cards_of_platform(loads, Platform.API)) == 1
         assert cards_of_platform(loads, Platform.IOS) == []
 
+    def test_every_section_takes_cards(self) -> None:
+        loads = [_load("shop", Platform.WEB), _load("app", Platform.IOS)]
+        assert platform_choices(loads) == {
+            "web": "Web (1)",
+            "api": "API (0)",
+            "android": "Android (0)",
+            "ios": "iOS (1)",
+        }
+        assert all(ready for _, _, ready in platform_buttons())
+        assert new_card_platform(Platform.IOS) is Platform.IOS
+
+    @pytest.mark.usefixtures("soon")
     def test_the_sections_say_what_is_ready(self) -> None:
         loads = [_load("shop", Platform.WEB), _load("cart", Platform.WEB)]
         assert platform_choices(loads) == {
@@ -176,6 +232,7 @@ class TestTheBoard:
             "ios": "iOS · soon",
         }
 
+    @pytest.mark.usefixtures("soon")
     def test_a_new_card_is_of_a_platform_that_is_built(self) -> None:
         # Every platform is offered; one under development cannot be chosen.
         assert platform_buttons() == [

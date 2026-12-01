@@ -27,11 +27,11 @@ jobs:
           demo=$!
           trap 'kill "$demo" 2>/dev/null || true' EXIT
           sleep 2
-          # A card's platform is a marker. Android cards need a device and
-          # Appium, which this machine does not have: their tests run against
-          # a stand-in for the device, in the step before.
-          uv run pytest cards -m "not external and not android" --sentinel-headless
-          uv run pytest cards -m "not external and not android" --sentinel-headless --sentinel-browser firefox
+          # A card's platform is a marker. Android and iOS cards need a
+          # device and Appium, which this machine does not have: their tests
+          # run against a stand-in for the device, in the step before.
+          uv run pytest cards -m "not external and not android and not ios" --sentinel-headless
+          uv run pytest cards -m "not external and not android and not ios" --sentinel-headless --sentinel-browser firefox
       - name: The package installs and runs outside the repository
         run: |
           # Built as a release builds it, installed into an environment of its

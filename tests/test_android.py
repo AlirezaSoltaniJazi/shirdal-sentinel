@@ -13,7 +13,8 @@ from sentinel.compiler.compiler import Compiler, app_target
 from sentinel.config import DEFAULT_LOCATOR_ORDER, Settings, load_settings
 from sentinel.describe import describe_compiled
 from sentinel.engine import appium
-from sentinel.engine.android import ONLY_IN_A_BROWSER, AndroidDriver, Screen
+from sentinel.engine.android import AndroidDriver, AndroidNode
+from sentinel.engine.app import ONLY_IN_A_BROWSER, Screen
 from sentinel.engine.appium import NOT_INSTALLED, Appium, AppiumError, DeviceSession
 from sentinel.engine.device import (
     NO_APP,
@@ -96,7 +97,7 @@ def _searched(shop: FakeShop, words: str = "box") -> None:
 class TestTheScreen:
     def test_a_view_is_found_the_ways_a_web_element_is(self, shop: FakeShop) -> None:
         _searched(shop)
-        screen = Screen(shop.source())
+        screen = Screen(shop.source(), AndroidNode)
         assert [node.text for node in screen.find(_id("search_button"))] == ["Search"]
         # An id can be written in full, as the device gives it.
         assert len(screen.find(_id(f"{PACKAGE}:id/status"))) == 1
@@ -115,7 +116,7 @@ class TestTheScreen:
 
     def test_what_a_view_is_comes_from_its_class(self, shop: FakeShop) -> None:
         _searched(shop)
-        screen = Screen(shop.source())
+        screen = Screen(shop.source(), AndroidNode)
         roles = {node.short_id: node.role for node in screen.nodes if node.short_id}
         assert roles == {
             "title": "heading",
@@ -135,7 +136,7 @@ class TestTheScreen:
 
     def test_the_nth_and_a_path(self, shop: FakeShop) -> None:
         _searched(shop)
-        screen = Screen(shop.source())
+        screen = Screen(shop.source(), AndroidNode)
         third = screen.find(_id("record_title").model_copy(update={"nth": 2}))
         assert [node.text for node in third] == ["Music Box Dancer"]
         assert screen.find(_id("record_title").model_copy(update={"nth": 9})) == []
@@ -158,13 +159,16 @@ class TestTheScreen:
             assert [node.text for node in found] == texts, path
 
     def test_a_field_that_shows_its_hint_holds_nothing(self, shop: FakeShop) -> None:
-        field = Screen(shop.source()).find(_id("search"))[0]
+        field = Screen(shop.source(), AndroidNode).find(_id("search"))[0]
         assert (field.text, field.hint, field.value) == ("Search records",) * 2 + ("",)
         shop.typed = "blue"
-        assert Screen(shop.source()).find(_id("search"))[0].value == "blue"
+        assert Screen(shop.source(), AndroidNode).find(_id("search"))[0].value == "blue"
 
     def test_a_screen_that_cannot_be_read_is_empty(self) -> None:
-        assert Screen("not xml").nodes == [] and Screen("").listed() == []
+        assert (
+            Screen("not xml", AndroidNode).nodes == []
+            and Screen("", AndroidNode).listed() == []
+        )
 
 
 class TestTheOutline:
@@ -203,7 +207,7 @@ class TestTheOutline:
             'role=text "7 records"',
             "text=7 records",
             'xpath=//android.widget.TextView[normalize-space()="7 records"]',
-            f"xpath={Screen(shop.source()).find(_id('status'))[0].path}",
+            f"xpath={Screen(shop.source(), AndroidNode).find(_id('status'))[0].path}",
         ]
         # An id that several views share does not tell one of them apart.
         title = build_target(driver, ref_of(outline, '"Boxer" id=record_title'), order)
@@ -295,7 +299,7 @@ class TestTouching:
         assert sideways.status is Status.FAILED
         assert "swipe takes one of: up, down, left, right" in sideways.message
         unknown = execute(driver, _act("press", value="F13"), 1000)
-        assert "no key called 'F13'" in unknown.message
+        assert "no key called 'f13'" in unknown.message
         assert execute(driver, _act("wait", value="0.1"), 1000).passed
 
     def test_what_only_a_browser_has_is_refused_in_plain_words(

@@ -31,8 +31,9 @@ WIDGET = "android.widget."
 class FakeShop:
     """The Record Shop app on a device, as far as a test can tell."""
 
-    def __init__(self, shown_rows: int = 20) -> None:
+    def __init__(self, shown_rows: int = 20, ios: bool = False) -> None:
         self.shown_rows = shown_rows  # how many records fit on the screen
+        self.ios = ios  # the screen is described the way an iPhone does it
         self.installed = True
         self.calls: list[tuple[Any, ...]] = []
         self.refuse_install = ""  # the error an install is refused with, once
@@ -69,7 +70,12 @@ class FakeShop:
             return [{"class": "TextView", "text": "Another app", "id": ""}]
         if self.screen == "detail" and self.record is not None:
             stocked = bool(self.record["in_stock"])
-            return [
+            # An iPhone has no Back key: the screen has a button for it.
+            back = [
+                {"class": "Button", "id": "BackButton", "text": "Record Shop"}
+                | {"touch": "back", "bar": True}
+            ]
+            return (back if self.ios else []) + [
                 {"class": "TextView", "id": "detail_title", "heading": True}
                 | {"text": self.record["title"]},
                 {"class": "TextView", "id": "detail_genre"}
@@ -129,8 +135,68 @@ class FakeShop:
             placed.append((view, box))
         return placed
 
+    def _ios_source(self) -> str:
+        """The screen as the XML an iPhone describes it with."""
+        kinds = {"TextView": "StaticText", "EditText": "TextField"}
+        kinds |= {"LinearLayout": "Other"}
+        prefix = "XCUIElementType"
+        app = self.other_app or PACKAGE
+        lines = [
+            '<?xml version="1.0" encoding="UTF-8"?>',
+            "<AppiumAUT>",
+            f'<{prefix}Application type="{prefix}Application" name="Record Shop" '
+            f'label="Record Shop" enabled="true" visible="true" x="0" y="0" '
+            f'width="{WIDTH}" height="2400" traits="" bundleId="{app}">',
+        ]
+        closing: list[str] = []
+        for view, (left, top, right, bottom) in self._placed():
+            if closing and not view.get("inside"):
+                lines.append(closing.pop())
+            kind = prefix + kinds.get(view["class"], view["class"])
+            text = view["text"]
+            attrs = {"type": kind, "enabled": view.get("enabled", True)}
+            attrs |= {
+                "visible": True,
+                "traits": "Header" if view.get("heading") else "",
+            }
+            if view["class"] == "EditText":
+                attrs |= {"value": text or view["hint"], "label": ""}
+                attrs |= {"placeholderValue": view["hint"]}
+            elif view["class"] == "Switch":
+                attrs |= {"value": "1" if view.get("checked") else "0", "label": text}
+            elif not view.get("row"):
+                attrs |= {"label": text, "value": text}
+            if view["id"] or attrs.get("label"):
+                attrs["name"] = view["id"] or attrs["label"]
+            attrs |= {
+                "x": left,
+                "y": top,
+                "width": right - left,
+                "height": bottom - top,
+            }
+            written = " ".join(
+                f"{name}={quoteattr(str(value).lower() if isinstance(value, bool) else str(value))}"
+                for name, value in attrs.items()
+            )
+            if view.get("bar"):
+                bar = f"{prefix}NavigationBar"
+                lines.append(
+                    f'<{bar} type="{bar}" name="{self.record["title"] if self.record else ""}" '
+                    f'enabled="true" visible="true" x="0" y="{top}" width="{WIDTH}" '
+                    f'height="{ROW}" traits=""><{kind} {written} /></{bar}>'
+                )
+            elif view.get("row"):
+                lines.append(f"<{kind} {written}>")
+                closing.append(f"</{kind}>")
+            else:
+                lines.append(f"<{kind} {written} />")
+        lines += [*closing, f"</{prefix}Application>", "</AppiumAUT>"]
+        return "\n".join(lines)
+
     def source(self) -> str:
         """The screen as the XML a device describes it with."""
+        if self.ios:
+            return self._ios_source()
         package = self.other_app or PACKAGE
         lines = [
             "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>",
@@ -203,6 +269,8 @@ class FakeShop:
             self.stock_only = not self.stock_only
         elif hit == "add":
             self.added = True
+        elif hit == "back":
+            self.screen = "list"
         elif isinstance(hit, tuple):
             self.screen, self.record, self.added = "detail", hit[1], False
 
@@ -224,6 +292,9 @@ class FakeShop:
         self.calls.append(("type", text, clear))
         if not self.focused:
             raise AppiumError("no field has the keyboard")
+        if text == "\n":  # the Return key of an iPhone's keyboard
+            self._search()
+            return
         self.typed = text if clear else self.typed + text
 
     def press_key(self, code: int) -> None:
@@ -237,7 +308,7 @@ class FakeShop:
     def mobile(self, command: str, **arguments: Any) -> Any:
         """Appium's own commands, as far as Sentinel uses them."""
         self.calls.append((command, arguments))
-        app = arguments.get("appId", "")
+        app = arguments.get("appId") or arguments.get("bundleId") or ""
         if command == "installApp":
             if self.refuse_install:
                 problem, self.refuse_install = self.refuse_install, ""
@@ -249,7 +320,7 @@ class FakeShop:
             self.clear()
         elif command == "terminateApp" and app == PACKAGE:
             self.clear()  # an app that is closed starts on its first screen
-        elif command == "activateApp":
+        elif command in ("activateApp", "launchApp"):
             if app == PACKAGE and not self.installed:
                 raise AppiumError(f"The app {PACKAGE} is not installed")
             self.other_app = "" if app == PACKAGE else app
@@ -257,6 +328,8 @@ class FakeShop:
             self.other_app = ""
         elif command == "getCurrentPackage":
             return self.other_app or PACKAGE
+        elif command == "activeAppInfo":
+            return {"bundleId": self.other_app or PACKAGE}
         elif command == "getCurrentActivity":
             return ".RecordActivity" if self.screen == "detail" else ".MainActivity"
         return None
@@ -313,6 +386,9 @@ class _Appium(BaseHTTPRequestHandler):
                 return
             server.capabilities = body["capabilities"]["alwaysMatch"]
             seen = {"deviceName": "emulator-5554", "platformVersion": "16"}
+            if server.capabilities.get("platformName") == "iOS":
+                seen = {"platformVersion": "26.5"}
+                seen["udid"] = server.capabilities["appium:udid"]
             self._answer({"sessionId": "s1", "capabilities": seen})
         elif path == "/source":
             self._answer(shop.source())

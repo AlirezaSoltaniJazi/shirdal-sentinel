@@ -165,6 +165,11 @@ def _check_app(card: Card, result: CardCheck) -> None:
             "the card has steps in an app but names no app: give it one under "
             "Card settings, or in the file as app: {id: com.example.shop}"
         )
+    if len(card.device_platforms()) > 1:
+        result.errors.append(
+            "the card has steps on Android and on iOS: a card tests one app, so "
+            "write one card for each"
+        )
     browser_only = {verb.value for verb in BROWSER_ONLY_VERBS}
     for index, step in enumerate(card.steps):
         if card.platform_of(step) not in DEVICES:

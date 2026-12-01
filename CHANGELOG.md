@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **iOS cards.** A card of the iOS platform tests an app on an iPhone
+  simulator, through Appium's XCUITest driver. It is written like an Android
+  card and a web card: the same step types and checks, steps in plain words
+  that Claude compiles once from the screen, fallbacks and self-healing. With
+  this, all four sections of the Cards page take cards.
+- A card names its app by its bundle id, and can have an `.app` folder, or a
+  `.zip` or `.ipa` of one, installed first.
+- Locators on iOS: the accessibility identifier (`test_id`), the accessibility
+  label (`label`), what a view is and says (`role`), its text, a field's
+  placeholder and XPath.
+- `press` with `back` touches the back button of the screen, since an iPhone
+  has no Back key; `enter` and `home` are there too.
+- A run uses the simulator that is running. `ios_device` under
+  `[tool.sentinel.mobile]`, and **Settings › Phones, tablets and emulators**,
+  name another.
+- The Record Shop demo app comes for iOS too, and **Example: Record shop app
+  (iOS)** installs it and runs the same steps as the Android example.
+- `sentinel check` reports a card with steps on Android and on iOS: a card
+  tests one app.
+
+### Changed
+
+- The driver of an app on a device is shared by Android and iOS; each
+  platform only says what it calls things and how it opens an app.
+- The source of the demo apps is in `demo_app/android/` and `demo_app/ios/`.
+
 ## [1.7.0] - 2026-11-30
 
 ### Added

@@ -232,10 +232,11 @@ def _mobile_card(settings: Settings) -> Reader:
     with ui.card().classes("w-full p-5 gap-4"):
         _section(
             "Phones, tablets and emulators",
-            "Android cards run in an app on a device. Appium drives the device: "
-            "install it with 'npm install -g appium' and 'appium driver install "
-            "uiautomator2'. Start an emulator, or plug in a phone with USB "
-            "debugging on, before a run.",
+            "Android and iOS cards run in an app on a device. Appium drives the "
+            "device: install it with 'npm install -g appium', then 'appium "
+            "driver install uiautomator2' for Android and 'appium driver "
+            "install xcuitest' for iOS. Start an emulator or a simulator, or "
+            "plug in a phone, before a run.",
         )
         address = ui.input("Address of Appium", value=settings.mobile.appium_url)
         address.props("outlined dense").classes("w-full")
@@ -244,7 +245,7 @@ def _mobile_card(settings: Settings) -> Reader:
             value=settings.mobile.start_appium,
         )
         device = ui.input(
-            "Device (optional)",
+            "Android device (optional)",
             value=settings.mobile.device,
             placeholder="The one that is connected",
         ).props("outlined dense clearable")
@@ -252,12 +253,22 @@ def _mobile_card(settings: Settings) -> Reader:
             "The serial number 'adb devices' lists, such as emulator-5554. "
             "Needed only when more than one device is connected."
         )
+        ios_device = ui.input(
+            "iOS simulator or iPhone (optional)",
+            value=settings.mobile.ios_device,
+            placeholder="The simulator that is running",
+        ).props("outlined dense clearable")
+        ios_device.classes("w-full").tooltip(
+            "The id 'xcrun simctl list devices' gives. Needed only when more "
+            "than one simulator is running."
+        )
 
     def read() -> dict[str, Any] | None:
         return {
             "appium_url": (address.value or "").strip(),
             "start_appium": bool(start.value),
             "device": (device.value or "").strip(),
+            "ios_device": (ios_device.value or "").strip(),
         }
 
     return read

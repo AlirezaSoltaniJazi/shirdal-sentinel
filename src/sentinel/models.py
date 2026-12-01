@@ -571,17 +571,19 @@ class SessionConfig(_Model):
 class AppConfig(_Model):
     """The app a card tests on a phone, a tablet or an emulator."""
 
-    # What the device knows the app by: its package name on Android, such as
-    # ``com.example.shop``.
+    # What the device knows the app by: its package name on Android and its
+    # bundle id on iOS, such as ``com.example.shop``.
     id: str = ""
-    # An app file to install before the run (``.apk``), as a path from the
-    # project's folder. Empty: the app is on the device already.
+    # An app file to install before the run, as a path from the project's
+    # folder: an ``.apk`` on Android; an ``.app`` folder, or a ``.zip`` or
+    # ``.ipa`` of one, on iOS. Empty: the app is on the device already.
     file: str = ""
     # True: the app's own data is cleared before the run, so it starts as it
     # does after it was installed: signed out, with nothing remembered.
     clear: bool = False
-    # The device to run on, by its serial number as ``adb devices`` lists it.
-    # Empty: as the Settings page says, or the one device that is connected.
+    # The device to run on: on Android its serial number as ``adb devices``
+    # lists it, on iOS the id of a simulator or an iPhone. Empty: as the
+    # Settings page says, or the one that is connected or running.
     device: str = ""
 
 
@@ -787,6 +789,14 @@ class Card(_Model):
             platform in DEVICES and is_available(platform)
             for platform in self.platforms()
         )
+
+    def device_platforms(self) -> list[Platform]:
+        """The platforms of the card that run in an app on a device, and are built."""
+        return [
+            platform
+            for platform in self.platforms()
+            if platform in DEVICES and is_available(platform)
+        ]
 
     def kept(self) -> list[str]:
         """Every name a step of the card keeps a value under. Like a secret,
