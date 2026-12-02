@@ -3,12 +3,14 @@
 import json
 import shutil
 import subprocess
+import time
 from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from sentinel.config import Settings
+from sentinel.devices import ready_for_run
 from sentinel.engine.android import AndroidDriver
 from sentinel.engine.app import AppDriver
 from sentinel.engine.appium import (
@@ -23,14 +25,14 @@ from sentinel.models import AppConfig, Card
 from sentinel.platforms import Platform
 
 NO_DEVICE = (
-    "No Android device is connected. Start an emulator (Android Studio, Device "
-    "Manager) or plug in a phone with USB debugging switched on, and check that "
-    "'adb devices' lists it."
+    "No Android device is connected. Start an emulator on the Devices page, or "
+    "plug in a phone with USB debugging switched on, and check that 'adb "
+    "devices' lists it."
 )
 NO_SIMULATOR = (
-    "No iOS simulator is running. Start one (Xcode, Open Developer Tool, "
-    "Simulator, or 'xcrun simctl boot' with the name of a device), or name a "
-    "device under Card settings."
+    "No iOS simulator is running. Start one on the Devices page, or name a "
+    "device under Card settings or on the Settings page: a run starts the "
+    "device it names."
 )
 NO_APP = (
     "This card names no app. Give it one under Card settings: the package name "
@@ -214,8 +216,22 @@ class DeviceSessions:
                 return DeviceOpen(error=problem)
             self._stack.callback(stop_server, running)
         asked, name = capabilities(app, mobile.device), ""
+        usual = mobile.ios_device if self._ios else mobile.device
+        device = (app.device or usual).strip()
+        fresh = False
+        if device:
+            # A device that is named is started when it is off, and found by
+            # its name as well as by what the system's tools call it.
+            ready = ready_for_run(
+                Platform.IOS if self._ios else Platform.ANDROID,
+                device,
+                log_dir=self._settings.data_dir / "devices",
+            )
+            if not ready.success:
+                return DeviceOpen(error=ready.message)
+            device, fresh = ready.serial, ready.fresh
+            asked["appium:udid"] = device
         if self._ios:
-            device = (app.device or mobile.ios_device).strip()
             running = running_simulators()
             if not device and not running:
                 return DeviceOpen(error=NO_SIMULATOR)
@@ -223,7 +239,7 @@ class DeviceSessions:
             name = next((s["name"] for s in running if s["udid"] == device), "")
             asked = ios_capabilities(device)
         try:
-            session = DeviceSession.open(server, asked)
+            session = self._session(server, asked, fresh)
         except AppiumError as error:
             return DeviceOpen(error=why_not(error))
         self._stack.callback(session.close)
@@ -239,6 +255,21 @@ class DeviceSessions:
                 error=f"The app {app.id} did not open: {opened.error}", device=label
             )
         return DeviceOpen(driver=driver, device=label)
+
+    @staticmethod
+    def _session(server: Appium, asked: dict[str, Any], fresh: bool) -> DeviceSession:
+        """Open a session; on a device that just started, try a second time.
+
+        A device that was switched on a moment ago can refuse its first
+        session while its last services come up.
+        """
+        try:
+            return DeviceSession.open(server, asked)
+        except AppiumError:
+            if not fresh:
+                raise
+            time.sleep(10)
+            return DeviceSession.open(server, asked)
 
     def close(self) -> None:
         """End the session, and stop Appium if this run started it."""

@@ -1,8 +1,9 @@
 """What Android calls things: its views, its keys, and how an app is opened."""
 
 import re
+import time
 
-from sentinel.engine.app import AppDriver, Node
+from sentinel.engine.app import AppDriver, Node, Screen
 from sentinel.engine.appium import AppiumError
 
 _BOUNDS = re.compile(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]")
@@ -108,10 +109,39 @@ class AndroidNode(Node):
         return next((node.get("package") for node in nodes), "")
 
 
+# The box Android puts over everything when its own interface is slow, which
+# an emulator that has just started often is: "System UI isn't responding".
+_SLOW_SYSTEM = "System UI"
+_WAIT_BUTTON = "android:id/aerr_wait"
+
+
 class AndroidDriver(AppDriver):  # pylint: disable=too-many-public-methods
     """An Android app on a phone, a tablet or an emulator."""
 
     NODE = AndroidNode
+
+    def look(self, fresh: bool = False) -> Screen:
+        """What is on the screen now, with Android's own "isn't responding"
+        box out of the way.
+
+        Only the box about the system's interface is answered, with Wait. One
+        about the app that is tested stays: that the app hangs is a finding.
+        """
+        screen = super().look(fresh)
+        for _ in range(3):
+            wait = [node for node in screen.nodes if _WAIT_BUTTON in node.ids]
+            about_system = any(
+                node.text.startswith(_SLOW_SYSTEM) for node in screen.nodes
+            )
+            if not wait or not about_system:
+                break
+            try:
+                self._session.tap(*wait[0].centre)
+            except AppiumError:
+                break
+            time.sleep(1.0 * self._pace)
+            screen = super().look(fresh=True)
+        return screen
 
     def url(self) -> str:
         """The app on the screen and its current screen: ``package/activity``."""

@@ -11,6 +11,8 @@ from playwright.sync_api import Browser, Playwright, sync_playwright
 from sentinel.compiler.claude_cli import LlmResult
 from sentinel.config import Settings, load_settings
 from sentinel.demo import demo_server
+from sentinel.devices import Done
+from sentinel.engine import device as device_opener
 from sentinel.engine.driver import PlaywrightDriver
 
 pytest_plugins = ["pytester"]
@@ -24,6 +26,21 @@ def site_url() -> Iterator[str]:
     thread.start()
     yield f"http://127.0.0.1:{server.server_address[1]}"
     server.shutdown()
+
+
+@pytest.fixture(autouse=True)
+def no_real_devices(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep every test away from the emulators and simulators of this computer.
+
+    A run asks which devices there are, and starts the one it names. A test
+    that names ``emulator-5554`` must get just that name back, whatever is
+    running on the computer the tests happen to run on.
+    """
+    monkeypatch.setattr(
+        device_opener,
+        "ready_for_run",
+        lambda platform, wanted, **more: Done(serial=wanted.strip()),
+    )
 
 
 @pytest.fixture(scope="session")

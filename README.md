@@ -496,7 +496,7 @@ uv run pytest cards -m "not android and not ios"
 - A free card and the recorder work in a browser only.
 - Runs are not recorded on video; a failed step gets a screenshot.
 - What is inside a web view of an app is seen only as far as Android describes it.
-- An emulator is not started by a run: start it first.
+- An emulator is started by a run only when the run names it: see [Devices](#devices).
 
 ## iOS cards
 
@@ -527,7 +527,8 @@ steps:
 - **[Appium](https://appium.io)** with its iOS driver:
   `npm install -g appium`, then `appium driver install xcuitest`.
 
-A run uses the simulator that is running, without its window. The first run on
+A run uses the simulator that is running, or starts the one it names (see
+[Devices](#devices)), without its window. The first run on
 a simulator takes a few minutes: Appium builds the helper app that drives it.
 Later runs start in seconds.
 
@@ -572,10 +573,47 @@ are in `demo_app/ios/`.
 
 - A real iPhone needs the signing set-up Appium describes for its helper app,
   and was not tried: these cards were built and tested on simulators.
-- A simulator is not started by a run: start it first.
+- A simulator is started by a run only when the run names it: see [Devices](#devices).
 - A picker wheel is not turned by `select`.
 - As on Android: no accessibility scans, localization checks, extract steps,
   free cards, recorder or video.
+
+## Devices
+
+The **Devices** page lists what Android and iOS cards can run on: every Android
+emulator and iOS simulator of this computer, and the Android phones that are
+plugged in. Each one shows its system version and whether it is running, the
+running ones first.
+
+- **Start** switches a device on, with its window; the arrow next to it starts
+  it without one. **Stop** switches it off. The page follows a device while it
+  starts.
+- **Use for runs** makes the runs of that platform use the device. It is saved
+  as `device` (Android) or `ios_device` (iOS) under `[tool.sentinel.mobile]`:
+  an emulator by its name, a simulator by its id. A card can name its own
+  device under **Card settings**, the same way.
+- **A run starts the device it names** when it is off, waits until it can take
+  an app, and leaves it running. With no device named, a run uses the one that
+  is running.
+
+The same from the command line:
+
+```bash
+uv run sentinel devices                           # list them
+uv run sentinel devices start Pixel_9             # by name, or by the id in the list
+uv run sentinel devices start "iPhone 17" --no-window
+uv run sentinel devices stop Pixel_9
+```
+
+The page reads the tools the systems bring themselves: `adb` and `emulator` of
+the Android SDK (found through `ANDROID_HOME`, or in its usual place), and
+`xcrun simctl` of Xcode. Without one of them, that half of the page says what
+to install. Emulators are made in Android Studio (Device Manager), and
+simulators installed in Xcode (Settings › Components).
+
+An emulator that has just started can show Android's own box "System UI isn't
+responding" over the app. A run presses **Wait** on it. A box that says the
+tested app is not responding is left alone: that is a finding.
 
 ## Card types
 
@@ -1662,6 +1700,7 @@ src/sentinel/
   secrets.py         a card's secrets: read when it runs, hidden in reports
   variables.py       variables per environment, secrets encrypted
   system_info.py     the versions of Sentinel, its libraries and the browsers
+  devices.py         the emulators, simulators and phones of this computer
   localization.py    finds localization problems in the texts of a page
   languages.py       the languages offered for localization checks
   recording.py       turns a recorded flow into the steps of a card

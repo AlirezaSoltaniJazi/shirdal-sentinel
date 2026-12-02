@@ -170,6 +170,20 @@ identifier (`test_id`), its accessibility label (`label`), what it is and says
 **Example: Record shop app (iOS)** installs the demo app on the running
 simulator and runs the same steps as the Android example.
 
+### Devices
+
+The **Devices** page lists every Android emulator and iOS simulator of this
+computer, and the Android phones that are plugged in, the running ones first.
+
+- **Start** switches a device on. The arrow next to it starts it without its
+  window. **Stop** switches it off.
+- **Use for runs** makes the runs of that platform use the device. A run
+  starts the device it names when it is off, and leaves it running.
+- With no device chosen, a run uses the one that is running.
+
+From the command line: `sentinel devices`, `sentinel devices start <name>` and
+`sentinel devices stop <name>`.
+
 ### Waiting
 
 | Kind | What it is | Where |

@@ -10,6 +10,7 @@ NAV_ITEMS: tuple[tuple[str, str, str], ...] = (
     ("Locators", "/locators", "healing"),
     ("Dashboard", "/dashboard", "insights"),
     ("Profiles", "/profiles", "account_circle"),
+    ("Devices", "/devices", "devices"),
     ("Test data", "/data", "badge"),
     ("Settings", "/settings", "settings"),
     ("System", "/system", "info"),

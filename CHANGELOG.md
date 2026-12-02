@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The Devices page.** It lists every Android emulator and iOS simulator of
+  this computer, and the Android phones that are plugged in, with their system
+  version and whether they are running. **Start** and **Stop** switch a device
+  on and off, with or without its window, and the page follows a device while
+  it starts.
+- **Use for runs** on that page chooses the device the runs of a platform use.
+  It is the `device` and `ios_device` setting; an emulator can now be named by
+  its name, and a simulator by its name or its id.
+- **A run starts the device it names** when it is off, waits until it can take
+  an app, and leaves it running.
+- `sentinel devices` lists the devices, and `sentinel devices start` and
+  `stop` switch one on and off.
+
+### Fixed
+
+- On an emulator that has just started, Android's own box "System UI isn't
+  responding" could lie over the app and fail the first step. A run now
+  presses Wait on it. A box about the tested app is left alone.
+
 ## [1.8.0] - 2026-12-01
 
 ### Added
