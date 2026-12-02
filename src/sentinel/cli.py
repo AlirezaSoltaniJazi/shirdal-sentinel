@@ -305,6 +305,55 @@ def _compare(args: argparse.Namespace) -> int:
     return 1 if result.differences or result.only_in_source else 0
 
 
+def _devices(args: argparse.Namespace) -> int:
+    """List the devices of this computer, or start or stop one of them."""
+    from sentinel import devices
+
+    tools = devices.find_tools()
+    found = devices.list_devices(tools)
+    if not args.action:
+        sys.stdout.write(devices.format_listing(found) + "\n")
+        return 0
+    everything = [item for listing in found.values() for item in listing.devices]
+    device = devices.find(everything, args.device or "")
+    if device is None:
+        sys.stderr.write(
+            f"No device called '{args.device}'. 'sentinel devices' lists them.\n"
+        )
+        return 2
+    if args.action == "stop":
+        done = devices.stop(device, tools)
+    else:
+        logs = load_settings().data_dir / "devices"
+        done = devices.start(device, tools, not args.no_window, logs)
+        if done.success and device.state == devices.OFF and not args.no_wait:
+            sys.stdout.write(f"{done.message}. Waiting until it is running…\n")
+            sys.stdout.flush()
+            done = devices.wait_until_running(device, tools)
+    (sys.stdout if done.success else sys.stderr).write(done.message + "\n")
+    return 0 if done.success else 1
+
+
+def _add_devices(commands: Any) -> None:
+    """The ``devices`` command: list, start and stop emulators and simulators."""
+    parser = commands.add_parser(
+        "devices", help="List, start and stop Android emulators and iOS simulators"
+    )
+    parser.add_argument(
+        "action", nargs="?", choices=("start", "stop"), help="What to do with one"
+    )
+    parser.add_argument(
+        "device", nargs="?", help="The device: its name, or its id from the list"
+    )
+    parser.add_argument(
+        "--no-window", action="store_true", help="Start it without its window"
+    )
+    parser.add_argument(
+        "--no-wait", action="store_true", help="Do not wait until it is running"
+    )
+    parser.set_defaults(handler=_devices)
+
+
 def _add_init(commands: Any) -> None:
     """The ``init`` command and its options."""
     init = commands.add_parser(
@@ -347,6 +396,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
 
     _add_init(commands)
+    _add_devices(commands)
     ui = commands.add_parser("ui", help="Start the web app")
     ui.add_argument("--host", default="127.0.0.1")
     ui.add_argument("--port", type=int, default=8080)

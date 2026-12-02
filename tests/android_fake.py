@@ -38,6 +38,8 @@ class FakeShop:
         self.calls: list[tuple[Any, ...]] = []
         self.refuse_install = ""  # the error an install is refused with, once
         self.other_app = ""  # another app that was brought to the front
+        # The box Android shows over everything: whose turn it is not to answer.
+        self.not_responding = ""
         self.clear()
 
     def clear(self) -> None:
@@ -66,6 +68,15 @@ class FakeShop:
 
     def views(self) -> list[dict[str, Any]]:
         """Every view on the screen, top to bottom, with what a touch does."""
+        if self.not_responding:
+            return [
+                {"class": "TextView", "id": "", "text": ""}
+                | {"text": f"{self.not_responding} isn't responding"},
+                {"class": "Button", "id": "android:id/aerr_close", "text": "Close app"}
+                | {"touch": "wait", "system": True},
+                {"class": "Button", "id": "android:id/aerr_wait", "text": "Wait"}
+                | {"touch": "wait", "system": True},
+            ]
         if self.other_app:
             return [{"class": "TextView", "text": "Another app", "id": ""}]
         if self.screen == "detail" and self.record is not None:
@@ -217,7 +228,11 @@ class FakeShop:
                 "class": cls,
                 "package": package,
                 "text": view.get("hint", "") if showing_hint else view["text"],
-                "resource-id": f"{PACKAGE}:id/{view['id']}" if view["id"] else "",
+                "resource-id": (
+                    view["id"]
+                    if view.get("system")
+                    else f"{PACKAGE}:id/{view['id']}" if view["id"] else ""
+                ),
                 "content-desc": view.get("label", ""),
                 "hint": view.get("hint", ""),
                 "showing-hint": showing_hint,
@@ -269,6 +284,8 @@ class FakeShop:
             self.stock_only = not self.stock_only
         elif hit == "add":
             self.added = True
+        elif hit == "wait":
+            self.not_responding = ""
         elif hit == "back":
             self.screen = "list"
         elif isinstance(hit, tuple):
@@ -384,6 +401,10 @@ class _Appium(BaseHTTPRequestHandler):
             if server.no_device:
                 self._refuse("Could not find a connected Android device in 20000ms")
                 return
+            if server.refuse_sessions > 0:
+                server.refuse_sessions -= 1
+                self._refuse("Appium Settings app is not running after 30000ms")
+                return
             server.capabilities = body["capabilities"]["alwaysMatch"]
             seen = {"deviceName": "emulator-5554", "platformVersion": "16"}
             if server.capabilities.get("platformName") == "iOS":
@@ -438,6 +459,7 @@ def fake_appium(shop: FakeShop | None = None) -> Iterator[Any]:
     server.shop = shop or FakeShop()
     server.asked = []
     server.no_device = False
+    server.refuse_sessions = 0  # how many sessions are refused first
     server.capabilities = {}
     server.url = f"http://127.0.0.1:{server.server_address[1]}"
     threading.Thread(target=server.serve_forever, daemon=True).start()

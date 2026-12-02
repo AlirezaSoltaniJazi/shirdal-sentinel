@@ -181,6 +181,7 @@ def run_ui(host: str = "127.0.0.1", port: int = 8080, show: bool = True) -> None
         board,
         card_editor,
         dashboard,
+        devices,
         guide,
         locators,
         profiles,
@@ -190,7 +191,8 @@ def run_ui(host: str = "127.0.0.1", port: int = 8080, show: bool = True) -> None
         testdata,
     )
 
-    del board, card_editor, dashboard, guide, locators, profiles, runs, settings_page
+    del board, card_editor, dashboard, devices, guide, locators, profiles, runs
+    del settings_page
     del system, testdata
     settings = get_settings()
     settings.runs_dir.mkdir(parents=True, exist_ok=True)

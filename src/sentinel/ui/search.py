@@ -17,6 +17,11 @@ PAGES: tuple[tuple[str, str, str], ...] = (
     ("Dashboard", "/dashboard", "report pass rate flaky cost accessibility chart"),
     ("Profiles", "/profiles", "saved browser profile sign in login cookies session"),
     (
+        "Devices",
+        "/devices",
+        "android emulator ios simulator iphone phone tablet start stop device",
+    ),
+    (
         "Test data",
         "/data",
         "variables environments staging uat production secrets password encrypted "
