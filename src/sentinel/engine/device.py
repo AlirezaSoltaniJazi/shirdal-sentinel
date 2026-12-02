@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from sentinel.config import Settings
-from sentinel.devices import ready_for_run
+from sentinel.devices import PHONE, find_tools, iphones, ready_for_run
 from sentinel.engine.android import AndroidDriver
 from sentinel.engine.app import AppDriver
 from sentinel.engine.appium import (
@@ -33,6 +33,11 @@ NO_SIMULATOR = (
     "No iOS simulator is running. Start one on the Devices page, or name a "
     "device under Card settings or on the Settings page: a run starts the "
     "device it names."
+)
+NO_TEAM = (
+    "A real iPhone needs your Apple developer team: the helper app that drives "
+    "the phone is signed for it. Put the team's ten-character id on the "
+    "Settings page, under Phones, tablets and emulators."
 )
 NO_APP = (
     "This card names no app. Give it one under Card settings: the package name "
@@ -90,22 +95,40 @@ def running_simulators() -> list[dict[str, str]]:
     ]
 
 
-def ios_capabilities(device: str) -> dict[str, Any]:
-    """What Appium is asked for: a simulator or an iPhone, left as it is."""
-    return {
+def ios_capabilities(device: str, team: str = "") -> dict[str, Any]:
+    """What Appium is asked for: a simulator or an iPhone, left as it is.
+
+    With ``team``, the device is a real iPhone: the helper app that drives it
+    is signed for that Apple developer team, which a simulator does not ask.
+    """
+    wanted: dict[str, Any] = {
         "platformName": "iOS",
         "appium:automationName": "XCUITest",
         "appium:udid": device,
         "appium:noReset": True,
         "appium:newCommandTimeout": 600,
-        # The simulator runs without its window; open Simulator to watch it.
-        "appium:isHeadless": True,
-        # The first session on a simulator builds the helper app that drives
-        # it, which takes a few minutes.
+        # The first session on a device builds the helper app that drives it,
+        # which takes a few minutes.
         "appium:wdaLaunchTimeout": 480000,
         # A screen that keeps moving is read after a second, not after ten.
         "appium:waitForIdleTimeout": 1,
     }
+    if team:
+        wanted["appium:xcodeOrgId"] = team
+        wanted["appium:xcodeSigningId"] = "Apple Development"
+    else:
+        # The simulator runs without its window; open Simulator to watch it.
+        wanted["appium:isHeadless"] = True
+    return wanted
+
+
+def connected_iphones() -> list[dict[str, str]]:
+    """The real iPhones that are ready: each with its ``udid`` and ``name``."""
+    return [
+        {"udid": phone.id, "name": phone.name}
+        for phone in iphones(find_tools())
+        if phone.running
+    ]
 
 
 def capabilities(app: AppConfig, device: str) -> dict[str, Any]:
@@ -218,7 +241,7 @@ class DeviceSessions:
         asked, name = capabilities(app, mobile.device), ""
         usual = mobile.ios_device if self._ios else mobile.device
         device = (app.device or usual).strip()
-        fresh = False
+        fresh, real = False, False
         if device:
             # A device that is named is started when it is off, and found by
             # its name as well as by what the system's tools call it.
@@ -230,14 +253,22 @@ class DeviceSessions:
             if not ready.success:
                 return DeviceOpen(error=ready.message)
             device, fresh = ready.serial, ready.fresh
+            real = ready.kind == PHONE
             asked["appium:udid"] = device
         if self._ios:
             running = running_simulators()
-            if not device and not running:
+            phones = [] if device or running else connected_iphones()
+            if not device and not running and not phones:
                 return DeviceOpen(error=NO_SIMULATOR)
-            device = device or running[0]["udid"]
-            name = next((s["name"] for s in running if s["udid"] == device), "")
-            asked = ios_capabilities(device)
+            # With no device named: the simulator that is running, and with
+            # none running an iPhone that is plugged in.
+            real = real or bool(phones)
+            device = device or (running or phones)[0]["udid"]
+            known = [*running, *phones]
+            name = next((s["name"] for s in known if s["udid"] == device), "")
+            if real and not mobile.ios_team.strip():
+                return DeviceOpen(error=NO_TEAM, device=name)
+            asked = ios_capabilities(device, mobile.ios_team.strip() if real else "")
         try:
             session = self._session(server, asked, fresh)
         except AppiumError as error:

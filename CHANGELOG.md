@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Real devices on the Devices page.** Android phones and real iPhones and
+  iPads are listed before the emulators and simulators, with how each is
+  reached (by cable or over the network) and what it still needs: a yes on the
+  phone, pairing, Developer Mode.
+- **Connect an Android phone over the network** from the page: pair with the
+  code the phone shows, connect to its address, and let it go again. Phones
+  that offer themselves on the network are listed, and a phone on a cable goes
+  on over Wi-Fi with one press. The same with `sentinel devices pair`,
+  `connect` and `disconnect`.
+- **Runs on a real iPhone.** `ios_team` under `[tool.sentinel.mobile]`, and
+  the Settings page, name the Apple developer team the helper app is signed
+  for. With no device named and no simulator running, an iOS run uses an
+  iPhone that is ready. **Pair** answers an iPhone that asked whether to trust
+  this computer.
+- A run that names a real device which is not ready says what it still needs.
+
+### Changed
+
+- A phone that waits for a yes on its screen, or that does not answer, is
+  shown as that, with what to do, and no longer as starting.
+
 ## [1.9.0] - 2026-12-02
 
 ### Added

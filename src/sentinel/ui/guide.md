@@ -184,6 +184,20 @@ computer, and the Android phones that are plugged in, the running ones first.
 From the command line: `sentinel devices`, `sentinel devices start <name>` and
 `sentinel devices stop <name>`.
 
+**Real devices** are listed first, with how each is reached and what it still
+needs.
+
+- **An Android phone by cable:** switch on USB debugging, plug it in, and say
+  yes on the phone when it asks about this computer.
+- **An Android phone over the network:** open **Connect an Android phone over
+  the network**. Switch on Wireless debugging on the phone, pair with the
+  address and the six digits the phone shows, then connect to the address at
+  the top of that screen. A phone on a cable can also go on over Wi-Fi with
+  **Use over Wi-Fi**.
+- **A real iPhone** shows once it is plugged in and trusts this computer. To
+  run a card on it, switch on Developer Mode on the phone, and give your Apple
+  developer team under **Settings › Phones, tablets and emulators**.
+
 ### Waiting
 
 | Kind | What it is | Where |

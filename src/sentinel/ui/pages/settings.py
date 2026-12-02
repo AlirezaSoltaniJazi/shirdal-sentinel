@@ -262,6 +262,16 @@ def _mobile_card(settings: Settings) -> Reader:
             "The id 'xcrun simctl list devices' gives. Needed only when more "
             "than one simulator is running."
         )
+        team = ui.input(
+            "Apple developer team, for a real iPhone (optional)",
+            value=settings.mobile.ios_team,
+            placeholder="ABCDE12345",
+        ).props("outlined dense clearable")
+        team.classes("w-full").tooltip(
+            "The ten-character id of your team at Apple, from the Membership "
+            "page of your developer account. The helper app that drives a real "
+            "iPhone is signed for it. Simulators need none."
+        )
 
     def read() -> dict[str, Any] | None:
         return {
@@ -269,6 +279,7 @@ def _mobile_card(settings: Settings) -> Reader:
             "start_appium": bool(start.value),
             "device": (device.value or "").strip(),
             "ios_device": (ios_device.value or "").strip(),
+            "ios_team": (team.value or "").strip(),
         }
 
     return read
