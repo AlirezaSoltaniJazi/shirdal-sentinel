@@ -191,16 +191,6 @@ class TestVersions:
             "Operating system",
         ]
 
-    def test_the_latest_version_in_small_print(self) -> None:
-        note = system_info.latest_note
-        assert note(None, "1.13.0") == "Latest version: looking…"
-        assert note("", "1.13.0") == "Latest version: could not be checked"
-        assert note("1.13.0", "1.13.0") == "Latest version: 1.13.0, which is this one"
-        assert note("1.14.0", "1.13.0") == "Latest version: 1.14.0"
-        assert note("1.12.0", "1.13.0") == (
-            "Latest version: 1.12.0. This one is ahead of it."
-        )
-
     def test_which_version_is_newer(self) -> None:
         assert system_info.is_newer("1.66.0", "1.65.2")
         assert system_info.is_newer("2.0", "1.99.9")

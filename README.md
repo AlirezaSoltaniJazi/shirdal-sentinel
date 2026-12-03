@@ -1913,7 +1913,8 @@ take over the browser, device, connection, wait and user agent for itself.
 ## Versions and releases
 
 Sentinel has one version, written in `pyproject.toml` and read from there by
-`sentinel --version`, by `sentinel.__version__` and by the **System** page.
+`sentinel --version`, by `sentinel.__version__`, by the **System** page and by
+the top bar of the web app, which shows it under the name.
 The numbers are `MAJOR.MINOR.PATCH`: the first changes when cards written for
 the version before stop working, the second when something is added, the third
 when something is only fixed.
@@ -1962,11 +1963,10 @@ A released version can also be installed straight from its tag:
 uv add "git+https://github.com/AlirezaSoltaniJazi/shirdal-sentinel@v1.1.0"
 ```
 
-The System page shows the latest version of Sentinel in small print under its
-own, asked of the Python package index when the page opens. It also lists the
-versions of Playwright, pytest and the other libraries, of Python and of the
-Claude command, and its **Check for newer versions** button asks the index for
-the newest release of each library. Only names are sent. Its
+The System page also lists the versions of Playwright, pytest and the other
+libraries, of Python and of the Claude command, and its **Check for newer
+versions** button asks the Python package index for the newest release of each
+library and of Sentinel. Only names are sent. Its
 [platform health check](#platform-health-check) says what each platform still
 needs on this computer, and lists the browsers with their versions.
 
