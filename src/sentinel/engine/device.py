@@ -65,6 +65,8 @@ class DeviceOpen:
     driver: AppDriver | None = None
     error: str | None = None
     device: str = ""  # the device the run uses, in words
+    serial: str = ""  # what the system's tools call that device
+    real: bool = False  # a phone, and no emulator or simulator
 
 
 def running_simulators() -> list[dict[str, str]]:
@@ -285,7 +287,9 @@ class DeviceSessions:
             return DeviceOpen(
                 error=f"The app {app.id} did not open: {opened.error}", device=label
             )
-        return DeviceOpen(driver=driver, device=label)
+        serial = str(asked.get("appium:udid") or session.capabilities.get("udid") or "")
+        serial = serial or str(session.capabilities.get("deviceUDID") or "")
+        return DeviceOpen(driver=driver, device=label, serial=serial, real=real)
 
     @staticmethod
     def _session(server: Appium, asked: dict[str, Any], fresh: bool) -> DeviceSession:

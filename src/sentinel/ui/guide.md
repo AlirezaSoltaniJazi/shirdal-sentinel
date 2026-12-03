@@ -184,6 +184,11 @@ computer, and the Android phones that are plugged in, the running ones first.
 From the command line: `sentinel devices`, `sentinel devices start <name>` and
 `sentinel devices stop <name>`.
 
+**The log of a device.** The log button in the row of a running device shows
+what the device and its apps write, live: filter it by app, by how serious a
+line is and by words, pause it, and save what is shown to a file. A run on a
+device keeps the log of its app, and the run's page links to it.
+
 **Real devices** are listed first, with how each is reached and what it still
 needs.
 

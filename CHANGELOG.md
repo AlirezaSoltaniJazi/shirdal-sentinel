@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Device logs.** The log of a running device, live, from its row on the
+  Devices page: logcat on Android, the system log on an iOS simulator, and
+  `idevicesyslog` for a real iPhone. Filter by app, by how serious a line is
+  and by words; pause, clear, and save what is shown to a file.
+- `sentinel logs` follows a device's log in a terminal, with `--app`,
+  `--level`, `--grep`, `--save` and `--seconds`.
+- **A run keeps the log of its app.** What the device wrote about the card's
+  app while it ran is kept with the run and linked on the run's page, with the
+  values of the card's secrets written as dots. `device_log` under
+  `[tool.sentinel.capture]`, and **Settings › Evidence**, switch it off.
+- The demo apps for Android and iOS write what they do into the device's log:
+  a search, a record that is opened, something put in the basket.
+
 ## [1.10.0] - 2026-12-03
 
 ### Added

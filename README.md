@@ -652,6 +652,45 @@ none running an iPhone that is ready.
 A real device is not started or stopped from the page. A run that names one
 which is not ready ends with what it still needs.
 
+### Device logs
+
+A device writes down what it and its apps do: logcat on Android, the system
+log on iOS. Press the log button in the row of a running device on the Devices
+page to read it live.
+
+- **App** shows only what one app wrote: its package on Android, its name on
+  iOS. The list offers the apps installed on the device.
+- **This serious, or more** hides what is below a level: verbose, debug, info,
+  warning, error, fatal.
+- **Words** keeps the lines that have every word you type.
+- **Pause** holds the page still while the log goes on being read; **Clear**
+  empties the page; **Save** hands you the lines that are shown as a file.
+
+The same in a terminal, until Ctrl-C:
+
+```bash
+uv run sentinel logs                                  # the one device that is running
+uv run sentinel logs "Pixel 9" --app com.example.shop --level warning
+uv run sentinel logs --grep "sign in" --save signin.log --seconds 30
+```
+
+**A run keeps the log of its app.** While an Android or iOS card runs, what
+the device wrote about the card's app is kept with the run, and the run's page
+links to it as **Device log of the app**. It holds the app's own lines and the
+errors that name the app, such as a crash. Inside an iOS app, Apple's own
+parts write thousands of lines a minute: of those only warnings and errors are
+kept. The values of the card's secrets are written as dots. Switch it off under
+**Settings › Evidence**, or:
+
+```toml
+[tool.sentinel.capture]
+device_log = false
+```
+
+The log of a simulator is read with Xcode and that of an Android device with
+`adb`. The log of a real iPhone is read with `idevicesyslog`
+(`brew install libimobiledevice`), which no real iPhone was at hand to try.
+
 ### What the page needs
 
 The page reads the tools the systems bring themselves: `adb` and `emulator` of

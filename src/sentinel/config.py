@@ -249,6 +249,8 @@ class CaptureSettings:
 
     screenshots: str = "failures"  # a key of SCREENSHOT_MODES
     video: bool = False  # record the whole session
+    # Keep what the device wrote in its log about the app while a card ran.
+    device_log: bool = True
 
 
 DEFAULT_APPIUM_URL = "http://127.0.0.1:4723"

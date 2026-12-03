@@ -188,12 +188,20 @@ def _evidence_card(settings: Settings) -> Reader:
         screenshots = ui.radio(SCREENSHOT_MODES, value=settings.capture.screenshots)
         screenshots.props("inline")
         video = ui.switch("Record a video of every run", value=settings.capture.video)
+        device_log = ui.switch(
+            "Keep the device's log of the app for every run on a device",
+            value=settings.capture.device_log,
+        )
         ui.label(
             "Video and per-step screenshots take disk space under .sentinel/runs "
             "and slow runs down slightly. A card can turn video on or off for "
             "itself in its card settings."
         ).classes("text-xs s-muted -mt-2")
-    return lambda: {"screenshots": screenshots.value, "video": bool(video.value)}
+    return lambda: {
+        "screenshots": screenshots.value,
+        "video": bool(video.value),
+        "device_log": bool(device_log.value),
+    }
 
 
 def _claude_card(settings: Settings) -> Reader:
