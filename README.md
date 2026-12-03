@@ -1828,7 +1828,8 @@ uv run pre-commit install     # once per clone
 | When | What runs |
 |---|---|
 | Every commit | Whitespace and file hygiene, YAML/TOML syntax, merge-conflict markers, large files, private keys, leftover `breakpoint()` calls; `uv.lock` in sync; autoflake, Black, pylint; Bandit (high severity); `sentinel check` on changed cards; the fast tests |
-| Every push | The full test suite in a real browser; `pip-audit` for known vulnerabilities in dependencies |
+| Every push | `pip-audit` for known vulnerabilities in dependencies |
+| On GitHub, every pull request and push to `main` | All of the above; the full test suite in real browsers; the example cards replayed; a fresh install of the built package |
 
 `sentinel check` blocks a commit when a card file is invalid, has an empty step
 or duplicate step ids, names no profile in profile mode, or contains a step that
@@ -1840,5 +1841,5 @@ value that looks like a secret.
 uv run sentinel check                                        # all cards
 uv run pre-commit run --all-files                            # commit checks
 uv run pre-commit run --all-files --hook-stage pre-push      # push checks
-uv run pytest tests                                          # about 580 tests, about 7 minutes
+uv run pytest tests                                          # the full tests: about 880, about 10 minutes
 ```

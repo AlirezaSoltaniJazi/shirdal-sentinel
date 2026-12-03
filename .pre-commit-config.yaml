@@ -75,12 +75,8 @@ repos:
         files: ^(src|tests)/.*\.(py|js)$
         pass_filenames: false
 
-      - id: tests-full
-        name: full tests (real browser)
-        entry: uv run pytest -q tests
-        language: system
-        pass_filenames: false
-        stages: [pre-push]
+      # The full tests, in real browsers, take about ten minutes: they run on
+      # GitHub for every pull request (tests.yml), and not before a push.
 
       - id: pip-audit
         name: pip-audit (known vulnerabilities in dependencies)
