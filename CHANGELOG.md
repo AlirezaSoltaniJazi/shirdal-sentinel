@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-03
+
 ### Added
 
 - **Network log.** What a device asks of the internet and what comes back,
