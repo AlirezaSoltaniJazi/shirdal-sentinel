@@ -21,16 +21,25 @@ from sentinel.compiler.claude_cli import ClaudeCli, Llm
 from sentinel.compiler.compiler import Compiler
 from sentinel.config import BROWSERS, DEVICES, Settings, for_card, load_settings
 from sentinel.engine.control import PAUSE, STOP, read_request
-from sentinel.engine.device import DeviceSessions
+from sentinel.device_logs import RUN_LOG, LogStream, RunLog, names_of
+from sentinel.devices import PHONE, Device, find_tools
+from sentinel.engine.device import DeviceOpen, DeviceSessions
 from sentinel.engine.learning import Learner
 from sentinel.engine.runner import CardRunner, RunOptions
 from sentinel.engine.session import Sessions, resolve_headless, resolve_video
 from sentinel.locator_store import ElementRow, LocatorStore, locator_diff
 from sentinel.models import AccessibilityWatch, Card
-from sentinel.platforms import PLATFORMS, is_available, not_built
+from sentinel.platforms import PLATFORMS, Platform, is_available, not_built
 from sentinel.results import CardResult, Status
 from sentinel.runs import RunStore, new_run_id
-from sentinel.secrets import Discreet, missing_message, read_source, resolve, split
+from sentinel.secrets import (
+    Discreet,
+    hide,
+    missing_message,
+    read_source,
+    resolve,
+    split,
+)
 from sentinel.variables import open_store
 
 _SETTINGS_KEY = pytest.StashKey[Settings]()
@@ -327,11 +336,40 @@ def _run_card(
             sink({"event": "card_finished", **result.to_dict()})
         else:
             options.screens[on_devices[0]] = opened.driver
+            log = _device_log(compiler.settings, card, opened, on_devices[0])
             result = _in_browser(card, compiler, options, headless, sink)
+            if log is not None and options.artifacts_dir is not None:
+                # What the device wrote about the app while the card ran,
+                # without the values of the card's secrets.
+                log.finish(
+                    options.artifacts_dir / RUN_LOG,
+                    lambda text: hide(text, options.secrets) or "",
+                )
         result.device = opened.device
     finally:
         devices.close()
     return result
+
+
+def _device_log(
+    settings: Settings, card: Card, opened: DeviceOpen, platform: Platform
+) -> RunLog | None:
+    """Start to follow the log of the device a card runs on, if runs keep it."""
+    if not settings.capture.device_log or not opened.serial or card.app is None:
+        return None
+    device = Device(
+        platform,
+        PHONE if opened.real else "",
+        opened.serial,
+        opened.device,
+        serial=opened.serial,
+    )
+    tools = find_tools()
+    # The app is on the device by now, so it can be asked what it is called.
+    names = names_of(device, tools, card.app.id)
+    log = RunLog(LogStream(device, tools), card.app.id, names=names)
+    log.begin()
+    return log
 
 
 def _in_browser(

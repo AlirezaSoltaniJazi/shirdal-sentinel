@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
@@ -25,6 +26,8 @@ public class MainActivity extends Activity {
         {"Cardboard Box Blues", "Blues", "yes"}, {"Blue Train", "Jazz", "yes"},
         {"Abbey Road", "Rock", "yes"}, {"Kind of Blue", "Jazz", "no"},
     };
+
+    static final String TAG = "RecordShop";
 
     private EditText search;
     private Switch inStock;
@@ -131,12 +134,19 @@ public class MainActivity extends Activity {
             results.addView(row, wide());
         }
         status.setText(found == 1 ? "1 record" : found + " records");
+        // What the app did, in the device's log: something for a tester to read.
+        Log.i(TAG, "Searched for '" + words + "': " + found + " found"
+            + (inStock.isChecked() ? ", in stock only" : ""));
+        if (found == 0) {
+            Log.w(TAG, "Nothing found for '" + words + "'");
+        }
         InputMethodManager keyboard =
             (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
         keyboard.hideSoftInputFromWindow(search.getWindowToken(), 0);
     }
 
     private void open(int number) {
+        Log.d(TAG, "Opening record " + (number + 1) + ": " + RECORDS[number][0]);
         Intent intent = new Intent(this, RecordActivity.class);
         intent.putExtra("record", number);
         startActivity(intent);

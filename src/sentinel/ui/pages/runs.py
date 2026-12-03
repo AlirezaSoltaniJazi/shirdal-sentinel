@@ -6,6 +6,7 @@ from typing import Any
 from nicegui import app, ui
 
 from sentinel.config import BROWSERS
+from sentinel.device_logs import RUN_LOG
 from sentinel.runs import RunPass, RunRecord, pass_to_show, run_passes
 from sentinel.ui.components.board_filters import chip_row, chips_to_show
 from sentinel.ui.list_filters import (
@@ -18,7 +19,7 @@ from sentinel.ui.list_filters import (
     run_counts,
     runs_view_from,
 )
-from sentinel.ui.services import get_runs
+from sentinel.ui.services import get_runs, get_settings
 from sentinel.ui.components.pills import (
     STATUS_HEX,
     STATUS_ICONS,
@@ -268,6 +269,23 @@ def _steps(record: RunRecord) -> None:
     view()
 
 
+def _device_log(run_id: str, device: str) -> None:
+    """A link to what the device wrote about the app while the card ran."""
+    written = get_settings().runs_dir / run_id / RUN_LOG
+    if not written.is_file():
+        return
+    lines = sum(1 for _ in written.open(encoding="utf-8", errors="replace"))
+    with ui.row().classes("items-center gap-2 s-muted"):
+        ui.icon("subject", size="16px")
+        ui.link(
+            f"Device log of the app ({lines} lines)",
+            f"/artifacts/{run_id}/{RUN_LOG}",
+            new_tab=True,
+        ).classes("text-sm")
+        if device:
+            ui.label(f"on {device}").classes("text-sm")
+
+
 @ui.page("/runs/{run_id}")
 def page_run_detail(run_id: str) -> None:
     """Every step of one run."""
@@ -306,4 +324,5 @@ def page_run_detail(run_id: str) -> None:
             with ui.card().classes("w-full p-4"):
                 tone = "s-muted" if record.status == "stopped" else "text-negative"
                 ui.label(record.error).classes(tone)
+        _device_log(run_id, record.device)
         _steps(record)

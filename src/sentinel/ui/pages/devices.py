@@ -2,6 +2,7 @@
 
 import time
 from collections.abc import Callable
+from urllib.parse import quote
 from typing import Any
 
 from nicegui import run, ui
@@ -145,6 +146,13 @@ class DevicesPage:
                 if device.note:
                     ui.label(device.note).classes("text-xs text-warning s-wrap")
             _state_pill(device.state)
+            if device.running:
+                log = ui.button(
+                    icon="subject",
+                    on_click=lambda: ui.navigate.to(f"/logs?device={quote(device.id)}"),
+                ).props("flat round dense color=grey-7")
+                log.tooltip("The log of this device, live")
+                log.props(f'aria-label="Log of {device.name}"')
             use = ui.button(
                 "For runs" if chosen else "Use for runs",
                 icon="radio_button_checked" if chosen else "radio_button_unchecked",

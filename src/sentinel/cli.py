@@ -344,6 +344,64 @@ def _devices(args: argparse.Namespace) -> int:
     return 0 if done.success else 1
 
 
+def _logs(args: argparse.Namespace) -> int:
+    """Follow the log of a device that is running, until Ctrl-C."""
+    from pathlib import Path
+
+    from sentinel import device_logs, devices
+
+    tools = devices.find_tools()
+    found = devices.list_devices(tools)
+    running = [d for listing in found.values() for d in listing.devices if d.running]
+    device = devices.find(running, args.device) if args.device else None
+    if device is None and len(running) == 1 and not args.device:
+        device = running[0]
+    if device is None:
+        names = ", ".join(item.name for item in running) or "none"
+        sys.stderr.write(
+            "Name a device that is running. Running now: "
+            f"{names}. 'sentinel devices' lists them all.\n"
+        )
+        return 2
+    wanted = device_logs.Filter(
+        app=args.app or "", level=device_logs.level_of(args.level), words=args.grep
+    )
+    stream = device_logs.LogStream(device, tools)
+    problem = stream.start()
+    if problem:
+        sys.stderr.write(problem + "\n")
+        return 1
+    kept = device_logs.follow(stream, wanted, sys.stdout.write, args.seconds)
+    if args.save:
+        count = device_logs.save(kept, Path(args.save))
+        sys.stderr.write(f"Saved {count} lines to {args.save}\n")
+    return 0
+
+
+def _add_logs(commands: Any) -> None:
+    """The ``logs`` command: the log of a device, live and filtered."""
+    parser = commands.add_parser(
+        "logs", help="Follow the log of an Android or iOS device that is running"
+    )
+    parser.add_argument(
+        "device", nargs="?", help="The device; not needed when one is running"
+    )
+    parser.add_argument(
+        "--app", help="Only this app: its package, bundle id or process name"
+    )
+    parser.add_argument(
+        "--level",
+        default="verbose",
+        help="This serious or more: verbose, debug, info, warning, error or fatal",
+    )
+    parser.add_argument("--grep", default="", help="Only lines with these words")
+    parser.add_argument("--save", metavar="FILE", help="Also write the lines here")
+    parser.add_argument(
+        "--seconds", type=float, default=0, help="Stop after this long (default: never)"
+    )
+    parser.set_defaults(handler=_logs)
+
+
 def _add_devices(commands: Any) -> None:
     """The ``devices`` command: list, start and stop emulators and simulators."""
     parser = commands.add_parser(
@@ -370,6 +428,7 @@ def _add_devices(commands: Any) -> None:
         "--no-wait", action="store_true", help="Do not wait until it is running"
     )
     parser.set_defaults(handler=_devices)
+    _add_logs(commands)
 
 
 def _add_init(commands: Any) -> None:

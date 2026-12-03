@@ -3,6 +3,7 @@ package dev.sentinel.recordshop;
 import android.app.Activity;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.util.Log;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -46,7 +47,13 @@ public class RecordActivity extends Activity {
         add.setText("Add to basket");
         add.setAllCaps(false);
         add.setEnabled(stocked);
-        add.setOnClickListener(view -> status.setText("Added to your basket: " + record[0]));
+        add.setOnClickListener(view -> {
+            status.setText("Added to your basket: " + record[0]);
+            Log.i(MainActivity.TAG, "Added to the basket: " + record[0]);
+        });
+        if (!stocked) {
+            Log.e(MainActivity.TAG, "Sold out, cannot be ordered: " + record[0]);
+        }
         page.addView(add);
         page.addView(status);
         setContentView(page);

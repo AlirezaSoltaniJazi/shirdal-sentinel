@@ -70,6 +70,7 @@ static UIStackView *Page(UIViewController *owner) {
 
 - (void)add {
     self.status.text = [@"Added to your basket: " stringByAppendingString:self.record[0]];
+    NSLog(@"Added to the basket: %@", self.record[0]);
 }
 @end
 
@@ -172,11 +173,15 @@ static UIStackView *Page(UIViewController *owner) {
         [self.results addArrangedSubview:row];
     }
     self.status.text = found == 1 ? @"1 record" : [NSString stringWithFormat:@"%ld records", (long)found];
+    // What the app did, in the device's log: something for a tester to read.
+    NSLog(@"Searched for '%@': %ld found%@", words, (long)found,
+          self.inStock.isOn ? @", in stock only" : @"");
 }
 
 - (void)open:(UITapGestureRecognizer *)tap {
     RecordController *next = [RecordController new];
     next.record = Records()[(NSUInteger)tap.view.tag];
+    NSLog(@"Opening record %ld: %@", (long)tap.view.tag + 1, next.record[0]);
     [self.navigationController setNavigationBarHidden:NO animated:NO];
     [self.navigationController pushViewController:next animated:YES];
 }

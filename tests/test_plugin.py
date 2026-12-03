@@ -701,6 +701,8 @@ class TestPlatforms:
                 file.write(
                     f'\n[tool.sentinel.mobile]\nappium_url = "{server.url}"\n'
                     'ios_device = "SIM-1"\n'
+                    # No device is behind this run, so there is no log to keep.
+                    "\n[tool.sentinel.capture]\ndevice_log = false\n"
                 )
             run = project.runpytest_subprocess(
                 str(cards / "app.card.yaml"), "--sentinel-run-id", "app", "-m", "ios"
