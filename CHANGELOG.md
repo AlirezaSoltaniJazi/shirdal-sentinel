@@ -26,10 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The System page shows the latest version of Sentinel in small print under
-  its own version, as soon as the page opens, and the command to take it when
-  it is newer. Before, it was shown only after **Check for newer versions**
-  was pressed. Only Sentinel's name is sent to the Python package index.
+- The top bar shows the version of Sentinel in small print under its name, on
+  every page.
 - The System page lists the browsers once: its **Browsers** table is gone, and
   **Web** in the Platform health check shows each browser with its version and
   where it is.

@@ -121,23 +121,6 @@ def is_newer(latest: str, installed: str) -> bool:
     return _numbers(latest) > _numbers(installed)
 
 
-def latest_note(latest: str | None, installed: str) -> str:
-    """The line under Sentinel's own version: which release is the latest.
-
-    ``latest`` is None while the package index is being asked, and empty when
-    it gave no answer.
-    """
-    if latest is None:
-        return "Latest version: looking…"
-    if not latest:
-        return "Latest version: could not be checked"
-    if latest == installed:
-        return f"Latest version: {latest}, which is this one"
-    if is_newer(latest, installed):
-        return f"Latest version: {latest}"
-    return f"Latest version: {latest}. This one is ahead of it."
-
-
 def latest_version(name: str, timeout: float = 8.0) -> str:
     """The newest release of a library on the Python package index; empty if unknown.
 
