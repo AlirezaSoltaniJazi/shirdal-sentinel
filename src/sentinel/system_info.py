@@ -2,11 +2,9 @@
 
 import json
 import platform
-import plistlib
 import re
 import shutil
 import subprocess
-import sys
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -24,12 +22,7 @@ LIBRARIES: dict[str, str] = {
     "pydantic": "Reads and checks card files",
     "faker": "Makes up test data",
 }
-_BUNDLED = ("chromium", "firefox", "webkit")
 _INDEX = "https://pypi.org/pypi/{name}/json"
-_MAC_APPS = {
-    "Google Chrome": "/Applications/Google Chrome.app",
-    "Microsoft Edge": "/Applications/Microsoft Edge.app",
-}
 
 
 @dataclass(frozen=True)
@@ -74,44 +67,6 @@ def axe_version() -> str:
     except ImportError, OSError:
         return ""
     return found.group(1) if found else ""
-
-
-def bundled_browsers() -> list[Part]:
-    """The browsers that come with Playwright: one fixed version each."""
-    try:
-        import playwright
-
-        listing = (
-            Path(playwright.__file__).parent / "driver" / "package" / "browsers.json"
-        )
-        known = json.loads(listing.read_text(encoding="utf-8")).get("browsers", [])
-    except ImportError, OSError, ValueError:
-        return []
-    names = {"chromium": "Chromium", "firefox": "Firefox", "webkit": "WebKit (Safari)"}
-    return [
-        Part(
-            names[item["name"]],
-            str(item.get("browserVersion") or ""),
-            "Comes with Playwright",
-        )
-        for item in known
-        if item.get("name") in _BUNDLED
-    ]
-
-
-def installed_browsers() -> list[Part]:
-    """Chrome and Edge as installed on this computer, where that can be read."""
-    found = []
-    if sys.platform != "darwin":
-        return found
-    for name, folder in _MAC_APPS.items():
-        try:
-            with (Path(folder) / "Contents" / "Info.plist").open("rb") as handle:
-                version = plistlib.load(handle).get("CFBundleShortVersionString", "")
-        except OSError, ValueError:
-            continue
-        found.append(Part(name, str(version), "Installed on this computer"))
-    return found
 
 
 def claude_version() -> str:
@@ -164,6 +119,23 @@ def is_newer(latest: str, installed: str) -> bool:
     if re.search(r"(a|b|rc|dev)\d*$", latest):
         return False  # a preview, not a release
     return _numbers(latest) > _numbers(installed)
+
+
+def latest_note(latest: str | None, installed: str) -> str:
+    """The line under Sentinel's own version: which release is the latest.
+
+    ``latest`` is None while the package index is being asked, and empty when
+    it gave no answer.
+    """
+    if latest is None:
+        return "Latest version: looking…"
+    if not latest:
+        return "Latest version: could not be checked"
+    if latest == installed:
+        return f"Latest version: {latest}, which is this one"
+    if is_newer(latest, installed):
+        return f"Latest version: {latest}"
+    return f"Latest version: {latest}. This one is ahead of it."
 
 
 def latest_version(name: str, timeout: float = 8.0) -> str:

@@ -84,13 +84,18 @@ def _refusal(error: HTTPError) -> str:
     return _first_line(message or f"Appium answered {error.code}")
 
 
+def on_this_computer(url: str) -> bool:
+    """True for an address of this computer, where a run can start Appium itself."""
+    return urlsplit(url).hostname in _LOCAL
+
+
 def start_server(url: str = DEFAULT_URL) -> tuple[subprocess.Popen[bytes] | None, str]:
     """Start Appium at a local address and wait until it answers.
 
     Returns the running program, or None and why it was not started.
     """
     parts = urlsplit(url)
-    if parts.hostname not in _LOCAL:
+    if not on_this_computer(url):
         return None, f"nothing answers at {url}, and it is not on this computer"
     program = shutil.which("appium")
     if program is None:

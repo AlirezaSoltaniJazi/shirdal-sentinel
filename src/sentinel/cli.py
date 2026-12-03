@@ -653,6 +653,41 @@ def _add_logs(commands: Any) -> None:
     parser.set_defaults(handler=_logs)
 
 
+def _health(args: argparse.Namespace) -> int:
+    """Say what each platform needs on this computer, and what is missing."""
+    import json
+
+    from sentinel import health
+
+    found = health.check(load_settings(), only=args.platform)
+    if args.json:
+        sys.stdout.write(json.dumps(health.as_dicts(found), indent=2) + "\n")
+    else:
+        if sys.platform != "darwin":
+            sys.stdout.write(health.OTHER_SYSTEM + "\n\n")
+        sys.stdout.write(health.format_sections(found) + "\n")
+    return 0 if health.healthy(found, bool(args.platform)) else 1
+
+
+def _add_health(commands: Any) -> None:
+    """The ``health`` command: the platform health check of the System page."""
+    from sentinel.health import SECTIONS
+
+    parser = commands.add_parser(
+        "health",
+        help="Check that everything is installed that each platform needs",
+    )
+    parser.add_argument(
+        "platform",
+        nargs="*",
+        choices=SECTIONS,
+        help="Only these. A platform named here must be ready; without a name, "
+        "one that was never set up on this computer is no fault",
+    )
+    parser.add_argument("--json", action="store_true", help="Print it as JSON")
+    parser.set_defaults(handler=_health)
+
+
 def _add_devices(commands: Any) -> None:
     """The ``devices`` command: list, start and stop emulators and simulators."""
     parser = commands.add_parser(
@@ -682,6 +717,7 @@ def _add_devices(commands: Any) -> None:
     _add_logs(commands)
     _add_network(commands)
     _add_appdata(commands)
+    _add_health(commands)
 
 
 def _add_init(commands: Any) -> None:

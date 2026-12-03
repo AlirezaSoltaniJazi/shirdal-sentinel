@@ -217,25 +217,32 @@ def follow_items(
     return kept
 
 
-def _sdk_folders(env: dict[str, str], home: Path) -> list[Path]:
+def sdk_folders(env: dict[str, str], home: Path) -> list[Path]:
+    """Where the Android SDK can be: the folders the environment names, then
+    the usual ones."""
     named = [env.get("ANDROID_HOME"), env.get("ANDROID_SDK_ROOT")]
     usual = [home / "Library" / "Android" / "sdk", home / "Android" / "Sdk"]
     return [Path(folder) for folder in named if folder] + usual
 
 
-def find_tools(env: dict[str, str] | None = None, home: Path | None = None) -> Tools:
+def find_tools(
+    env: dict[str, str] | None = None,
+    home: Path | None = None,
+    which: Callable[[str], str | None] | None = None,
+) -> Tools:
     """Find the tools of the Android SDK and of Xcode on this computer."""
     env = dict(os.environ) if env is None else env
     home = home or Path.home()
-    adb, emulator = shutil.which("adb"), shutil.which("emulator")
-    for sdk in _sdk_folders(env, home):
+    which = which or shutil.which
+    adb, emulator = which("adb"), which("emulator")
+    for sdk in sdk_folders(env, home):
         places = (sdk / "platform-tools" / "adb", sdk / "emulator" / "emulator")
         adb = adb or (str(places[0]) if places[0].is_file() else None)
         emulator = emulator or (str(places[1]) if places[1].is_file() else None)
     named = env.get("ANDROID_AVD_HOME")
     user = Path(env["ANDROID_USER_HOME"]) if env.get("ANDROID_USER_HOME") else None
     avd_home = Path(named) if named else (user or home / ".android") / "avd"
-    return Tools(adb, emulator, shutil.which("xcrun"), avd_home)
+    return Tools(adb, emulator, which("xcrun"), avd_home)
 
 
 def android_version(target: str) -> str:

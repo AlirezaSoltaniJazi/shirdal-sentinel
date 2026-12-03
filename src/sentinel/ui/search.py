@@ -36,7 +36,12 @@ PAGES: tuple[tuple[str, str, str], ...] = (
         "implicit wait timeout connection offline user agent screenshots video "
         "claude model budget environments list staging pre-prod uat",
     ),
-    ("System", "/system", "versions playwright pytest python update release about"),
+    (
+        "System",
+        "/system",
+        "versions playwright pytest python update release about health check "
+        "installed missing android sdk adb java appium driver xcode simulator",
+    ),
     ("Guide", "/guide", "help documentation how to"),
 )
 

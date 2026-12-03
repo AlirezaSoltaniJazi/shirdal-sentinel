@@ -390,6 +390,8 @@ In the web app, pick **Android** on the Cards page and press **New card**.
 
 Sentinel talks to Appium itself and adds no Python package for it. When
 Appium is not running, a run starts it and stops it again afterwards.
+`uv run sentinel health android` says which of these are in place: see
+[Platform health check](#platform-health-check).
 
 **Settings › Phones, tablets and emulators**, or `pyproject.toml`:
 
@@ -526,6 +528,9 @@ steps:
   Xcode (Open Developer Tool › Simulator), or with `xcrun simctl boot "iPhone 17"`.
 - **[Appium](https://appium.io)** with its iOS driver:
   `npm install -g appium`, then `appium driver install xcuitest`.
+
+`uv run sentinel health ios` says which of these are in place: see
+[Platform health check](#platform-health-check).
 
 A run uses the simulator that is running, or starts the one it names (see
 [Devices](#devices)), without its window. The first run on
@@ -855,12 +860,59 @@ not SQLite.
 The page reads the tools the systems bring themselves: `adb` and `emulator` of
 the Android SDK (found through `ANDROID_HOME`, or in its usual place), and
 `xcrun simctl` of Xcode. Without one of them, that half of the page says what
-to install. Emulators are made in Android Studio (Device Manager), and
+to install, and the [platform health check](#platform-health-check) on the
+System page goes through everything a platform needs. Emulators are made in Android Studio (Device Manager), and
 simulators installed in Xcode (Settings › Components).
 
 An emulator that has just started can show Android's own box "System UI isn't
 responding" over the app. A run presses **Wait** on it. A box that says the
 tested app is not responding is left alone: that is a finding.
+
+## Platform health check
+
+Is everything installed that a platform needs? The **System** page answers it
+per platform, and so does `sentinel health`. Each item says whether it is in
+place, which version it is, and how to put it right, with the command to copy
+where a command does it. The check only looks: it installs nothing and changes
+nothing.
+
+| Platform | What is looked for |
+|---|---|
+| Web | The browser the runs use, as the settings say, and the others a card can ask for: Chrome, Edge, and Playwright's Chromium, Firefox and WebKit. The video recorder, which is needed when runs record video |
+| Android | The Android SDK and whether `ANDROID_HOME` names it, `adb`, the SDK's build tools, the emulator program, a device to run on (an emulator or a phone), Java, Node.js, Appium and its `uiautomator2` driver |
+| iOS | Xcode (the whole of it, with its first start done), an iOS simulator runtime, a device to run on (a simulator or an iPhone), Node.js, Appium and its `xcuitest` driver |
+| Extras | mitmproxy for the network log, and `idevicesyslog` for the log of a real iPhone |
+
+A platform is **Ready**, has **things to put right**, or is **Not set up**:
+its base (the Android SDK, Xcode) is not there at all, which is no fault for
+someone who tests one platform only. An item marked optional does not hold a
+platform back.
+
+The check looks from where Sentinel runs, so it sees what a run sees. A tool
+that only one terminal knows (its folder is added to the `PATH` by that
+terminal's start-up file) is missing when Sentinel was started from somewhere
+else. Two more things it finds that are easy to miss: an SDK that Sentinel
+finds in its usual place while `ANDROID_HOME` is not set, which Appium needs;
+and a `JAVA_HOME` that names a folder with no Java in it.
+
+When Appium runs on another computer (`appium_url`), only whether it answers
+is checked: its drivers cannot be read from here.
+
+```bash
+uv run sentinel health                 # every platform
+uv run sentinel health android ios     # only these
+uv run sentinel health web --json      # as JSON, for another program
+```
+
+The command ends with 1 when something needs putting right. A platform that
+was never set up counts only when it is named: on a computer without the
+Android SDK, `sentinel health android` ends with 1 and `sentinel health` does
+not.
+
+The check knows macOS first. On Linux and Windows it looks for the same
+things, and what it says about installing them is written for a Mac. Tried
+here on a Mac that has everything, and on the same Mac started with an empty
+environment; not tried on Linux or Windows.
 
 ## Card types
 
@@ -1910,10 +1962,13 @@ A released version can also be installed straight from its tag:
 uv add "git+https://github.com/AlirezaSoltaniJazi/shirdal-sentinel@v1.1.0"
 ```
 
-The System page also lists the versions of Playwright, pytest and the other
-libraries, of the browsers, of Python and of the Claude command, and its
-**Check for newer versions** button asks the Python package index for the
-newest release of each library. Only the library's name is sent.
+The System page shows the latest version of Sentinel in small print under its
+own, asked of the Python package index when the page opens. It also lists the
+versions of Playwright, pytest and the other libraries, of Python and of the
+Claude command, and its **Check for newer versions** button asks the index for
+the newest release of each library. Only names are sent. Its
+[platform health check](#platform-health-check) says what each platform still
+needs on this computer, and lists the browsers with their versions.
 
 ## Limits
 
@@ -1946,7 +2001,8 @@ src/sentinel/
   project.py         sets up a new project: example cards, .gitignore
   secrets.py         a card's secrets: read when it runs, hidden in reports
   variables.py       variables per environment, secrets encrypted
-  system_info.py     the versions of Sentinel, its libraries and the browsers
+  system_info.py     the versions of Sentinel and its libraries, and what is newer
+  health.py          the platform health check: what each platform needs here
   devices.py         the emulators, simulators and phones of this computer
   localization.py    finds localization problems in the texts of a page
   languages.py       the languages offered for localization checks
