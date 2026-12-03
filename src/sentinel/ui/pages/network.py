@@ -130,6 +130,7 @@ class NetworkPage:  # pylint: disable=too-many-instance-attributes
         self.paused = False
         self.table: ui.table | None = None
         self.count: ui.label | None = None
+        self.dialogs: ui.element | None = None
 
     # What the proxy read ----------------------------------------------------
 
@@ -182,7 +183,7 @@ class NetworkPage:  # pylint: disable=too-many-instance-attributes
             return
         exchange = found[0]
         with (
-            ui.dialog() as dialog,
+            self._dialog() as dialog,
             ui.card().classes("p-5 gap-3").style("width: 960px; max-width: 95vw"),
         ):
             with ui.row().classes("w-full items-center justify-between no-wrap"):
@@ -287,10 +288,24 @@ class NetworkPage:  # pylint: disable=too-many-instance-attributes
         kind = "positive" if done.success else "negative"
         ui.notify(done.message, type=kind, multi_line=True, timeout=8000)
 
+    def _dialog(self) -> ui.dialog:
+        """A dialog that stays open while the page around it is drawn again.
+
+        A dialog belongs to the part of the page it is made in. Made by a
+        button of a device's row, it would go when the rows are redrawn, a
+        few seconds after it opened. So every dialog is made in a place of
+        its own, and the one before it is taken away.
+        """
+        if self.dialogs is None:
+            return ui.dialog()
+        self.dialogs.clear()
+        with self.dialogs:
+            return ui.dialog()
+
     def steps(self, title: str, steps: tuple[str, ...]) -> None:
         """Show what a person does by hand, one step after the other."""
         with (
-            ui.dialog() as dialog,
+            self._dialog() as dialog,
             ui.card().classes("p-5 gap-3").style("width: 560px; max-width: 95vw"),
         ):
             ui.label(title).classes("text-base font-semibold")
@@ -461,6 +476,8 @@ class NetworkPage:  # pylint: disable=too-many-instance-attributes
                 self.save,
                 "A HAR file: browsers and API tools open it",
             )
+            # Outside what is drawn again when the page looks at the devices.
+            self.dialogs = ui.element("div")
             self.top()
             self._filters()
             self.count = ui.label("").classes("text-sm s-muted")
