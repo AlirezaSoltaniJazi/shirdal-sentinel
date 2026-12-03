@@ -19,7 +19,8 @@ PAGES: tuple[tuple[str, str, str], ...] = (
     (
         "Devices",
         "/devices",
-        "android emulator ios simulator iphone phone tablet start stop device",
+        "android emulator ios simulator iphone phone tablet start stop device "
+        "log logcat network log requests https proxy certificate traffic har",
     ),
     (
         "Test data",

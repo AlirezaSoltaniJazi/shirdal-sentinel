@@ -43,6 +43,11 @@ dependencies = [
     "tomlkit>=0.15.2",
 ]
 
+[project.optional-dependencies]
+# The proxy behind the network log of a device. It is run as a program of its
+# own, so one installed any other way (brew, pipx) serves as well.
+network = ["mitmproxy>=12"]
+
 [project.urls]
 Homepage = "https://github.com/AlirezaSoltaniJazi/shirdal-sentinel"
 Repository = "https://github.com/AlirezaSoltaniJazi/shirdal-sentinel"

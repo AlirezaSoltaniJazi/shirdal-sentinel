@@ -16,6 +16,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from sentinel.platforms import Platform
 
@@ -137,6 +138,74 @@ def run_program(command: list[str], timeout_s: float = 20.0) -> tuple[int, str]:
     except (OSError, subprocess.SubprocessError) as error:
         return 1, str(error)
     return done.returncode, (done.stdout or "") + (done.stderr or "")
+
+
+def start_reading(
+    command: list[str],
+    opener: Callable[..., Any] = subprocess.Popen,
+    errors_too: bool = False,
+    env: dict[str, str] | None = None,
+) -> Any:
+    """Start a program whose output is read line by line as it comes.
+
+    ``errors_too`` puts what it writes about its own trouble among the lines.
+
+    Raises:
+        OSError: When the program cannot be started.
+    """
+    # A fixed program with a fixed list of arguments, and no shell.
+    return opener(
+        command,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT if errors_too else subprocess.DEVNULL,
+        stdin=subprocess.DEVNULL,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        bufsize=1,
+        env=env,
+    )
+
+
+def stop_program(process: Any, wait_s: float = 5.0) -> None:
+    """Stop a program that was started; one that has ended is left alone."""
+    if process is None or process.poll() is not None:
+        return
+    process.terminate()
+    try:
+        process.wait(timeout=wait_s)
+    except subprocess.TimeoutExpired:
+        process.kill()
+
+
+def follow_items(
+    after: Callable[[int], list[Any]],
+    running: Callable[[], bool],
+    write: Callable[[Any], bool],
+    seconds: float = 0,
+    pause: Callable[[float], None] = time.sleep,
+) -> list[Any]:
+    """Hand what a reader takes in to ``write``, item by item, as it comes.
+
+    ``after`` gives the items that came after the one with a number, and
+    ``write`` says whether it wanted the item. It ends when the reader does,
+    after ``seconds`` when given, or when a person presses Ctrl-C. Returns
+    the items that were wanted.
+    """
+    seen, kept = 0, []
+    deadline = time.monotonic() + seconds if seconds > 0 else None
+    try:
+        while True:
+            for item in after(seen):
+                seen = item.number
+                if write(item):
+                    kept.append(item)
+            if not running() or (deadline and time.monotonic() >= deadline):
+                break
+            pause(0.25)
+    except KeyboardInterrupt:
+        pass
+    return kept
 
 
 def _sdk_folders(env: dict[str, str], home: Path) -> list[Path]:

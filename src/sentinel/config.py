@@ -251,6 +251,9 @@ class CaptureSettings:
     video: bool = False  # record the whole session
     # Keep what the device wrote in its log about the app while a card ran.
     device_log: bool = True
+    # Keep what an Android device asked of the internet while a card ran. The
+    # device is pointed at the proxy for the run, and away from it after.
+    network_log: bool = False
 
 
 DEFAULT_APPIUM_URL = "http://127.0.0.1:4723"
@@ -274,6 +277,16 @@ class MobileSettings:
     # The Apple developer team (its ten-character id) the helper app is signed
     # for on a real iPhone. A simulator needs none.
     ios_team: str = ""
+
+
+DEFAULT_PROXY_PORT = 8899
+
+
+@dataclass(frozen=True)
+class ProxySettings:
+    """The proxy that reads the network of a device."""
+
+    port: int = DEFAULT_PROXY_PORT
 
 
 @dataclass(frozen=True)
@@ -347,6 +360,7 @@ class Settings:
     capture: CaptureSettings = field(default_factory=CaptureSettings)
     claude: ClaudeSettings = field(default_factory=ClaudeSettings)
     mobile: MobileSettings = field(default_factory=MobileSettings)
+    proxy: ProxySettings = field(default_factory=ProxySettings)
     locator_order: tuple[Strategy, ...] = DEFAULT_LOCATOR_ORDER
     # The environments offered under Test data when one is added.
     environments: tuple[str, ...] = DEFAULT_ENVIRONMENTS
@@ -465,6 +479,7 @@ def load_settings(root: Path | None = None) -> Settings:
         capture=_pick(CaptureSettings, raw.get("capture", {})),
         claude=_pick(ClaudeSettings, raw.get("claude", {})),
         mobile=_pick(MobileSettings, raw.get("mobile", {})),
+        proxy=_pick(ProxySettings, raw.get("proxy", {})),
         locator_order=order or DEFAULT_LOCATOR_ORDER,
         environments=clean_environments(raw.get("variables", {}).get("environments"))
         or DEFAULT_ENVIRONMENTS,
@@ -489,6 +504,7 @@ def validate_values(values: dict[str, dict[str, Any]]) -> str | None:
         ("browser", "viewport_height", 240, 4320),
         ("claude", "timeout_s", 10, 1800),
         ("claude", "snapshot_max_chars", 1000, 200000),
+        ("proxy", "port", 1024, 65535),
     )
     for section, key, low, high in limits:
         value = values.get(section, {}).get(key)

@@ -7,6 +7,7 @@ from nicegui import run, ui
 from sentinel import device_logs, devices
 from sentinel.device_logs import LEVELS, Filter, LogLine, LogStream
 from sentinel.devices import Device
+from sentinel.ui.components.live import live_head, toggle_pause
 from sentinel.ui.layout import header, page_body
 
 SHOWN_LINES = 2000  # how many lines the page holds at once
@@ -124,11 +125,7 @@ class LogPage:
 
     def pause(self, button: ui.button) -> None:
         """Hold the page still, or let it move again. The log is read all the same."""
-        self.paused = not self.paused
-        button.set_text("Go on" if self.paused else "Pause")
-        button.props(f"icon={'play_arrow' if self.paused else 'pause'}")
-        if not self.paused:
-            self.redraw()
+        self.paused = toggle_pause(button, self.paused, self.redraw)
 
     def save(self) -> None:
         """Hand the lines that are shown to the person, as a file."""
@@ -184,22 +181,7 @@ class LogPage:
     def build(self) -> None:
         """Lay out the page."""
         with page_body("max-w-7xl"):
-            with ui.link(target="/devices").classes(
-                "no-underline s-muted flex items-center gap-1"
-            ):
-                ui.icon("arrow_back", size="16px")
-                ui.label("All devices").classes("text-sm")
-            with ui.row().classes("w-full items-center justify-between"):
-                ui.label("Device log").classes("text-2xl font-bold")
-                with ui.row().classes("items-center gap-2"):
-                    pause = ui.button("Pause", icon="pause").props("flat no-caps")
-                    pause.on_click(lambda: self.pause(pause))
-                    ui.button("Clear", icon="clear_all", on_click=self.clear).props(
-                        "flat no-caps"
-                    )
-                    ui.button("Save", icon="download", on_click=self.save).props(
-                        "outline no-caps"
-                    )
+            live_head("Device log", self.pause, self.clear, self.save)
             self._filters()
             self.note = ui.label("Looking for the devices that are running…")
             self.note.classes("text-sm s-muted")

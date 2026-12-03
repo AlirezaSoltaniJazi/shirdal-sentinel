@@ -19,7 +19,16 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from sentinel.devices import PHONE, Device, Run, Tools, run_program
+from sentinel.devices import (
+    PHONE,
+    Device,
+    Run,
+    Tools,
+    follow_items,
+    run_program,
+    start_reading,
+    stop_program,
+)
 from sentinel.platforms import Platform
 
 # How serious a line is, from chatter to a crash, as logcat names it.
@@ -318,17 +327,7 @@ class LogStream:
         if self.problem:
             return self.problem
         try:
-            # A fixed program with a fixed list of arguments, and no shell.
-            self._process = self._opener(
-                command,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.DEVNULL,
-                stdin=subprocess.DEVNULL,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                bufsize=1,
-            )
+            self._process = start_reading(command, self._opener)
         except OSError as error:
             self.problem = f"The log could not be read: {error}"
             return self.problem
@@ -393,13 +392,7 @@ class LogStream:
     def stop(self) -> None:
         """Stop following the log. What was read stays."""
         process, self._process = self._process, None
-        if process is None or process.poll() is not None:
-            return
-        process.terminate()
-        try:
-            process.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            process.kill()
+        stop_program(process)
 
 
 def follow(
@@ -414,23 +407,19 @@ def follow(
     It ends when the log does, after ``seconds`` when given, or when a person
     presses Ctrl-C. Returns the lines that were written.
     """
-    seen, kept = 0, []
-    deadline = time.monotonic() + seconds if seconds > 0 else None
+
+    def take(line: LogLine) -> bool:
+        if wanted.takes(line):
+            write(line.text() + "\n")
+            return True
+        return False
+
     try:
-        while True:
-            for line in stream.lines_after(seen):
-                seen = line.number
-                if wanted.takes(line):
-                    write(line.text() + "\n")
-                    kept.append(line)
-            if not stream.running or (deadline and time.monotonic() >= deadline):
-                break
-            pause(0.25)
-    except KeyboardInterrupt:
-        pass
+        return follow_items(
+            stream.lines_after, lambda: stream.running, take, seconds, pause
+        )
     finally:
         stream.stop()
-    return kept
 
 
 def save(

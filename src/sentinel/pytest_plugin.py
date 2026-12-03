@@ -22,13 +22,15 @@ from sentinel.compiler.compiler import Compiler
 from sentinel.config import BROWSERS, DEVICES, Settings, for_card, load_settings
 from sentinel.engine.control import PAUSE, STOP, read_request
 from sentinel.device_logs import RUN_LOG, LogStream, RunLog, names_of
-from sentinel.devices import PHONE, Device, find_tools
+from sentinel.devices import EMULATOR, PHONE, RUNNING, Device, find_tools
 from sentinel.engine.device import DeviceOpen, DeviceSessions
 from sentinel.engine.learning import Learner
 from sentinel.engine.runner import CardRunner, RunOptions
 from sentinel.engine.session import Sessions, resolve_headless, resolve_video
 from sentinel.locator_store import ElementRow, LocatorStore, locator_diff
 from sentinel.models import AccessibilityWatch, Card
+from sentinel.network import RUN_FILE, Proxy, free_port
+from sentinel.network_devices import RunNetwork
 from sentinel.platforms import PLATFORMS, Platform, is_available, not_built
 from sentinel.results import CardResult, Status
 from sentinel.runs import RunStore, new_run_id
@@ -47,6 +49,8 @@ _FORCED_KEY = pytest.StashKey[tuple[str, ...]]()
 _TOTALS_KEY = pytest.StashKey[dict[str, float]]()
 _HEALED_KEY = pytest.StashKey[list[str]]()
 _REPAIRS_KEY = pytest.StashKey[list[ElementRow]]()
+# What a person should know about the session and no result says: each once.
+_NOTES: list[str] = []
 _ICONS = {
     Status.PASSED: "PASS",
     Status.FAILED: "FAIL",
@@ -337,14 +341,13 @@ def _run_card(
         else:
             options.screens[on_devices[0]] = opened.driver
             log = _device_log(compiler.settings, card, opened, on_devices[0])
-            result = _in_browser(card, compiler, options, headless, sink)
-            if log is not None and options.artifacts_dir is not None:
-                # What the device wrote about the app while the card ran,
-                # without the values of the card's secrets.
-                log.finish(
-                    options.artifacts_dir / RUN_LOG,
-                    lambda text: hide(text, options.secrets) or "",
-                )
+            net = _network_log(compiler.settings, opened, on_devices[0])
+            try:
+                result = _in_browser(card, compiler, options, headless, sink)
+            finally:
+                # Whatever the run came to, the device reaches the internet
+                # directly again.
+                _keep(log, net, options)
         result.device = opened.device
     finally:
         devices.close()
@@ -370,6 +373,48 @@ def _device_log(
     log = RunLog(LogStream(device, tools), card.app.id, names=names)
     log.begin()
     return log
+
+
+def _network_log(
+    settings: Settings, opened: DeviceOpen, platform: Platform
+) -> RunNetwork | None:
+    """Send the network of the device a card runs on through a proxy of the
+    run's own, if runs keep it. Only an Android device can be pointed at one."""
+    wanted = settings.capture.network_log and platform is Platform.ANDROID
+    if not wanted or not opened.serial:
+        return None
+    device = Device(
+        platform,
+        PHONE if opened.real else EMULATOR,
+        opened.serial,
+        opened.device,
+        state=RUNNING,
+        serial=opened.serial,
+    )
+    # A port of its own: the proxy of the Network log page may be running.
+    net = RunNetwork(Proxy(port=free_port()), device, find_tools())
+    problem = net.begin()
+    if problem:
+        note = f"The network log was not kept: {problem}"
+        if note not in _NOTES:
+            _NOTES.append(note)
+        return None
+    return net
+
+
+def _keep(log: RunLog | None, net: RunNetwork | None, options: RunOptions) -> None:
+    """Write what a device said and asked while a card ran, without the values
+    of the card's secrets."""
+
+    def clean(text: str) -> str:
+        return hide(text, options.secrets) or ""
+
+    folder = options.artifacts_dir
+    if log is not None and folder is not None:
+        log.finish(folder / RUN_LOG, clean)
+    if net is not None:
+        # Without a folder nothing is written, and the device is let go.
+        net.finish(folder / RUN_FILE if folder else None, clean)
 
 
 def _in_browser(
@@ -513,6 +558,8 @@ def pytest_terminal_summary(terminalreporter: Any, config: pytest.Config) -> Non
         f"{int(totals['input'])} in / {int(totals['output'])} out "
         f"(${totals['cost']:.4f})"
     )
+    for note in _NOTES:
+        terminalreporter.write_line(note, yellow=True)
     healed = config.stash.get(_HEALED_KEY, [])
     if healed:
         terminalreporter.write_line(

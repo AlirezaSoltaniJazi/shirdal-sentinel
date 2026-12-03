@@ -691,6 +691,105 @@ The log of a simulator is read with Xcode and that of an Android device with
 `adb`. The log of a real iPhone is read with `idevicesyslog`
 (`brew install libimobiledevice`), which no real iPhone was at hand to try.
 
+### Network log
+
+What a device asks of the internet, and what comes back: every request with
+its address, headers and body, and the answer to it. Press **Network log** on
+the Devices page.
+
+A proxy on this computer stands between the device and the internet and reads
+what passes. The proxy is [mitmproxy](https://mitmproxy.org), which Sentinel
+runs as a program of its own. Install it once, either way:
+
+```bash
+uv add "shirdal-sentinel[network]"      # beside Sentinel
+brew install mitmproxy                  # or for the whole computer
+```
+
+Two things are changed on a device, and the page takes both away again:
+
+1. **Its proxy setting**, so its requests go through the proxy.
+2. **One certificate it trusts**, so secure requests (HTTPS) can be read too.
+   Without it the requests still show, as "unread", with the server they went
+   to. The certificate is Sentinel's own, made once per person under
+   `~/.sentinel/proxy`; its private key never leaves this computer.
+
+| Device                                | Proxy setting                               | Certificate                                                    |
+| ------------------------------------- | ------------------------------------------- | -------------------------------------------------------------- |
+| Android emulator without Play Store   | **Read its network**                        | **Trust the certificate**: for every app, until it restarts    |
+| Android emulator with Play Store      | **Read its network**                        | Installed by hand on its screen; the page opens the right place |
+| Android phone, by cable or over Wi-Fi | **Read its network**                        | Installed by hand on its screen                                |
+| iOS simulator                         | By hand: it uses the Mac's own proxy setting | **Trust the certificate**                                      |
+| iPhone                                | By hand, in its Wi-Fi settings              | By hand, from `http://mitm.it`                                 |
+
+Where a step is done by hand, the page lists what to tap. Three things to know:
+
+- **A certificate installed by hand on Android** is read only by apps built to
+  trust such certificates. Debug builds usually are, and Chrome is. An emulator
+  without the Play Store has no such limit, as the certificate goes among the
+  system's own.
+- **An app that pins its certificate** refuses the proxy's whatever the device
+  trusts. Its requests stay "unread".
+- **An iOS simulator has no network of its own.** It uses the Mac's, so reading
+  it means setting the Mac's proxy, and then everything the Mac asks goes
+  through the proxy too. Sentinel does not change the Mac's settings.
+
+Stopping the proxy, or Sentinel, lets every device go that was pointed at it.
+A device that still names a proxy that is gone has no internet: the page shows
+it with **Take the proxy away**.
+
+On the page:
+
+- **Server**, **Method**, **Answer** and **Words** narrow the list. Words are
+  looked for in the address and in what was sent and answered.
+- Press a row for the whole exchange: headers and bodies, JSON laid out.
+- **Pause**, **Clear**, and **Save**, which hands you a HAR file: browsers and
+  API tools open it.
+- **Other devices on this network** lets any device on the network use the
+  proxy, which an iPhone needs. Off, only this computer and the devices it
+  runs can.
+
+The same in a terminal, until Ctrl-C. The device is let go at the end:
+
+```bash
+uv run sentinel network "Pixel 9"                       # read this device
+uv run sentinel network "Pixel 9" --trust               # and make it trust the certificate first
+uv run sentinel network "Pixel 9" --host api.example.com --failed --save failed.har
+uv run sentinel network                                 # the proxy alone, for a device set by hand
+uv run sentinel network "Pixel 9" --untrust             # take the trust away again
+```
+
+**A run can keep the network log of its device.** Switch it on under
+**Settings › Evidence**, or:
+
+```toml
+[tool.sentinel.capture]
+network_log = true
+```
+
+While an Android card runs, the device is pointed at a proxy of the run's own
+and away from it after, and the run's page links to the **Network log** as a
+HAR file. The values of the card's secrets are written as dots. A device that
+already uses a proxy is left as it is, and when the log cannot be kept the
+run goes on and its closing lines say why. Secure requests are read when the
+device trusts the certificate, which the Network log page sets up. Bodies are
+kept up to 64,000 characters; pictures and other content that is not text are
+noted, not kept.
+
+The proxy listens at port 8899. Another port:
+
+```toml
+[tool.sentinel.proxy]
+port = 8900
+```
+
+Tried here on an Android 12 emulator without the Play Store (proxy,
+certificate, HTTPS read, both taken away) and on an iOS 26.5 simulator
+(certificate added and removed, checked with a secure request through the
+proxy). Not tried: the certificate on Android 14 and later, which keep it in
+another place, since no such emulator with root was at hand; a real phone; a
+real iPhone.
+
 ### What the page needs
 
 The page reads the tools the systems bring themselves: `adb` and `emulator` of

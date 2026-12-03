@@ -185,6 +185,7 @@ def run_ui(host: str = "127.0.0.1", port: int = 8080, show: bool = True) -> None
         devices,
         guide,
         locators,
+        network as network_page,
         profiles,
         runs,
         settings as settings_page,
@@ -199,6 +200,8 @@ def run_ui(host: str = "127.0.0.1", port: int = 8080, show: bool = True) -> None
     settings = get_settings()
     settings.runs_dir.mkdir(parents=True, exist_ok=True)
     app.add_static_files("/artifacts", settings.runs_dir)
+    # A device that still points at a proxy that is gone has no internet.
+    app.on_shutdown(network_page.Shared.release)
     ui.add_css(_GLOBAL_CSS, shared=True)
     ui.run(
         host=host,

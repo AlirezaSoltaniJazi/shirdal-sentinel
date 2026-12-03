@@ -1,5 +1,6 @@
 """Run history and the detail of one run."""
 
+import json
 from collections.abc import Callable
 from typing import Any
 
@@ -7,6 +8,7 @@ from nicegui import app, ui
 
 from sentinel.config import BROWSERS
 from sentinel.device_logs import RUN_LOG
+from sentinel.network import RUN_FILE
 from sentinel.runs import RunPass, RunRecord, pass_to_show, run_passes
 from sentinel.ui.components.board_filters import chip_row, chips_to_show
 from sentinel.ui.list_filters import (
@@ -286,6 +288,24 @@ def _device_log(run_id: str, device: str) -> None:
             ui.label(f"on {device}").classes("text-sm")
 
 
+def _network_log(run_id: str) -> None:
+    """A link to what the device asked of the internet while the card ran."""
+    written = get_settings().runs_dir / run_id / RUN_FILE
+    if not written.is_file():
+        return
+    try:
+        entries = json.loads(written.read_text(encoding="utf-8"))["log"]["entries"]
+    except OSError, ValueError, KeyError:
+        return
+    with ui.row().classes("items-center gap-2 s-muted"):
+        ui.icon("sensors", size="16px")
+        ui.link(
+            f"Network log ({len(entries)} exchanges)",
+            f"/artifacts/{run_id}/{RUN_FILE}",
+            new_tab=True,
+        ).classes("text-sm").tooltip("A HAR file: browsers and API tools open it")
+
+
 @ui.page("/runs/{run_id}")
 def page_run_detail(run_id: str) -> None:
     """Every step of one run."""
@@ -325,4 +345,5 @@ def page_run_detail(run_id: str) -> None:
                 tone = "s-muted" if record.status == "stopped" else "text-negative"
                 ui.label(record.error).classes(tone)
         _device_log(run_id, record.device)
+        _network_log(run_id)
         _steps(record)
