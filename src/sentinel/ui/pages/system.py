@@ -1,4 +1,4 @@
-"""System: which version of Sentinel this is, and what it runs on."""
+"""System: which version of Sentinel this is, what it runs on, and what is missing."""
 
 from collections.abc import Callable
 
@@ -6,6 +6,7 @@ from nicegui import run, ui
 
 from sentinel import system_info
 from sentinel.system_info import Part
+from sentinel.ui.components.health_check import health_check
 from sentinel.ui.layout import header, page_body
 
 
@@ -53,7 +54,7 @@ def _about(own_update: Callable[[], None]) -> None:
 
 @ui.page("/system")
 def page_system() -> None:
-    """Versions of Sentinel, its libraries and the browsers, and what is newer."""
+    """Versions of Sentinel and what it runs on, and what each platform needs."""
     header("System")
     installed = system_info.libraries()
 
@@ -120,6 +121,7 @@ def page_system() -> None:
     with page_body():
         ui.label("System").classes("text-2xl font-bold")
         _about(own_update)
+        health_check()
         libraries()
         _table(
             "Browsers",

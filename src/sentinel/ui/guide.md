@@ -617,7 +617,12 @@ kept. A card checked in several languages keeps one video per language.
 - **Search**, in the top bar, looks through cards, this guide, the pages of
   the app and the profiles.
 - **System** shows the version of Sentinel and of everything it runs on, and
-  can check whether newer versions exist.
+  can check whether newer versions exist. Its **Platform health check** says,
+  for the web, Android and iOS, whether everything is installed that the
+  platform needs: each item with its version and, when it is missing, how to
+  put it right, with the command to copy. A platform you never set up shows as
+  **Not set up**, which is no fault. The check only looks: it installs nothing.
+  It looks from where Sentinel was started, so it sees what a run sees.
 - The Cards, Runs, Locators, Dashboard and Profiles pages each have a search
   box and filters above their list.
 
@@ -632,5 +637,6 @@ kept. A card checked in several languages keeps one video per language.
 | `uv run sentinel run --env UAT` | Runs with the variables of the UAT environment |
 | `uv run sentinel record "Name" --url example.com` | Records a flow as a new card |
 | `uv run sentinel check` | Checks card files without running them |
+| `uv run sentinel health` | Says what each platform needs on this computer, and what is missing |
 | `uv run sentinel --version` | Says which version of Sentinel this is |
 | `uv run pytest cards/` | The same runs through pytest, for CI |
