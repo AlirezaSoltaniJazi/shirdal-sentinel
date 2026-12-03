@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-03
+
 ### Added
 
 - **Device logs.** The log of a running device, live, from its row on the
