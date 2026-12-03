@@ -38,6 +38,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        ShopData.open(this);
         int gap = Math.round(16 * getResources().getDisplayMetrics().density);
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
@@ -140,6 +141,7 @@ public class MainActivity extends Activity {
         if (found == 0) {
             Log.w(TAG, "Nothing found for '" + words + "'");
         }
+        ShopData.searched(this, words, found, inStock.isChecked());
         InputMethodManager keyboard =
             (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
         keyboard.hideSoftInputFromWindow(search.getWindowToken(), 0);

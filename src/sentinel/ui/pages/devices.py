@@ -158,6 +158,14 @@ class DevicesPage:
                 ).props("flat round dense color=grey-7")
                 net.tooltip("The network log: what devices ask of the internet")
                 net.props(f'aria-label="Network log, from {device.name}"')
+                data = ui.button(
+                    icon="storage",
+                    on_click=lambda: ui.navigate.to(
+                        f"/app-data?device={quote(device.id)}"
+                    ),
+                ).props("flat round dense color=grey-7")
+                data.tooltip("What an app keeps on this device: databases, files")
+                data.props(f'aria-label="App data on {device.name}"')
             use = ui.button(
                 "For runs" if chosen else "Use for runs",
                 icon="radio_button_checked" if chosen else "radio_button_unchecked",

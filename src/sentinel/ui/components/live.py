@@ -1,4 +1,4 @@
-"""What the pages that show something live have in common: their head."""
+"""What the pages that come from the Devices page have in common: their head."""
 
 from collections.abc import Callable
 from typing import Any
@@ -18,6 +18,17 @@ def toggle_pause(button: Any, paused: bool, redraw: Callable[[], None]) -> bool:
     return paused
 
 
+def back_to_devices() -> None:
+    """The way back to the Devices page, at the top of a page that came from it."""
+    from nicegui import ui
+
+    with ui.link(target="/devices").classes(
+        "no-underline s-muted flex items-center gap-1"
+    ):
+        ui.icon("arrow_back", size="16px")
+        ui.label("All devices").classes("text-sm")
+
+
 def live_head(
     title: str,
     pause: Callable[[Any], None],
@@ -31,11 +42,7 @@ def live_head(
     """
     from nicegui import ui
 
-    with ui.link(target="/devices").classes(
-        "no-underline s-muted flex items-center gap-1"
-    ):
-        ui.icon("arrow_back", size="16px")
-        ui.label("All devices").classes("text-sm")
+    back_to_devices()
     with ui.row().classes("w-full items-center justify-between"):
         ui.label(title).classes("text-2xl font-bold")
         with ui.row().classes("items-center gap-2"):

@@ -167,6 +167,15 @@ def start_reading(
     )
 
 
+def size_text(size: int) -> str:
+    """``87 B``, ``2.4 kB`` or ``1.2 MB``."""
+    if size < 1000:
+        return f"{size} B"
+    if size < 1_000_000:
+        return f"{size / 1000:.1f} kB"
+    return f"{size / 1_000_000:.1f} MB"
+
+
 def stop_program(process: Any, wait_s: float = 5.0) -> None:
     """Stop a program that was started; one that has ended is left alone."""
     if process is None or process.poll() is not None:

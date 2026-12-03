@@ -178,6 +178,7 @@ def run_ui(host: str = "127.0.0.1", port: int = 8080, show: bool = True) -> None
 
     # Importing a page module registers its routes.
     from sentinel.ui.pages import (  # noqa: F401
+        app_data,
         board,
         card_editor,
         dashboard,
@@ -193,7 +194,7 @@ def run_ui(host: str = "127.0.0.1", port: int = 8080, show: bool = True) -> None
         testdata,
     )
 
-    del board, card_editor, dashboard, device_log, devices, guide, locators
+    del app_data, board, card_editor, dashboard, device_log, devices, guide, locators
     del profiles, runs
     del settings_page
     del system, testdata

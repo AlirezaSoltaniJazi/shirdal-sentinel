@@ -273,11 +273,13 @@ class NetworkPage:  # pylint: disable=too-many-instance-attributes
         self._tell(done)
         await self.look()
 
-    async def trust(self, device: Device, wanted: bool) -> None:
+    async def trust(self, device: Device, wanted: bool, by_hand: bool = False) -> None:
         """Make a device trust the proxy's certificate, or take that away."""
         change = on_device.trust if wanted else on_device.untrust
         authority = self.proxy.authority
-        done = await run.io_bound(change, device, self.tools, authority)
+        done = await run.io_bound(
+            lambda: change(device, self.tools, authority, manual=by_hand)
+        )
         self._tell(done)
         await self.look()
 
@@ -384,24 +386,29 @@ class NetworkPage:  # pylint: disable=too-many-instance-attributes
                 icon="remove_moderator",
                 on_click=lambda: self.trust(device, False),
             ).props(f"{flat} color=grey-8")
-            return
-        add = ui.button(
-            "Trust the certificate",
-            icon="verified_user",
-            on_click=lambda: self.trust(device, True),
-        ).props(f"{flat} color=primary")
-        add.tooltip(
-            "Secure requests (HTTPS) can only be read when the device trusts "
-            "the certificate of Sentinel's proxy. It opens the device to the "
-            "proxy on this computer, and to nothing else."
-        )
+        else:
+            add = ui.button(
+                "Trust the certificate",
+                icon="verified_user",
+                on_click=lambda: self.trust(device, True),
+            ).props(f"{flat} color=primary")
+            add.tooltip(
+                "Secure requests (HTTPS) can only be read when the device "
+                "trusts the certificate of Sentinel's proxy. It opens the "
+                "device to the proxy on this computer, and to nothing else."
+            )
         if device.platform is Platform.ANDROID:
-            with ui.button(icon="more_vert").props("flat round dense color=grey-7"):
-                with ui.menu():
-                    ui.menu_item(
-                        "Remove a certificate installed by hand",
-                        on_click=lambda: self.trust(device, False),
-                    )
+            more = ui.button(icon="more_vert").props("flat round dense color=grey-7")
+            more.props(f'aria-label="More about the certificate on {device.name}"')
+            with more, ui.menu():
+                ui.menu_item(
+                    "Install it by hand (Chrome reads only this)",
+                    on_click=lambda: self.trust(device, True, by_hand=True),
+                )
+                ui.menu_item(
+                    "Remove one installed by hand",
+                    on_click=lambda: self.trust(device, False, by_hand=True),
+                )
 
     @ui.refreshable
     def top(self) -> None:

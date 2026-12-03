@@ -87,13 +87,20 @@ USER_STORE = (
     "An app reads a certificate that was installed by hand only when it was "
     "built to: debug builds usually are, and so is Chrome."
 )
+# Chrome brings its own list of authorities, and adds to it only what a person
+# installed by hand: a certificate among the system's own it does not read.
+CHROME = (
+    "Chrome reads only a certificate that was installed by hand: for Chrome, "
+    "choose 'Install it by hand' as well."
+)
 ANDROID_BY_HAND = (
     "The certificate is in the device's Downloads, and its Settings are open "
     "at Security.",
     "Go to 'Encryption & credentials'. On newer versions it is under 'More "
     "security settings'.",
     "Tap 'Install a certificate', then 'CA certificate', then 'Install anyway'.",
-    "Choose 'sentinel-network-log.crt' from Downloads.",
+    "Choose 'sentinel-network-log.crt' from Downloads: the menu at the top "
+    "left of the file chooser leads there.",
     USER_STORE,
 )
 ANDROID_REMOVE_BY_HAND = (
@@ -308,11 +315,11 @@ def _leave_root(tools: Tools, run: Run, device: Device, had: bool) -> None:
 
 
 def _trust_android(
-    device: Device, tools: Tools, authority: Authority, run: Run
+    device: Device, tools: Tools, authority: Authority, run: Run, manual: bool
 ) -> Outcome:
     if tools.adb is None:
         return Outcome(False, "adb was not found")
-    root, had = _as_root(tools, run, device)
+    root, had = (False, False) if manual else _as_root(tools, run, device)
     if root:
         _adb(tools, run, device, "push", str(authority.certificate), ON_DEVICE)
         said = _run_script(tools, run, device, _TRUST, authority.android_name())
@@ -321,7 +328,7 @@ def _trust_android(
             return Outcome(
                 True,
                 f"{device.name} trusts the certificate, for every app, until "
-                "it restarts. Start an app again that was already open.",
+                f"it restarts. Start an app again that was already open. {CHROME}",
             )
         return Outcome(False, f"The certificate could not be added: {said or '?'}")
     # No root: a phone, or an emulator with the Play Store. A person installs
@@ -346,10 +353,10 @@ def _trust_android(
     )
 
 
-def _untrust_android(device: Device, tools: Tools, run: Run) -> Outcome:
+def _untrust_android(device: Device, tools: Tools, run: Run, manual: bool) -> Outcome:
     if tools.adb is None:
         return Outcome(False, "adb was not found")
-    root, had = _as_root(tools, run, device)
+    root, had = (False, False) if manual else _as_root(tools, run, device)
     if root:
         said = _run_script(tools, run, device, _UNTRUST)
         _leave_root(tools, run, device, had)
@@ -375,13 +382,18 @@ def _untrust_android(device: Device, tools: Tools, run: Run) -> Outcome:
 
 
 def trust(
-    device: Device, tools: Tools, authority: Authority, run: Run = run_program
+    device: Device,
+    tools: Tools,
+    authority: Authority,
+    run: Run = run_program,
+    manual: bool = False,
 ) -> Outcome:
     """Make a device trust the proxy's certificate.
 
     An iOS simulator and an Android device with root take it at once. Any
     other Android device gets the file and the screen to install it on, and
-    the steps come back for a person to follow.
+    the steps come back for a person to follow. ``manual`` asks for that on
+    a device with root too: it is the only certificate Chrome reads.
     """
     problem = authority.ensure()
     if problem:
@@ -389,7 +401,7 @@ def trust(
     if not device.running:
         return Outcome(False, f"{device.name} is not running")
     if device.platform is Platform.ANDROID:
-        return _trust_android(device, tools, authority, run)
+        return _trust_android(device, tools, authority, run, manual)
     if device.kind == PHONE:
         return Outcome(False, "An iPhone installs the certificate by hand")
     command = [tools.xcrun or "xcrun", "simctl", "keychain", device.id]
@@ -405,12 +417,17 @@ def untrust(
     authority: Authority,
     run: Run = run_program,
     home: Path | None = None,
+    manual: bool = False,
 ) -> Outcome:
-    """Take the trust in the proxy's certificate away from a device again."""
+    """Take the trust in the proxy's certificate away from a device again.
+
+    ``manual`` opens the place on an Android device where a certificate
+    that was installed by hand is removed, whether or not it gives root.
+    """
     if not device.running or not authority.certificate.is_file():
         return Outcome(False, f"{device.name} is not running")
     if device.platform is Platform.ANDROID:
-        return _untrust_android(device, tools, run)
+        return _untrust_android(device, tools, run, manual)
     if device.kind == PHONE:
         return Outcome(False, "An iPhone removes the certificate by hand")
     store = trust_store(device, home)

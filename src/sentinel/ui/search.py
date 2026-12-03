@@ -20,7 +20,8 @@ PAGES: tuple[tuple[str, str, str], ...] = (
         "Devices",
         "/devices",
         "android emulator ios simulator iphone phone tablet start stop device "
-        "log logcat network log requests https proxy certificate traffic har",
+        "log logcat network log requests https proxy certificate traffic har "
+        "app data database sqlite sql query preferences local storage files",
     ),
     (
         "Test data",

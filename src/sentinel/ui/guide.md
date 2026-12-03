@@ -195,14 +195,26 @@ needs mitmproxy: `uv add "shirdal-sentinel[network]"` or
 `brew install mitmproxy`. **Read its network** points an Android device at the
 proxy, and **Trust the certificate** lets secure requests be read: at once on
 an iOS simulator and on an emulator without the Play Store, by hand on any
-other Android device, where the page lists what to tap. Requests of an app
-that does not trust the certificate show as "unread". Filter by server,
+other Android device, where the page lists what to tap. Chrome reads only a
+certificate installed by hand: the menu beside the button installs it that way
+on any Android device. Requests of an app that does not trust the certificate
+show as "unread". Filter by server,
 method, answer and words; press a row for the whole exchange; **Save** hands
 you a HAR file. Stopping the proxy lets every device go. An iOS simulator
 uses the Mac's own proxy setting, which Sentinel does not change, and an
 iPhone is set by hand: **How to read it** lists the steps. In a terminal:
 `sentinel network <device>`. A run on an Android device keeps its network log
 when **Settings › Evidence** says so.
+
+**App data.** The data button in the row of a running device shows what an
+app keeps on it. Choose the app: its databases come first, then its
+preferences, then its other files. A database shows its tables; press one, or
+write a query in SQL and press **Run** (Ctrl+Enter). **Keep looking** copies
+the file again every five seconds and runs the same query, so you see what the
+app writes while you use it. Only a copy is read, and a query that would
+change the database is refused. Every app can be read on an Android emulator
+without the Play Store and on an iOS simulator; on any other Android device,
+apps built for debugging. In a terminal: `sentinel appdata --app <id>`.
 
 **Real devices** are listed first, with how each is reached and what it still
 needs.
