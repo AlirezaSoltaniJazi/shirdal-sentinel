@@ -18,10 +18,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `idevicesyslog`. Each item says whether it is in place, which version it is
   and how to put it right, with the command to copy. A platform that was never
   set up shows as **Not set up**. The check only looks: nothing is installed
-  or changed. macOS first.
+  or changed. Each platform shows as soon as its own check is done. macOS
+  first.
 - `sentinel health [web] [android] [ios] [extras]` says the same in a
   terminal, as JSON with `--json`, and ends with 1 when something needs
   putting right.
+
+### Changed
+
+- The System page shows the latest version of Sentinel in small print under
+  its own version, as soon as the page opens, and the command to take it when
+  it is newer. Before, it was shown only after **Check for newer versions**
+  was pressed. Only Sentinel's name is sent to the Python package index.
+- The System page lists the browsers once: its **Browsers** table is gone, and
+  **Web** in the Platform health check shows each browser with its version and
+  where it is.
 
 ## [1.13.0] - 2026-12-03
 

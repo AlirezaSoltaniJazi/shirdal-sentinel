@@ -586,7 +586,8 @@ passes and the corrected locators wait for your approval on the Locators page.
 project's browser is chosen on the Settings page; a card can have its own in
 Card settings. Chrome and Edge are the ones installed on your computer, in the
 version that is installed. Their Beta, Dev and Canary versions can be chosen
-too when installed. The System page shows every version.
+too when installed. The System page shows every version, under **Web** in
+its Platform health check.
 
 **Device.** Three desktop sizes, 41 phones and 6 tablets. A phone or tablet
 also gets its user agent, pixel density and touch input. Again, per project in
@@ -616,8 +617,9 @@ kept. A card checked in several languages keeps one video per language.
   button.
 - **Search**, in the top bar, looks through cards, this guide, the pages of
   the app and the profiles.
-- **System** shows the version of Sentinel and of everything it runs on, and
-  can check whether newer versions exist. Its **Platform health check** says,
+- **System** shows the version of Sentinel with the latest one in small print
+  under it, and the versions of everything it runs on, and can check whether
+  newer versions of those exist. Its **Platform health check** says,
   for the web, Android and iOS, whether everything is installed that the
   platform needs: each item with its version and, when it is missing, how to
   put it right, with the command to copy. A platform you never set up shows as

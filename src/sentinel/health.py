@@ -35,6 +35,12 @@ READY, ATTENTION, MISSING = "ready", "attention", "missing"
 OFF = "off"
 WEB, ANDROID, IOS, EXTRAS = "web", "android", "ios", "extras"
 SECTIONS = (WEB, ANDROID, IOS, EXTRAS)
+TITLES = {
+    WEB: PLATFORMS[Platform.WEB].label,
+    ANDROID: PLATFORMS[Platform.ANDROID].label,
+    IOS: PLATFORMS[Platform.IOS].label,
+    EXTRAS: "Extras",
+}
 OTHER_SYSTEM = (
     "The health check knows macOS first. On this system it looks for the same "
     "things, and what it says about installing them may not fit."
@@ -293,7 +299,7 @@ def web(settings: Settings, computer: Computer) -> Section:
     items.append(replace(video, about=about, optional=not settings.capture.video))
     info = PLATFORMS[Platform.WEB]
     about = "Web cards run in a browser. API cards need nothing more than Sentinel."
-    return Section(WEB, info.label, info.icon, about, tuple(items))
+    return Section(WEB, TITLES[WEB], info.icon, about, tuple(items))
 
 
 # --- Appium, for Android and iOS -------------------------------------------
@@ -688,7 +694,7 @@ def extras(_settings: Settings, computer: Computer) -> Section:
         program = computer.which("idevicesyslog")
         items.append(_program(computer, log, program, "--version"))
     about = "For the network log and the log of a real iPhone. Cards run without them."
-    return Section(EXTRAS, "Extras", "extension", about, tuple(items))
+    return Section(EXTRAS, TITLES[EXTRAS], "extension", about, tuple(items))
 
 
 # --- All of it -------------------------------------------------------------

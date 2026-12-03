@@ -1962,12 +1962,13 @@ A released version can also be installed straight from its tag:
 uv add "git+https://github.com/AlirezaSoltaniJazi/shirdal-sentinel@v1.1.0"
 ```
 
-The System page also lists the versions of Playwright, pytest and the other
-libraries, of the browsers, of Python and of the Claude command, and its
-**Check for newer versions** button asks the Python package index for the
-newest release of each library. Only the library's name is sent. Its
+The System page shows the latest version of Sentinel in small print under its
+own, asked of the Python package index when the page opens. It also lists the
+versions of Playwright, pytest and the other libraries, of Python and of the
+Claude command, and its **Check for newer versions** button asks the index for
+the newest release of each library. Only names are sent. Its
 [platform health check](#platform-health-check) says what each platform still
-needs on this computer.
+needs on this computer, and lists the browsers with their versions.
 
 ## Limits
 
@@ -2000,7 +2001,7 @@ src/sentinel/
   project.py         sets up a new project: example cards, .gitignore
   secrets.py         a card's secrets: read when it runs, hidden in reports
   variables.py       variables per environment, secrets encrypted
-  system_info.py     the versions of Sentinel, its libraries and the browsers
+  system_info.py     the versions of Sentinel and its libraries, and what is newer
   health.py          the platform health check: what each platform needs here
   devices.py         the emulators, simulators and phones of this computer
   localization.py    finds localization problems in the texts of a page

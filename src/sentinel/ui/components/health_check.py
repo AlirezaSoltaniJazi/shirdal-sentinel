@@ -103,29 +103,39 @@ def _section(section: Section) -> None:
             _item(item)
 
 
+def _looking(title: str) -> None:
+    from nicegui import ui
+
+    with ui.row().classes("w-full items-center gap-3 px-4 py-2 viz-row"):
+        ui.spinner(size="xs")
+        ui.label(title).classes("font-medium").style("width: 90px")
+        ui.label("Looking…").classes("text-sm s-muted")
+
+
 def health_check() -> None:
-    """The card: every platform with its state, and its items when opened."""
+    """The card: every platform with its state, and its items when opened.
+
+    Each platform shows as soon as its own check is done, so one slow tool
+    holds back its own platform only.
+    """
+    import asyncio
+
     from nicegui import run, ui
 
-    found: list[Section] = []
-    looking = {"now": True}
+    places: dict[str, ui.column] = {}
 
-    @ui.refreshable
-    def body() -> None:
-        if looking["now"]:
-            with ui.row().classes("items-center gap-3 py-2"):
-                ui.spinner(size="sm")
-                ui.label("Looking at this computer…").classes("text-sm s-muted")
-            return
-        for section in found:
-            _section(section)
+    async def look_at(key: str, computer: health.Computer) -> None:
+        places[key].clear()
+        with places[key]:
+            _looking(health.TITLES[key])
+        found = await run.io_bound(health.check, get_settings(), computer, [key])
+        places[key].clear()
+        with places[key]:
+            _section(found[0])
 
     async def look() -> None:
-        looking["now"] = True
-        body.refresh()
-        found[:] = await run.io_bound(health.check, get_settings())
-        looking["now"] = False
-        body.refresh()
+        computer = health.Computer()
+        await asyncio.gather(*(look_at(key, computer) for key in health.SECTIONS))
 
     with ui.card().classes("w-full p-4 gap-1"):
         with ui.row().classes("w-full items-center justify-between"):
@@ -140,5 +150,6 @@ def health_check() -> None:
         ).classes("text-sm s-muted pb-1")
         if sys.platform != "darwin":
             ui.label(health.OTHER_SYSTEM).classes("text-sm text-warning pb-1")
-        body()
+        for key in health.SECTIONS:
+            places[key] = ui.column().classes("w-full gap-0")
     ui.timer(0.1, look, once=True)
