@@ -378,6 +378,123 @@ def _logs(args: argparse.Namespace) -> int:
     return 0
 
 
+def _network_device(wanted: str) -> tuple[Any, Any, str]:
+    """The device a network log is asked for, the tools, and why there is none."""
+    from sentinel import devices
+
+    tools = devices.find_tools()
+    if not wanted:
+        return None, tools, ""
+    found = devices.list_devices(tools)
+    running = [d for listing in found.values() for d in listing.devices if d.running]
+    device = devices.find(running, wanted)
+    names = ", ".join(item.name for item in running) or "none"
+    problem = "" if device else f"'{wanted}' is not running. Running now: {names}."
+    return device, tools, problem
+
+
+def _say(done: Any) -> None:
+    """Print what a change to a device came to, with the steps left to a person."""
+    (sys.stdout if done.success else sys.stderr).write(done.message + "\n")
+    for number, step in enumerate(done.steps, start=1):
+        sys.stdout.write(f"  {number}. {step}\n")
+
+
+def _network(args: argparse.Namespace) -> int:
+    """Read what a device asks of the internet, until Ctrl-C."""
+    from pathlib import Path
+
+    from sentinel import network, network_devices
+
+    device, tools, problem = _network_device(args.device or "")
+    if problem:
+        sys.stderr.write(problem + " 'sentinel devices' lists them all.\n")
+        return 2
+    port = args.port or load_settings().proxy.port
+    proxy = network.Proxy(port=port, open_to_network=args.open)
+    if args.untrust:
+        if device is None:
+            sys.stderr.write("Name the device that is to forget the certificate.\n")
+            return 2
+        done = network_devices.untrust(device, tools, proxy.authority)
+        _say(done)
+        return 0 if done.success else 1
+    problem = proxy.start()
+    if problem:
+        sys.stderr.write(problem + "\n")
+        return 1
+    pointed = False
+    try:
+        if device is not None and args.trust:
+            _say(network_devices.trust(device, tools, proxy.authority))
+        if device is not None and network_devices.can_point(device):
+            done = network_devices.point(device, tools, port)
+            pointed = done.success
+            _say(done)
+        else:
+            where = f"{network.own_address() if args.open else '127.0.0.1'}:{port}"
+            sys.stderr.write(f"The proxy reads at {where}.\n")
+            if device is not None:
+                for step in network_devices.by_hand(device, where, port):
+                    sys.stderr.write(f"  {step}\n")
+        wanted = network.Filter(
+            host=args.host,
+            method=args.method,
+            answer="failed" if args.failed else "",
+            words=args.grep,
+        )
+        kept = network.follow(proxy, wanted, sys.stdout.write, args.seconds)
+    finally:
+        if pointed:
+            _say(network_devices.unpoint(device, tools, port))
+        proxy.stop()
+    if args.save:
+        count = network.save(kept, Path(args.save))
+        sys.stderr.write(f"Saved {count} exchanges to {args.save}\n")
+    return 0
+
+
+def _add_network(commands: Any) -> None:
+    """The ``network`` command: what a device asks of the internet, live."""
+    parser = commands.add_parser(
+        "network",
+        help="Read what an Android or iOS device asks of the internet, and the answers",
+    )
+    parser.add_argument(
+        "device",
+        nargs="?",
+        help="The device to send through the proxy; without one, only the "
+        "proxy is started",
+    )
+    parser.add_argument(
+        "--trust",
+        action="store_true",
+        help="First make the device trust the proxy's certificate, to read HTTPS",
+    )
+    parser.add_argument(
+        "--untrust",
+        action="store_true",
+        help="Only take that trust away from the device again",
+    )
+    parser.add_argument("--host", default="", help="Only requests to this server")
+    parser.add_argument("--method", default="", help="Only this method, such as POST")
+    parser.add_argument(
+        "--failed", action="store_true", help="Only what went wrong or was not read"
+    )
+    parser.add_argument("--grep", default="", help="Only exchanges with these words")
+    parser.add_argument("--save", metavar="FILE", help="Also write them here, as HAR")
+    parser.add_argument(
+        "--seconds", type=float, default=0, help="Stop after this long (default: never)"
+    )
+    parser.add_argument("--port", type=int, default=0, help="The proxy's port")
+    parser.add_argument(
+        "--open",
+        action="store_true",
+        help="Let other devices on the network use the proxy, as an iPhone must",
+    )
+    parser.set_defaults(handler=_network)
+
+
 def _add_logs(commands: Any) -> None:
     """The ``logs`` command: the log of a device, live and filtered."""
     parser = commands.add_parser(
@@ -429,6 +546,7 @@ def _add_devices(commands: Any) -> None:
     )
     parser.set_defaults(handler=_devices)
     _add_logs(commands)
+    _add_network(commands)
 
 
 def _add_init(commands: Any) -> None:

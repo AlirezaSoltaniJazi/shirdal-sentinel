@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Network log.** What a device asks of the internet and what comes back,
+  live, from **Network log** on the Devices page: every request with its
+  headers and body, and the answer to it. Filter by server, method, answer and
+  words; open one exchange in full; pause, clear, and save what is shown as a
+  HAR file. A proxy on this computer reads it: mitmproxy, installed with the
+  new extra `shirdal-sentinel[network]` or any other way.
+- **Read its network** points an Android emulator or phone at the proxy over
+  `adb`, and stopping the proxy or Sentinel lets it go again. A device left
+  pointing at a proxy that is gone is shown, with a button to take it away.
+- **Trust the certificate** lets secure requests be read. An iOS simulator and
+  an Android emulator without the Play Store take the certificate at once, the
+  emulator until it restarts; any other Android device gets the file and the
+  screen to install it on, with the steps listed. Requests of an app that does
+  not trust it show as "unread". The certificate is Sentinel's own, made once
+  per person under `~/.sentinel/proxy`.
+- `sentinel network` reads a device's network in a terminal, with `--trust`,
+  `--untrust`, `--host`, `--method`, `--failed`, `--grep`, `--save`,
+  `--seconds`, `--port` and `--open`.
+- **A run can keep the network log of its Android device**, as a HAR file
+  linked on the run's page, with the values of the card's secrets written as
+  dots. `network_log` under `[tool.sentinel.capture]`, and **Settings ›
+  Evidence**, switch it on. `port` under `[tool.sentinel.proxy]` moves the
+  proxy from 8899.
+
 ## [1.11.0] - 2026-12-03
 
 ### Added

@@ -153,6 +153,11 @@ class DevicesPage:
                 ).props("flat round dense color=grey-7")
                 log.tooltip("The log of this device, live")
                 log.props(f'aria-label="Log of {device.name}"')
+                net = ui.button(
+                    icon="sensors", on_click=lambda: ui.navigate.to("/network")
+                ).props("flat round dense color=grey-7")
+                net.tooltip("The network log: what devices ask of the internet")
+                net.props(f'aria-label="Network log, from {device.name}"')
             use = ui.button(
                 "For runs" if chosen else "Use for runs",
                 icon="radio_button_checked" if chosen else "radio_button_unchecked",
@@ -282,9 +287,17 @@ class DevicesPage:
                         "The Android emulators and iOS simulators of this "
                         "computer, and the phones that are plugged in."
                     ).classes("text-sm s-muted")
-                ui.button("Look again", icon="refresh", on_click=self.load).props(
-                    "flat no-caps"
-                )
+                with ui.row().classes("items-center gap-2"):
+                    ui.button(
+                        "Network log",
+                        icon="sensors",
+                        on_click=lambda: ui.navigate.to("/network"),
+                    ).props("flat no-caps").tooltip(
+                        "What the devices ask of the internet, and the answers"
+                    )
+                    ui.button("Look again", icon="refresh", on_click=self.load).props(
+                        "flat no-caps"
+                    )
 
             def search(event: Any) -> None:
                 self.words = event.value or ""

@@ -1,0 +1,48 @@
+"""What the pages that show something live have in common: their head."""
+
+from collections.abc import Callable
+from typing import Any
+
+
+def toggle_pause(button: Any, paused: bool, redraw: Callable[[], None]) -> bool:
+    """Hold a live page still, or let it move again; returns whether it holds.
+
+    The Pause button is made to say what pressing it does now, and a page
+    that moves again is drawn with what came in the meantime.
+    """
+    paused = not paused
+    button.set_text("Go on" if paused else "Pause")
+    button.props(f"icon={'play_arrow' if paused else 'pause'}")
+    if not paused:
+        redraw()
+    return paused
+
+
+def live_head(
+    title: str,
+    pause: Callable[[Any], None],
+    clear: Callable[[], None],
+    save: Callable[[], None],
+    save_tip: str = "",
+) -> None:
+    """The way back to the devices, the title, and Pause, Clear and Save.
+
+    ``pause`` is handed the Pause button, so it can change what it says.
+    """
+    from nicegui import ui
+
+    with ui.link(target="/devices").classes(
+        "no-underline s-muted flex items-center gap-1"
+    ):
+        ui.icon("arrow_back", size="16px")
+        ui.label("All devices").classes("text-sm")
+    with ui.row().classes("w-full items-center justify-between"):
+        ui.label(title).classes("text-2xl font-bold")
+        with ui.row().classes("items-center gap-2"):
+            button = ui.button("Pause", icon="pause").props("flat no-caps")
+            button.on_click(lambda: pause(button))
+            ui.button("Clear", icon="clear_all", on_click=clear).props("flat no-caps")
+            kept = ui.button("Save", icon="download", on_click=save)
+            kept.props("outline no-caps")
+            if save_tip:
+                kept.tooltip(save_tip)

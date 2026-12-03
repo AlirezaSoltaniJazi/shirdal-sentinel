@@ -189,6 +189,21 @@ what the device and its apps write, live: filter it by app, by how serious a
 line is and by words, pause it, and save what is shown to a file. A run on a
 device keeps the log of its app, and the run's page links to it.
 
+**The network log.** **Network log** on the Devices page shows what a device
+asks of the internet and what comes back, read by a proxy on this computer. It
+needs mitmproxy: `uv add "shirdal-sentinel[network]"` or
+`brew install mitmproxy`. **Read its network** points an Android device at the
+proxy, and **Trust the certificate** lets secure requests be read: at once on
+an iOS simulator and on an emulator without the Play Store, by hand on any
+other Android device, where the page lists what to tap. Requests of an app
+that does not trust the certificate show as "unread". Filter by server,
+method, answer and words; press a row for the whole exchange; **Save** hands
+you a HAR file. Stopping the proxy lets every device go. An iOS simulator
+uses the Mac's own proxy setting, which Sentinel does not change, and an
+iPhone is set by hand: **How to read it** lists the steps. In a terminal:
+`sentinel network <device>`. A run on an Android device keeps its network log
+when **Settings › Evidence** says so.
+
 **Real devices** are listed first, with how each is reached and what it still
 needs.
 
