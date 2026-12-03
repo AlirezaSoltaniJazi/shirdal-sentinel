@@ -1,17 +1,25 @@
 """Devices: the Android emulators, iOS simulators and phones of this computer."""
 
 import time
+from collections.abc import Callable
 from typing import Any
 
 from nicegui import run, ui
 
 from sentinel import devices
 from sentinel.config import save_settings
-from sentinel.devices import OFF, STARTING, Device, Listing
+from sentinel.devices import OFF, STARTING, Device, Done, Listing
 from sentinel.platforms import PLATFORMS, Platform
+from sentinel.ui.components.device_connect import connect_panel, nearby_rows
 from sentinel.ui.devices_view import (
-    KIND_LABELS,
+    DISCONNECT,
+    PAIR,
+    START,
     STATE_LABELS,
+    STOP,
+    TO_WIFI,
+    about,
+    action_of,
     as_starting,
     groups,
     is_chosen,
@@ -22,6 +30,12 @@ from sentinel.ui.devices_view import (
 from sentinel.ui.layout import header, page_body
 from sentinel.ui.services import get_settings
 
+REAL_IPHONE = (
+    "A real iPhone or iPad is listed here once it is plugged in and trusts "
+    "this computer. To run a card on one it also needs Developer Mode switched "
+    "on, and your Apple developer team on the Settings page, for signing the "
+    "helper app that drives it."
+)
 # How long a device that was started is shown as starting before the page
 # believes what the system's tools say.
 _STARTING_FOR_S = 180.0
@@ -47,12 +61,15 @@ class DevicesPage:
     def __init__(self) -> None:
         self.tools = devices.find_tools()
         self.found: dict[Platform, Listing] | None = None
+        self.nearby: list[devices.Nearby] = []  # phones offering themselves
         self.started: dict[str, float] = {}  # device id: when it was started
         self.words = ""
 
     async def load(self) -> None:
         """Ask the system's tools which devices there are, and redraw."""
         self.found = await run.io_bound(devices.list_devices, self.tools)
+        self.nearby = await run.io_bound(devices.nearby, self.tools)
+        self.found_nearby.refresh()
         now = time.monotonic()
         running = {
             item.id
@@ -89,6 +106,12 @@ class DevicesPage:
         self.started.pop(device.id, None)
         await self.load()
 
+    async def act(self, step: Callable[[], Done]) -> None:
+        """Do something to a real device, say how it went, and look again."""
+        done = await run.io_bound(step)
+        ui.notify(done.message, type="positive" if done.success else "negative")
+        await self.load()
+
     def choose(self, device: Device) -> None:
         """Make runs use a device, or no longer use it when it was the one."""
         settings = get_settings()
@@ -118,11 +141,9 @@ class DevicesPage:
             ui.icon(icon, size="22px").classes("s-muted")
             with ui.column().classes("gap-0 grow min-w-0"):
                 ui.label(device.name).classes("text-sm font-medium s-wrap")
-                about = [KIND_LABELS.get(device.kind, device.kind), device.system]
-                about += [device.serial] if device.platform is Platform.ANDROID else []
-                ui.label(" · ".join(part for part in about if part)).classes(
-                    "text-xs s-muted"
-                )
+                ui.label(about(device)).classes("text-xs s-muted")
+                if device.note:
+                    ui.label(device.note).classes("text-xs text-warning s-wrap")
             _state_pill(device.state)
             use = ui.button(
                 "For runs" if chosen else "Use for runs",
@@ -138,15 +159,39 @@ class DevicesPage:
                 else "Make the runs of this platform use this device. A run "
                 "starts it when it is off."
             )
-            if device.state == OFF:
-                self._start_button(device)
-            elif device.kind != devices.PHONE:
-                stop = ui.button(
-                    "Stop", icon="stop", on_click=lambda: self.stop(device)
-                )
-                stop.props("outline dense no-caps color=grey-8").classes("px-3")
-            else:
-                ui.element("span").style("width: 92px")
+            self._action(device)
+
+    def _action(self, device: Device) -> None:
+        """The one thing a row can do to its device, besides choosing it."""
+        doing = action_of(device)
+        if doing == START:
+            self._start_button(device)
+            return
+        tools = self.tools
+        offered = {
+            STOP: ("Stop", "stop", lambda: self.stop(device)),
+            TO_WIFI: (
+                "Use over Wi-Fi",
+                "wifi",
+                lambda: self.act(lambda: devices.to_network(device, tools)),
+            ),
+            DISCONNECT: (
+                "Disconnect",
+                "link_off",
+                lambda: self.act(lambda: devices.disconnect(tools, device.serial)),
+            ),
+            PAIR: (
+                "Pair",
+                "key",
+                lambda: self.act(lambda: devices.pair_iphone(device, tools)),
+            ),
+        }.get(doing)
+        if offered is None:
+            ui.element("span").style("width: 92px")
+            return
+        label, icon, press = offered
+        button = ui.button(label, icon=icon, on_click=press)
+        button.props("outline dense no-caps color=grey-8").classes("px-3")
 
     def _start_button(self, device: Device) -> None:
         with ui.dropdown_button(
@@ -171,32 +216,42 @@ class DevicesPage:
             if listing.problem:
                 ui.label(listing.problem).classes("text-sm text-warning")
                 return
-            listed = as_starting(listing.devices, set(self.started))
-            listed = matching(listed, self.words)
-            if not listed:
-                ui.label(
-                    "No device has these words."
-                    if self.words
-                    else (
-                        "There is none yet. Make one in Android Studio, Device "
-                        "Manager."
-                        if platform is Platform.ANDROID
-                        else "There is none yet. Install a simulator in Xcode, "
-                        "Settings, Components."
-                    )
-                ).classes("text-sm s-muted")
-                return
-            mobile = get_settings().mobile
-            parts = groups(listed, mobile)
-            for position, (title, members) in enumerate(parts):
-                # The first group is open: what is running, or the newest system.
-                with (
-                    ui.expansion(f"{title} ({len(members)})", value=position == 0)
-                    .classes("w-full")
-                    .props("dense header-class='text-sm font-medium'")
-                ):
-                    for device in members:
-                        self._row(device)
+            self._devices(platform, listing)
+            if platform is Platform.IOS:
+                ui.label(REAL_IPHONE).classes("text-xs s-muted pt-2")
+
+    def _devices(self, platform: Platform, listing: Listing) -> None:
+        """The devices of one platform, in their groups."""
+        listed = as_starting(listing.devices, set(self.started))
+        listed = matching(listed, self.words)
+        if not listed:
+            ui.label(
+                "No device has these words."
+                if self.words
+                else (
+                    "There is none yet. Make one in Android Studio, Device " "Manager."
+                    if platform is Platform.ANDROID
+                    else "There is none yet. Install a simulator in Xcode, "
+                    "Settings, Components."
+                )
+            ).classes("text-sm s-muted")
+            return
+        mobile = get_settings().mobile
+        parts = groups(listed, mobile)
+        for position, (title, members) in enumerate(parts):
+            # The first group is open: what is running, or the newest system.
+            with (
+                ui.expansion(f"{title} ({len(members)})", value=position == 0)
+                .classes("w-full")
+                .props("dense header-class='text-sm font-medium'")
+            ):
+                for device in members:
+                    self._row(device)
+
+    @ui.refreshable
+    def found_nearby(self) -> None:
+        """The phones that offer themselves on the network."""
+        nearby_rows(self.tools, self.nearby, self.act)
 
     @ui.refreshable
     def shown(self) -> None:
@@ -238,6 +293,10 @@ class DevicesPage:
                 "with none chosen, a run uses the device that is running."
             ).classes("text-sm s-muted")
             self.shown()
+            # Outside what is drawn again when the page looks: what a person
+            # types here stays, and the card stays open.
+            with ui.card().classes("w-full p-4 gap-1"):
+                connect_panel(self.tools, self.found_nearby, self.act)
         ui.timer(0.1, self.load, once=True)
         ui.timer(3.0, self.follow)
 

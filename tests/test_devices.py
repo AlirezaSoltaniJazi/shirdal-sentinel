@@ -11,8 +11,17 @@ from sentinel import devices
 from sentinel.cli import main
 from sentinel.config import MobileSettings, load_settings
 from sentinel.devices import (
+    ALLOW_ON_PHONE,
+    AWAY,
+    DEVELOPER_MODE,
     EMULATOR,
+    IPHONE_AWAY,
+    LOCKED,
+    NETWORK,
     NO_ANDROID_SDK,
+    NOT_ANSWERING,
+    PAIR_IPHONE,
+    USB,
     NO_XCODE,
     OFF,
     PHONE,
@@ -29,8 +38,17 @@ from sentinel.engine.android import AndroidDriver
 from sentinel.engine.device import DeviceSessions
 from sentinel.models import AppConfig, Card, Locator, Strategy
 from sentinel.platforms import Platform
+from sentinel.engine.device import NO_TEAM, ios_capabilities
+from sentinel.ui.components.device_connect import STEPS, nearby_note
 from sentinel.ui.devices_view import (
+    DISCONNECT,
+    PAIR,
     RUNNING_GROUP,
+    START,
+    STOP,
+    TO_WIFI,
+    about,
+    action_of,
     as_starting,
     groups,
     is_chosen,
@@ -87,6 +105,10 @@ class FakeTools:
         self.simulators = json.loads(json.dumps(SIMULATORS))
         self.asked: list[list[str]] = []
         self.usable_after = 0  # how often "pm path" fails first
+        self.iphones: list[dict[str, Any]] = []  # what Xcode knows of real ones
+        self.mdns = ""  # what adb found on the network
+        self.wifi_address = "192.168.1.23"  # of a phone that is plugged in
+        self.pairing_code = "123456"
 
     def run(self, command: list[str], timeout_s: float = 20) -> tuple[int, str]:
         """Answer one command line."""
@@ -94,6 +116,37 @@ class FakeTools:
         self.asked.append(command)
         if command[:3] == [XCRUN, "simctl", "list"]:
             return 0, json.dumps(self.simulators)
+        if command[:4] == [XCRUN, "devicectl", "list", "devices"]:
+            Path(command[-1]).write_text(
+                json.dumps({"result": {"devices": self.iphones}}), encoding="utf-8"
+            )
+            return 0, ""
+        if command[:4] == [XCRUN, "devicectl", "manage", "pair"]:
+            known = [
+                p
+                for p in self.iphones
+                if p["hardwareProperties"]["udid"] == command[-1]
+            ]
+            for phone in known:
+                phone["connectionProperties"]["pairingState"] = "paired"
+            return (0, "") if known else (1, "ERROR: no such device")
+        if command[:2] == [ADB, "mdns"]:
+            return 0, "List of discovered mdns services\n" + self.mdns
+        if command[:2] == [ADB, "connect"]:
+            address = command[2]
+            if address.endswith(":99"):
+                return 0, f"failed to connect to '{address}': Connection refused\n"
+            self.connected[address] = ("device", "Pixel_8")
+            self.booted.add(address)
+            return 0, f"connected to {address}\n"
+        if command[:2] == [ADB, "disconnect"]:
+            if self.connected.pop(command[2], None) is None:
+                return 1, f"error: no such device '{command[2]}'\n"
+            return 0, f"disconnected {command[2]}\n"
+        if command[:2] == [ADB, "pair"]:
+            if command[3] != self.pairing_code:
+                return 1, "Failed: Wrong password or connection was dropped.\n"
+            return 0, f"Successfully paired to {command[2]} [guid=adb-R58-x]\n"
         if command[:3] in ([XCRUN, "simctl", "boot"], [XCRUN, "simctl", "shutdown"]):
             state = "Booted" if command[2] == "boot" else "Shutdown"
             for listed in self.simulators["devices"].values():
@@ -119,6 +172,15 @@ class FakeTools:
                 return 0, "1\n" if serial in self.booted else "\n"
             if rest[-1] == "ro.build.version.release":
                 return 0, f"{self.release}\n"
+            if rest == ["shell", "ip", "route"]:
+                if not self.wifi_address:
+                    return 0, ""
+                return 0, (
+                    f"192.168.1.0/24 dev wlan0 proto kernel scope link src "
+                    f"{self.wifi_address}\n"
+                )
+            if rest[:1] == ["tcpip"]:
+                return 0, f"restarting in TCP mode port: {rest[1]}\n"
             if rest[:3] == ["shell", "pm", "path"]:
                 self.usable_after -= 1
                 return 0, (
@@ -212,10 +274,21 @@ class TestAndroid:
             for d in devices.android_devices(tools, fake.run).devices
             if d.kind == PHONE
         ]
-        assert [(d.id, d.name, d.system, d.state) for d in phones] == [
-            ("R58M123", "Pixel 8", "Android 15", RUNNING),
-            ("LOCKED9", "LOCKED9", "Android 15", "unauthorized"),
+        fake.connected["192.168.1.9:5555"] = ("offline", "Pixel_7")
+        phones = [
+            d
+            for d in devices.android_devices(tools, fake.run).devices
+            if d.kind == PHONE
         ]
+        assert [(d.id, d.name, d.system, d.state, d.link) for d in phones] == [
+            ("R58M123", "Pixel 8", "Android 15", RUNNING, USB),
+            # What is not ready says nothing of its system yet.
+            ("LOCKED9", "LOCKED9", "Android", LOCKED, USB),
+            ("192.168.1.9:5555", "Pixel 7", "Android", AWAY, NETWORK),
+        ]
+        assert [d.note for d in phones] == ["", ALLOW_ON_PHONE, NOT_ANSWERING]
+        # A real device comes before the emulators, when it is ready.
+        assert devices.android_devices(tools, fake.run).devices[0].id == "R58M123"
 
     def test_without_the_sdk_it_says_what_to_install(self, fake: FakeTools) -> None:
         nothing = devices.android_devices(Tools(), fake.run)
@@ -257,6 +330,249 @@ class TestIos:
         assert "  ● running   iPhone 17  iOS 26.5  simulator  [SIM-1]" in text
         empty = devices.format_listing({Platform.IOS: Listing(problem=NO_XCODE)})
         assert empty == f"iOS:\n  {NO_XCODE}"
+
+
+def _iphone(name: str, udid: str, **changes: Any) -> dict[str, Any]:
+    """A real iPhone as Xcode describes it."""
+    phone: dict[str, Any] = {
+        "identifier": f"core-{udid}",
+        "connectionProperties": {
+            "pairingState": "paired",
+            "transportType": "wired",
+            "tunnelState": "disconnected",
+        },
+        "deviceProperties": {
+            "name": name,
+            "osVersionNumber": "26.1",
+            "developerModeStatus": "enabled",
+        },
+        "hardwareProperties": {
+            "deviceType": "iPhone",
+            "marketingName": "iPhone 16",
+            "platform": "iOS",
+            "reality": "physical",
+            "udid": udid,
+        },
+    }
+    for path, value in changes.items():
+        group, _, key = path.partition("__")
+        phone[group][key] = value
+    return phone
+
+
+class TestRealIphones:
+    def test_a_real_iphone_is_listed_with_the_simulators_and_first(
+        self, tools: Tools, fake: FakeTools
+    ) -> None:
+        fake.iphones = [
+            _iphone("Ada's iPhone", "00008130-A"),
+            # A simulator is in Xcode's list too: it is no real device.
+            _iphone("iPhone 17", "SIM-1", hardwareProperties__reality="simulated"),
+            _iphone("A watch", "W", hardwareProperties__platform="watchOS"),
+        ]
+        listed = devices.ios_devices(tools, fake.run).devices
+        first = listed[0]
+        assert (first.id, first.name, first.system, first.kind) == (
+            "00008130-A",
+            "Ada's iPhone",
+            "iOS 26.1",
+            PHONE,
+        )
+        assert (first.state, first.link, first.model, first.note) == (
+            RUNNING,
+            USB,
+            "iPhone 16",
+            "",
+        )
+        assert [d.kind for d in listed].count(PHONE) == 1 and len(listed) == 5
+
+    def test_what_a_real_iphone_still_needs(
+        self, tools: Tools, fake: FakeTools
+    ) -> None:
+        fake.iphones = [
+            _iphone("New", "A", connectionProperties__pairingState="unpaired"),
+            _iphone(
+                "Locked down", "B", deviceProperties__developerModeStatus="disabled"
+            ),
+            _iphone(
+                "At home",
+                "C",
+                connectionProperties__tunnelState="unavailable",
+                connectionProperties__transportType="localNetwork",
+            ),
+        ]
+        found = {d.name: d for d in devices.iphones(tools, fake.run)}
+        assert (found["New"].state, found["New"].note) == (LOCKED, PAIR_IPHONE)
+        assert found["Locked down"].note == DEVELOPER_MODE
+        away = found["At home"]
+        assert (away.state, away.note, away.link) == (AWAY, IPHONE_AWAY, NETWORK)
+        # The facts are read under their new names as well.
+        moved = _iphone("Moved", "D")
+        moved["properties"] = {
+            "hardware": moved.pop("hardwareProperties"),
+            "device": moved.pop("deviceProperties"),
+            "connection": moved.pop("connectionProperties"),
+        }
+        fake.iphones = [moved]
+        assert [d.id for d in devices.iphones(tools, fake.run)] == ["D"]
+        assert devices.iphones(Tools(), fake.run) == []
+
+    def test_pairing_an_iphone(self, tools: Tools, fake: FakeTools) -> None:
+        fake.iphones = [
+            _iphone("New", "A", connectionProperties__pairingState="unpaired")
+        ]
+        phone = devices.iphones(tools, fake.run)[0]
+        assert devices.pair_iphone(phone, tools, fake.run).message == "Paired with New"
+        assert devices.iphones(tools, fake.run)[0].state == RUNNING
+        gone = Device(Platform.IOS, PHONE, "Z", "Gone")
+        assert not devices.pair_iphone(gone, tools, fake.run).success
+        assert devices.pair_iphone(phone, Tools(), fake.run).message == NO_XCODE
+
+    def test_a_run_on_a_real_iphone_is_signed_for_a_team(
+        self, tools: Tools, fake: FakeTools
+    ) -> None:
+        fake.iphones = [
+            _iphone("Ada's iPhone", "A"),
+            _iphone("New", "B", connectionProperties__pairingState="unpaired"),
+        ]
+        ready = devices.ready_for_run(Platform.IOS, "Ada's iPhone", tools, fake.run)
+        assert (ready.serial, ready.kind, ready.fresh) == ("A", PHONE, False)
+        # A real device is not switched on from here: it says what it needs.
+        waiting = devices.ready_for_run(Platform.IOS, "New", tools, fake.run)
+        assert waiting == Done(False, f"New is not ready. {PAIR_IPHONE}")
+        signed = ios_capabilities("A", "ABCDE12345")
+        assert signed["appium:xcodeOrgId"] == "ABCDE12345"
+        assert signed["appium:xcodeSigningId"] == "Apple Development"
+        assert "appium:isHeadless" not in signed
+        assert "appium:xcodeOrgId" not in ios_capabilities("SIM-1")
+
+    def test_without_a_team_a_run_on_a_real_iphone_says_what_is_missing(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(
+            opener,
+            "ready_for_run",
+            lambda platform, wanted, **more: Done(serial="A", kind=PHONE),
+        )
+        monkeypatch.setattr(opener, "running_simulators", lambda: [])
+        card = Card(name="Shop", platform=Platform.IOS, app=AppConfig(id=PACKAGE))
+        with fake_appium(FakeShop(ios=True)) as server:
+            lines = f'[tool.sentinel.mobile]\nappium_url = "{server.url}"\nios_device = "A"\n'
+            (tmp_path / "pyproject.toml").write_text(lines, encoding="utf-8")
+            sessions = DeviceSessions(load_settings(tmp_path), card, Platform.IOS)
+            assert sessions.open().error == NO_TEAM
+            (tmp_path / "pyproject.toml").write_text(
+                lines + 'ios_team = "ABCDE12345"\n', encoding="utf-8"
+            )
+            sessions = DeviceSessions(load_settings(tmp_path), card, Platform.IOS)
+            assert sessions.open().driver is not None
+            assert server.capabilities["appium:xcodeOrgId"] == "ABCDE12345"
+            sessions.close()
+            # With no device named and no simulator running, a real one is used.
+            monkeypatch.setattr(
+                opener,
+                "connected_iphones",
+                lambda: [{"udid": "B", "name": "Ada's iPhone"}],
+            )
+            (tmp_path / "pyproject.toml").write_text(
+                lines.replace('ios_device = "A"\n', "") + 'ios_team = "ABCDE12345"\n',
+                encoding="utf-8",
+            )
+            sessions = DeviceSessions(load_settings(tmp_path), card, Platform.IOS)
+            opened = sessions.open()
+            assert (
+                opened.driver is not None and opened.device == "Ada's iPhone · iOS 26.5"
+            )
+            assert server.capabilities["appium:udid"] == "B"
+            sessions.close()
+
+
+class TestOverTheNetwork:
+    def test_an_address_is_an_ip_address_and_a_port(self) -> None:
+        for good in (
+            "192.168.1.23:37199",
+            "localhost:5555",
+            "[fe80::1]:5555",
+            "pixel.local:41851",
+        ):
+            assert devices.address_problem(good) == "", good
+        for bad in ("192.168.1.23", "my phone", "", "host:1"):
+            assert devices.address_problem(bad).startswith("An address is"), bad
+
+    def test_connecting_and_letting_go(self, tools: Tools, fake: FakeTools) -> None:
+        done = devices.connect(tools, " 192.168.1.23:41851 ", fake.run)
+        assert done == Done(
+            True, "Connected to 192.168.1.23:41851", "192.168.1.23:41851"
+        )
+        phone = devices.android_devices(tools, fake.run).devices[0]
+        assert (phone.id, phone.link, phone.state) == (
+            "192.168.1.23:41851",
+            NETWORK,
+            RUNNING,
+        )
+        refused = devices.connect(tools, "192.168.1.23:99", fake.run)
+        assert not refused.success and "Connection refused" in refused.message
+        assert devices.connect(tools, "my phone", fake.run).message.startswith(
+            "An address"
+        )
+        assert devices.disconnect(tools, "192.168.1.23:41851", fake.run).success
+        assert not devices.disconnect(tools, "192.168.1.23:41851", fake.run).success
+        assert devices.connect(
+            Tools(), "192.168.1.23:41851", fake.run
+        ).message.endswith(NO_ANDROID_SDK)
+
+    def test_pairing_with_the_code_the_phone_shows(
+        self, tools: Tools, fake: FakeTools
+    ) -> None:
+        paired = devices.pair(tools, "192.168.1.23:37199", "123456", fake.run)
+        assert paired.success and paired.message.startswith(
+            "Paired with 192.168.1.23:37199"
+        )
+        wrong = devices.pair(tools, "192.168.1.23:37199", "000000", fake.run)
+        assert wrong.message == (
+            "Pairing did not work: Failed: Wrong password or connection was dropped."
+        )
+        assert devices.pair(tools, "192.168.1.23:37199", "abc", fake.run).message == (
+            "The pairing code is the six digits the phone shows."
+        )
+
+    def test_phones_that_offer_themselves_on_the_network(
+        self, tools: Tools, fake: FakeTools
+    ) -> None:
+        fake.mdns = (
+            "adb-R58M123-abc\t_adb-tls-pairing._tcp\t192.168.1.23:37199\n"
+            "adb-R58M123-abc\t_adb-tls-connect._tcp\t192.168.1.23:41851\n"
+            "adb-NEW9-xyz\t_adb-tls-pairing._tcp\t192.168.1.40:40001\n"
+            "something else\n"
+        )
+        found = devices.nearby(tools, fake.run)
+        assert [(p.name, p.address, p.pairing) for p in found] == [
+            ("adb-R58M123-abc", "192.168.1.23:41851", False),
+            ("adb-NEW9-xyz", "192.168.1.40:40001", True),
+        ]
+        assert nearby_note(found[0]) == "192.168.1.23:41851 · found on the network"
+        assert nearby_note(found[1]).endswith("waits to be paired")
+        assert devices.nearby(Tools(), fake.run) == [] and len(STEPS) == 3
+
+    def test_a_phone_on_a_cable_goes_on_over_wifi(
+        self, tools: Tools, fake: FakeTools
+    ) -> None:
+        fake.connected["R58M123"] = ("device", "Pixel_8")
+        fake.booted.add("R58M123")
+        phone = devices.android_devices(tools, fake.run).devices[0]
+        waits: list[float] = []
+        done = devices.to_network(phone, tools, fake.run, waits.append)
+        assert done == Done(True, "Connected to 192.168.1.23:5555", "192.168.1.23:5555")
+        assert [ADB, "-s", "R58M123", "tcpip", "5555"] in fake.asked and waits == [2.0]
+        fake.wifi_address = ""
+        assert devices.to_network(phone, tools, fake.run, waits.append).message == (
+            "Pixel 8 is not on a Wi-Fi network"
+        )
+        emulator = devices.android_devices(tools, fake.run).devices[-1]
+        assert (
+            "must be plugged in"
+            in devices.to_network(emulator, tools, fake.run).message
+        )
 
 
 class TestStartingAndStopping:
@@ -378,7 +694,7 @@ class TestForARun:
         self, tools: Tools, fake: FakeTools
     ) -> None:
         by_name = devices.ready_for_run(Platform.IOS, "iPhone 17", tools, fake.run)
-        assert by_name == Done(serial="SIM-1") and not by_name.fresh
+        assert by_name == Done(serial="SIM-1", kind=SIMULATOR) and not by_name.fresh
 
     def test_a_device_that_is_off_is_started(
         self, tools: Tools, fake: FakeTools, monkeypatch: pytest.MonkeyPatch
@@ -456,6 +772,42 @@ class TestThePage:
         Platform.IOS, SIMULATOR, "SIM-1", "iPhone 17", "iOS 26.5", RUNNING, "SIM-1"
     )
 
+    def test_what_a_row_offers_for_its_device(self) -> None:
+        cable = Device(
+            Platform.ANDROID,
+            PHONE,
+            "R58",
+            "Pixel 8",
+            "Android 15",
+            RUNNING,
+            "R58",
+            link=USB,
+        )
+        wifi = Device(
+            Platform.ANDROID,
+            PHONE,
+            "10.0.0.5:5555",
+            "Pixel 8",
+            state=RUNNING,
+            link=NETWORK,
+        )
+        locked = Device(Platform.ANDROID, PHONE, "X", "X", state=LOCKED, link=USB)
+        new = Device(Platform.IOS, PHONE, "A", "New", state=LOCKED, note=PAIR_IPHONE)
+        ready = Device(
+            Platform.IOS, PHONE, "B", "Ada's iPhone", "iOS 26.1", RUNNING, link=USB
+        )
+        assert [action_of(d) for d in (self.PIXEL, self.PHONE_17)] == [START, STOP]
+        assert [action_of(d) for d in (cable, wifi, locked, new, ready)] == [
+            TO_WIFI,
+            DISCONNECT,
+            "",
+            PAIR,
+            "",
+        ]
+        assert about(cable) == "Real device · Android 15 · by cable · R58"
+        assert about(ready) == "Real device · iOS 26.1 · by cable"
+        assert about(self.PIXEL) == "Emulator · Android 16"
+
     def test_the_device_runs_use_is_a_setting(self) -> None:
         assert setting_of(self.PIXEL) == ("device", "Pixel_9")
         assert setting_of(self.PHONE_17) == ("ios_device", "SIM-1")
@@ -528,3 +880,22 @@ class TestTheCommand:
         assert capsys.readouterr().out.strip() == "iPhone 17 Pro is switched off"
         assert main(["devices", "start", "iPhone 3"]) == 2
         assert "No device called 'iPhone 3'" in capsys.readouterr().err
+        for function in ("connect", "disconnect", "pair"):
+            original = getattr(devices, function)
+            monkeypatch.setattr(
+                devices,
+                function,
+                lambda *a, _o=original, **k: _o(*a, run=fake.run, **k),
+            )
+        assert main(["devices", "pair", "192.168.1.23:37199", "--code", "123456"]) == 0
+        assert main(["devices", "connect", "192.168.1.23:41851"]) == 0
+        said = capsys.readouterr().out
+        assert "Paired with 192.168.1.23:37199" in said
+        assert said.strip().endswith("Connected to 192.168.1.23:41851")
+        assert main(["devices"]) == 0
+        assert "running   Pixel 8  Android 16  phone  [192.168.1.23:41851]" in (
+            capsys.readouterr().out
+        )
+        assert main(["devices", "disconnect", "192.168.1.23:41851"]) == 0
+        assert main(["devices", "connect", "nowhere"]) == 1
+        assert capsys.readouterr().err.startswith("An address is")

@@ -310,6 +310,16 @@ def _devices(args: argparse.Namespace) -> int:
     from sentinel import devices
 
     tools = devices.find_tools()
+    if args.action in ("connect", "disconnect", "pair"):
+        address = args.device or ""
+        if args.action == "pair":
+            done = devices.pair(tools, address, args.code or "")
+        elif args.action == "connect":
+            done = devices.connect(tools, address)
+        else:
+            done = devices.disconnect(tools, address)
+        (sys.stdout if done.success else sys.stderr).write(done.message + "\n")
+        return 0 if done.success else 1
     found = devices.list_devices(tools)
     if not args.action:
         sys.stdout.write(devices.format_listing(found) + "\n")
@@ -340,11 +350,19 @@ def _add_devices(commands: Any) -> None:
         "devices", help="List, start and stop Android emulators and iOS simulators"
     )
     parser.add_argument(
-        "action", nargs="?", choices=("start", "stop"), help="What to do with one"
+        "action",
+        nargs="?",
+        choices=("start", "stop", "connect", "disconnect", "pair"),
+        help="start or stop an emulator or a simulator; connect, disconnect or "
+        "pair an Android phone over the network",
     )
     parser.add_argument(
-        "device", nargs="?", help="The device: its name, or its id from the list"
+        "device",
+        nargs="?",
+        help="The device: its name, or its id from the list. For a phone on "
+        "the network: its address, such as 192.168.1.23:37199",
     )
+    parser.add_argument("--code", help="The pairing code the phone shows, for 'pair'")
     parser.add_argument(
         "--no-window", action="store_true", help="Start it without its window"
     )

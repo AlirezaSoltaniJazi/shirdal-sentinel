@@ -41,6 +41,7 @@ def no_real_devices(monkeypatch: pytest.MonkeyPatch) -> None:
         "ready_for_run",
         lambda platform, wanted, **more: Done(serial=wanted.strip()),
     )
+    monkeypatch.setattr(device_opener, "connected_iphones", lambda: [])
 
 
 @pytest.fixture(scope="session")

@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -19,7 +20,28 @@ from pathlib import Path
 from sentinel.platforms import Platform
 
 RUNNING, STARTING, OFF = "running", "starting", "off"
+# A real device that is there but not ready: it waits for a yes on its own
+# screen, or the computer knows it and cannot reach it now.
+LOCKED, AWAY = "unauthorized", "away"
 EMULATOR, SIMULATOR, PHONE = "emulator", "simulator", "phone"
+USB, NETWORK = "usb", "network"
+ALLOW_ON_PHONE = (
+    "Allow USB debugging on the phone: the question is on its screen. Tick "
+    "'Always allow from this computer'."
+)
+NOT_ANSWERING = "It does not answer. Unplug it and plug it in again."
+PAIR_IPHONE = (
+    "Unlock the iPhone and tap Trust when it asks about this computer, then "
+    "press Pair."
+)
+DEVELOPER_MODE = (
+    "Switch on Developer Mode on the iPhone: Settings, Privacy & Security, "
+    "Developer Mode. It restarts once."
+)
+IPHONE_AWAY = (
+    "This computer knows it, and cannot reach it now. Plug it in and unlock it."
+)
+WIFI_PORT = 5555
 BOOT_WAIT_S = 240.0
 NO_ANDROID_SDK = (
     "The Android SDK was not found. Install Android Studio, or set ANDROID_HOME "
@@ -68,6 +90,8 @@ class Device:
     # What the system's tools call it while it runs: ``emulator-5554``.
     serial: str = ""
     model: str = ""
+    link: str = ""  # how a real device is reached: by cable or over the network
+    note: str = ""  # what a real device still needs before it takes a card
 
     @property
     def running(self) -> bool:
@@ -91,6 +115,7 @@ class Done:
     message: str = ""
     serial: str = ""  # of the device that is now running
     fresh: bool = False  # it was started just now, for this
+    kind: str = ""  # an emulator, a simulator or a phone, when that is known
 
 
 @dataclass(frozen=True)
@@ -198,6 +223,11 @@ def _answer(tools: Tools, run: Run, serial: str, *command: str) -> str:
     return lines[0] if code == 0 and lines else ""
 
 
+def over_network(serial: str) -> bool:
+    """True for a device ``adb`` reaches over the network, by how it names it."""
+    return ":" in serial or "._adb-tls-connect" in serial
+
+
 def android_devices(tools: Tools, run: Run = run_program) -> Listing:
     """Every Android emulator of this computer, and every device ``adb`` sees."""
     if tools.adb is None and tools.emulator is None:
@@ -219,18 +249,22 @@ def android_devices(tools: Tools, run: Run = run_program) -> Listing:
                 base.platform, EMULATOR, base.id, base.name, base.system, now, serial
             )
             continue
-        release = _answer(
+        release = ready and _answer(
             tools, run, serial, "shell", "getprop", "ro.build.version.release"
         )
+        waiting = {"unauthorized": (LOCKED, ALLOW_ON_PHONE)}
+        now, note = waiting.get(state, (now, "" if ready else NOT_ANSWERING))
         listed[serial] = Device(
             platform=Platform.ANDROID,
             kind=PHONE,
             id=serial,
             name=model or serial,
             system=f"Android {release}" if release else "Android",
-            state=now,
+            state=now if ready or state == "unauthorized" else AWAY,
             serial=serial,
             model=model,
+            link=NETWORK if over_network(serial) else USB,
+            note=note,
         )
     return Listing(devices=_ordered(list(listed.values())))
 
@@ -267,7 +301,66 @@ def ios_devices(tools: Tools, run: Run = run_program) -> Listing:
                     model=str(item.get("name", "")),
                 )
             )
-    return Listing(devices=_ordered(found))
+    return Listing(devices=_ordered(iphones(tools, run) + found))
+
+
+def _part(device: dict[str, object], old: str, new: str) -> dict[str, object]:
+    """One group of facts about a device, under its old name or its new one."""
+    properties = device.get("properties")
+    found = device.get(old) or (
+        properties.get(new) if isinstance(properties, dict) else None
+    )
+    return found if isinstance(found, dict) else {}
+
+
+def _iphone(device: dict[str, object]) -> Device | None:
+    """A real iPhone or iPad as Xcode describes it; None for a simulator."""
+    hardware = _part(device, "hardwareProperties", "hardware")
+    about = _part(device, "deviceProperties", "device")
+    reached = _part(device, "connectionProperties", "connection")
+    if hardware.get("reality") != "physical" or hardware.get("platform") != "iOS":
+        return None
+    state, note = RUNNING, ""
+    if reached.get("tunnelState") == "unavailable":
+        state, note = AWAY, IPHONE_AWAY
+    elif reached.get("pairingState") != "paired":
+        state, note = LOCKED, PAIR_IPHONE
+    elif about.get("developerModeStatus") == "disabled":
+        state, note = LOCKED, DEVELOPER_MODE
+    udid = str(hardware.get("udid") or device.get("identifier") or "")
+    version = str(about.get("osVersionNumber") or "")
+    wired = reached.get("transportType") == "wired"
+    return Device(
+        platform=Platform.IOS,
+        kind=PHONE,
+        id=udid,
+        name=str(about.get("name") or hardware.get("marketingName") or udid),
+        system=f"iOS {version}".strip(),
+        state=state,
+        serial=udid,
+        model=str(hardware.get("marketingName") or hardware.get("deviceType") or ""),
+        link=USB if wired else NETWORK,
+        note=note,
+    )
+
+
+def iphones(tools: Tools, run: Run = run_program) -> list[Device]:
+    """The real iPhones and iPads this computer knows, plugged in or not.
+
+    Xcode writes what it knows to a file, so it is given one to write.
+    """
+    if tools.xcrun is None:
+        return []
+    with tempfile.TemporaryDirectory() as folder:
+        written = Path(folder) / "devices.json"
+        command = [tools.xcrun, "devicectl", "list", "devices"]
+        code, _ = run([*command, "--json-output", str(written)], 30)
+        try:
+            listed = json.loads(written.read_text(encoding="utf-8"))
+        except OSError, ValueError:
+            return []
+    found = listed.get("result", {}).get("devices", []) if code == 0 else []
+    return [phone for phone in map(_iphone, found) if phone is not None]
 
 
 def _number(system: str) -> tuple[int, ...]:
@@ -279,8 +372,12 @@ def _ordered(devices: list[Device]) -> list[Device]:
     # Phones before tablets, then by name.
     newest = sorted(devices, key=lambda device: ("iPad" in device.name, device.name))
     newest.sort(key=lambda device: _number(device.system), reverse=True)
-    rank = {RUNNING: 0, STARTING: 1, OFF: 3}
-    return sorted(newest, key=lambda device: rank.get(device.state, 2))
+    rank = {RUNNING: 0, STARTING: 1, OFF: 4}
+    # A real device comes before the ones that are only on this computer.
+    return sorted(
+        newest,
+        key=lambda device: (rank.get(device.state, 2), device.kind != PHONE),
+    )
 
 
 def list_devices(
@@ -312,6 +409,8 @@ def format_listing(found: dict[Platform, Listing]) -> str:
             lines.append(
                 f"  {mark} " + "  ".join(parts) + (f"  [{shown}]" if shown else "")
             )
+            if device.note:
+                lines.append(f"      {device.note}")
     return "\n".join(lines)
 
 
@@ -391,6 +490,126 @@ def stop(device: Device, tools: Tools, run: Run = run_program) -> Done:
     return Done(message=f"{device.name} is switched off")
 
 
+@dataclass(frozen=True)
+class Nearby:
+    """A phone that offers itself on the network for debugging."""
+
+    name: str
+    address: str
+    pairing: bool  # True: it waits to be paired with a code first
+
+
+_ADDRESS = re.compile(r"^[\w.\-\[\]:]+:\d{2,5}$")
+_OWN_ADDRESS = re.compile(r"\bsrc (\d+\.\d+\.\d+\.\d+)")
+
+
+def address_problem(address: str) -> str:
+    """Why a text is not the address of a phone; empty when it is one."""
+    if _ADDRESS.match(address.strip()):
+        return ""
+    return (
+        "An address is the phone's IP address and a port, such as "
+        "192.168.1.23:37199. The phone shows it under Wireless debugging."
+    )
+
+
+def _said(tools: Tools, run: Run, *command: str) -> tuple[bool, str]:
+    """Run an adb command that reports in words, and whether it failed."""
+    if tools.adb is None:
+        return False, NO_ANDROID_SDK
+    code, output = run([tools.adb, *command], 30)
+    text = " ".join(output.split())
+    bad = ("failed", "cannot", "error", "unable", "refused", "no such")
+    return code == 0 and not any(word in text.lower() for word in bad), text
+
+
+def nearby(tools: Tools, run: Run = run_program) -> list[Nearby]:
+    """The phones on the network that have wireless debugging switched on."""
+    if tools.adb is None:
+        return []
+    code, output = run([tools.adb, "mdns", "services"], 15)
+    found: dict[str, Nearby] = {}
+    for line in output.splitlines() if code == 0 else []:
+        parts = line.split()
+        if len(parts) != 3 or "_adb-tls-" not in parts[1]:
+            continue
+        pairing = "pairing" in parts[1]
+        # A phone that can be connected to needs no pairing any more.
+        if parts[0] not in found or not pairing:
+            found[parts[0]] = Nearby(parts[0], parts[2], pairing)
+    return list(found.values())
+
+
+def pair(tools: Tools, address: str, code: str, run: Run = run_program) -> Done:
+    """Pair with a phone that shows a pairing code under Wireless debugging."""
+    problem = address_problem(address)
+    if problem or not code.strip().isdigit():
+        return Done(
+            False, problem or "The pairing code is the six digits the phone shows."
+        )
+    worked, said = _said(tools, run, "pair", address.strip(), code.strip())
+    if worked and "paired" in said.lower():
+        return Done(
+            message=f"Paired with {address.strip()}. Now connect to the "
+            "address the phone shows under Wireless debugging."
+        )
+    return Done(False, f"Pairing did not work: {said or 'no answer'}")
+
+
+def connect(tools: Tools, address: str, run: Run = run_program) -> Done:
+    """Connect to a phone over the network, by the address it shows."""
+    problem = address_problem(address)
+    if problem:
+        return Done(False, problem)
+    worked, said = _said(tools, run, "connect", address.strip())
+    if worked and "connected to" in said.lower():
+        return Done(message=f"Connected to {address.strip()}", serial=address.strip())
+    return Done(False, f"Could not connect to {address.strip()}: {said or 'no answer'}")
+
+
+def disconnect(tools: Tools, address: str, run: Run = run_program) -> Done:
+    """Let go of a phone that was connected over the network."""
+    worked, said = _said(tools, run, "disconnect", address.strip())
+    if worked:
+        return Done(message=f"Disconnected {address.strip()}")
+    return Done(False, f"Could not disconnect {address.strip()}: {said}")
+
+
+def to_network(
+    device: Device,
+    tools: Tools,
+    run: Run = run_program,
+    pause: Callable[[float], None] = time.sleep,
+) -> Done:
+    """Go on with a phone that is plugged in over Wi-Fi, so the cable can go.
+
+    The phone is asked for its address on the network and told to listen
+    there; then it is connected to like any phone on the network.
+    """
+    if device.kind != PHONE or device.link != USB or not device.running:
+        return Done(False, f"{device.name} must be plugged in and running for this")
+    route = _answer(tools, run, device.serial, "shell", "ip", "route")
+    found = _OWN_ADDRESS.search(route)
+    if found is None:
+        return Done(False, f"{device.name} is not on a Wi-Fi network")
+    worked, said = _said(tools, run, "-s", device.serial, "tcpip", str(WIFI_PORT))
+    if not worked:
+        return Done(False, f"{device.name} did not switch to the network: {said}")
+    pause(2.0)  # the phone restarts the part that listens
+    return connect(tools, f"{found.group(1)}:{WIFI_PORT}", run)
+
+
+def pair_iphone(device: Device, tools: Tools, run: Run = run_program) -> Done:
+    """Pair this computer with an iPhone that asked whether to trust it."""
+    if tools.xcrun is None:
+        return Done(False, NO_XCODE)
+    command = [tools.xcrun, "devicectl", "manage", "pair", "--device", device.id]
+    code, output = run(command, 60)
+    if code == 0:
+        return Done(message=f"Paired with {device.name}")
+    return Done(False, f"Pairing did not work: {' '.join(output.split())[-300:]}")
+
+
 def wait_until_running(
     device: Device,
     tools: Tools,
@@ -438,7 +657,10 @@ def ready_for_run(
     if device is None:
         return Done(serial=wanted.strip())
     if device.running:
-        return Done(serial=device.serial)
+        return Done(serial=device.serial, kind=device.kind)
+    if device.kind == PHONE:
+        # A real device is not switched on from here: it says what it needs.
+        return Done(False, f"{device.name} is not ready. {device.note}".strip())
     if device.state == OFF:
         started = start(device, tools, window=True, log_dir=log_dir, run=run)
         if not started.success:

@@ -269,6 +269,9 @@ class MobileSettings:
     # The iOS simulator or iPhone to use, by its id as ``xcrun simctl list``
     # gives it. Empty: the simulator that is running.
     ios_device: str = ""
+    # The Apple developer team (its ten-character id) the helper app is signed
+    # for on a real iPhone. A simulator needs none.
+    ios_team: str = ""
 
 
 @dataclass(frozen=True)

@@ -571,8 +571,9 @@ are in `demo_app/ios/`.
 
 ### What iOS cards do not do yet
 
-- A real iPhone needs the signing set-up Appium describes for its helper app,
-  and was not tried: these cards were built and tested on simulators.
+- A real iPhone can be chosen and a run signs for your Apple team (see
+  [Real devices](#real-devices)), but no real iPhone was at hand to try it:
+  iOS cards were built and tested on simulators.
 - A simulator is started by a run only when the run names it: see [Devices](#devices).
 - A picker wheel is not turned by `select`.
 - As on Android: no accessibility scans, localization checks, extract steps,
@@ -604,6 +605,54 @@ uv run sentinel devices start Pixel_9             # by name, or by the id in the
 uv run sentinel devices start "iPhone 17" --no-window
 uv run sentinel devices stop Pixel_9
 ```
+
+### Real devices
+
+Real phones are on the Devices page too, before the emulators and simulators,
+with how each is reached (by cable or over the network) and, when it is not
+ready, what it still needs.
+
+**An Android phone by cable.** Switch on Developer options and USB debugging on
+the phone and plug it in. The phone asks whether to allow this computer: until
+you say yes, the page shows it as *Needs a yes on the device*.
+
+**An Android phone over the network.** Open **Connect an Android phone over the
+network** on the page. Both must be on the same network.
+
+1. On the phone: Settings › Developer options › Wireless debugging, switched on.
+2. A phone that was never connected to this computer is paired first: tap
+   *Pair device with pairing code* on the phone, and give the page the address
+   and the six digits it shows.
+3. Connect to the address the phone shows at the top of Wireless debugging.
+
+Phones that offer themselves on the network are listed with a **Connect**
+button. A phone that is plugged in can also go on over Wi-Fi without pairing:
+press **Use over Wi-Fi** in its row, then unplug it. **Disconnect** lets a
+phone on the network go.
+
+```bash
+uv run sentinel devices pair 192.168.1.23:37199 --code 123456
+uv run sentinel devices connect 192.168.1.23:41851
+uv run sentinel devices disconnect 192.168.1.23:41851
+```
+
+**A real iPhone or iPad** is listed once it is plugged in and trusts this
+computer; **Pair** answers a phone that asked. To run a card on one it needs
+Developer Mode switched on (Settings › Privacy & Security on the phone), and
+your Apple developer team, for signing the helper app that drives it:
+
+```toml
+[tool.sentinel.mobile]
+ios_team = "ABCDE12345"    # the ten-character id of your team at Apple
+```
+
+With no device named, an iOS run uses the simulator that is running, and with
+none running an iPhone that is ready.
+
+A real device is not started or stopped from the page. A run that names one
+which is not ready ends with what it still needs.
+
+### What the page needs
 
 The page reads the tools the systems bring themselves: `adb` and `emulator` of
 the Android SDK (found through `ANDROID_HOME`, or in its usual place), and

@@ -1,21 +1,40 @@
 """What the Devices page shows: which devices, in which groups, and which one
 the runs use."""
 
+from dataclasses import replace
+
 from sentinel.config import MobileSettings
-from sentinel.devices import EMULATOR, OFF, PHONE, RUNNING, SIMULATOR, STARTING, Device
+from sentinel.devices import (
+    AWAY,
+    EMULATOR,
+    LOCKED,
+    NETWORK,
+    OFF,
+    PAIR_IPHONE,
+    PHONE,
+    RUNNING,
+    SIMULATOR,
+    STARTING,
+    USB,
+    Device,
+)
 from sentinel.platforms import Platform
 
 KIND_LABELS: dict[str, str] = {
     EMULATOR: "Emulator",
     SIMULATOR: "Simulator",
-    PHONE: "Phone",
+    PHONE: "Real device",
 }
+LINK_LABELS: dict[str, str] = {USB: "by cable", NETWORK: "over the network"}
+# What a row of the page offers for its device, besides choosing it for runs.
+START, STOP, TO_WIFI, DISCONNECT, PAIR = "start", "stop", "wifi", "disconnect", "pair"
 STATE_LABELS: dict[str, tuple[str, str, str]] = {
     # state: (label, colour, icon)
     RUNNING: ("Running", "#16a34a", "check_circle"),
     STARTING: ("Starting", "#d97706", "sync"),
     OFF: ("Off", "#8b93a7", "radio_button_unchecked"),
-    "unauthorized": ("Allow it on the phone", "#d97706", "lock"),
+    LOCKED: ("Needs a yes on the device", "#d97706", "lock"),
+    AWAY: ("Not reachable", "#8b93a7", "link_off"),
 }
 RUNNING_GROUP = "Running now"
 
@@ -28,6 +47,32 @@ def setting_of(device: Device) -> tuple[str, str]:
     """
     key = "ios_device" if device.platform is Platform.IOS else "device"
     return key, device.id
+
+
+def about(device: Device) -> str:
+    """The small line under a device's name: what it is and how it is reached."""
+    parts = [KIND_LABELS.get(device.kind, device.kind), device.system]
+    parts.append(LINK_LABELS.get(device.link, ""))
+    if device.platform is Platform.ANDROID:
+        parts.append(device.serial)
+    return " · ".join(part for part in parts if part)
+
+
+def action_of(device: Device) -> str:
+    """What can be done to a device from its row; empty for nothing.
+
+    An emulator or a simulator is started and stopped. A real device is not:
+    an Android phone on a cable can go on over Wi-Fi, one on the network can
+    be let go, and an iPhone that asked whether to trust this computer can be
+    paired.
+    """
+    if device.kind != PHONE:
+        return START if device.state == OFF else STOP
+    if device.platform is Platform.IOS:
+        return PAIR if device.note == PAIR_IPHONE else ""
+    if device.link == NETWORK:
+        return DISCONNECT
+    return TO_WIFI if device.running else ""
 
 
 def is_chosen(device: Device, mobile: MobileSettings) -> bool:
@@ -58,16 +103,7 @@ def as_starting(devices: list[Device], started: set[str]) -> list[Device]:
     """
     return [
         (
-            Device(
-                device.platform,
-                device.kind,
-                device.id,
-                device.name,
-                device.system,
-                STARTING,
-                device.serial,
-                device.model,
-            )
+            replace(device, state=STARTING)
             if device.id in started and device.state == OFF
             else device
         )
