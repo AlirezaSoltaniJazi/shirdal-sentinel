@@ -17,8 +17,11 @@ jobs:
         run: uv run playwright install --with-deps chromium firefox webkit chrome msedge
       - name: Commit checks (style, lint, security, card files, fast tests)
         run: uv run pre-commit run --all-files --show-diff-on-failure
-      - name: Push checks (full tests, dependency audit)
+      - name: Push checks (dependency audit)
         run: uv run pre-commit run --all-files --hook-stage pre-push
+      - name: Full tests (real browsers)
+        # Only here, and not in a hook: nobody waits ten minutes to push.
+        run: uv run pytest -q tests
       - name: Replay the cards (no AI)
         run: |
           # Started from the environment itself, not through uv: a uv process
