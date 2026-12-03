@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **App data.** What an app keeps on its device, from the data button of a
+  running device on the Devices page: its databases, its preferences and its
+  other files. A database shows its tables and takes a query in SQL, with the
+  answer saved as CSV; preferences show as names and values; any file can be
+  downloaded. **Keep looking** copies the open file again every five seconds
+  and runs the same query. Only a copy is read: a query that would change the
+  database is refused.
+- Every app is read on an Android emulator without the Play Store (as root)
+  and on an iOS simulator; on any other Android device, apps built for
+  debugging.
+- `sentinel appdata` lists the apps of a device and the files of an app, shows
+  a file, and runs a query with `--query`, as lines or as `--csv`; `--save`
+  copies a file to this computer.
+- The demo apps for Android and iOS keep their records and the basket in a
+  database and the last search in their preferences, and the Android one is a
+  debug build: something to inspect.
+- Network log: **Install it by hand** and **Remove one installed by hand**, in
+  a menu beside the certificate's button of every Android device, and
+  `--by-hand` for `sentinel network`. Chrome reads only a certificate that was
+  installed by hand.
+
+### Changed
+
+- Network log: the steps for installing the certificate by hand say where the
+  file chooser keeps Downloads, and the message after **Trust the
+  certificate** says what Chrome needs. The certificate among the system's is
+  now tried on Android 15 as well.
+
 ## [1.12.0] - 2026-12-03
 
 ### Added

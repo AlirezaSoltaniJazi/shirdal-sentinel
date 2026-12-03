@@ -2,6 +2,7 @@
 // One file and no storyboard, so it builds with the compiler alone.
 
 #import <UIKit/UIKit.h>
+#import <sqlite3.h>
 
 // Title, genre, in stock: the same records the demo web site has.
 static NSArray<NSArray<NSString *> *> *Records(void) {
@@ -42,9 +43,71 @@ static UIStackView *Page(UIViewController *owner) {
     return page;
 }
 
+// What the shop keeps on the device: its records and the basket in a database,
+// and the last search in the app's preferences. Something for a tester to
+// inspect.
+static NSString *ShopFile(void) {
+    NSString *folder = NSSearchPathForDirectoriesInDomains(
+        NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject;
+    [NSFileManager.defaultManager createDirectoryAtPath:folder
+                            withIntermediateDirectories:YES attributes:nil error:nil];
+    return [folder stringByAppendingPathComponent:@"shop.sqlite"];
+}
+
+static void ShopRun(sqlite3 *db, NSString *statement) {
+    sqlite3_exec(db, statement.UTF8String, NULL, NULL, NULL);
+}
+
+// Make the database when the app is first opened.
+static void ShopOpen(void) {
+    BOOL made = [NSFileManager.defaultManager fileExistsAtPath:ShopFile()];
+    sqlite3 *db = NULL;
+    if (made || sqlite3_open(ShopFile().UTF8String, &db) != SQLITE_OK) {
+        return;
+    }
+    ShopRun(db, @"CREATE TABLE records (id INTEGER PRIMARY KEY, title TEXT NOT NULL, "
+                 "genre TEXT NOT NULL, in_stock INTEGER NOT NULL)");
+    ShopRun(db, @"CREATE TABLE basket (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                 "record_id INTEGER NOT NULL REFERENCES records(id), "
+                 "added_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+    NSArray *records = Records();
+    for (NSUInteger number = 0; number < records.count; number++) {
+        NSArray<NSString *> *record = records[number];
+        sqlite3_stmt *row = NULL;
+        sqlite3_prepare_v2(db, "INSERT INTO records VALUES (?, ?, ?, ?)", -1, &row, NULL);
+        sqlite3_bind_int(row, 1, (int)number + 1);
+        sqlite3_bind_text(row, 2, record[0].UTF8String, -1, SQLITE_TRANSIENT);
+        sqlite3_bind_text(row, 3, record[1].UTF8String, -1, SQLITE_TRANSIENT);
+        sqlite3_bind_int(row, 4, [record[2] isEqualToString:@"yes"] ? 1 : 0);
+        sqlite3_step(row);
+        sqlite3_finalize(row);
+    }
+    sqlite3_close(db);
+}
+
+// Put a record in the basket; its number counts from 0.
+static void ShopAddToBasket(NSInteger number) {
+    sqlite3 *db = NULL;
+    if (sqlite3_open(ShopFile().UTF8String, &db) == SQLITE_OK) {
+        ShopRun(db, [NSString stringWithFormat:
+            @"INSERT INTO basket (record_id) VALUES (%ld)", (long)number + 1]);
+    }
+    sqlite3_close(db);
+}
+
+// Remember the last search, and how many there have been.
+static void ShopSearched(NSString *words, NSInteger found, BOOL inStockOnly) {
+    NSUserDefaults *kept = NSUserDefaults.standardUserDefaults;
+    [kept setObject:words forKey:@"last_search"];
+    [kept setInteger:found forKey:@"last_found"];
+    [kept setBool:inStockOnly forKey:@"in_stock_only"];
+    [kept setInteger:[kept integerForKey:@"searches"] + 1 forKey:@"searches"];
+}
+
 // One record: what it is, whether it is in stock, and a basket to put it in.
 @interface RecordController : UIViewController
 @property(nonatomic, copy) NSArray<NSString *> *record;
+@property(nonatomic) NSInteger number;
 @property(nonatomic, strong) UILabel *status;
 @end
 
@@ -71,6 +134,7 @@ static UIStackView *Page(UIViewController *owner) {
 - (void)add {
     self.status.text = [@"Added to your basket: " stringByAppendingString:self.record[0]];
     NSLog(@"Added to the basket: %@", self.record[0]);
+    ShopAddToBasket(self.number);
 }
 @end
 
@@ -176,11 +240,13 @@ static UIStackView *Page(UIViewController *owner) {
     // What the app did, in the device's log: something for a tester to read.
     NSLog(@"Searched for '%@': %ld found%@", words, (long)found,
           self.inStock.isOn ? @", in stock only" : @"");
+    ShopSearched(words, found, self.inStock.isOn);
 }
 
 - (void)open:(UITapGestureRecognizer *)tap {
     RecordController *next = [RecordController new];
     next.record = Records()[(NSUInteger)tap.view.tag];
+    next.number = tap.view.tag;
     NSLog(@"Opening record %ld: %@", (long)tap.view.tag + 1, next.record[0]);
     [self.navigationController setNavigationBarHidden:NO animated:NO];
     [self.navigationController pushViewController:next animated:YES];
@@ -194,6 +260,7 @@ static UIStackView *Page(UIViewController *owner) {
 @implementation AppDelegate
 - (BOOL)application:(UIApplication *)application
     didFinishLaunchingWithOptions:(NSDictionary *)options {
+    ShopOpen();
     self.window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
     self.window.rootViewController =
         [[UINavigationController alloc] initWithRootViewController:[ShopController new]];

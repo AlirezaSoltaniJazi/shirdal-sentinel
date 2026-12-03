@@ -13,7 +13,8 @@ public class RecordActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        String[] record = MainActivity.RECORDS[getIntent().getIntExtra("record", 0)];
+        int number = getIntent().getIntExtra("record", 0);
+        String[] record = MainActivity.RECORDS[number];
         boolean stocked = record[2].equals("yes");
         int gap = Math.round(16 * getResources().getDisplayMetrics().density);
         LinearLayout page = new LinearLayout(this);
@@ -50,6 +51,7 @@ public class RecordActivity extends Activity {
         add.setOnClickListener(view -> {
             status.setText("Added to your basket: " + record[0]);
             Log.i(MainActivity.TAG, "Added to the basket: " + record[0]);
+            ShopData.addToBasket(this, number);
         });
         if (!stocked) {
             Log.e(MainActivity.TAG, "Sold out, cannot be ordered: " + record[0]);

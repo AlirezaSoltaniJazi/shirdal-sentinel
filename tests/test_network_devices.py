@@ -290,6 +290,21 @@ class TestTrusting:
         assert any("sentinel-network-log.crt" in step for step in done.steps)
         assert adb.scripts == [] and adb.said("unroot") == []
 
+    def test_by_hand_on_a_device_with_root_too_which_chrome_needs(
+        self, authority: Authority
+    ) -> None:
+        adb = FakeAdb(rootable=True)
+        done = trust(PIXEL, TOOLS, authority, adb, manual=True)
+        assert done.success and done.steps
+        assert adb.pushed[IN_DOWNLOADS] == str(authority.certificate)
+        assert adb.said("root") == [] and adb.scripts == []
+        assert "the menu at the top left" in " ".join(done.steps)
+        # The one that goes among the system's says what Chrome needs.
+        usual = trust(PIXEL, TOOLS, authority, FakeAdb(rootable=True))
+        assert "Chrome reads only a certificate that was installed by hand" in (
+            usual.message
+        )
+
     def test_a_simulator_takes_it_at_once(self, authority: Authority) -> None:
         adb = FakeAdb()
         done = trust(IPHONE_17, TOOLS, authority, adb)
@@ -347,6 +362,15 @@ class TestTakingTheTrustAway:
         adb = FakeAdb(rootable=True)
         adb.script_says = "umount: Invalid argument"
         assert not untrust(PIXEL, TOOLS, authority, adb).success
+
+    def test_one_installed_by_hand_on_a_device_with_root(
+        self, authority: Authority
+    ) -> None:
+        adb = FakeAdb(rootable=True)
+        done = untrust(PIXEL, TOOLS, authority, adb, manual=True)
+        assert done.success and done.steps
+        assert adb.said("am", "start", "com.android.settings.TRUSTED_CREDENTIALS_USER")
+        assert adb.said("root") == [] and adb.scripts == []
 
     def test_from_a_device_without_root_by_hand(self, authority: Authority) -> None:
         adb = FakeAdb(rootable=False)

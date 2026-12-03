@@ -344,24 +344,41 @@ def _devices(args: argparse.Namespace) -> int:
     return 0 if done.success else 1
 
 
-def _logs(args: argparse.Namespace) -> int:
-    """Follow the log of a device that is running, until Ctrl-C."""
-    from pathlib import Path
+def _one_running(wanted: str) -> tuple[Any, Any, str]:
+    """The running device a person means, the tools, and why there is none.
 
-    from sentinel import device_logs, devices
+    Without a name it is the one device that is running.
+    """
+    from sentinel import devices
 
     tools = devices.find_tools()
     found = devices.list_devices(tools)
     running = [d for listing in found.values() for d in listing.devices if d.running]
-    device = devices.find(running, args.device) if args.device else None
-    if device is None and len(running) == 1 and not args.device:
+    device = devices.find(running, wanted) if wanted else None
+    if device is None and len(running) == 1 and not wanted:
         device = running[0]
-    if device is None:
-        names = ", ".join(item.name for item in running) or "none"
-        sys.stderr.write(
+    if device is not None:
+        return device, tools, ""
+    names = ", ".join(item.name for item in running) or "none"
+    return (
+        None,
+        tools,
+        (
             "Name a device that is running. Running now: "
-            f"{names}. 'sentinel devices' lists them all.\n"
-        )
+            f"{names}. 'sentinel devices' lists them all."
+        ),
+    )
+
+
+def _logs(args: argparse.Namespace) -> int:
+    """Follow the log of a device that is running, until Ctrl-C."""
+    from pathlib import Path
+
+    from sentinel import device_logs
+
+    device, tools, problem = _one_running(args.device or "")
+    if problem:
+        sys.stderr.write(problem + "\n")
         return 2
     wanted = device_logs.Filter(
         app=args.app or "", level=device_logs.level_of(args.level), words=args.grep
@@ -416,7 +433,9 @@ def _network(args: argparse.Namespace) -> int:
         if device is None:
             sys.stderr.write("Name the device that is to forget the certificate.\n")
             return 2
-        done = network_devices.untrust(device, tools, proxy.authority)
+        done = network_devices.untrust(
+            device, tools, proxy.authority, manual=args.by_hand
+        )
         _say(done)
         return 0 if done.success else 1
     problem = proxy.start()
@@ -426,7 +445,11 @@ def _network(args: argparse.Namespace) -> int:
     pointed = False
     try:
         if device is not None and args.trust:
-            _say(network_devices.trust(device, tools, proxy.authority))
+            _say(
+                network_devices.trust(
+                    device, tools, proxy.authority, manual=args.by_hand
+                )
+            )
         if device is not None and network_devices.can_point(device):
             done = network_devices.point(device, tools, port)
             pointed = done.success
@@ -476,6 +499,12 @@ def _add_network(commands: Any) -> None:
         action="store_true",
         help="Only take that trust away from the device again",
     )
+    parser.add_argument(
+        "--by-hand",
+        action="store_true",
+        help="With --trust or --untrust on Android: on the device's own screen, "
+        "also where it could be done from here. Chrome reads only such a one",
+    )
     parser.add_argument("--host", default="", help="Only requests to this server")
     parser.add_argument("--method", default="", help="Only this method, such as POST")
     parser.add_argument(
@@ -493,6 +522,111 @@ def _add_network(commands: Any) -> None:
         help="Let other devices on the network use the proxy, as an iPhone must",
     )
     parser.set_defaults(handler=_network)
+
+
+def _show_file(local: Any, args: argparse.Namespace) -> int:
+    """Print what a copied file of an app holds."""
+    from sentinel import app_data
+
+    kind = app_data.kind_of(local)
+    if kind == app_data.DATABASE and args.query:
+        result = app_data.query(local, args.query)
+        if result.problem:
+            sys.stderr.write(result.problem + "\n")
+            return 1
+        rows = app_data.to_csv(result) if args.csv else app_data.as_lines(result) + "\n"
+        sys.stdout.write(rows)
+        if result.more:
+            sys.stderr.write(f"Only the first {len(result.rows)} rows were fetched.\n")
+    elif kind == app_data.DATABASE:
+        tables, problem = app_data.tables(local)
+        for table in tables:
+            columns = ", ".join(table.columns)
+            sys.stdout.write(f"{table.name}  {table.rows} rows  ({columns})\n")
+        if problem:
+            sys.stderr.write(problem + "\n")
+            return 1
+    elif kind == app_data.PREFERENCES:
+        settings, problem = app_data.preferences(local)
+        for one in settings:
+            sys.stdout.write(f"{one.name}  {one.kind}  {one.value}\n")
+        if problem:
+            sys.stderr.write(problem + "\n")
+            return 1
+    elif kind == app_data.TEXT:
+        sys.stdout.write(app_data.preview(local)[0] + "\n")
+    else:
+        sys.stderr.write("It is not text. Copy it with --save to open it.\n")
+    return 0
+
+
+def _appdata(args: argparse.Namespace) -> int:
+    """List what an app keeps on a device, or show one of its files."""
+    import shutil
+    import tempfile
+    from pathlib import Path
+
+    from sentinel import app_data
+
+    device, tools, problem = _one_running(args.device or "")
+    if problem:
+        sys.stderr.write(problem + "\n")
+        return 2
+    if not args.app:
+        sys.stdout.write("\n".join(app_data.installed(device, tools)) + "\n")
+        return 0
+    way, problem = app_data.reach(device, tools, args.app)
+    found = app_data.listing(way, tools) if way else app_data.Listing(problem=problem)
+    if found.problem:
+        sys.stderr.write(found.problem + "\n")
+        return 1
+    if not args.file:
+        for entry in found.entries:
+            size = app_data.size_text(entry.size)
+            sys.stdout.write(
+                f"{entry.kind:<12} {size:>9}  {entry.when}  {entry.path}\n"
+            )
+        return 0
+    wanted = [e for e in found.entries if args.file in (e.path, e.name)]
+    if len(wanted) != 1:
+        sys.stderr.write(
+            f"'{args.file}' is {'more than one' if wanted else 'not a'} file of "
+            f"{args.app}. Give its whole path, as the list shows it.\n"
+        )
+        return 2
+    with tempfile.TemporaryDirectory() as work:
+        local, problem = app_data.fetch(way, tools, wanted[0], Path(work), found)
+        if local is None:
+            sys.stderr.write(problem + "\n")
+            return 1
+        if args.save:
+            shutil.copyfile(local, args.save)
+            sys.stderr.write(f"Copied {wanted[0].path} to {args.save}\n")
+            if not args.query:
+                return 0
+        return _show_file(local, args)
+
+
+def _add_appdata(commands: Any) -> None:
+    """The ``appdata`` command: what an app keeps on a device."""
+    parser = commands.add_parser(
+        "appdata",
+        help="List what an app keeps on a device, show a file, or query a database",
+    )
+    parser.add_argument(
+        "device", nargs="?", help="The device; not needed when one is running"
+    )
+    parser.add_argument(
+        "--app",
+        help="The app: its package or bundle id. Without it, the apps are listed",
+    )
+    parser.add_argument(
+        "--file", help="A file of the app to show: its path, or its name if only one"
+    )
+    parser.add_argument("--query", help="SQL to run on the file, when it is a database")
+    parser.add_argument("--csv", action="store_true", help="Print the rows as CSV")
+    parser.add_argument("--save", metavar="FILE", help="Copy the file to this computer")
+    parser.set_defaults(handler=_appdata)
 
 
 def _add_logs(commands: Any) -> None:
@@ -547,6 +681,7 @@ def _add_devices(commands: Any) -> None:
     parser.set_defaults(handler=_devices)
     _add_logs(commands)
     _add_network(commands)
+    _add_appdata(commands)
 
 
 def _add_init(commands: Any) -> None:

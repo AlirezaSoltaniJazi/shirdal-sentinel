@@ -28,7 +28,7 @@ from typing import Any
 from urllib.parse import parse_qsl, urlsplit
 
 from sentinel.config import DEFAULT_PROXY_PORT
-from sentinel.devices import follow_items, start_reading, stop_program
+from sentinel.devices import follow_items, size_text, start_reading, stop_program
 from sentinel.network_addon import MARK
 
 DEFAULT_PORT = DEFAULT_PROXY_PORT
@@ -58,15 +58,6 @@ ANSWERS: dict[str, str] = {
 }
 METHODS = ("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS")
 Pairs = tuple[tuple[str, str], ...]
-
-
-def size_text(size: int) -> str:
-    """``87 B``, ``2.4 kB`` or ``1.2 MB``."""
-    if size < 1000:
-        return f"{size} B"
-    if size < 1_000_000:
-        return f"{size / 1000:.1f} kB"
-    return f"{size / 1_000_000:.1f} MB"
 
 
 @dataclass(frozen=True)

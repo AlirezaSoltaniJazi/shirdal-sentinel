@@ -17,7 +17,7 @@ mkdir -p "$app" "$out"
 for arch in arm64 x86_64; do
     xcrun -sdk iphonesimulator clang -fobjc-arc -fmodules -Os \
         -target "$arch-apple-ios15.0-simulator" \
-        "$here/main.m" -o "$work/RecordShop-$arch"
+        "$here/main.m" -lsqlite3 -o "$work/RecordShop-$arch"
 done
 lipo -create "$work/RecordShop-arm64" "$work/RecordShop-x86_64" -output "$app/RecordShop"
 cp "$here/Info.plist" "$app/Info.plist"

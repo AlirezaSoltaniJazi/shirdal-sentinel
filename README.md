@@ -722,12 +722,17 @@ Two things are changed on a device, and the page takes both away again:
 | iOS simulator                         | By hand: it uses the Mac's own proxy setting | **Trust the certificate**                                      |
 | iPhone                                | By hand, in its Wi-Fi settings              | By hand, from `http://mitm.it`                                 |
 
-Where a step is done by hand, the page lists what to tap. Three things to know:
+Where a step is done by hand, the page lists what to tap. Four things to know:
 
 - **A certificate installed by hand on Android** is read only by apps built to
   trust such certificates. Debug builds usually are, and Chrome is. An emulator
   without the Play Store has no such limit, as the certificate goes among the
   system's own.
+- **Chrome reads only a certificate installed by hand**, on every device: it
+  brings its own list of authorities and does not look at the system's. To read
+  Chrome on an emulator without the Play Store, choose **Install it by hand**
+  in the menu beside the certificate's button as well. Both can be there at
+  once.
 - **An app that pins its certificate** refuses the proxy's whatever the device
   trusts. Its requests stay "unread".
 - **An iOS simulator has no network of its own.** It uses the Mac's, so reading
@@ -757,6 +762,7 @@ uv run sentinel network "Pixel 9" --trust               # and make it trust the 
 uv run sentinel network "Pixel 9" --host api.example.com --failed --save failed.har
 uv run sentinel network                                 # the proxy alone, for a device set by hand
 uv run sentinel network "Pixel 9" --untrust             # take the trust away again
+uv run sentinel network "Pixel 9" --trust --by-hand     # on the device's own screen: what Chrome needs
 ```
 
 **A run can keep the network log of its device.** Switch it on under
@@ -783,12 +789,66 @@ The proxy listens at port 8899. Another port:
 port = 8900
 ```
 
-Tried here on an Android 12 emulator without the Play Store (proxy,
-certificate, HTTPS read, both taken away) and on an iOS 26.5 simulator
-(certificate added and removed, checked with a secure request through the
-proxy). Not tried: the certificate on Android 14 and later, which keep it in
-another place, since no such emulator with root was at hand; a real phone; a
-real iPhone.
+Tried here on Android 12 and Android 15 emulators without the Play Store
+(proxy, certificate among the system's, HTTPS of an app read, both taken away;
+on Android 15 also the certificate installed by hand, and Chrome read with
+it), and on an iOS 26.5 simulator (certificate added and removed, checked with
+a secure request through the proxy). Not tried: a real phone; a real iPhone.
+
+### App data
+
+What an app keeps on its device: its databases, its preferences and its other
+files. Press the data button in the row of a running device on the Devices
+page, choose the app, and its files are listed: databases first, then
+preferences, then the rest.
+
+- **A database** (SQLite, which Room and Core Data use too) shows its tables,
+  each with its number of rows. Press a table to see what is in it, or write a
+  query of your own in SQL and press **Run** (Ctrl+Enter). **Save rows** hands
+  you the answer as CSV.
+- **Preferences** show as names and values: SharedPreferences on Android, the
+  app's defaults on iOS.
+- **Any other file** shows as text when it is text. **Download** hands you a
+  copy of any file.
+- **Look again** copies the open file again and runs the same query;
+  **Keep looking** does that every five seconds, so you see what the app
+  writes while you use it.
+
+Only a copy is read. A file is copied to this computer, with what a database
+has written and not yet put into the file itself, and the copy is thrown away
+when the page closes. Nothing on the device is changed from here: a query that
+would change the database is refused. The first 500 rows of an answer are
+fetched, and a query that takes longer than eight seconds is ended.
+
+Which apps can be read depends on the device:
+
+| Device                              | Which apps                                              |
+| ----------------------------------- | ------------------------------------------------------- |
+| Android emulator without Play Store | Every app: the device gives root                        |
+| Any other Android device            | Apps built for debugging (debug builds), read as the app |
+| iOS simulator                       | Every app: its folder is on this computer               |
+| iPhone                              | None yet                                                |
+
+The same in a terminal:
+
+```bash
+uv run sentinel appdata "Pixel 9"                                   # the apps on it
+uv run sentinel appdata "Pixel 9" --app com.example.shop            # the app's files
+uv run sentinel appdata --app com.example.shop --file shop.db       # a database's tables
+uv run sentinel appdata --app com.example.shop --file shop.db \
+    --query "SELECT title, added_at FROM basket ORDER BY added_at"  # add --csv for CSV
+uv run sentinel appdata --app com.example.shop --file shop.db --save shop.db
+```
+
+The Record Shop demo apps keep something to look at: their records and the
+basket in a database (`shop.db` on Android, `shop.sqlite` on iOS), and the
+last search in their preferences. The Android one is a debug build.
+
+Tried here on Android 12 and Android 15 emulators (the demo app read as the
+app itself, Chrome's data read as root) and on an iOS 26.5 simulator. Not
+tried: a real phone. What is not read: a database that is encrypted, such as
+one kept with SQLCipher, and the storage of a web view on Android, which is
+not SQLite.
 
 ### What the page needs
 
