@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Logs of a web run.** A run in a browser can keep its network log, a HAR
+  file with every request and what was sent and answered, and what its pages
+  wrote to the console, with the errors of their scripts. Both are linked from
+  the run's page, with the card's secrets written as dots. Switch them on
+  under **Settings › Evidence**: the network log setting now covers browsers
+  as well as Android devices, and the console has a setting of its own
+  (`console_log`).
+- **Keep** beside the Run buttons of a card says what the next run keeps:
+  video, network log, console, log of the app. The choice goes before what
+  the Settings and the card say, and stays for the runs that follow.
+  `sentinel run --keep video,network` says the same on the command line, and
+  `--keep none` keeps nothing.
+
 ## [1.18.0] - 2026-12-04
 
 ### Added

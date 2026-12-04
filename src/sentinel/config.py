@@ -251,9 +251,15 @@ class CaptureSettings:
     video: bool = False  # record the whole session
     # Keep what the device wrote in its log about the app while a card ran.
     device_log: bool = True
-    # Keep what an Android device asked of the internet while a card ran. The
-    # device is pointed at the proxy for the run, and away from it after.
+    # Keep what was asked of the internet while a card ran: by its browser,
+    # and by an Android device, which is pointed at a proxy for the run and
+    # away from it after.
     network_log: bool = False
+    # Keep what the pages of a card wrote to the browser's console.
+    console_log: bool = False
+    # True when the run itself said what to keep: a card's own choice about
+    # video then gives way to it.
+    for_run: bool = False
 
 
 DEFAULT_APPIUM_URL = "http://127.0.0.1:4723"

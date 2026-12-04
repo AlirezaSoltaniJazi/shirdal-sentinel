@@ -58,11 +58,14 @@ async def start_run(
     heal: bool = False,
     first_row: int = 0,
     only_rows: tuple[int, ...] = (),
+    keep: str | None = None,
 ) -> RunHandle:
     """Launch pytest on one card in the background.
 
     ``first_row`` starts a card with data rows at a later row and ``only_rows``
-    runs just the listed rows; both count from 0.
+    runs just the listed rows; both count from 0. ``keep`` is what this run
+    keeps, such as ``video,network``; None leaves it to the settings and the
+    card.
     """
     run_id = new_run_id()
     folder = settings.runs_dir / run_id
@@ -96,6 +99,7 @@ async def start_run(
         command += ["--sentinel-rows", ",".join(str(row + 1) for row in only_rows)]
     command += ["--sentinel-compile"] if allow_ai else []
     command += ["--sentinel-heal"] if heal else []
+    command += ["--sentinel-keep", keep] if keep is not None else []
     with handle.log_path.open("wb") as log:
         handle.process = await asyncio.create_subprocess_exec(
             *command, cwd=settings.root, stdout=log, stderr=asyncio.subprocess.STDOUT
