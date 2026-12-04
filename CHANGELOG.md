@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.19.2] - 2026-12-04
+
 ### Changed
 
 - **The README is short now.** It says what Sentinel is, how to install it,
