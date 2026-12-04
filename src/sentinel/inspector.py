@@ -312,7 +312,18 @@ class Inspector:
             parent=above.number if above is not None else None,
         )
 
+    def focused(self) -> Picked | None:
+        """The field the device says has the keyboard, on the screen last read."""
+        if self._screen is None:
+            return None
+        holding = [node for node in pressable(self._screen) if node.on("focused")]
+        return self._picked(holding[-1]) if holding else None
+
     # ── touching ──────────────────────────────────────────────────────────
+
+    def restart(self, app: str) -> str:
+        """Close an app and open it again, as a run opens the app of a card."""
+        return self._driver.goto(app).error or ""
 
     def tap(self, x: float, y: float) -> str:
         """Touch a point of the picture. Returns what went wrong, or nothing."""
