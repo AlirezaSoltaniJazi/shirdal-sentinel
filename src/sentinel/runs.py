@@ -82,6 +82,10 @@ class RunRecord:
                 return video.get("file")
         return None if self.videos else self.video
 
+    def device_videos(self) -> list[str]:
+        """The files of the recording of the device's screen, in order."""
+        return [video["file"] for video in self.videos if video.get("device")]
+
 
 def failed_rows(steps: list[dict[str, Any]]) -> list[int]:
     """The data rows, counted from 0, in which a step failed or could not run."""

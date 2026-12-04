@@ -163,8 +163,14 @@ def set_app(card: Card, name: str, value: Any) -> None:
     card.app = app
 
 
-def _app_fields(card: Callable[[], Card], settings: Settings) -> None:
-    """The app a card tests on a device, and the device."""
+def _app_fields(
+    card: Callable[[], Card], settings: Settings, with_video: bool = False
+) -> None:
+    """The app a card tests on a device, and the device.
+
+    ``with_video`` adds the card's choice about a video of its runs, for a
+    card that has no browser fields to carry it.
+    """
     from nicegui import ui
 
     app = card().app or AppConfig()
@@ -198,6 +204,8 @@ def _app_fields(card: Callable[[], Card], settings: Settings) -> None:
         "The app then starts as it does after it was installed: signed out, "
         "with nothing remembered."
     )
+    if with_video:
+        video_select(lambda: card().session, settings.capture.video)
 
 
 def _session_fields(card: Callable[[], Card], settings: Settings) -> None:
@@ -271,7 +279,7 @@ def card_settings(
     with ui.expansion("Card settings", icon="tune").classes("w-full").props("dense"):
         with ui.grid().classes("w-full gap-4 grid-cols-1 md:grid-cols-2 pt-2"):
             if device:
-                _app_fields(card, settings)
+                _app_fields(card, settings, with_video=not browser)
             url = ui.input(
                 "Start URL" if browser else "Address of the API",
                 value=start.start_url,

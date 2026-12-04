@@ -22,6 +22,7 @@ from sentinel.compiler.compiler import Compiler
 from sentinel.config import BROWSERS, DEVICES, Settings, for_card, load_settings
 from sentinel.engine.control import PAUSE, STOP, read_request
 from sentinel.device_logs import RUN_LOG, LogStream, RunLog, names_of
+from sentinel.device_video import ScreenVideo
 from sentinel.devices import EMULATOR, PHONE, RUNNING, Device, find_tools
 from sentinel.engine.device import DeviceOpen, DeviceSessions
 from sentinel.engine.learning import Learner
@@ -342,16 +343,51 @@ def _run_card(
             options.screens[on_devices[0]] = opened.driver
             log = _device_log(compiler.settings, card, opened, on_devices[0])
             net = _network_log(compiler.settings, opened, on_devices[0])
+            video = _device_video(compiler.settings, card, opened, options)
+            filmed: list[str] = []
             try:
                 result = _in_browser(card, compiler, options, headless, sink)
             finally:
                 # Whatever the run came to, the device reaches the internet
-                # directly again.
+                # directly again, and its recorder is stopped.
                 _keep(log, net, options)
+                if video is not None:
+                    filmed = video.finish()
+            # Beside the videos of the browser, when the card used one too.
+            result.videos = [
+                *result.videos,
+                *({"device": opened.device, "file": name} for name in filmed),
+            ]
         result.device = opened.device
     finally:
         devices.close()
     return result
+
+
+def _note(text: str) -> None:
+    """Something for the closing lines of the run, said once."""
+    if text not in _NOTES:
+        _NOTES.append(text)
+
+
+def _device_video(
+    settings: Settings, card: Card, opened: DeviceOpen, options: RunOptions
+) -> ScreenVideo | None:
+    """Start to record the screen of the device a card runs on, if the card
+    or the settings ask for a video. A run with no folder keeps none."""
+    wanted = resolve_video(card.session.video, settings.capture.video)
+    folder = options.artifacts_dir
+    if not wanted or folder is None or not opened.serial:
+        return None
+    platform = card.device_platforms()[0]
+    kind = PHONE if opened.real else ""
+    device = Device(platform, kind, opened.serial, opened.device, serial=opened.serial)
+    video = ScreenVideo(device, find_tools(), folder)
+    problem = video.begin()
+    if problem:
+        _note(f"The screen of the device was not recorded: {problem}")
+        return None
+    return video
 
 
 def _device_log(
@@ -395,9 +431,7 @@ def _network_log(
     net = RunNetwork(Proxy(port=free_port()), device, find_tools())
     problem = net.begin()
     if problem:
-        note = f"The network log was not kept: {problem}"
-        if note not in _NOTES:
-            _NOTES.append(note)
+        _note(f"The network log was not kept: {problem}")
         return None
     return net
 

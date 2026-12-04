@@ -190,6 +190,20 @@ def _recording(record: RunRecord, language: str = "") -> None:
         )
 
 
+def _device_recording(record: RunRecord) -> None:
+    """The video of the device's screen: in parts when the run was a long one."""
+    files = record.device_videos()
+    for number, file in enumerate(files, start=1):
+        with ui.card().classes("w-full p-4 gap-2"):
+            with ui.row().classes("items-center gap-2"):
+                ui.icon("videocam", size="18px").classes("s-muted")
+                part = f" · part {number} of {len(files)}" if len(files) > 1 else ""
+                ui.label(f"Recording of the device{part}").classes("font-semibold")
+            ui.video(f"/artifacts/{record.id}/{file}").classes("rounded").style(
+                "max-height: 70vh; max-width: 100%; border: 1px solid var(--s-border)"
+            )
+
+
 def _pass_heading(item: RunPass, total: int) -> None:
     """Which run of the card the steps below belong to."""
     with ui.row().classes("items-center gap-3 pt-2"):
@@ -346,4 +360,5 @@ def page_run_detail(run_id: str) -> None:
                 ui.label(record.error).classes(tone)
         _device_log(run_id, record.device)
         _network_log(run_id)
+        _device_recording(record)
         _steps(record)

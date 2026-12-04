@@ -188,6 +188,10 @@ def _evidence_card(settings: Settings) -> Reader:
         screenshots = ui.radio(SCREENSHOT_MODES, value=settings.capture.screenshots)
         screenshots.props("inline")
         video = ui.switch("Record a video of every run", value=settings.capture.video)
+        video.tooltip(
+            "Of the browser a card runs in, and of the screen of the Android "
+            "device or the iOS simulator it runs on."
+        )
         device_log = ui.switch(
             "Keep the device's log of the app for every run on a device",
             value=settings.capture.device_log,

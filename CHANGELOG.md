@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Video of a run on a device.** An Android or iOS card records the screen of
+  its device when videos are on, in the Settings or for the card: the same
+  setting web cards have. The video shows on the run's page. It is made with
+  the device's own screen recorder on Android and with Xcode's on a simulator,
+  so nothing is installed for it. A run longer than three minutes on Android
+  comes in parts. A card of an app has **Video recording** in its card
+  settings.
+
 ## [1.17.0] - 2026-12-04
 
 ### Added
