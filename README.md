@@ -390,6 +390,8 @@ In the web app, pick **Android** on the Cards page and press **New card**.
 
 Sentinel talks to Appium itself and adds no Python package for it. When
 Appium is not running, a run starts it and stops it again afterwards.
+[Setting up a Mac for Android and iOS](#setting-up-a-mac-for-android-and-ios)
+goes through installing all of it, step by step.
 `uv run sentinel health android` says which of these are in place: see
 [Platform health check](#platform-health-check).
 
@@ -529,7 +531,8 @@ steps:
   `npm install -g appium`, then `appium driver install xcuitest`.
 
 `uv run sentinel health ios` says which of these are in place: see
-[Platform health check](#platform-health-check).
+[Platform health check](#platform-health-check). Installing them step by step:
+[Setting up a Mac for Android and iOS](#setting-up-a-mac-for-android-and-ios).
 
 A run uses the simulator that is running, or starts the one it names (see
 [Devices](#devices)), without its window. The first run on
@@ -928,6 +931,117 @@ simulators installed in Xcode (Settings › Components).
 An emulator that has just started can show Android's own box "System UI isn't
 responding" over the app. A run presses **Wait** on it. A box that says the
 tested app is not responding is left alone: that is a finding.
+
+## Setting up a Mac for Android and iOS
+
+Web and API cards need nothing but Sentinel and a browser. Android and iOS
+cards drive a device through [Appium](https://appium.io), which needs the
+tools below. Install them once. The commands use [Homebrew](https://brew.sh):
+install that first if `brew` is not there.
+
+After any step, the **Platform health check** on the System page, or
+`uv run sentinel health`, says what is in place and what is still missing.
+
+### For both: Node.js and Appium
+
+```bash
+brew install node          # brings npm, which installs Appium
+npm install -g appium
+```
+
+A run starts Appium by itself, and stops it again, so there is nothing to keep
+running.
+
+### Android
+
+1. **Android Studio**, which brings the Android SDK, `adb` and the emulator:
+
+   ```bash
+   brew install --cask android-studio
+   ```
+
+   Open it once and let its setup wizard finish: it puts the SDK in
+   `~/Library/Android/sdk`.
+2. **The SDK's tools.** In Android Studio: Settings, Languages & Frameworks,
+   Android SDK, SDK Tools. Tick **Android SDK Build-Tools**, **Android SDK
+   Platform-Tools** and **Android Emulator**, and apply.
+3. **Say where the SDK is.** Appium looks for it under `ANDROID_HOME`. Add
+   these lines to `~/.zshrc`:
+
+   ```bash
+   export ANDROID_HOME="$HOME/Library/Android/sdk"
+   export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+   ```
+
+   The second line is for you: with it `adb devices` works in a terminal.
+4. **Java.** Appium needs a Java under `JAVA_HOME`. Android Studio brings one;
+   the health check finds it and gives the `export JAVA_HOME=...` line to
+   copy into `~/.zshrc`. Without Android Studio's:
+
+   ```bash
+   brew install openjdk@17
+   export JAVA_HOME="$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home"
+   ```
+5. **Appium's Android driver:**
+
+   ```bash
+   appium driver install uiautomator2
+   ```
+6. **A device.** An emulator: Android Studio, Device Manager, the plus sign.
+   A system image without the Play Store ("Google APIs") lets Sentinel read
+   the data and the network of every app. Or a phone: switch on USB debugging
+   in its Developer options and plug it in.
+
+### iOS
+
+iOS apps are tested on a Mac only: Xcode runs nowhere else.
+
+1. **Xcode**, from the App Store. Open it once, then let it finish from a
+   terminal:
+
+   ```bash
+   sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+   sudo xcodebuild -license accept
+   sudo xcodebuild -runFirstLaunch
+   ```
+2. **An iOS simulator runtime:** Xcode, Settings, Components, or
+
+   ```bash
+   xcodebuild -downloadPlatform iOS
+   ```
+3. **Appium's iOS driver:**
+
+   ```bash
+   appium driver install xcuitest
+   ```
+4. **A device.** The runtime brings simulators: start one on the Devices
+   page. The first run on a simulator takes a few minutes, while Appium builds
+   the helper app that drives it. A real iPhone needs your Apple developer
+   team as well: see [Real devices](#real-devices).
+
+### For the logs
+
+| For | Install |
+|---|---|
+| The network log of a device | `brew install mitmproxy`, or `uv add "shirdal-sentinel[network]"` beside Sentinel |
+| The log of a real iPhone | `brew install libimobiledevice` |
+
+The log of an Android device and of a simulator, a video of the device's
+screen, and the network log and console of a browser need nothing more.
+
+### Check it
+
+Start Sentinel from a new terminal, so it sees the lines added to `~/.zshrc`,
+and look at the health check:
+
+```bash
+uv run sentinel health            # everything
+uv run sentinel health android    # one platform; ends with 1 while something is missing
+```
+
+Each platform should say **Ready**. Then start a device on the Devices page
+and run **Example: Record shop app (Android)** or **(iOS)**: it installs the
+demo app that comes with Sentinel and runs against it.
 
 ## Platform health check
 

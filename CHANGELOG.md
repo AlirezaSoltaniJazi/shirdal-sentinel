@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Setting up a Mac for Android and iOS**, in the guide and the README: what
+  to install for each platform and how, step by step, with the commands.
+  Node.js and Appium for both; Android Studio, the SDK's tools, `ANDROID_HOME`,
+  Java, the driver and a device for Android; Xcode, a simulator runtime, the
+  driver and a device for iOS; and what the logs need. It ends with the health
+  check, which says what is still missing.
+
 ## [1.19.0] - 2026-12-04
 
 ### Added

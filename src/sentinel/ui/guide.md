@@ -125,7 +125,8 @@ An Android card tests an app on a phone, a tablet or an emulator. You write it
 like a web card: Action and Assert steps in plain words, which Claude compiles
 once from the screen, or with a locator of your own under **Details**.
 
-**Before the first run:**
+**Before the first run** (every step of installing is under **Setting up a
+Mac for Android and iOS**):
 
 1. Install Appium and its Android driver: `npm install -g appium`, then
    `appium driver install uiautomator2`.
@@ -644,6 +645,117 @@ Each card also decides whether its window is visible and whether a video is
 kept. A card checked in several languages keeps one video per language. An
 Android or iOS card keeps a video of the device's screen: of a run longer than
 three minutes on Android, in parts.
+
+## Setting up a Mac for Android and iOS
+
+Web and API cards need nothing but Sentinel and a browser. Android and iOS
+cards drive a device through Appium, which needs the
+tools below. Install them once. The commands use Homebrew (brew.sh):
+install that first if `brew` is not there.
+
+After any step, the **Platform health check** on the System page, or
+`uv run sentinel health`, says what is in place and what is still missing.
+
+### For both: Node.js and Appium
+
+```bash
+brew install node          # brings npm, which installs Appium
+npm install -g appium
+```
+
+A run starts Appium by itself, and stops it again, so there is nothing to keep
+running.
+
+### Android
+
+1. **Android Studio**, which brings the Android SDK, `adb` and the emulator:
+
+   ```bash
+   brew install --cask android-studio
+   ```
+
+   Open it once and let its setup wizard finish: it puts the SDK in
+   `~/Library/Android/sdk`.
+2. **The SDK's tools.** In Android Studio: Settings, Languages & Frameworks,
+   Android SDK, SDK Tools. Tick **Android SDK Build-Tools**, **Android SDK
+   Platform-Tools** and **Android Emulator**, and apply.
+3. **Say where the SDK is.** Appium looks for it under `ANDROID_HOME`. Add
+   these lines to `~/.zshrc`:
+
+   ```bash
+   export ANDROID_HOME="$HOME/Library/Android/sdk"
+   export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+   ```
+
+   The second line is for you: with it `adb devices` works in a terminal.
+4. **Java.** Appium needs a Java under `JAVA_HOME`. Android Studio brings one;
+   the health check finds it and gives the `export JAVA_HOME=...` line to
+   copy into `~/.zshrc`. Without Android Studio's:
+
+   ```bash
+   brew install openjdk@17
+   export JAVA_HOME="$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home"
+   ```
+5. **Appium's Android driver:**
+
+   ```bash
+   appium driver install uiautomator2
+   ```
+6. **A device.** An emulator: Android Studio, Device Manager, the plus sign.
+   A system image without the Play Store ("Google APIs") lets Sentinel read
+   the data and the network of every app. Or a phone: switch on USB debugging
+   in its Developer options and plug it in.
+
+### iOS
+
+iOS apps are tested on a Mac only: Xcode runs nowhere else.
+
+1. **Xcode**, from the App Store. Open it once, then let it finish from a
+   terminal:
+
+   ```bash
+   sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+   sudo xcodebuild -license accept
+   sudo xcodebuild -runFirstLaunch
+   ```
+2. **An iOS simulator runtime:** Xcode, Settings, Components, or
+
+   ```bash
+   xcodebuild -downloadPlatform iOS
+   ```
+3. **Appium's iOS driver:**
+
+   ```bash
+   appium driver install xcuitest
+   ```
+4. **A device.** The runtime brings simulators: start one on the Devices
+   page. The first run on a simulator takes a few minutes, while Appium builds
+   the helper app that drives it. A real iPhone needs your Apple developer
+   team as well: see **Devices** above.
+
+### For the logs
+
+| For | Install |
+|---|---|
+| The network log of a device | `brew install mitmproxy`, or `uv add "shirdal-sentinel[network]"` beside Sentinel |
+| The log of a real iPhone | `brew install libimobiledevice` |
+
+The log of an Android device and of a simulator, a video of the device's
+screen, and the network log and console of a browser need nothing more.
+
+### Check it
+
+Start Sentinel from a new terminal, so it sees the lines added to `~/.zshrc`,
+and look at the health check:
+
+```bash
+uv run sentinel health            # everything
+uv run sentinel health android    # one platform; ends with 1 while something is missing
+```
+
+Each platform should say **Ready**. Then start a device on the Devices page
+and run **Example: Record shop app (Android)** or **(iOS)**: it installs the
+demo app that comes with Sentinel and runs against it.
 
 ## Tools
 
