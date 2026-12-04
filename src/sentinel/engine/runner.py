@@ -582,7 +582,10 @@ class CardRunner:
         if platform in SCREENS:
             self._on = platform
         fresh = step.is_stale()
-        if fresh and not self._compile(card, step, result, row):
+        # A step that names a saved element is worked out anew each time, from
+        # the library as it is now.
+        named = step.uses_element()
+        if (fresh or named) and not self._compile(card, step, result, row):
             return
         if step.compiled is None:
             result.status = Status.ERROR
@@ -601,8 +604,9 @@ class CardRunner:
             compiled,
             self._patience(step),
             # A repair found for one row would carry that row's values, so
-            # cards with data rows do not propose locator changes.
-            learner.order if learner and row is None else None,
+            # cards with data rows do not propose locator changes. Nor does a
+            # step that names a saved element: its locators are the library's.
+            learner.order if learner and row is None and not named else None,
             self._save_dirs(card),
             self._base(card, row),
         )

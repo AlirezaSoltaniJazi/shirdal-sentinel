@@ -161,7 +161,8 @@ def step_timeout(step: Step) -> None:
 
 LOCATOR_HINT = (
     "Options (YAML). Give a locator here to skip Claude entirely, e.g. "
-    "check: visible / locator: {strategy: css, value: '#logo'}"
+    "check: visible / locator: {strategy: css, value: '#logo'}, or name a "
+    "saved element: element: search_button"
 )
 API_HINT = (
     "Options (YAML): everything the form above writes, and what it has no "

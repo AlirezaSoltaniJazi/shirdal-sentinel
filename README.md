@@ -132,6 +132,7 @@ Each part of Sentinel has a page of its own under [`docs/`][docs].
 | [Cards][cards] | Kinds of card, permanent and personal cards, data rows, running, the dashboard |
 | [Steps, locators and checks][steps] | Locator strategies, assertions, extract steps, waiting, self-healing, comparing two systems |
 | [Inspector][inspector] | Press an element on a page or a device's screen and get its locators |
+| [Saved elements][saved-elements] | A library of locators under names, one for each platform and a common one, that steps use by name |
 | [Recording a flow][recording] | Do the flow yourself, in a browser or in an app, and get a card |
 | [API cards][api-cards] | Requests, checks on an answer, keeping values, data sets |
 | [Android cards][android-cards] | Testing an Android app on an emulator or a phone |
@@ -155,6 +156,7 @@ The web app has the same in short, on its **Guide** page.
 [cards]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/cards.md
 [steps]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/steps.md
 [inspector]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/inspector.md
+[saved-elements]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/saved-elements.md
 [recording]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/recording.md
 [devices]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/devices.md
 [setup-mac]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/setup-mac.md

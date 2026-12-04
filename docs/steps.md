@@ -28,6 +28,9 @@ and its position are all different handles on the same element. You can:
     locator: {strategy: css, value: "#logo"}
 ```
 
+A locator that many steps share is kept once, under a name: see
+[Saved elements](saved-elements.md). A step then says `element: its_name`.
+
 Beside `locator`, `fallbacks` takes a list of locators that are tried when the
 first finds nothing. The [Inspector](inspector.md) finds an element's locators
 for you: press the element on a picture of the page or the screen.

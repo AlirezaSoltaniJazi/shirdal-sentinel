@@ -18,7 +18,12 @@ PAGES: tuple[tuple[str, str, str], ...] = (
         "inspector pick element locator",
     ),
     ("Runs", "/runs", "history results passed failed video screenshots recording"),
-    ("Locators", "/locators", "self-healing repairs approve reject elements"),
+    (
+        "Locators",
+        "/locators",
+        "self-healing repairs approve reject elements saved library common web "
+        "android ios named element",
+    ),
     ("Dashboard", "/dashboard", "report pass rate flaky cost accessibility chart"),
     ("Profiles", "/profiles", "saved browser profile sign in login cookies session"),
     (

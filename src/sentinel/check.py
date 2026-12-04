@@ -6,6 +6,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from sentinel.elements import FILE_NAME, ElementLibrary, ElementProblem
 from sentinel.cards import CARD_SUFFIX, load_card
 from sentinel.compiler.api_rules import build_api_step
 from sentinel.data_rows import placeholders
@@ -120,6 +121,7 @@ def check_card(path: Path) -> CardCheck:
             "platform as steps"
         )
     _check_steps(card, result)
+    _check_elements(card, path, result)
     _check_api(card, result)
     _check_app(card, result)
     _check_data(card, result)
@@ -128,6 +130,37 @@ def check_card(path: Path) -> CardCheck:
             what = "card" if platform is card.platform else "step"
             result.warnings.append(not_built(platform, what, ran=False))
     return result
+
+
+def library_for(card_path: Path) -> ElementLibrary:
+    """The saved elements a card reads: the file beside it, or beside the
+    folder it is in, as for a personal card under ``cards/local``."""
+    for folder in (card_path.parent, card_path.parent.parent):
+        if (folder / FILE_NAME).is_file():
+            return ElementLibrary(folder / FILE_NAME)
+    return ElementLibrary(card_path.parent / FILE_NAME)
+
+
+def _check_elements(card: Card, path: Path, result: CardCheck) -> None:
+    """A step that names a saved element must find it in the library, with a
+    locator for the platform the step runs on."""
+    named = [
+        (index, step) for index, step in enumerate(card.steps) if step.uses_element()
+    ]
+    if not named:
+        return
+    library = library_for(path)
+    for index, step in named:
+        label = _step_label(card, index)
+        try:
+            library.target(str(step.options["element"]), card.platform_of(step))
+        except ElementProblem as error:
+            result.errors.append(f"{label}: {error}")
+        if "locator" in step.options:
+            result.warnings.append(
+                f"{label}: it names an element and gives a locator; the element "
+                "is the one that is used"
+            )
 
 
 def _starts_blank(card: Card) -> bool:

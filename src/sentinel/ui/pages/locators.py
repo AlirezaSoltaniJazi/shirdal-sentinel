@@ -1,4 +1,5 @@
-"""Locator changes waiting for approval, and the history of every element."""
+"""The saved elements, the locator changes waiting for approval, and the
+history of every element."""
 
 from collections import Counter
 from collections.abc import Callable
@@ -18,12 +19,15 @@ from sentinel.locator_store import (
     reject,
 )
 from sentinel.ui.components.board_filters import chip_row, chips_to_show
+from sentinel.elements import ElementLibrary
 from sentinel.ui.components.locator_diff import locator_diff_view
+from sentinel.ui.components.saved_elements import saved_elements
 from sentinel.ui.list_filters import LOCATOR_STATUSES, filter_elements
 from sentinel.ui.layout import header, page_body
-from sentinel.ui.services import get_cards, get_locators
+from sentinel.ui.services import get_cards, get_locators, get_settings
 
 _HISTORY_ROWS = 1000
+SAVED, REPAIRS = "saved", "repairs"
 _NO_SITE = "Page not recorded"
 _STATUS_LABELS = {
     "active": "In use",
@@ -156,10 +160,16 @@ def _filters(
         )
 
 
-@ui.page("/locators")
-def page_locators() -> None:
-    """Approve or reject locator repairs and browse what was learned."""
-    refresh_badge = header("Locators")
+def first_tab(asked: str, waiting: int) -> str:
+    """The part of the page that shows first: the one that was asked for, the
+    repairs while one waits for a decision, else the saved elements."""
+    if asked in (SAVED, REPAIRS):
+        return asked
+    return REPAIRS if waiting else SAVED
+
+
+def _repairs(refresh_badge: Callable[[], None]) -> None:
+    """The changes waiting for a decision, and the history of every element."""
     store = get_locators()
 
     def redraw() -> None:
@@ -235,14 +245,49 @@ def page_locators() -> None:
             for site, found in sites:
                 _site_history(site, found, opened=len(sites) == 1)
 
+    learned = store.history(_HISTORY_ROWS)
+    _filters([row for row in learned if row.status != PROPOSED], chosen, narrowed)
+    waiting()
+    history()
+
+
+@ui.page("/locators")
+def page_locators(tab: str = "") -> None:
+    """Keep saved elements, approve or reject locator repairs and browse what
+    was learned."""
+    refresh_badge = header("Locators")
     with page_body():
         ui.label("Locators").classes("text-2xl font-bold")
-        ui.label(
-            "Each element a step works on keeps up to ten verified locators. If the "
-            "first one stops matching, a run carries on with the next and proposes "
-            "a corrected set here. A card only changes after you approve."
-        ).classes("text-sm s-muted -mt-3 max-w-2xl")
-        learned = store.history(_HISTORY_ROWS)
-        _filters([row for row in learned if row.status != PROPOSED], chosen, narrowed)
-        waiting()
-        history()
+        count = len(get_locators().pending())
+        first = first_tab(tab, count)
+        with ui.tabs(value=first).props("no-caps dense inline-label") as tabs:
+            tabs.classes("self-start")
+            ui.tab(SAVED, "Saved elements", icon="bookmarks")
+            ui.tab(
+                REPAIRS, f"Repairs ({count})" if count else "Repairs", icon="healing"
+            )
+        with (
+            ui.tab_panels(tabs, value=first)
+            .classes("w-full bg-transparent")
+            .props("animated=false")
+        ):
+            with ui.tab_panel(SAVED).classes("p-0 gap-4"):
+                ui.label(
+                    "An element saved under a name, with how each platform "
+                    "finds it: a locator for the web, Android and iOS, or a "
+                    "common one for every platform that has none of its own. "
+                    "A step uses it with element: its_name, and follows when "
+                    "the element changes."
+                ).classes("text-sm s-muted max-w-2xl")
+                saved_elements(
+                    ElementLibrary(get_settings().elements_path),
+                    lambda: get_cards().list(),
+                )
+            with ui.tab_panel(REPAIRS).classes("p-0 gap-4"):
+                ui.label(
+                    "Each element a step works on keeps up to ten verified "
+                    "locators. If the first one stops matching, a run carries "
+                    "on with the next and proposes a corrected set here. A "
+                    "card only changes after you approve."
+                ).classes("text-sm s-muted max-w-2xl")
+                _repairs(refresh_badge)

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Saved elements**, a library on the Locators page. An element is saved
+  under a name, with a locator for the Web, Android and iOS, or a common one
+  for every platform that has none of its own. A step uses it with
+  `element: its_name`: it never uses Claude, the same steps run on each
+  platform, and a change in the library changes every step that names the
+  element, with no card to edit. Elements are added on the page, or with
+  **Save as an element** on an element picked on the Inspector. The library is
+  a file among the cards, `cards/elements.yaml`. `sentinel check` says when a
+  step names an element that is not saved or has nothing for its platform.
+
 ## [1.19.2] - 2026-12-04
 
 ### Changed

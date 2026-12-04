@@ -49,6 +49,16 @@ and Claude compiles it. A step that says **Compiled** replays as it is.
 Under **Details** you can give a step its locator yourself, as options. Such a
 step never uses Claude. Recorded cards are written this way.
 
+### Saved elements
+
+A locator that many steps share is kept once, under a name. **Locators ›
+Saved elements** is the library: an element has a locator for the **Web**,
+**Android** and **iOS**, or a **Common** one for every platform that has none
+of its own. Add one there, or with **Save as an element** on an element picked
+on the Inspector. A step uses it in its options as `element: its_name`, and
+never uses Claude. The same steps then run on each platform, and when the
+element changes in the library every step that names it follows.
+
 ### Inspector
 
 To find a locator without writing it, press **Inspector** on the Cards page.

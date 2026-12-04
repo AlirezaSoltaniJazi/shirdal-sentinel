@@ -20,6 +20,9 @@ browser or a device at the top.
   screen, or one that opens the page first.
 - The copy button beside a locator copies it as `locator: {...}`, to paste
   into the options of a step under **Details**.
+- **Save as an element** keeps the picked element under a name in the library
+  of [saved elements](saved-elements.md), for this platform or as common, so
+  steps can use it by that name.
 - **Click the page** (on a device: **Tap the screen**) turns a press on the
   picture into a click or a tap. The arrows scroll or swipe, and the buttons
   beside them go back, press Enter, load the page again or press Home. A text
