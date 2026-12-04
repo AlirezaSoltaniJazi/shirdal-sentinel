@@ -96,6 +96,7 @@ class Picked:
     locators: list[Locator] = field(default_factory=list)
     problem: str = ""
     parent: int | None = None
+    press: str = "tap"  # what touching it is called: a finger taps, a mouse clicks
 
 
 def area(box: tuple[int, int, int, int]) -> int:
@@ -184,7 +185,8 @@ def step_for(picked: Picked, use: str, value: str = "") -> Step:
     what = f"the {kind}" if picked.name == picked.kind else f"the {kind} {picked.name}"
     if use == TAP:
         options["verb"] = Verb.CLICK.value
-        return Step(type=StepType.ACTION, text=f"tap {what}", options=options)
+        text = f"{picked.press} {what}"
+        return Step(type=StepType.ACTION, text=text, options=options)
     if use == TYPE:
         options |= {"verb": Verb.FILL.value, "value": value}
         text = f'type "{value}" into {what}'
@@ -205,6 +207,9 @@ class Inspector:
     ``scale`` is how many pixels of the picture one unit of the device takes:
     Android counts in pixels, iOS in points.
     """
+
+    keys = KEYS  # the keys the page offers
+    press = "tap"
 
     def __init__(
         self,

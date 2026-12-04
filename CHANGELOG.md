@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The Inspector looks at a page in a browser too.** Press **Inspector** on
+  the Cards page, type an address and press **Open**: the page shows as a
+  picture. Press an element to see what it is and the locators that find it
+  and nothing else, and **Add to a card** to make a step of it that never uses
+  Claude, in a card of yours or a new one that opens the page first. Click the
+  page, scroll, type, go back and load it again from the picture. The browser
+  is the one cards run in, with a saved profile when one is chosen, and can
+  show a window of its own.
+
 ## [1.15.0] - 2026-12-04
 
 ### Added

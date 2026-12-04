@@ -11,7 +11,12 @@ MAX_HITS = 40
 _SNIPPET = 90  # characters of text shown around a match
 # Each page of the web app: its name, its address, and the words it is found by.
 PAGES: tuple[tuple[str, str, str], ...] = (
-    ("Cards", "/", "board test cards new card record a flow sort filter groups tags"),
+    (
+        "Cards",
+        "/",
+        "board test cards new card record a flow sort filter groups tags "
+        "inspector pick element locator",
+    ),
     ("Runs", "/runs", "history results passed failed video screenshots recording"),
     ("Locators", "/locators", "self-healing repairs approve reject elements"),
     ("Dashboard", "/dashboard", "report pass rate flaky cost accessibility chart"),

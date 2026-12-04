@@ -358,6 +358,19 @@ def _board() -> None:
                 f"card{'s' if len(loads) != 1 else ''}"
             ).classes("text-sm s-muted")
         with ui.row().classes("items-center gap-2"):
+            on_web = platform is Platform.WEB
+            look = ui.button(
+                "Inspector",
+                icon="ads_click",
+                on_click=lambda: ui.navigate.to(
+                    "/inspector?device=browser" if on_web else "/inspector"
+                ),
+            ).props("flat no-caps")
+            look.tooltip(
+                "Press an element on a page or on a device's screen to get its "
+                "locators, and add it to a card"
+            )
+            look.set_visibility(platform is not Platform.API)
             record = ui.button(
                 "Record a flow",
                 icon="fiber_manual_record",

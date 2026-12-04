@@ -381,3 +381,110 @@ class TestOnThePage:
         ]
         gone, problem = shown._save_step(picked, TAP, "", "no-such-card", "")
         assert gone is None and "No card named" in problem
+
+
+class TestABrowserOnThePage:
+    def test_a_new_web_card_opens_the_page_first(self) -> None:
+        card = page.new_web_card(" Search ", "https://shop.example/records", "")
+        assert (card.name, card.platform) == ("Search", Platform.WEB)
+        assert card.start_url == "https://shop.example/records"
+        assert card.session.mode == "clean" and len(card.steps) == 1
+        opens = card.steps[0]
+        assert (opens.type, opens.text) == (
+            StepType.NAVIGATE,
+            "open https://shop.example/records",
+        )
+        signed_in = page.new_web_card("Orders", "https://shop.example", "work")
+        assert (signed_in.session.mode, signed_in.session.profile) == (
+            "profile",
+            "work",
+        )
+
+    def test_the_words_of_a_browser(self) -> None:
+        assert page.uses_for(web=False)[TAP] == "Tap it"
+        assert page.uses_for(web=True)[TAP] == "Click it"
+        assert page.uses_for(web=True)[TYPE] == page.uses_for(web=False)[TYPE]
+
+        class Saved:
+            id, name = "work", "Work account"
+
+        assert page.session_choices([Saved()]) == {
+            page.CLEAN: "Clean session",
+            "work": "Profile: Work account",
+        }
+
+    def test_a_click_is_what_a_step_on_a_page_is_called(self) -> None:
+        button = Picked(
+            3,
+            (0, 0, 10, 10),
+            "button",
+            "button",
+            "Search",
+            locators=[Locator(strategy=Strategy.ROLE, value="button", name="Search")],
+            press="click",
+        )
+        step = step_for(button, TAP)
+        assert (
+            step.text == "click the button Search" and "fallbacks" not in step.options
+        )
+
+    def test_what_a_page_says_about_an_element(self) -> None:
+        from sentinel.engine.driver import ElementFacts
+        from sentinel.inspector_web import facts_of
+
+        facts = ElementFacts(
+            tag="input", type="search", id="q", placeholder="Search records"
+        )
+        seen = {"flags": ["enabled", "focused"], "value": "blue"}
+        rows = dict(facts_of(facts, seen, (10, 20, 110, 50)))
+        assert rows == {
+            "Kind": "input type=search",
+            "Role": "searchbox",
+            "Id": "q",
+            "Hint": "Search records",
+            "Value": "blue",
+            "Is": "enabled, focused",
+            "Place": "10, 20 · 100 × 30",
+        }
+        secret = {"flags": ["enabled", "password"], "value": "hunter2"}
+        assert dict(facts_of(facts, secret, (0, 0, 1, 1)))["Value"] == "•••"
+        long = ElementFacts(tag="p", text="word " * 100)
+        assert len(dict(facts_of(long, {}, (0, 0, 1, 1)))["Text"]) == 200
+
+    def test_a_page_is_one_of_the_platforms_of_the_page(self) -> None:
+        shown = page.InspectorPage(page.BROWSER)
+        assert shown.web and shown.device is None
+        assert shown.platform is Platform.WEB
+        nothing = page.InspectorPage("")
+        assert not nothing.web and nothing.platform is None
+
+    def test_a_step_for_a_page_goes_into_a_new_web_card(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from sentinel.cards import CardStore
+        from sentinel.inspector import View
+
+        store = CardStore(tmp_path / "cards")
+        monkeypatch.setattr(page, "get_cards", lambda: store)
+        shown = page.InspectorPage(page.BROWSER)
+        shown.view = View(app="https://shop.example/records")
+        shown.profile = "work"
+        button = Picked(
+            3,
+            (0, 0, 10, 10),
+            "button",
+            "button",
+            "Search",
+            locators=[Locator(strategy=Strategy.ROLE, value="button", name="Search")],
+            press="click",
+        )
+        done, problem = shown._save_step(button, TAP, "", page.NEW_CARD, "Search")
+        assert done == ("search", "Search") and problem == ""
+        card = store.get("search").card
+        assert card is not None and card.platform is Platform.WEB
+        assert card.start_url == "https://shop.example/records"
+        assert card.session.profile == "work"
+        assert [step.text for step in card.steps] == [
+            "open https://shop.example/records",
+            "click the button Search",
+        ]
