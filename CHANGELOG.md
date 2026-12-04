@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-04
+
 ### Added
 
 - **The Inspector looks at a page in a browser too.** Press **Inspector** on
