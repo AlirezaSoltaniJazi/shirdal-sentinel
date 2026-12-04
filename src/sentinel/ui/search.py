@@ -21,7 +21,8 @@ PAGES: tuple[tuple[str, str, str], ...] = (
         "/devices",
         "android emulator ios simulator iphone phone tablet start stop device "
         "log logcat network log requests https proxy certificate traffic har "
-        "app data database sqlite sql query preferences local storage files",
+        "app data database sqlite sql query preferences local storage files "
+        "inspector pick element locator id xpath screen tap swipe",
     ),
     (
         "Test data",

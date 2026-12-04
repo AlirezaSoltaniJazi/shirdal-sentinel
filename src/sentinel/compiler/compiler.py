@@ -282,9 +282,14 @@ class Compiler:
         options = dict(step.options)
         options.pop("strategy", None)
         raw_locator = options.pop("locator", None)
+        others = options.pop("fallbacks", None) or []
+        others = others if isinstance(others, list) else [others]
         try:
             if raw_locator is not None:
-                options["target"] = Target(primary=Locator.model_validate(raw_locator))
+                options["target"] = Target(
+                    primary=Locator.model_validate(raw_locator),
+                    fallbacks=[Locator.model_validate(item) for item in others],
+                )
             if step.type is StepType.EXTRACT:
                 options["file"] = safe_file_name(options.get("file"))
                 return self._done(

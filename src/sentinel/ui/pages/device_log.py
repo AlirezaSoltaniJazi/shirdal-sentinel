@@ -7,7 +7,7 @@ from nicegui import run, ui
 from sentinel import device_logs, devices
 from sentinel.device_logs import LEVELS, Filter, LogLine, LogStream
 from sentinel.devices import Device
-from sentinel.ui.components.live import live_head, toggle_pause
+from sentinel.ui.components.live import live_head, offer_running, toggle_pause
 from sentinel.ui.layout import header, page_body
 
 SHOWN_LINES = 2000  # how many lines the page holds at once
@@ -63,16 +63,9 @@ class LogPage:
 
     async def open(self) -> None:
         """Find the devices that are running and follow the chosen one."""
-        found = await run.io_bound(devices.list_devices, self.tools)
-        self.running = [d for part in found.values() for d in part.devices if d.running]
-        if self.picker is not None:
-            self.picker.set_options(
-                {d.id: f"{d.name} · {d.system}" for d in self.running}
-            )
-        if not self.chosen and len(self.running) == 1:
-            self.chosen = self.running[0].id
-        if self.picker is not None:
-            self.picker.set_value(self.chosen if self.device else None)
+        self.running, self.chosen = await offer_running(
+            self.tools, self.picker, self.chosen
+        )
         await self.follow()
 
     async def follow(self) -> None:

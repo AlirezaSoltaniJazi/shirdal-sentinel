@@ -185,6 +185,7 @@ def run_ui(host: str = "127.0.0.1", port: int = 8080, show: bool = True) -> None
         device_log,
         devices,
         guide,
+        inspector,
         locators,
         network as network_page,
         profiles,
@@ -195,6 +196,7 @@ def run_ui(host: str = "127.0.0.1", port: int = 8080, show: bool = True) -> None
     )
 
     del app_data, board, card_editor, dashboard, device_log, devices, guide, locators
+    app.on_shutdown(inspector.close_all)
     del profiles, runs
     del settings_page
     del system, testdata

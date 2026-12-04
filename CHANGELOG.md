@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Inspector** for Android devices and iOS simulators, from the row of a
+  running device on the Devices page. The screen of the device shows as a
+  picture: press an element to see what the device says about it, and the
+  locators that find it and nothing else, each one tried on the screen first.
+  **Add to a card** makes a step of the element (a tap, typed text, a check
+  that it is visible or of what it reads) that never uses Claude, in a card of
+  that platform or a new one for the app on the screen. Tap, swipe, type and
+  press Back, Home or Enter from the page to move through the app.
+- A step that carries its locator as options can carry `fallbacks` too: a list
+  of locators tried when the first finds nothing.
+
 ## [1.14.1] - 2026-12-04
 
 ### Changed

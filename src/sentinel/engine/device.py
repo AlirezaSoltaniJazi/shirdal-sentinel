@@ -228,17 +228,51 @@ class DeviceSessions:
         app = self._card.app or AppConfig()
         if not app.id.strip():
             return DeviceOpen(error=NO_APP)
+        session, found = self._reach(app)
+        if session is None:
+            return found
+        problem = self._prepare(session, app)
+        if problem:
+            return DeviceOpen(error=problem, device=found.device)
+        kind = IosDriver if self._ios else AndroidDriver
+        driver: AppDriver = kind(session, app.id.strip())
+        opened = driver.goto("")
+        if not opened.success:
+            return DeviceOpen(
+                error=f"The app {app.id} did not open: {opened.error}",
+                device=found.device,
+            )
+        found.driver = driver
+        return found
+
+    def attach(self, device: str = "") -> DeviceOpen:
+        """Reach a device as it is: nothing is installed, emptied or opened.
+
+        ``device`` names the device; empty: the one the settings name, or the
+        one that is running.
+        """
+        session, found = self._reach(AppConfig(device=device))
+        if session is not None:
+            kind = IosDriver if self._ios else AndroidDriver
+            found.driver = kind(session, "")
+        return found
+
+    def _reach(self, app: AppConfig) -> tuple[DeviceSession | None, DeviceOpen]:
+        """A session on the device a card's app names, or the settings do.
+
+        Returns the session with which device it is on; with no session, why.
+        """
         mobile = self._settings.mobile
         server = Appium(mobile.appium_url)
         if not server.ready():
             if not mobile.start_appium:
-                return DeviceOpen(
+                return None, DeviceOpen(
                     error=f"Appium is not answering at {mobile.appium_url}. Start "
                     "it with 'appium', or let Sentinel start it (Settings)."
                 )
             running, problem = start_server(mobile.appium_url)
             if running is None:
-                return DeviceOpen(error=problem)
+                return None, DeviceOpen(error=problem)
             self._stack.callback(stop_server, running)
         asked, name = capabilities(app, mobile.device), ""
         usual = mobile.ios_device if self._ios else mobile.device
@@ -253,7 +287,7 @@ class DeviceSessions:
                 log_dir=self._settings.data_dir / "devices",
             )
             if not ready.success:
-                return DeviceOpen(error=ready.message)
+                return None, DeviceOpen(error=ready.message)
             device, fresh = ready.serial, ready.fresh
             real = ready.kind == PHONE
             asked["appium:udid"] = device
@@ -261,7 +295,7 @@ class DeviceSessions:
             running = running_simulators()
             phones = [] if device or running else connected_iphones()
             if not device and not running and not phones:
-                return DeviceOpen(error=NO_SIMULATOR)
+                return None, DeviceOpen(error=NO_SIMULATOR)
             # With no device named: the simulator that is running, and with
             # none running an iPhone that is plugged in.
             real = real or bool(phones)
@@ -269,27 +303,17 @@ class DeviceSessions:
             known = [*running, *phones]
             name = next((s["name"] for s in known if s["udid"] == device), "")
             if real and not mobile.ios_team.strip():
-                return DeviceOpen(error=NO_TEAM, device=name)
+                return None, DeviceOpen(error=NO_TEAM, device=name)
             asked = ios_capabilities(device, mobile.ios_team.strip() if real else "")
         try:
             session = self._session(server, asked, fresh)
         except AppiumError as error:
-            return DeviceOpen(error=why_not(error))
+            return None, DeviceOpen(error=why_not(error))
         self._stack.callback(session.close)
         label = _device_label(session, "iOS" if self._ios else "Android", name)
-        problem = self._prepare(session, app)
-        if problem:
-            return DeviceOpen(error=problem, device=label)
-        kind = IosDriver if self._ios else AndroidDriver
-        driver: AppDriver = kind(session, app.id.strip())
-        opened = driver.goto("")
-        if not opened.success:
-            return DeviceOpen(
-                error=f"The app {app.id} did not open: {opened.error}", device=label
-            )
         serial = str(asked.get("appium:udid") or session.capabilities.get("udid") or "")
         serial = serial or str(session.capabilities.get("deviceUDID") or "")
-        return DeviceOpen(driver=driver, device=label, serial=serial, real=real)
+        return session, DeviceOpen(device=label, serial=serial, real=real)
 
     @staticmethod
     def _session(server: Appium, asked: dict[str, Any], fresh: bool) -> DeviceSession:

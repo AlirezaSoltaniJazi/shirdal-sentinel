@@ -65,6 +65,9 @@ class Node:
     # and the one that holds its id.
     TEXT_ATTRIBUTE = "text"
     ID_ATTRIBUTE = "id"
+    # True where a view's edges are counted in points, of which a picture of
+    # the screen has several pixels each.
+    IN_POINTS = False
 
     def get(self, name: str) -> str:
         """An attribute as the device gave it; empty when it has none."""
@@ -434,6 +437,13 @@ class AppDriver:  # pylint: disable=too-many-public-methods
             return False
         return True
 
+    def picture(self) -> bytes:
+        """A picture of the screen, as PNG; nothing when it could not be taken."""
+        try:
+            return self._session.screenshot()
+        except AppiumError, ValueError:
+            return b""
+
     # ── the outline Claude reads, and what it says about one view ─────────
 
     def snapshot(self, max_chars: int) -> PageSnapshot:
@@ -514,6 +524,14 @@ class AppDriver:  # pylint: disable=too-many-public-methods
         self._refs[ref] = found[0]
         return ref
 
+    def mark(self, node: Node, screen: Screen) -> str:
+        """Give one view of a screen a ref, as an outline would."""
+        if self._outlined is not screen:
+            self._outlined, self._refs = screen, {}
+        ref = f"e{len(self._refs) + 1}"
+        self._refs[ref] = node
+        return ref
+
     def place(self, locator: Locator) -> Locator:
         """An app has no frames: a locator is where it is."""
         return locator
@@ -552,6 +570,25 @@ class AppDriver:  # pylint: disable=too-many-public-methods
             if screen.app == app and screen.listed():
                 return
             time.sleep(0.3)
+
+    def touch(self, x: int, y: int) -> DriverResult:
+        """Touch a point of the screen, wherever it is."""
+        try:
+            self._session.tap(x, y)
+        except AppiumError as error:
+            return DriverResult(success=False, error=str(error))
+        self.settle()
+        return DriverResult()
+
+    def type_text(self, text: str) -> DriverResult:
+        """Type into the field that has the keyboard."""
+        try:
+            self._session.type_text(text)
+        except AppiumError as error:
+            return DriverResult(success=False, error=str(error))
+        time.sleep(_AFTER_TYPING_S * self._pace)
+        self._changed()
+        return DriverResult()
 
     def _swipe(self, direction: str, within: Node | None = None) -> None:
         """Move the content of the screen, or of one list. ``up`` moves it
