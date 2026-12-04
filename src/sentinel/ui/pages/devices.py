@@ -166,6 +166,14 @@ class DevicesPage:
                 ).props("flat round dense color=grey-7")
                 data.tooltip("What an app keeps on this device: databases, files")
                 data.props(f'aria-label="App data on {device.name}"')
+                look = ui.button(
+                    icon="ads_click",
+                    on_click=lambda: ui.navigate.to(
+                        f"/inspector?device={quote(device.id)}"
+                    ),
+                ).props("flat round dense color=grey-7")
+                look.tooltip("The Inspector: press an element, get its locators")
+                look.props(f'aria-label="Inspector on {device.name}"')
             use = ui.button(
                 "For runs" if chosen else "Use for runs",
                 icon="radio_button_checked" if chosen else "radio_button_unchecked",

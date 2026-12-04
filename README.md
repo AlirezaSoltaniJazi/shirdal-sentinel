@@ -855,6 +855,57 @@ tried: a real phone. What is not read: a database that is encrypted, such as
 one kept with SQLCipher, and the storage of a web view on Android, which is
 not SQLite.
 
+### Inspector
+
+Which locator finds an element of an app? Press the Inspector button in the
+row of a running device on the Devices page. The page shows the screen of the
+device as a picture.
+
+- **Pick an element.** Press an element on the picture. The page marks it and
+  shows what the device says about it: its kind, id, text, label, hint and
+  state. Under that are the locators that find it and nothing else on the
+  screen, in the order a card tries them: the first is the primary locator,
+  the others are its fallbacks.
+- **What holds it** picks the element the picked one sits in, such as the row
+  of a text. **Every element on the screen** lists them all, for one that is
+  hard to press.
+- **Add to a card** makes a step of it: a tap, typed text, a check that it is
+  visible, or a check of what it reads. The step goes to the end of a card of
+  that platform, or into a new card for the app that is on the screen.
+- The copy button beside a locator copies it as `locator: {...}`, to paste
+  into the options of a step under **Details**.
+- **Tap the screen** turns a press on the picture into a tap on the device.
+  The arrows swipe, and Back, Home and Enter press that key. A text typed
+  below them goes into the field that has the keyboard on the device. After
+  each of these the screen is read again. **Look again** reads it after
+  something changed on the device itself.
+
+A step added here carries its locators as options, so it never uses Claude:
+
+```yaml
+- type: action
+  text: tap the button Search
+  options:
+    verb: click
+    locator: {strategy: test_id, value: search_button}
+    fallbacks:
+    - {strategy: role, value: button, name: Search}
+    - {strategy: text, value: Search}
+```
+
+Each locator is tried on the screen before it is listed, the way the locators
+of a compiled step are: an id that several elements share is left out. An
+element with no id, text or label of its own is found only by its place in
+the screen's tree, which breaks when the screen is laid out differently.
+
+Looking changes nothing on the device. The page needs Appium, as cards do,
+and holds the device while it is open. A card that runs on that device takes
+it over; **Look again** reaches the device anew.
+
+Tried here on an Android 16 emulator and an iOS 26.5 simulator with the Record
+Shop demo app: a card of four steps built with the Inspector passed with no
+AI. Not tried: a real phone; a real iPhone. A web page has no Inspector yet.
+
 ### What the page needs
 
 The page reads the tools the systems bring themselves: `adb` and `emulator` of
@@ -1336,6 +1387,10 @@ and its position are all different handles on the same element. You can:
     check: visible
     locator: {strategy: css, value: "#logo"}
 ```
+
+Beside `locator`, `fallbacks` takes a list of locators that are tried when the
+first finds nothing. For an app, the [Inspector](#inspector) finds an
+element's locators for you.
 
 ## Assertions
 
@@ -2004,6 +2059,7 @@ src/sentinel/
   system_info.py     the versions of Sentinel and its libraries, and what is newer
   health.py          the platform health check: what each platform needs here
   devices.py         the emulators, simulators and phones of this computer
+  inspector.py       a device's screen as a picture, and the locators of what is on it
   localization.py    finds localization problems in the texts of a page
   languages.py       the languages offered for localization checks
   recording.py       turns a recorded flow into the steps of a card

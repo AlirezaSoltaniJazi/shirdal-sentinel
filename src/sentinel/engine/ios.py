@@ -39,6 +39,7 @@ class IosNode(Node):
 
     TEXT_ATTRIBUTE = "label"
     ID_ATTRIBUTE = "name"
+    IN_POINTS = True
 
     @property
     def kind(self) -> str:

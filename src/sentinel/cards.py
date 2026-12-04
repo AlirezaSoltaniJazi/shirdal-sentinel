@@ -107,6 +107,12 @@ def dump_card(card: Card) -> str:
         data["data"] = [_OneLine(row) for row in data["data"]]
     for raw_step, step in zip(data.get("steps", []), card.steps, strict=True):
         raw_step.setdefault("text", step.text)
+        others = raw_step.get("options", {}).get("fallbacks")
+        if isinstance(others, list):
+            # As for a compiled step below: one line for each fallback.
+            raw_step["options"]["fallbacks"] = [
+                _OneLine(item) if isinstance(item, dict) else item for item in others
+            ]
         if step.compiled is not None:
             raw_step["compiled"] = {
                 "kind": step.compiled.kind,

@@ -18,6 +18,27 @@ def toggle_pause(button: Any, paused: bool, redraw: Callable[[], None]) -> bool:
     return paused
 
 
+async def offer_running(tools: Any, picker: Any, chosen: str) -> tuple[list[Any], str]:
+    """Find the devices that are running, and offer them in a page's picker.
+
+    Returns them with the one that is chosen: the one the page was opened
+    for, or the only one that is running.
+    """
+    from nicegui import run
+
+    from sentinel import devices
+
+    found = await run.io_bound(devices.list_devices, tools)
+    running = [d for part in found.values() for d in part.devices if d.running]
+    if not chosen and len(running) == 1:
+        chosen = running[0].id
+    if picker is not None:
+        picker.set_options({d.id: f"{d.name} · {d.system}" for d in running})
+        known = bool(chosen) and devices.find(running, chosen) is not None
+        picker.set_value(chosen if known else None)
+    return running, chosen
+
+
 def back_to_devices() -> None:
     """The way back to the Devices page, at the top of a page that came from it."""
     from nicegui import ui

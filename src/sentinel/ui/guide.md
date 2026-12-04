@@ -216,6 +216,15 @@ change the database is refused. Every app can be read on an Android emulator
 without the Play Store and on an iOS simulator; on any other Android device,
 apps built for debugging. In a terminal: `sentinel appdata --app <id>`.
 
+**Inspector.** The Inspector button in the row of a running device shows its
+screen as a picture. Press an element: the page shows what the device says
+about it, and the locators that find it and nothing else, in the order a card
+tries them. **Add to a card** makes a step of it (a tap, typed text, or a
+check) that never uses Claude; the copy button copies one locator for the
+options of a step. **Tap the screen**, the arrows, and Back, Home and Enter
+move through the app from the page. A card that runs on the device takes it
+over: press **Look again** after it.
+
 **Real devices** are listed first, with how each is reached and what it still
 needs.
 
