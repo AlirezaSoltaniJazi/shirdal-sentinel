@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-04
+
 ### Added
 
 - **Video of a run on a device.** An Android or iOS card records the screen of
