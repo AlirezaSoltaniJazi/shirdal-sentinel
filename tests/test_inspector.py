@@ -488,3 +488,52 @@ class TestABrowserOnThePage:
             "open https://shop.example/records",
             "click the button Search",
         ]
+
+
+class TestTimingLocators:
+    def test_the_middle_of_some_tries_and_how_a_time_reads(self) -> None:
+        from sentinel.inspector import middle, ms_text
+
+        assert middle([9.0, 1.0, 2.0]) == 2.0 and middle([]) == 0.0
+        assert ms_text(0.31) == "0.3 ms" and ms_text(4.24) == "4.2 ms"
+        assert ms_text(42.4) == "42 ms"
+
+    def test_each_locator_of_a_view_is_timed_on_the_screen(
+        self, shop: FakeShop
+    ) -> None:
+        looking = _inspector(shop)
+        view = looking.look()
+        button = looking.pick(_mark(view, "Search").number)
+        assert button is not None
+        shared = Locator(strategy=Strategy.TEST_ID, value="record_title")
+        timing = looking.time([*button.locators, shared])
+        assert timing.problem == "" and timing.reading_ms > 0
+        assert len(timing.found) == len(button.locators) + 1
+        assert all(ms >= 0 for ms, _ in timing.found)
+        # Each of its own finds the one view; an id several rows share finds them all.
+        assert [many for _, many in timing.found[:-1]] == [1] * len(button.locators)
+        assert timing.found[-1][1] == 7
+
+    def test_a_screen_that_cannot_be_read_gives_no_times(self, shop: FakeShop) -> None:
+        looking = _inspector(shop)
+        shop.source = lambda: "<hierarchy/>"  # type: ignore[method-assign]
+        timing = looking.time([Locator(strategy=Strategy.TEXT, value="Search")])
+        assert timing.found == [] and "gave nothing of its screen" in timing.problem
+
+    def test_what_the_page_shows_beside_each_locator(self) -> None:
+        from sentinel.inspector import Timing
+
+        timing = Timing(reading_ms=240.4, found=[(0.21, 1), (12.6, 3), (0.4, 0)])
+        assert page.timing_texts(timing, 3) == [
+            "0.2 ms",
+            "13 ms · finds 3",
+            "0.4 ms · finds 0",
+        ]
+        # Times of another element's locators are not shown beside these.
+        assert page.timing_texts(timing, 2) == [] and page.timing_texts(None, 3) == []
+        assert page.timing_texts(Timing(problem="the browser was closed"), 0) == []
+        note = page.reading_note(timing)
+        assert note.startswith("Reading the screen took 240 ms, once for all of them.")
+        # A browser is asked for each locator: there is no reading to tell of.
+        assert page.reading_note(Timing(found=[(0.4, 1)])) == ""
+        assert page.reading_note(None) == ""

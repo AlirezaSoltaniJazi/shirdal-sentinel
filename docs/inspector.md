@@ -30,6 +30,19 @@ browser or a device at the top.
   these the picture is read again. **Look again** reads it after something
   changed by itself.
 
+**Time them**, above the locators of a picked element, tries each one now and
+writes beside it how long finding took: the middle of five tries, and how many
+elements it finds when that is not one.
+
+- **In a browser** the page is asked for each locator, so each has a time of
+  its own, and a slow one shows.
+- **On a device** Sentinel reads the screen once and looks into what it read.
+  The reading takes nearly all the time and is the same whichever locator is
+  used: the page says how long it took, and the time beside each locator is
+  the looking alone. So on a device no locator is the slow one, and the one
+  to choose is the one that keeps finding the element when the app changes:
+  an id before a text, a text before a path.
+
 A step added here carries its locators as options, so it never uses Claude:
 
 ```yaml

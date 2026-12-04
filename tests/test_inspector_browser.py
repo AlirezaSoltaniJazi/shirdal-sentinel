@@ -180,3 +180,18 @@ def test_a_browser_that_cannot_open_says_why(tmp_path: Path) -> None:
     )
     found, problem = PageInspector.open(load_settings(tmp_path), SessionConfig())
     assert found is None and "no-such-browser" in problem
+
+
+def test_the_locators_of_an_element_are_timed_on_the_page(
+    looking: PageInspector, site_url: str
+) -> None:
+    looking.goto(site_url)
+    view = looking.look()
+    field = _picked(looking, view, "input", "Search records")
+    nothing = Locator(strategy=Strategy.CSS, value="#no-such-element")
+    timing = looking.time([*field.locators, nothing])
+    assert timing.problem == "" and timing.reading_ms == 0
+    assert [many for _, many in timing.found] == [1] * len(field.locators) + [0]
+    assert all(ms > 0 for ms, _ in timing.found)
+    looking.close()
+    assert looking.time(field.locators).problem.startswith("The browser was closed")

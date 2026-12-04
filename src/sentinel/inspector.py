@@ -12,6 +12,7 @@ a person asks for a tap, a swipe, a key or some typing.
 """
 
 import struct
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -97,6 +98,55 @@ class Picked:
     problem: str = ""
     parent: int | None = None
     press: str = "tap"  # what touching it is called: a finger taps, a mouse clicks
+
+
+@dataclass
+class Timing:
+    """How long the locators of an element took to find it, just now.
+
+    A browser is asked for each locator, so each has a time of its own. A
+    device's screen is read once and looked into: ``reading_ms`` is that one
+    reading, which every locator needs, and each locator's own time is the
+    looking alone.
+    """
+
+    reading_ms: float = 0.0
+    # For each locator, in the order they were given: how long finding took,
+    # and how many elements it found.
+    found: list[tuple[float, int]] = field(default_factory=list)
+    problem: str = ""
+
+
+TIMED = 5  # how often a locator is tried; the middle time is the one shown
+
+
+def middle(times: list[float]) -> float:
+    """The middle of some times: one slow try does not speak for the others."""
+    ordered = sorted(times)
+    return ordered[len(ordered) // 2] if ordered else 0.0
+
+
+def timed(
+    count: Callable[[Locator], int], locators: list[Locator]
+) -> list[tuple[float, int]]:
+    """For each locator: how long ``count`` took to say how many elements it
+    finds, the middle of several tries, and that number."""
+    found = []
+    for locator in locators:
+        tries, many = [], 0
+        for _ in range(TIMED):
+            began = time.perf_counter()
+            many = count(locator)
+            tries.append((time.perf_counter() - began) * 1000)
+        found.append((middle(tries), many))
+    return found
+
+
+def ms_text(ms: float) -> str:
+    """A time for a person to read: ``0.3 ms``, ``4.2 ms``, ``42 ms``."""
+    if ms < 10:
+        return f"{ms:.1f} ms"
+    return f"{ms:.0f} ms"
 
 
 def area(box: tuple[int, int, int, int]) -> int:
@@ -318,6 +368,16 @@ class Inspector:
             return None
         holding = [node for node in pressable(self._screen) if node.on("focused")]
         return self._picked(holding[-1]) if holding else None
+
+    def time(self, locators: list[Locator]) -> Timing:
+        """Read the screen anew and time each locator on it."""
+        began = time.perf_counter()
+        screen = self._driver.look(fresh=True)
+        reading = (time.perf_counter() - began) * 1000
+        if not screen.nodes:
+            return Timing(problem="The device gave nothing of its screen to look in.")
+        found = timed(lambda locator: len(screen.find(locator)), locators)
+        return Timing(reading_ms=reading, found=found)
 
     # ── touching ──────────────────────────────────────────────────────────
 
