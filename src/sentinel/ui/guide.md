@@ -156,9 +156,9 @@ an empty field (`placeholder`), or an XPath. CSS finds nothing in an app.
 **With the API.** Add a Request step to an Android card: it runs on the API,
 and what it keeps can be used in the app's steps as `{{name}}`.
 
-Accessibility scans, localization checks, extract steps, free cards, the
-recorder and video are for web cards only. **Example: Record shop app
-(Android)** installs the demo app that comes with Sentinel and runs against it.
+Accessibility scans, localization checks, extract steps and free cards are for
+web cards only. **Example: Record shop app (Android)** installs the demo app
+that comes with Sentinel and runs against it.
 
 ### iOS cards
 
@@ -604,7 +604,8 @@ passes and the corrected locators wait for your approval on the Locators page.
 ## Results
 
 - **Runs** lists every run. Open one to see each step, its message, a
-  screenshot of a failure and, if switched on, a video of the session.
+  screenshot of a failure and, if switched on, a video of the browser or of
+  the device's screen.
 - **Dashboard** shows pass rates, slow or flaky cards, the steps that fail most
   and the accessibility rules that are broken most.
 - Files saved by Extract steps are linked from the step that saved them.
@@ -635,7 +636,9 @@ on the Profiles page, sign in by hand once, close the window, then choose the
 profile in the card's settings.
 
 Each card also decides whether its window is visible and whether a video is
-kept. A card checked in several languages keeps one video per language.
+kept. A card checked in several languages keeps one video per language. An
+Android or iOS card keeps a video of the device's screen: of a run longer than
+three minutes on Android, in parts.
 
 ## Tools
 

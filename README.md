@@ -496,7 +496,6 @@ uv run pytest cards -m "not android and not ios"
 - Accessibility scans, localization checks and extract steps work in a
   browser only, and `sentinel check` says so.
 - A free card works in a browser only.
-- Runs are not recorded on video; a failed step gets a screenshot.
 - What is inside a web view of an app is seen only as far as Android describes it.
 - An emulator is started by a run only when the run names it: see [Devices](#devices).
 
@@ -582,7 +581,7 @@ are in `demo_app/ios/`.
 - A simulator is started by a run only when the run names it: see [Devices](#devices).
 - A picker wheel is not turned by `select`.
 - As on Android: no accessibility scans, localization checks, extract steps,
-  free cards or video.
+  free cards.
 
 ## Devices
 
@@ -1915,7 +1914,8 @@ that live only in those survive until the site itself ends the session.
 Set on the Settings page (or under `[tool.sentinel.capture]`):
 
 - **Screenshots:** only when a step fails (default), or after every step.
-- **Video:** record every run as `video.webm`.
+- **Video:** record every run: the browser of a web card as `video.webm`, the
+  screen of the device of an Android or iOS card as `device.mp4`.
 
 A card can decide about video for itself: **Video recording** in its card
 settings is **As in Settings**, **Always record** or **Never record**
@@ -1923,6 +1923,24 @@ settings is **As in Settings**, **Always record** or **Never record**
 without recording all of them, or to keep one card out of the recordings.
 
 Both are shown on the run's page and stored under `.sentinel/runs/<run id>/`.
+
+**The video of a device** is made with what the systems bring: the screen
+recorder of the Android device, reached through `adb`, and Xcode's for a
+simulator. Nothing is installed for it.
+
+- Android's recorder ends a file after three minutes, so a longer run comes in
+  parts, `device.mp4`, `device-2.mp4` and so on, each shown on the run's page.
+  A part is kept on the device while the run goes on, and taken off it after.
+- A card that uses a browser and a device gets both videos.
+- The screen of a real iPhone is not recorded yet. When a video cannot be made
+  the run goes on, and its closing lines say why.
+- A video shows what the screen showed: a secret typed into a field that does
+  not hide it can be read there.
+
+Tried here on an Android 16 emulator and an iOS 26.5 simulator with the
+example cards: both videos were kept and play on the run's page. Not tried: a
+real phone, and a run longer than three minutes, which is tested with a
+stand-in recorder only.
 
 ## Test data
 
