@@ -42,6 +42,7 @@ from sentinel.ui.components.pills import (
     type_pill,
 )
 from sentinel.ui.components.row_picker import pick_row
+from sentinel.ui.components.run_keep import keep_menu
 from sentinel.ui.components.api_step import api_step_form
 from sentinel.ui.components.step_options import (
     API_HINT,
@@ -78,6 +79,8 @@ class CardEditor:
         self._sync_description: Callable[[], None] | None = None
         self._data_shown: tuple[int, tuple[str, ...]] | None = None
         self._open: set[str] = set()  # steps whose Details are open
+        # What the next run keeps, as a person chose it; None: as the settings say.
+        self.keep: Callable[[], str | None] = lambda: None
         # Saves by the current run that this page has already picked up.
         self._card_saves = self.handle.card_saves if self.handle else 0
 
@@ -148,6 +151,7 @@ class CardEditor:
             heal=heal,
             first_row=first_row,
             only_rows=only_rows,
+            keep=self.keep(),
         )
         self._card_saves = 0
         if self.timer is not None:
@@ -346,6 +350,10 @@ class CardEditor:
         pending = self.card.ai_steps_pending()
         busy = self.running
         with ui.row().classes("items-center gap-2 no-wrap"):
+            browser, device = self.card.uses_browser(), self.card.uses_device()
+            if browser or device:
+                # A card that only calls an API has nothing of these to keep.
+                self.keep = keep_menu(get_settings().capture, browser, device)
             save = ui.button("Save", on_click=self.save).props("flat")
             # A lambda, so NiceGUI does not pass its click event as ``allow_ai``.
             run = ui.button(

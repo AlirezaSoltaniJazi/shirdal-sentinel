@@ -197,14 +197,23 @@ def _evidence_card(settings: Settings) -> Reader:
             value=settings.capture.device_log,
         )
         network_log = ui.switch(
-            "Keep the network log for every run on an Android device",
+            "Keep the network log for every run in a browser or on an Android device",
             value=settings.capture.network_log,
         )
         network_log.tooltip(
-            "For the run the device sends its network through a proxy on this "
-            "computer, and reaches the internet directly again after it. It "
-            "needs mitmproxy; secure requests are read when the device trusts "
+            "A browser writes down its own requests. An Android device sends "
+            "its network through a proxy on this computer for the run, and "
+            "reaches the internet directly again after it: that needs "
+            "mitmproxy, and secure requests are read when the device trusts "
             "the proxy's certificate, which the Network log page sets up."
+        )
+        console_log = ui.switch(
+            "Keep the browser's console for every run in a browser",
+            value=settings.capture.console_log,
+        )
+        console_log.tooltip(
+            "What the pages write to the console, and the errors of their "
+            "scripts that nobody caught."
         )
         ui.label(
             "Video and per-step screenshots take disk space under .sentinel/runs "
@@ -216,6 +225,7 @@ def _evidence_card(settings: Settings) -> Reader:
         "video": bool(video.value),
         "device_log": bool(device_log.value),
         "network_log": bool(network_log.value),
+        "console_log": bool(console_log.value),
     }
 
 

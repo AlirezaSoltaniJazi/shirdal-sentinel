@@ -606,6 +606,11 @@ passes and the corrected locators wait for your approval on the Locators page.
 - **Runs** lists every run. Open one to see each step, its message, a
   screenshot of a failure and, if switched on, a video of the browser or of
   the device's screen.
+- **Logs.** A run can keep the network log of its browser (a HAR file), what
+  its pages wrote to the console, the network log of an Android device and the
+  log of the app. Switch them on under **Settings › Evidence**, or choose for
+  one run with **Keep** beside the Run buttons of a card. They are linked from
+  the run's page, with the card's secrets written as dots.
 - **Dashboard** shows pass rates, slow or flaky cards, the steps that fail most
   and the accessibility rules that are broken most.
 - Files saved by Extract steps are linked from the step that saved them.
@@ -668,6 +673,7 @@ three minutes on Android, in parts.
 | `uv run sentinel run` | Runs every card, or the ones you name |
 | `uv run sentinel run my-card --accessibility wcag21aa` | Runs with accessibility scans |
 | `uv run sentinel run --env UAT` | Runs with the variables of the UAT environment |
+| `uv run sentinel run my-card --keep video,network,console` | Runs and keeps a video, the network log and the console |
 | `uv run sentinel record "Name" --url example.com` | Records a flow as a new card |
 | `uv run sentinel check` | Checks card files without running them |
 | `uv run sentinel health` | Says what each platform needs on this computer, and what is missing |

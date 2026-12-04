@@ -109,6 +109,8 @@ def _run(args: argparse.Namespace) -> int:
         flags += ["--sentinel-accessibility", args.accessibility]
     if args.env:
         flags += ["--sentinel-env", args.env]
+    if args.keep is not None:
+        flags += ["--sentinel-keep", args.keep]
     # The plugin is already imported by this command, which pytest warns about.
     quiet = ["-W", "ignore::pytest.PytestAssertRewriteWarning"]
     return int(pytest.main([*paths, *flags, *quiet, "--rootdir", str(settings.root)]))
@@ -751,31 +753,8 @@ def _add_record(commands: Any) -> None:
     record.set_defaults(handler=_record)
 
 
-def build_parser() -> argparse.ArgumentParser:
-    """Define the command-line interface."""
-    parser = argparse.ArgumentParser(
-        prog="sentinel", description="Agentic browser testing with test cards."
-    )
-    parser.add_argument(
-        "--version", action="version", version=f"sentinel {sentinel_version()}"
-    )
-    commands = parser.add_subparsers(dest="command", required=True)
-
-    _add_init(commands)
-    _add_devices(commands)
-    ui = commands.add_parser("ui", help="Start the web app")
-    ui.add_argument("--host", default="127.0.0.1")
-    ui.add_argument("--port", type=int, default=8080)
-    ui.add_argument(
-        "--no-browser", action="store_true", help="Do not open a browser tab"
-    )
-    ui.add_argument(
-        "--no-demo",
-        action="store_true",
-        help="Do not serve the demo site that the example cards run against",
-    )
-    ui.set_defaults(handler=_ui)
-
+def _add_run(commands: Any) -> None:
+    """The ``run`` command and its options."""
     run = commands.add_parser("run", help="Run cards (all of them by default)")
     run.add_argument("cards", nargs="*", help="Card ids or file paths")
     run.add_argument(
@@ -806,7 +785,42 @@ def build_parser() -> argparse.ArgumentParser:
         help="The environment under Test data whose variables the cards read, "
         "such as Staging (default: the default environment)",
     )
+    run.add_argument(
+        "--keep",
+        metavar="WHAT",
+        help="What every card keeps of this run, whatever the settings and the "
+        "cards say: any of video, network, console, log, with commas between "
+        "them, or none",
+    )
     run.set_defaults(handler=_run)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Define the command-line interface."""
+    parser = argparse.ArgumentParser(
+        prog="sentinel", description="Agentic browser testing with test cards."
+    )
+    parser.add_argument(
+        "--version", action="version", version=f"sentinel {sentinel_version()}"
+    )
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    _add_init(commands)
+    _add_devices(commands)
+    ui = commands.add_parser("ui", help="Start the web app")
+    ui.add_argument("--host", default="127.0.0.1")
+    ui.add_argument("--port", type=int, default=8080)
+    ui.add_argument(
+        "--no-browser", action="store_true", help="Do not open a browser tab"
+    )
+    ui.add_argument(
+        "--no-demo",
+        action="store_true",
+        help="Do not serve the demo site that the example cards run against",
+    )
+    ui.set_defaults(handler=_ui)
+
+    _add_run(commands)
 
     check = commands.add_parser("check", help="Validate card files without running")
     check.add_argument("paths", nargs="*", help="Card files or folders (default: all)")

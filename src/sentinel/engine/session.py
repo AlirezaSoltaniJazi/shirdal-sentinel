@@ -18,6 +18,7 @@ from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 from playwright.sync_api import sync_playwright
 
+from sentinel.browser_logs import Clean, Console, console_file, network_file, tidy_har
 from sentinel.config import (
     BROWSERS,
     DEVICES,
@@ -157,9 +158,15 @@ def _context_options(
     engine: str,
     locale: str | None,
     video_dir: Path | None,
+    har_path: Path | None = None,
 ) -> dict[str, Any]:
     """What the pages of the session look like to a site: device, language, agent."""
     options = device_options(descriptors, settings, engine)
+    if har_path is not None:
+        har_path.parent.mkdir(parents=True, exist_ok=True)
+        # Every request with what was sent and answered, in the file itself.
+        options["record_har_path"] = str(har_path)
+        options["record_har_content"] = "embed"
     if locale:
         options["locale"] = locale
     if settings.browser.user_agent.strip():
@@ -179,6 +186,8 @@ def open_session(
     video_dir: Path | None = None,
     locale: str | None = None,
     video_name: str = VIDEO_NAME,
+    har_path: Path | None = None,
+    console: Console | None = None,
 ) -> Iterator[SessionOpen]:
     """Open a browser for one card and close it afterwards.
 
@@ -186,6 +195,9 @@ def open_session(
     folder on disk, so logins done there by hand are still present. With
     ``video_dir`` the whole session is recorded to ``video_name`` in that folder.
     ``locale`` is the language the browser says it prefers, such as ``de-DE``.
+    With ``har_path`` every request of the session is written to that file
+    when the browser closes, and ``console`` takes what its pages write to
+    the console.
     """
     name = settings.browser.name
     opened = SessionOpen(error=_problem(settings) or None)
@@ -203,10 +215,17 @@ def open_session(
                 str(folder),
                 **_launch_options(settings, info, headless),
                 **_context_options(
-                    playwright.devices, settings, info.engine, locale, video_dir
+                    playwright.devices,
+                    settings,
+                    info.engine,
+                    locale,
+                    video_dir,
+                    har_path,
                 ),
             )
             page = context.pages[0] if context.pages else context.new_page()
+            if console is not None:
+                console.watch(context)
         except PlaywrightError as error:
             opened.error = _launch_error(error, name, info)
             yield opened
@@ -403,6 +422,16 @@ def apply_language(
     )
 
 
+@dataclass(frozen=True)
+class BrowserLogs:
+    """Which logs of its browser a run keeps, and where."""
+
+    folder: Path | None = None  # where the run keeps what it found; None: nowhere
+    network: bool = False
+    console: bool = False
+    clean: Clean | None = None  # writes the values of the card's secrets as dots
+
+
 class Sessions:
     """Opens the browser for a card, and again for each language it is checked in.
 
@@ -416,11 +445,14 @@ class Sessions:
         card: Card,
         headless: bool,
         video_dir: Path | None = None,
+        logs: "BrowserLogs | None" = None,
     ) -> None:
         self._settings = settings
         self._card = card
         self._headless = headless
         self._video_dir = video_dir
+        self._logs = logs or BrowserLogs()
+        self._console: Console | None = None
         self._stack = ExitStack()
         self._language: Language | None = None
         self.opened = SessionOpen()
@@ -434,14 +466,23 @@ class Sessions:
             return self.opened
         self.close()
         self._language = language
+        code = language.code if language else ""
+        logs = self._logs
+        self._console = Console() if logs.folder and logs.console else None
         self.opened = self._stack.enter_context(
             open_session(
                 self._settings,
                 self._card.session,
                 self._headless,
                 self._video_dir,
-                language.code if language else None,
+                code or None,
                 video_file(language),
+                (
+                    logs.folder / network_file(code)
+                    if logs.folder and logs.network
+                    else None
+                ),
+                self._console,
             )
         )
         config = self._card.localization
@@ -455,9 +496,19 @@ class Sessions:
         return opened.driver, opened.error or ""
 
     def close(self) -> None:
-        """Close the browser that is open, keeping the name of its video."""
+        """Close the browser that is open, keeping the name of its video and
+        what it asked and said."""
+        was_open = self.opened.driver is not None
         self._stack.close()
+        code = self._language.code if self._language else ""
         if self.opened.video:
-            code = self._language.code if self._language else ""
             self.videos.append({"language": code, "file": self.opened.video})
+        folder = self._logs.folder
+        if was_open and folder is not None:
+            # The browser writes its network log as it closes.
+            if self._logs.network:
+                tidy_har(folder / network_file(code), self._logs.clean)
+            if self._console is not None:
+                self._console.save(folder / console_file(code), self._logs.clean)
+        self._console = None
         self.opened = SessionOpen(error=self.opened.error)

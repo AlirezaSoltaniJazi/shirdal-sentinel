@@ -175,6 +175,21 @@ def _step_card(step: dict[str, Any], run_id: str) -> None:
             step_result(step, run_id)
 
 
+def log_language(file_name: str) -> str:
+    """The language a browser's log is of, from its file's name: `` · de-DE``
+    for ``browser-de-DE.har``, nothing for ``browser.har``."""
+    stem = file_name.rpartition(".")[0]
+    code = stem.partition("-")[2]
+    return f" · {code}" if code else ""
+
+
+def console_count(lines: list[str]) -> str:
+    """How much a console said, and how much of it went wrong."""
+    wrong = sum(1 for line in lines if line[11:20].strip() in ("error", "exception"))
+    said = f"{len(lines)} line{'s' if len(lines) != 1 else ''}"
+    return f"{said}, {wrong} of them errors" if wrong else said
+
+
 def _recording(record: RunRecord, language: str = "") -> None:
     """The video of a browser session: the run's, or the one of a language."""
     file = record.video_of(language)
@@ -320,6 +335,35 @@ def _network_log(run_id: str) -> None:
         ).classes("text-sm").tooltip("A HAR file: browsers and API tools open it")
 
 
+def _browser_logs(run_id: str) -> None:
+    """Links to what the browser asked and said while the card ran: one of
+    each for a card that ran in one language, one per language otherwise."""
+    folder = get_settings().runs_dir / run_id
+    for path in sorted(folder.glob("browser*.har")):
+        try:
+            entries = json.loads(path.read_text(encoding="utf-8"))["log"]["entries"]
+        except OSError, ValueError, KeyError:
+            continue
+        with ui.row().classes("items-center gap-2 s-muted"):
+            ui.icon("sensors", size="16px")
+            ui.link(
+                f"Network log of the browser{log_language(path.name)} "
+                f"({len(entries)} request{'s' if len(entries) != 1 else ''})",
+                f"/artifacts/{run_id}/{path.name}",
+                new_tab=True,
+            ).classes("text-sm").tooltip("A HAR file: browsers and API tools open it")
+    for path in sorted(folder.glob("console*.log")):
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        with ui.row().classes("items-center gap-2 s-muted"):
+            ui.icon("terminal", size="16px")
+            ui.link(
+                f"Console of the browser{log_language(path.name)} "
+                f"({console_count(lines)})",
+                f"/artifacts/{run_id}/{path.name}",
+                new_tab=True,
+            ).classes("text-sm")
+
+
 @ui.page("/runs/{run_id}")
 def page_run_detail(run_id: str) -> None:
     """Every step of one run."""
@@ -360,5 +404,6 @@ def page_run_detail(run_id: str) -> None:
                 ui.label(record.error).classes(tone)
         _device_log(run_id, record.device)
         _network_log(run_id)
+        _browser_logs(run_id)
         _device_recording(record)
         _steps(record)

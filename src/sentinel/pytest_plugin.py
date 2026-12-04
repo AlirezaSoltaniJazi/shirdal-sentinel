@@ -21,13 +21,19 @@ from sentinel.compiler.claude_cli import ClaudeCli, Llm
 from sentinel.compiler.compiler import Compiler
 from sentinel.config import BROWSERS, DEVICES, Settings, for_card, load_settings
 from sentinel.engine.control import PAUSE, STOP, read_request
+from sentinel.browser_logs import CONSOLE, KEEPS, LOG, NETWORK, VIDEO, parse_keep
 from sentinel.device_logs import RUN_LOG, LogStream, RunLog, names_of
 from sentinel.device_video import ScreenVideo
 from sentinel.devices import EMULATOR, PHONE, RUNNING, Device, find_tools
 from sentinel.engine.device import DeviceOpen, DeviceSessions
 from sentinel.engine.learning import Learner
 from sentinel.engine.runner import CardRunner, RunOptions
-from sentinel.engine.session import Sessions, resolve_headless, resolve_video
+from sentinel.engine.session import (
+    BrowserLogs,
+    Sessions,
+    resolve_headless,
+    resolve_video,
+)
 from sentinel.locator_store import ElementRow, LocatorStore, locator_diff
 from sentinel.models import AccessibilityWatch, Card
 from sentinel.network import RUN_FILE, Proxy, free_port
@@ -47,6 +53,7 @@ from sentinel.variables import open_store
 
 _SETTINGS_KEY = pytest.StashKey[Settings]()
 _FORCED_KEY = pytest.StashKey[tuple[str, ...]]()
+_KEEP_KEY = pytest.StashKey[frozenset[str] | None]()
 _TOTALS_KEY = pytest.StashKey[dict[str, float]]()
 _HEALED_KEY = pytest.StashKey[list[str]]()
 _REPAIRS_KEY = pytest.StashKey[list[ElementRow]]()
@@ -110,6 +117,14 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         "such as Staging. Default: SENTINEL_ENV, then the default environment.",
     )
     group.addoption(
+        "--sentinel-keep",
+        default=None,
+        metavar="WHAT",
+        help="What every card of this session keeps, whatever the settings and "
+        f"the cards say: any of {', '.join(KEEPS)}, with commas between them, "
+        "or 'none'.",
+    )
+    group.addoption(
         "--sentinel-events",
         default=None,
         metavar="FILE",
@@ -158,6 +173,10 @@ def pytest_configure(config: pytest.Config) -> None:
     # What the command line chose wins over a card's own choice.
     forced = (("name",) if browser else ()) + (("device",) if device else ())
     config.stash[_FORCED_KEY] = forced
+    try:
+        config.stash[_KEEP_KEY] = parse_keep(config.getoption("sentinel_keep", None))
+    except ValueError as error:
+        raise pytest.UsageError(str(error)) from error
     config.stash[_TOTALS_KEY] = {"input": 0, "output": 0, "cost": 0.0, "cards": 0}
     config.stash[_HEALED_KEY] = []
     config.stash[_REPAIRS_KEY] = []
@@ -364,6 +383,29 @@ def _run_card(
     return result
 
 
+def _films(card: Card, settings: Settings) -> bool:
+    """Whether a run of a card is recorded on video. What the run itself was
+    told to keep comes before the card's own choice."""
+    if settings.capture.for_run:
+        return settings.capture.video
+    return resolve_video(card.session.video, settings.capture.video)
+
+
+def for_run(settings: Settings, keep: frozenset[str] | None) -> Settings:
+    """The settings with what this run was told to keep, when it was told."""
+    if keep is None:
+        return settings
+    capture = replace(
+        settings.capture,
+        video=VIDEO in keep,
+        network_log=NETWORK in keep,
+        console_log=CONSOLE in keep,
+        device_log=LOG in keep,
+        for_run=True,
+    )
+    return replace(settings, capture=capture)
+
+
 def _note(text: str) -> None:
     """Something for the closing lines of the run, said once."""
     if text not in _NOTES:
@@ -375,9 +417,8 @@ def _device_video(
 ) -> ScreenVideo | None:
     """Start to record the screen of the device a card runs on, if the card
     or the settings ask for a video. A run with no folder keeps none."""
-    wanted = resolve_video(card.session.video, settings.capture.video)
     folder = options.artifacts_dir
-    if not wanted or folder is None or not opened.serial:
+    if not _films(card, settings) or folder is None or not opened.serial:
         return None
     platform = card.device_platforms()[0]
     kind = PHONE if opened.real else ""
@@ -463,9 +504,14 @@ def _in_browser(
     if not card.uses_browser():
         # Nothing of the card happens on a page: no browser is opened for it.
         return CardRunner(None, compiler, options, sink).run(card)
-    record = resolve_video(card.session.video, settings.capture.video)
-    video_dir = options.artifacts_dir if record else None
-    sessions = Sessions(settings, card, headless, video_dir)
+    video_dir = options.artifacts_dir if _films(card, settings) else None
+    logs = BrowserLogs(
+        options.artifacts_dir,
+        settings.capture.network_log,
+        settings.capture.console_log,
+        lambda text: hide(text, options.secrets) or "",
+    )
+    sessions = Sessions(settings, card, headless, video_dir, logs)
     options.open_language = sessions.open_language
     first = card.localization.languages[0] if card.localization else None
     try:
@@ -505,7 +551,10 @@ class CardItem(pytest.Item):
             sink({"event": "card_finished", **result.to_dict()})
             raise CardFailure(result)
         card = loaded.card
-        settings = for_card(settings, card.session, config.stash[_FORCED_KEY])
+        settings = for_run(
+            for_card(settings, card.session, config.stash[_FORCED_KEY]),
+            config.stash[_KEEP_KEY],
+        )
         source = read_source(
             settings.root,
             open_store(settings),
