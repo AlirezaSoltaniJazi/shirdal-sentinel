@@ -510,7 +510,14 @@ class Step(_Model):
             return False
         if _is_page_check(self.options) or _needs_no_element(self.options):
             return False
-        return "locator" not in self.options and not self.checks_answer()
+        if "locator" in self.options or self.uses_element():
+            return False
+        return not self.checks_answer()
+
+    def uses_element(self) -> bool:
+        """True when the step names a saved element, whose locators are read
+        from the library each time the step runs."""
+        return "element" in self.options
 
     def checks_answer(self) -> bool:
         """True for a check on the answer to an API request."""

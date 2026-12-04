@@ -13,6 +13,7 @@ from sentinel import devices
 from sentinel.app_recording import Flow
 from sentinel.cards import CardLoad
 from sentinel.devices import Device
+from sentinel.elements import ElementLibrary
 from sentinel.inspector import (
     TAP,
     TEXT,
@@ -32,6 +33,7 @@ from sentinel.platforms import Platform
 from sentinel.profiles import list_profiles, normalise_url
 from sentinel.ui.components.flow_panel import ask_name, flow_panel
 from sentinel.ui.components.live import back_to_devices, offer_running
+from sentinel.ui.components.saved_elements import save_picked_dialog
 from sentinel.ui.layout import PRIMARY, header, page_body
 from sentinel.ui.services import get_cards, get_settings
 
@@ -548,6 +550,18 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
                 on_click=self.add,
             )
             add.props("unelevated no-caps").set_enabled(bool(picked.locators))
+            keep = ui.button("Save as an element", icon="bookmark_add")
+            keep.props("flat no-caps").set_enabled(bool(picked.locators))
+            keep.tooltip("Keep it under a name on the Locators page, for steps to use")
+            keep.on_click(
+                lambda: save_picked_dialog(
+                    ElementLibrary(get_settings().elements_path),
+                    self.platform or Platform.WEB,
+                    picked.role or picked.kind,
+                    picked.name if picked.name != picked.kind else "",
+                    picked.locators,
+                )
+            )
             if self.added is not None:
                 card_id, name = self.added
                 with ui.link(target=f"/card/{card_id}").classes("text-sm"):

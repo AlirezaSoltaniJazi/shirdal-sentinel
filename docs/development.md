@@ -77,6 +77,7 @@ src/sentinel/
   system_info.py     the versions of Sentinel and its libraries, and what is newer
   health.py          the platform health check: what each platform needs here
   devices.py         the emulators, simulators and phones of this computer
+  elements.py        the saved elements: locators under a name, per platform and common
   inspector.py       a device's screen as a picture, and the locators of what is on it
   inspector_web.py   the same for a page in a browser
   localization.py    finds localization problems in the texts of a page

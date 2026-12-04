@@ -418,6 +418,11 @@ class Settings:
         """The store of learned elements and locator repairs."""
         return self.data_dir / "locators.db"
 
+    @property
+    def elements_path(self) -> Path:
+        """The saved elements: a file among the cards, committed as they are."""
+        return self.cards_dir / "elements.yaml"
+
 
 @dataclass
 class SaveResult:

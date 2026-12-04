@@ -26,6 +26,7 @@ from sentinel.compiler.prompts import (
     feedback_block,
 )
 from sentinel.config import Settings
+from sentinel.elements import ElementLibrary, ElementProblem
 from sentinel.engine.driver import BrowserDriver, wait_seconds
 from sentinel.accessibility import standard_from_words
 from sentinel.engine.executor import ACCESSIBILITY_STANDARDS
@@ -222,7 +223,7 @@ class Compiler:
         if step.type is StepType.ACCESSIBILITY:
             return self._accessibility(step)
         if not step.needs_ai():
-            return self._manual(step)
+            return self._manual(step, card.platform_of(step))
         if driver is None:
             return CompileResult(error="This step needs a browser to be compiled in")
         if self._llm is None:
@@ -277,15 +278,23 @@ class Compiler:
                 error=f"Invalid accessibility options: {_problems(error)}"
             )
 
-    def _manual(self, step: Step) -> CompileResult:
-        """Build a step from hand-written options, with no AI involved."""
+    def _manual(self, step: Step, platform: Platform) -> CompileResult:
+        """Build a step from hand-written options, with no AI involved.
+
+        A step that names a saved element gets the locators the library has
+        for the platform the step runs on.
+        """
         options = dict(step.options)
         options.pop("strategy", None)
         raw_locator = options.pop("locator", None)
         others = options.pop("fallbacks", None) or []
         others = others if isinstance(others, list) else [others]
+        named = options.pop("element", None)
         try:
-            if raw_locator is not None:
+            if named is not None:
+                library = ElementLibrary(self._settings.elements_path)
+                options["target"] = library.target(str(named), platform)
+            elif raw_locator is not None:
                 options["target"] = Target(
                     primary=Locator.model_validate(raw_locator),
                     fallbacks=[Locator.model_validate(item) for item in others],
@@ -304,6 +313,8 @@ class Compiler:
             return self._done(step, CompiledAssert.model_validate(options), "manual")
         except ValidationError as error:
             return CompileResult(error=f"Invalid step options: {_problems(error)}")
+        except ElementProblem as error:
+            return CompileResult(error=str(error))
 
     def _with_claude(
         self, step: Step, driver: BrowserDriver, llm: Llm, healing: bool
