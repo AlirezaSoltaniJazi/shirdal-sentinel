@@ -2,9 +2,14 @@
 
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from pathlib import Path
 from typing import Any
 
 from sentinel.system_info import sentinel_version
+
+# The logo: the Shirdal, the griffin of Persian myth, on a sentinel's shield.
+ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
+LOGO_URL = "/assets/logo.png"
 
 NAV_ITEMS: tuple[tuple[str, str, str], ...] = (
     ("Cards", "/", "style"),
@@ -111,7 +116,9 @@ def header(active: str = "") -> Callable[[], None]:
 
     with ui.header().classes("items-center px-6 py-2 gap-2"):
         with ui.link(target="/").classes("flex items-center gap-2 no-underline mr-6"):
-            ui.icon("shield", size="26px").style(f"color: {PRIMARY}")
+            ui.element("img").props(f'src="{LOGO_URL}" alt=""').style(
+                "width: 30px; height: 30px"
+            )
             with ui.column().classes("gap-0"):
                 ui.label("Sentinel").classes("text-lg font-bold leading-none").style(
                     f"color: {PRIMARY}"

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **A logo.** Sentinel has a logo: the Shirdal, the griffin of Persian myth,
+  on a sentinel's shield. It is the web app's tab icon and stands in its top
+  bar, and it heads the README.
+
 ## [1.22.0] - 2026-12-04
 
 ### Added
