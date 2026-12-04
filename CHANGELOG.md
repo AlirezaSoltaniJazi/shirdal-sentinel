@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.19.1] - 2026-12-04
+
 ### Added
 
 - **Setting up a Mac for Android and iOS**, in the guide and the README: what
