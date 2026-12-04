@@ -48,7 +48,11 @@ PAGES: tuple[tuple[str, str, str], ...] = (
         "versions playwright pytest python update release about health check "
         "installed missing android sdk adb java appium driver xcode simulator",
     ),
-    ("Guide", "/guide", "help documentation how to"),
+    (
+        "Guide",
+        "/guide",
+        "help documentation how to install set up android ios sdk xcode appium",
+    ),
 )
 
 
