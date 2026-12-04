@@ -2088,7 +2088,11 @@ device_log = false     # on unless set
 - A card that is checked in several languages opens a browser for each: it
   keeps one of each file per language, such as `browser-de-DE.har`.
 - The network log of an Android device and the log of an app are described
-  under [Devices](#devices). An iOS run keeps no network log yet.
+  under [Devices](#devices).
+- An iOS run keeps no network log. A simulator uses the Mac's own network, so
+  reading it means setting the Mac's proxy, and Sentinel leaves the Mac's
+  settings alone. The [Network log](#network-log) page lists how to read a
+  simulator by hand.
 
 **Choosing for one run.** **Keep** beside the Run buttons of a card says what
 the next run keeps: video, network log, console, log of the app. It starts as
