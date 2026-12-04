@@ -4,6 +4,8 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import Any
 
+from sentinel.system_info import sentinel_version
+
 NAV_ITEMS: tuple[tuple[str, str, str], ...] = (
     ("Cards", "/", "style"),
     ("Runs", "/runs", "history"),
@@ -79,6 +81,14 @@ def _environment_picker() -> None:
     ui.timer(2.0, follow)
 
 
+_VERSION_STYLE = "font-size: 10px; line-height: 1; margin-top: 3px"
+
+
+def version_label() -> str:
+    """The version of Sentinel as the top bar shows it under the name."""
+    return f"v{sentinel_version()}"
+
+
 def header(active: str = "") -> Callable[[], None]:
     """Top bar. Every page calls this first.
 
@@ -102,7 +112,11 @@ def header(active: str = "") -> Callable[[], None]:
     with ui.header().classes("items-center px-6 py-2 gap-2"):
         with ui.link(target="/").classes("flex items-center gap-2 no-underline mr-6"):
             ui.icon("shield", size="26px").style(f"color: {PRIMARY}")
-            ui.label("Sentinel").classes("text-lg font-bold").style(f"color: {PRIMARY}")
+            with ui.column().classes("gap-0"):
+                ui.label("Sentinel").classes("text-lg font-bold leading-none").style(
+                    f"color: {PRIMARY}"
+                )
+                ui.label(version_label()).classes("s-muted").style(_VERSION_STYLE)
         for label, target, icon in NAV_ITEMS:
             if label == _SEARCH_BEFORE:
                 _search_button()

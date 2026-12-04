@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The top bar shows the version of Sentinel in small print under its name, on
+  every page.
+
+### Removed
+
+- The line with the latest version under Sentinel's own on the System page,
+  new in 1.14.0. The page says what is newer when **Check for newer
+  versions** is pressed, as it did before, and asks nothing of the Python
+  package index by itself.
+
 ## [1.14.0] - 2026-12-03
 
 ### Added

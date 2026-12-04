@@ -1,6 +1,7 @@
 """Web-app logic that needs no browser: summaries, time formatting, run events."""
 
 import json
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -8,6 +9,7 @@ from typing import Any
 from sentinel.accessibility import LEVEL_NOTES
 from sentinel.describe import describe_compiled, describe_step, step_state
 from sentinel.pytest_plugin import format_result
+from sentinel.system_info import sentinel_version
 from sentinel.results import CardResult, Status, StepResult
 from sentinel.models import (
     AccessibilityWatch,
@@ -37,7 +39,7 @@ from sentinel.ui.components.accessibility_form import (
 from sentinel.runs import pass_to_show, run_passes
 from sentinel.ui.formatting import local_time, time_ago
 from sentinel.ui.guide import anchor_of, guide_sections, split_sections
-from sentinel.ui.layout import NAV_ITEMS
+from sentinel.ui.layout import NAV_ITEMS, version_label
 from sentinel.ui.run_control import ACTIVE, RunHandle, poll
 
 FIELD = Target(
@@ -213,6 +215,10 @@ class TestGuide:
 
     def test_the_guide_is_in_the_navigation(self) -> None:
         assert ("Guide", "/guide", "menu_book") in NAV_ITEMS
+
+    def test_the_top_bar_shows_the_version_under_the_name(self) -> None:
+        assert version_label() == f"v{sentinel_version()}"
+        assert re.fullmatch(r"v\d+\.\d+\.\d+", version_label())
 
 
 class TestSoftChecks:
