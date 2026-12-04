@@ -24,7 +24,7 @@ from sentinel.engine.extract import (
     safe_file_name,
     to_bytes,
 )
-from sentinel.engine.locators import Learned, relearn, resolve
+from sentinel.engine.locators import Learned, Resolution, relearn, resolve
 from sentinel.models import (
     ABSENCE_CHECKS,
     BROWSER_VALUE_VERBS,
@@ -84,6 +84,10 @@ class Outcome:
     exchange: dict[str, Any] | None = None
     # Values seen while the step ran that no report may show, such as a token.
     hidden: list[str] = field(default_factory=list)
+    # How long the step took to find its element, and the locator that found
+    # it; None for a step that looks for none.
+    found_ms: float | None = None
+    found_with: str = ""
 
     @property
     def passed(self) -> bool:
@@ -143,6 +147,13 @@ def _healed_note(target: Target, used: Locator) -> str:
         f"Primary locator {target.primary.describe()} no longer matches; "
         f"used fallback {used.describe()}"
     )
+
+
+def _note_found(outcome: Outcome, found: Resolution) -> None:
+    """Keep how long finding the element took, and what found it."""
+    if found.locator is not None:
+        outcome.found_ms = round(found.took_ms, 1)
+        outcome.found_with = found.locator.describe()
 
 
 def _note_fallback(
@@ -318,6 +329,7 @@ def _action(
         if not found.found:
             return _missing(compiled.target, found.tried)
         locator = found.locator
+        _note_found(outcome, found)
         if found.used_fallback and locator is not None:
             _note_fallback(driver, outcome, compiled.target, locator, order)
     result = driver.perform(compiled.verb, locator, compiled.value, timeout_ms)
@@ -415,6 +427,7 @@ def _assert(
                 missing.expected = outcome.expected
                 return missing
             locator = found.locator
+            _note_found(outcome, found)
             if found.used_fallback and locator is not None:
                 _note_fallback(driver, outcome, target, locator, order)
 
@@ -523,6 +536,7 @@ def _extract(
     found = resolve(driver, compiled.target, timeout_ms)
     if not found.found or found.locator is None:
         return _missing(compiled.target, found.tried)
+    _note_found(outcome, found)
     if found.used_fallback:
         _note_fallback(driver, outcome, compiled.target, found.locator, order)
     if not driver.state(found.locator, "visible"):

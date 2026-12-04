@@ -166,6 +166,8 @@ def _record(result: StepResult, outcome: Outcome) -> None:
     result.artifact = outcome.file or result.artifact
     result.skip_rest = outcome.skip_rest
     result.exchange = outcome.exchange
+    result.found_ms = outcome.found_ms
+    result.found_with = outcome.found_with
 
 
 class CardRunner:
@@ -585,6 +587,7 @@ class CardRunner:
         # A step that names a saved element is worked out anew each time, from
         # the library as it is now.
         named = step.uses_element()
+        result.element = str(step.options.get("element") or "")
         if (fresh or named) and not self._compile(card, step, result, row):
             return
         if step.compiled is None:

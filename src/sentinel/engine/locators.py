@@ -453,6 +453,9 @@ class Resolution:
     locator: Locator | None = None
     used_fallback: bool = False
     tried: list[str] = field(default_factory=list)
+    # How long it took until the element was there: the wait for a page that
+    # is still loading is part of it.
+    took_ms: float = 0.0
 
     @property
     def found(self) -> bool:
@@ -475,9 +478,13 @@ def resolve(
     start = time.monotonic()
     deadline = start + timeout_ms / 1000
     grace = start + min(timeout_ms / 2, _FALLBACK_GRACE_MS) / 1000
+
+    def took() -> float:
+        return (time.monotonic() - start) * 1000
+
     while True:
         if driver.count(target.primary) > 0:
-            return Resolution(locator=target.primary)
+            return Resolution(locator=target.primary, took_ms=took())
         now = time.monotonic()
         if now >= grace:
             for fallback in target.fallbacks:
@@ -486,10 +493,11 @@ def resolve(
                         locator=fallback,
                         used_fallback=True,
                         tried=[target.primary.describe()],
+                        took_ms=took(),
                     )
         if now >= deadline:
             if search and driver.reveal(target.primary):
-                return Resolution(locator=target.primary)
+                return Resolution(locator=target.primary, took_ms=took())
             tried = [target.primary.describe()]
             tried += [fallback.describe() for fallback in target.fallbacks]
             return Resolution(tried=tried)

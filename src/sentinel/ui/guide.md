@@ -59,6 +59,10 @@ on the Inspector. A step uses it in its options as `element: its_name`, and
 never uses Claude. The same steps then run on each platform, and when the
 element changes in the library every step that names it follows.
 
+**Locators › Speed** shows how long each step took to find its element in
+past runs: its usual time, its slowest, and the locator that found it, the
+slowest step first. The time holds the wait for a page that is still loading.
+
 ### Inspector
 
 To find a locator without writing it, press **Inspector** on the Cards page.

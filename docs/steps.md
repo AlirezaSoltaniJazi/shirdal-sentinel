@@ -35,6 +35,28 @@ Beside `locator`, `fallbacks` takes a list of locators that are tried when the
 first finds nothing. The [Inspector](inspector.md) finds an element's locators
 for you: press the element on a picture of the page or the screen.
 
+## How fast a step finds its element
+
+A run writes down, for every step that looks for an element, how long it was
+until the element was there and which locator found it. **Locators › Speed**
+shows it for the latest 300 runs: every step with its usual time (the middle
+one of its runs), its slowest, and how many runs the times are from, the
+slowest step first. **Web**, **Android** and **iOS** show the steps of one
+platform, and the search looks in the card, the step, the locator and the
+saved element a step names.
+
+- The time counts from when the step began to look. On a page that is still
+  loading it holds the wait for the page, so it says what the step cost the
+  run, and a slow step is often a slow page and not a slow locator.
+- A step that found its element only through a fallback took at least the two
+  seconds the first locator is given: such a step shows on the Repairs tab
+  too.
+- Only runs in which the step passed are counted. A step that looks for no
+  element, such as a key or a request, has no time.
+
+To compare the locators of one element with each other, pick it on the
+[Inspector](inspector.md) and press **Time them**.
+
 ## Assertions
 
 `visible` `hidden` `enabled` `disabled` `checked` `unchecked` `focused` `text`
