@@ -105,6 +105,7 @@ include = [
     "/cards/*.card.yaml",
     "/CHANGELOG.md",
     "/README.md",
+    "/docs",
     "/LICENSE",
     "/pyproject.toml",
 ]
