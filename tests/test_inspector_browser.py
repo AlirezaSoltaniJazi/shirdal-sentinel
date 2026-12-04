@@ -30,6 +30,25 @@ _PAGE = """<!doctype html>
 </body></html>
 """
 
+# A button the way a component library builds one: spans inside it draw its
+# words and take the press, and the button is the one with the test id.
+_BASKET = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Basket</title></head>
+<body style="margin: 0">
+  <button data-testid="pay" disabled
+          style="position: relative; width: 300px; height: 48px">
+    <span class="words">Pay now</span>
+    <span class="touch"
+          style="position: absolute; left: 0; right: 0; top: 0; height: 44px"></span>
+  </button>
+  <p><label for="coupon"><span class="hint">Coupon</span></label>
+    <input id="coupon" data-testid="coupon-field"></p>
+  <p><a href="#sleeve"><span data-testid="sleeve-title">Box of Rain</span>
+    <span class="price">12 pounds</span></a></p>
+  <p id="note">Posted in a cardboard sleeve</p>
+</body></html>
+"""
+
 
 @pytest.fixture
 def project(tmp_path: Path) -> Settings:
@@ -38,6 +57,7 @@ def project(tmp_path: Path) -> Settings:
         '[tool.sentinel.browser]\nname = "chromium"\n', encoding="utf-8"
     )
     (tmp_path / "orders.html").write_text(_PAGE, encoding="utf-8")
+    (tmp_path / "basket.html").write_text(_BASKET, encoding="utf-8")
     return load_settings(tmp_path)
 
 
@@ -126,6 +146,37 @@ def test_what_is_not_shown_is_not_listed_and_a_password_is_not_told(
     assert looking.swipe("up") == "" and looking.swipe("up") == ""
     assert looking.swipe("sideways").startswith("swipe takes one of")
     assert looking.key("home").startswith("a page has no key called 'home'")
+
+
+def test_a_press_on_a_part_of_a_control_means_the_control(
+    looking: PageInspector, project: Settings
+) -> None:
+    assert looking.goto((project.root / "basket.html").as_uri()) == ""
+    view = looking.look()
+    pay = _picked(looking, view, "button", "Pay now")
+    assert pay.part is None
+    assert Locator(strategy=Strategy.TEST_ID, value="pay") in pay.locators
+    # Near its edge the span that takes the press lies on top; in the middle,
+    # the span that draws the words.
+    for across in (pay.box[0] + 8, _middle(pay.box)[0]):
+        pressed = looking.pick_at(across, _middle(pay.box)[1])
+        assert pressed is not None and pressed.part is not None
+        assert (pressed.number, pressed.locators) == (pay.number, pay.locators)
+        part = looking.pick(pressed.part)
+        assert part is not None and (part.kind, part.part) == ("span", None)
+    # A press on the words of a label means its field.
+    field = looking.pick_pressed(_named(view, "span", "Coupon"))
+    assert field is not None and field.kind == "input"
+    assert Locator(strategy=Strategy.TEST_ID, value="coupon-field") in field.locators
+    # In a link, a part with a test id of its own stands for itself.
+    title = looking.pick_pressed(_named(view, "span", "Box of Rain"))
+    assert title is not None and (title.kind, title.part) == ("span", None)
+    price = looking.pick_pressed(_named(view, "span", "12 pounds"))
+    assert price is not None and price.kind == "a" and price.part is not None
+    # What is in no control is itself, and so is one chosen by its number.
+    note = looking.pick_pressed(_named(view, "p", "Posted in a cardboard sleeve"))
+    assert note is not None and (note.kind, note.part) == ("p", None)
+    assert looking.pick_pressed(10_000) is None
 
 
 def test_a_card_built_here_passes_with_no_ai(

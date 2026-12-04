@@ -398,13 +398,20 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
             self.screen.set_content(overlay(marks, self.picked, self.mode))
 
     async def _pick(
-        self, number: int | None = None, at: tuple[float, float] = (0, 0)
+        self,
+        number: int | None = None,
+        at: tuple[float, float] = (0, 0),
+        pressed: bool = False,
     ) -> None:
+        """Pick an element: by its number, or the one at a point. One that
+        was ``pressed`` on the picture may stand for the control it is in."""
         if self.held is None or self.busy.locked():
             return
         async with self.busy:
             if number is None:
                 self.picked = await run.io_bound(self.held.pick_at, *at)
+            elif pressed:
+                self.picked = await run.io_bound(self.held.pick_pressed, number)
             else:
                 self.picked = await run.io_bound(self.held.pick, number)
         self.added, self.timing = None, None
@@ -415,7 +422,7 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
         """An element on the picture was pressed."""
         number = pressed_number(str(event.args.get("element_id", "")))
         if number is not None and self.mode == PICK:
-            await self._pick(number)
+            await self._pick(number, pressed=True)
 
     async def on_picture(self, event: Any) -> None:
         """The picture was pressed where no element is marked, or to tap."""
@@ -586,6 +593,15 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
                 ).props("flat dense no-caps").tooltip(
                     "Pick the element this one sits in"
                 )
+        if picked.part is not None:
+            part = picked.part
+            with ui.row().classes("w-full items-center gap-1"):
+                ui.label(
+                    f"You pressed a part of this {picked.role or picked.kind}."
+                ).classes("text-xs s-muted")
+                ui.button(
+                    "Pick only that part", on_click=lambda: self._pick(part)
+                ).props("flat dense no-caps size=sm")
         with ui.grid(columns="80px 1fr").classes("w-full gap-x-3 gap-y-1"):
             for name, value in picked.facts:
                 ui.label(name).classes("text-xs s-muted")

@@ -12,6 +12,12 @@ browser or a device at the top.
   shows what it is: its kind, id, text, label, hint and state. Under that are
   the locators that find it and nothing else, in the order a card tries them:
   the first is the primary locator, the others are its fallbacks.
+- **A press on a part of a control picks the control.** A button is often
+  built of smaller pieces, such as a span that draws its words. The id, the
+  name and the test id (`data-testid`) are on the button, so a press anywhere
+  in a button, a link or a field picks that one, and a press on a label picks
+  its field. **Pick only that part** then gives the piece itself. A piece
+  with a test id of its own is picked as it is.
 - **What holds it** picks the element the picked one sits in, such as the row
   of a text. **Every element** lists them all, for one that is hard to press.
 - **Add to a card** makes a step of it: a click or a tap, typed text, a check
