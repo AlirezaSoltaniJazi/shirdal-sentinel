@@ -10,7 +10,7 @@ of steps you can read, edit and run.
 |---|---|---|
 | Write steps | Add steps one by one and say in plain words what each does | Full control |
 | Describe it | Write the whole test as a short text; Claude works out the steps | A quick first version |
-| Record it | Do the flow yourself in a browser; every click becomes a step | Long flows, no AI needed |
+| Record it | Do the flow yourself in a browser or on a device; every click or tap becomes a step | Long flows, no AI needed |
 
 Create a card with **New card** or **Record a flow** on the Cards page.
 
@@ -309,6 +309,14 @@ What you should know:
   edit that step or let Claude compile it instead.
 
 From the command line: `uv run sentinel record "My flow" --url example.com`.
+
+**In an app.** A flow in an Android or iOS app is recorded on the Inspector.
+Open the app on the device, open the Inspector for it and press **Record a
+flow**: the app is opened afresh, and every tap on the picture, typed text,
+swipe and key becomes a step, shown beside the picture. Pick an element and
+press **Add to the recording** for a check. **Stop and save** makes a new card
+of them. Only what you do from the page is written down, not what you do on
+the device itself.
 
 ## Data rows
 

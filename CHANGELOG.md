@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Recording a flow in an app.** On the Inspector of an Android device or an
+  iOS simulator, **Record a flow** opens the app on the screen afresh and
+  writes down what is done from the page: a tap on the picture, typed text,
+  a swipe, Back, Home and Enter, each as a step with the locators of the
+  element it touched. A check is added from a picked element. **Stop and
+  save** makes a new card of the steps, which replays with no AI. The tap
+  that only put the cursor in a field is dropped, Enter after typing becomes
+  part of that step, and a password is kept as a secret of the card.
+- **Record a flow** on the Cards page leads to the Inspector from an Android
+  or iOS section.
+
 ## [1.16.0] - 2026-12-04
 
 ### Added

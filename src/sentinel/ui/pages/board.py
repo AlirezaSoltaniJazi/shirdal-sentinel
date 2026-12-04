@@ -371,17 +371,27 @@ def _board() -> None:
                 "locators, and add it to a card"
             )
             look.set_visibility(platform is not Platform.API)
+            on_device = platform in (Platform.ANDROID, Platform.IOS)
             record = ui.button(
                 "Record a flow",
                 icon="fiber_manual_record",
-                on_click=lambda: record_flow_dialog(get_settings(), known[0]),
+                on_click=lambda: (
+                    ui.navigate.to("/inspector")
+                    if on_device
+                    else record_flow_dialog(get_settings(), known[0])
+                ),
             ).props("outline")
-            record.tooltip("Do the flow in a browser; every action becomes a step")
+            record.tooltip(
+                "On the Inspector: choose the device, press Record a flow, and "
+                "do the flow there; every tap becomes a step"
+                if on_device
+                else "Do the flow in a browser; every action becomes a step"
+            )
             new = ui.button("New card", icon="add", on_click=dialog.open)
             new.props("unelevated")
             new.tooltip("A card of any platform that is built: you choose which")
-            # A flow is recorded in a browser: only a web card can come of it.
-            record.set_enabled(ready and platform is Platform.WEB)
+            # A flow is recorded in a browser or on a device, not on an API.
+            record.set_enabled(ready and platform is not Platform.API)
     sections = ui.toggle(
         platform_choices(every), value=platform.value, on_change=choose_platform
     )

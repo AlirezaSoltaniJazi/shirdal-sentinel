@@ -4,11 +4,13 @@ browser, and get its locators."""
 import asyncio
 import base64
 import threading
+from collections.abc import Callable
 from typing import Any
 
 from nicegui import run, ui
 
 from sentinel import devices
+from sentinel.app_recording import Flow
 from sentinel.cards import CardLoad
 from sentinel.devices import Device
 from sentinel.inspector import (
@@ -16,6 +18,7 @@ from sentinel.inspector import (
     TEXT,
     TYPE,
     USES,
+    VISIBLE,
     Inspector,
     Mark,
     Picked,
@@ -27,6 +30,7 @@ from sentinel.inspector_web import PageInspector
 from sentinel.models import AppConfig, Card, SessionConfig, Step, StepType
 from sentinel.platforms import Platform
 from sentinel.profiles import list_profiles, normalise_url
+from sentinel.ui.components.flow_panel import ask_name, flow_panel
 from sentinel.ui.components.live import back_to_devices, offer_running
 from sentinel.ui.layout import PRIMARY, header, page_body
 from sentinel.ui.services import get_cards, get_settings
@@ -149,8 +153,14 @@ def new_web_card(name: str, url: str, profile: str) -> Card:
     return card
 
 
-def uses_for(web: bool) -> dict[str, str]:
-    """What a step can do with an element, in the words of the platform."""
+def uses_for(web: bool, recording: bool = False) -> dict[str, str]:
+    """What a step can do with an element, in the words of the platform.
+
+    While a flow is recorded only a check is added by hand: a tap or a text
+    is done on the device, and written down as it is done.
+    """
+    if recording:
+        return {use: USES[use] for use in (VISIBLE, TEXT)}
     return USES | {TAP: "Click it"} if web else USES
 
 
@@ -172,6 +182,8 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
         self.address = ""
         self.profile = CLEAN
         self.window = False  # the browser shows its own window too
+        self.flow: Flow | None = None  # the recording, while one is made
+        self.saved: tuple[str, str] | None = None  # the card it was saved as
         self.view: View | None = None
         self.picked: Picked | None = None
         self.mode = PICK
@@ -264,8 +276,10 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
         async with self.busy:
             self.close()
             self.view, self.picked, self.added = None, None, None
+            self.flow = None
             self._draw()
             self.tools_row.refresh()
+            self.recording.refresh()
             if self.browser_row is not None:
                 self.browser_row.set_visibility(self.web)
             if self.web and not self.address:
@@ -377,10 +391,24 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
 
     async def on_picture(self, event: Any) -> None:
         """The picture was pressed where no element is marked, or to tap."""
-        if self.mode == TOUCH:
-            await self._do(lambda held: held.tap(event.image_x, event.image_y))
-        else:
-            await self._pick(at=(event.image_x, event.image_y))
+        across, down = event.image_x, event.image_y
+        if self.mode != TOUCH:
+            await self._pick(at=(across, down))
+            return
+
+        def tap(held: Held) -> str:
+            # What is tapped is looked up first: after the tap it may be gone.
+            picked = held.pick_at(across, down) if self.flow is not None else None
+            return self._kept(held.tap(across, down), lambda flow: flow.tapped(picked))
+
+        await self._do(tap)
+
+    def _kept(self, problem: str, keep: Callable[[Flow], Any]) -> str:
+        """Write down what was just done to the device, when a recording is
+        made and it was done."""
+        if not problem and self.flow is not None:
+            keep(self.flow)
+        return problem
 
     async def _do(self, act: Any) -> None:
         """Touch the device, then read its screen again."""
@@ -391,7 +419,64 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
             problem = await run.io_bound(act, self.held)
         if problem:
             ui.notify(problem, type="warning")
+        self.recording.refresh()
         await self.look()
+
+    # ── recording a flow ──────────────────────────────────────────────────
+
+    async def record(self) -> None:
+        """Start a recording: the app on the screen is opened afresh, as a
+        run opens it, and what is done from here on is written down."""
+        device, view = self.device, self.view
+        if device is None or view is None or not view.app:
+            ui.notify("Open the app to record on the device first", type="warning")
+            return
+        app = view.app
+        await self._do(lambda held: held.restart(app))
+        self.flow, self.saved = Flow(device.platform, app), None
+        self.mode = TOUCH
+        self.tools_row.refresh()
+        self.recording.refresh()
+        self._mark()
+
+    def _end_recording(self) -> None:
+        self.flow = None
+        self.tools_row.refresh()
+        self.recording.refresh()
+        self.details.refresh()
+
+    def _save_flow(self, name: str) -> str:
+        """Save the recording as a new card. Returns what is wrong, or nothing."""
+        if self.flow is None:
+            return "No recording is being made."
+        if not name.strip():
+            return "Give the new card a name."
+        card = self.flow.card(name)
+        get_cards().save(card)
+        self.saved = (card.id, card.name)
+        self._end_recording()
+        return ""
+
+    def _unrecord(self, index: int) -> None:
+        if self.flow is not None:
+            self.flow.remove(index)
+            self.recording.refresh()
+
+    @ui.refreshable
+    def recording(self) -> None:
+        """The recording while it is made, and the card it was saved as."""
+        if self.flow is not None:
+            flow_panel(
+                self.flow,
+                self._unrecord,
+                lambda: ask_name(self._save_flow),
+                self._end_recording,
+            )
+        elif self.saved is not None:
+            card_id, name = self.saved
+            with ui.card().classes("w-full p-4"):
+                with ui.link(target=f"/card/{card_id}").classes("text-sm"):
+                    ui.label(f"The recording was saved as {name}: open the card")
 
     def set_mode(self, mode: str) -> None:
         """Press to pick an element, or press to tap the device."""
@@ -457,7 +542,11 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
                 ui.label(value).classes("text-sm s-wrap")
         self._locators(picked)
         with ui.row().classes("w-full items-center gap-2"):
-            add = ui.button("Add to a card", icon="playlist_add", on_click=self.add)
+            add = ui.button(
+                "Add to the recording" if self.flow else "Add to a card",
+                icon="playlist_add",
+                on_click=self.add,
+            )
             add.props("unelevated no-caps").set_enabled(bool(picked.locators))
             if self.added is not None:
                 card_id, name = self.added
@@ -550,8 +639,9 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
         return (card.id, card.name), ""
 
     def add(self) -> None:
-        """Ask what the step does and which card it goes into."""
-        picked, platform = self.picked, self.platform
+        """Ask what the step does and which card it goes into: the recording,
+        while one is made."""
+        picked, platform, flow = self.picked, self.platform, self.flow
         if picked is None or platform is None:
             return
         choices = card_choices(get_cards().list(), platform)
@@ -561,12 +651,18 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
             ui.dialog() as dialog,
             ui.card().classes("p-5 gap-3").style("width: 460px; max-width: 95vw"),
         ):
-            ui.label("Add to a card").classes("text-lg font-semibold")
+            ui.label("Add to the recording" if flow else "Add to a card").classes(
+                "text-lg font-semibold"
+            )
             ui.label(
                 "The step finds the element by these locators, so it never "
                 "uses Claude."
             ).classes("text-sm s-muted")
-            use = ui.select(uses_for(self.web), value=TAP, label="What the step does")
+            use = ui.select(
+                uses_for(self.web, flow is not None),
+                value=VISIBLE if flow else TAP,
+                label="What the step does",
+            )
             use.props("outlined dense options-dense").classes("w-full")
             value = ui.input("Text", value=reads).props("outlined dense")
             value.classes("w-full").bind_visibility_from(
@@ -583,8 +679,20 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
             name.classes("w-full").bind_visibility_from(
                 where, "value", backward=lambda chosen: chosen == NEW_CARD
             )
+            if flow is not None:
+                where.set_visibility(False)
+                name.set_visibility(False)
 
             def save() -> None:
+                if flow is not None:
+                    try:
+                        flow.checked(picked, use.value, value.value or "")
+                    except ValueError as error:
+                        ui.notify(str(error), type="warning")
+                        return
+                    dialog.close()
+                    self.recording.refresh()
+                    return
                 done, problem = self._save_step(
                     picked, use.value, value.value or "", where.value, name.value or ""
                 )
@@ -666,6 +774,29 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
             )
         self.browser_row.set_visibility(self.web)
 
+    async def _swipe(self, direction: str) -> None:
+        await self._do(
+            lambda held: self._kept(
+                held.swipe(direction), lambda flow: flow.swiped(direction)
+            )
+        )
+
+    async def _key(self, name: str) -> None:
+        await self._do(
+            lambda held: self._kept(held.key(name), lambda flow: flow.key(name))
+        )
+
+    async def _type(self, text: str) -> None:
+        def typing(held: Held) -> str:
+            # Where no field was tapped first, the device says which has the cursor.
+            recorded = self.flow is not None and isinstance(held, Inspector)
+            focused = held.focused() if recorded else None
+            return self._kept(
+                held.type_text(text), lambda flow: flow.typed(text, focused)
+            )
+
+        await self._do(typing)
+
     @ui.refreshable
     def tools_row(self) -> None:
         """Picking or touching, the swipes, the keys and the typing."""
@@ -679,17 +810,15 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
         )
         with ui.row().classes("w-full items-center justify-between gap-0"):
             for direction, icon, tip in _SWIPES:
-                ui.button(
-                    icon=icon,
-                    on_click=lambda d=direction: self._do(lambda held: held.swipe(d)),
-                ).props(f'flat round dense aria-label="{tip}"').tooltip(tip)
+                ui.button(icon=icon, on_click=lambda d=direction: self._swipe(d)).props(
+                    f'flat round dense aria-label="{tip}"'
+                ).tooltip(tip)
             for key in PageInspector.keys if web else Inspector.keys:
                 icon, on_device, on_page = _KEYS[key]
                 tip = on_page if web else on_device
-                ui.button(
-                    icon=icon,
-                    on_click=lambda k=key: self._do(lambda held: held.key(k)),
-                ).props(f'flat round dense aria-label="{tip}"').tooltip(tip)
+                ui.button(icon=icon, on_click=lambda k=key: self._key(k)).props(
+                    f'flat round dense aria-label="{tip}"'
+                ).tooltip(tip)
         with ui.row().classes("w-full items-center gap-1 no-wrap"):
             typed = ui.input(
                 "Type into the field that has the " + ("cursor" if web else "keyboard")
@@ -699,13 +828,23 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
             async def send() -> None:
                 text = typed.value or ""
                 if text:
-                    await self._do(lambda held: held.type_text(text))
+                    await self._type(text)
                     typed.set_value("")
 
             typed.on("keydown.enter", send)
             ui.button(icon="send", on_click=send).props(
                 'flat round dense aria-label="Type it"'
             ).tooltip("Type it there")
+        if not web and self.flow is None:
+            start = ui.button(
+                "Record a flow", icon="fiber_manual_record", on_click=self.record
+            )
+            start.props("outline no-caps").classes("w-full")
+            start.tooltip(
+                "The app on the screen is opened afresh, as a run opens it. "
+                "Every tap, typed text, swipe and key from this page then "
+                "becomes a step of a new card. No AI is used."
+            )
 
     def build(self) -> None:
         """Lay out the page."""
@@ -731,6 +870,7 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
                 with (
                     ui.column().classes("gap-3").style("flex: 2 1 380px; min-width: 0")
                 ):
+                    self.recording()
                     with ui.card().classes("w-full p-4 gap-3"):
                         self.details()
                     self.listing()
