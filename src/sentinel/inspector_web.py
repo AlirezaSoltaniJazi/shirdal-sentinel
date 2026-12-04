@@ -21,8 +21,8 @@ from sentinel.engine.app import DIRECTIONS
 from sentinel.engine.driver import ElementFacts, PlaywrightDriver
 from sentinel.engine.locators import build_target, implicit_role
 from sentinel.engine.session import open_session
-from sentinel.inspector import Mark, Picked, View, area, picture_size
-from sentinel.models import SessionConfig, Strategy
+from sentinel.inspector import Mark, Picked, Timing, View, area, picture_size, timed
+from sentinel.models import Locator, SessionConfig, Strategy
 
 _JS_DIR = Path(__file__).parent / "engine" / "js"
 _PICKS_JS = (_JS_DIR / "picks.js").read_text(encoding="utf-8")
@@ -271,6 +271,19 @@ class PageInspector:  # pylint: disable=too-many-instance-attributes
             ),
         )
         return self.pick(int(found["number"]))
+
+    def _time(self, locators: list[Locator]) -> Timing:
+        driver = self._driver
+        if driver is None:
+            return Timing(problem=_GONE)
+        return Timing(found=timed(driver.count, locators))
+
+    def time(self, locators: list[Locator]) -> Timing:
+        """Ask the page for each locator, and time the answer."""
+        try:
+            return self._ask(lambda: self._time(locators))
+        except PlaywrightError as error:
+            return Timing(problem=_first_line(error))
 
     # ── touching ──────────────────────────────────────────────────────────
 

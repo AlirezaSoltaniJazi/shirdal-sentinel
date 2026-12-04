@@ -68,6 +68,8 @@ it and nothing else. **Add to a card** makes a step of it (a click, typed
 text, or a check) in a card you choose or a new one that opens the page first.
 **Click the page**, the arrows and typing move through the site from the
 picture; **Browser session** opens the page with a saved profile, signed in.
+**Time them** tries each locator of the picked element and shows how long
+finding took.
 The same page looks at the screen of an Android device or an iOS simulator.
 
 ### Actions on the browser itself

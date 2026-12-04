@@ -23,8 +23,10 @@ from sentinel.inspector import (
     Inspector,
     Mark,
     Picked,
+    Timing,
     View,
     locator_yaml,
+    ms_text,
     step_for,
 )
 from sentinel.inspector_web import PageInspector
@@ -155,6 +157,29 @@ def new_web_card(name: str, url: str, profile: str) -> Card:
     return card
 
 
+def timing_texts(timing: Timing | None, count: int) -> list[str]:
+    """What stands beside each locator once they were timed: how long finding
+    took and, when it is not the one element, how many it found. Empty when
+    they were not timed, or the times are of other locators."""
+    if timing is None or timing.problem or len(timing.found) != count:
+        return []
+    return [
+        ms_text(ms) + ("" if found == 1 else f" · finds {found}")
+        for ms, found in timing.found
+    ]
+
+
+def reading_note(timing: Timing | None) -> str:
+    """What a device's times leave out: the one reading of the screen."""
+    if timing is None or timing.problem or not timing.reading_ms:
+        return ""
+    return (
+        f"Reading the screen took {ms_text(timing.reading_ms)}, once for all of "
+        "them. The times are for finding in what was read, which is why they "
+        "are alike: on a device no locator is the slow one."
+    )
+
+
 def uses_for(web: bool, recording: bool = False) -> dict[str, str]:
     """What a step can do with an element, in the words of the platform.
 
@@ -185,6 +210,7 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
         self.profile = CLEAN
         self.window = False  # the browser shows its own window too
         self.flow: Flow | None = None  # the recording, while one is made
+        self.timing: Timing | None = None  # of the picked element's locators
         self.saved: tuple[str, str] | None = None  # the card it was saved as
         self.view: View | None = None
         self.picked: Picked | None = None
@@ -381,7 +407,7 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
                 self.picked = await run.io_bound(self.held.pick_at, *at)
             else:
                 self.picked = await run.io_bound(self.held.pick, number)
-        self.added = None
+        self.added, self.timing = None, None
         self._mark()
         self.details.refresh()
 
@@ -491,13 +517,31 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
         ui.clipboard.write(text)
         ui.notify("Copied", type="positive", timeout=1200)
 
+    async def time_them(self) -> None:
+        """Try each locator of the picked element now, and show how long
+        finding took."""
+        picked = self.picked
+        if self.held is None or picked is None or self.busy.locked():
+            return
+        async with self.busy:
+            self.timing = await run.io_bound(self.held.time, picked.locators)
+        if self.timing.problem:
+            ui.notify(self.timing.problem, type="warning")
+        self.details.refresh()
+
     def _locators(self, picked: Picked) -> None:
-        ui.label("Locators, in the order a card tries them").classes("viz-head")
+        with ui.row().classes("w-full items-center justify-between"):
+            ui.label("Locators, in the order a card tries them").classes("viz-head")
+            if picked.locators:
+                ui.button("Time them", icon="timer", on_click=self.time_them).props(
+                    "flat dense no-caps"
+                ).tooltip("Try each one now and see how long finding takes")
         if not picked.locators:
             ui.label(picked.problem or "No locator finds this element alone.").classes(
                 "text-sm text-warning"
             )
             return
+        times = timing_texts(self.timing, len(picked.locators))
         with ui.column().classes("w-full gap-1 s-code"):
             for place, locator in enumerate(picked.locators):
                 line = locator_yaml(locator)
@@ -506,6 +550,10 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
                         "text-xs s-muted shrink-0"
                     ).style("width: 34px; margin-top: 2px")
                     ui.label(line).classes("s-mono grow s-wrap")
+                    if times:
+                        ui.label(times[place]).classes(
+                            "text-xs shrink-0 viz-num"
+                        ).style("margin-top: 2px")
                     ui.button(
                         icon="content_copy",
                         on_click=lambda line=line: self._copy(f"locator: {line}"),
@@ -543,6 +591,9 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
                 ui.label(name).classes("text-xs s-muted")
                 ui.label(value).classes("text-sm s-wrap")
         self._locators(picked)
+        note = reading_note(self.timing)
+        if note:
+            ui.label(note).classes("text-xs s-muted s-wrap")
         with ui.row().classes("w-full items-center gap-2"):
             add = ui.button(
                 "Add to the recording" if self.flow else "Add to a card",

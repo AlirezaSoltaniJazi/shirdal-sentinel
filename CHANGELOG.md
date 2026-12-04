@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Time them** on the Inspector tries each locator of a picked element and
+  shows how long finding took. In a browser each locator has a time of its
+  own. On a device the screen is read once for all of them: the page says how
+  long that took, and that no locator is the slow one there.
+
 ## [1.20.0] - 2026-12-04
 
 ### Added
