@@ -252,8 +252,26 @@ class PageInspector:  # pylint: disable=too-many-instance-attributes
         except PlaywrightError:
             return None
 
+    def pick_pressed(self, number: int) -> Picked | None:
+        """The element a press on the picture means.
+
+        A press on a part of a button, a link or a field means that control,
+        which is the one with the id, the name and the test id; a press on a
+        label means its field. The part itself is kept as ``part``.
+        """
+        if not 0 <= number < len(self._items):
+            return None
+        control = int(self._items[number].get("control", -1))
+        if control < 0 or control == number:
+            return self.pick(number)
+        found = self.pick(control)
+        if found is not None:
+            found.part = number
+        return found
+
     def pick_at(self, x: float, y: float) -> Picked | None:
-        """The element at a point of the picture: the smallest one there."""
+        """The element at a point of the picture: the smallest one there, or
+        the control it is a part of."""
         across, down = x / self.scale, y / self.scale
         holding = [
             item
@@ -270,7 +288,7 @@ class PageInspector:  # pylint: disable=too-many-instance-attributes
                 -item["number"],
             ),
         )
-        return self.pick(int(found["number"]))
+        return self.pick_pressed(int(found["number"]))
 
     def _time(self, locators: list[Locator]) -> Timing:
         driver = self._driver

@@ -97,6 +97,9 @@ class Picked:
     locators: list[Locator] = field(default_factory=list)
     problem: str = ""
     parent: int | None = None
+    # The part of it that was pressed, when the press meant the control the
+    # part belongs to: the span inside a button.
+    part: int | None = None
     press: str = "tap"  # what touching it is called: a finger taps, a mouse clicks
 
 
@@ -334,6 +337,10 @@ class Inspector:
         if self._screen is None or not 0 <= number < len(self._screen.nodes):
             return None
         return self._picked(self._screen.nodes[number])
+
+    def pick_pressed(self, number: int) -> Picked | None:
+        """The view a press on the picture means: on a device, that view."""
+        return self.pick(number)
 
     def _picked(self, node: Node) -> Picked:
         screen = self._screen

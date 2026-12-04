@@ -2,6 +2,17 @@
 // The elements are kept in the page, so one can be picked by its number.
 (maxItems) => {
   const SKIPPED = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'HEAD', 'META', 'LINK']);
+  const TEST_ATTRS = ['data-testid', 'data-test-id', 'data-test', 'data-qa'];
+  // What a person means when they press a part of it: the button, and not
+  // the span that draws its words.
+  const CONTROLS = [
+    'button', 'a[href]', 'input', 'select', 'textarea', 'summary', 'option',
+    ...[
+      'button', 'link', 'checkbox', 'radio', 'switch', 'tab', 'option', 'combobox',
+      'menuitem', 'menuitemcheckbox', 'menuitemradio', 'textbox', 'searchbox',
+      'slider', 'spinbutton',
+    ].map((role) => '[role="' + role + '"]'),
+  ].join(', ');
   const MAX_NAME = 40;
   const wide = window.innerWidth;
   const high = window.innerHeight;
@@ -67,7 +78,23 @@
     for (const child of el.children) walk(child, own);
   }
 
+  // The control an element is a part of: the button or link it sits in, or
+  // the field its label belongs to. An element with a test id of its own
+  // stands for itself.
+  function controlOf(el, numbers) {
+    if (TEST_ATTRS.some((name) => el.hasAttribute(name))) return -1;
+    let found = el.closest(CONTROLS);
+    if (!found) {
+      const label = el.closest('label');
+      found = label ? label.control : null;
+    }
+    const number = found && found !== el ? numbers.get(found) : undefined;
+    return number === undefined ? -1 : number;
+  }
+
   if (document.body) walk(document.body, -1);
+  const numbers = new Map(picks.map((el, number) => [el, number]));
+  for (const item of items) item.control = controlOf(picks[item.number], numbers);
   window.__sentinelPicks = picks;
   return { width: wide, height: high, items: items, dropped: dropped };
 }

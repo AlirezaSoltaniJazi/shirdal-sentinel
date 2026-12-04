@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The Inspector picks the button, and not a piece of it.** On a page, a
+  press on a span inside a button picked that span, so the button's test id
+  (`data-testid`), id and name were missed and only a long CSS path was
+  offered. A press on a part of a button, a link or a field now picks that
+  control, and a press on a label picks its field. **Pick only that part**
+  gives the piece itself.
+
 ## [1.22.1] - 2026-12-04
 
 ### Changed
