@@ -3,6 +3,7 @@
 import secrets
 from pathlib import Path
 
+from sentinel.ui.layout import ASSETS_DIR
 from sentinel.ui.services import get_settings
 
 _GLOBAL_CSS = """
@@ -203,6 +204,7 @@ def run_ui(host: str = "127.0.0.1", port: int = 8080, show: bool = True) -> None
     settings = get_settings()
     settings.runs_dir.mkdir(parents=True, exist_ok=True)
     app.add_static_files("/artifacts", settings.runs_dir)
+    app.add_static_files("/assets", ASSETS_DIR)
     # A device that still points at a proxy that is gone has no internet.
     app.on_shutdown(network_page.Shared.release)
     ui.add_css(_GLOBAL_CSS, shared=True)
@@ -212,7 +214,7 @@ def run_ui(host: str = "127.0.0.1", port: int = 8080, show: bool = True) -> None
         show=show,
         reload=False,
         title="Sentinel",
-        favicon="🛡️",
+        favicon=ASSETS_DIR / "logo.png",
         storage_secret=_storage_secret(settings.data_dir),
         show_welcome_message=False,
     )

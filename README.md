@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/AlirezaSoltaniJazi/shirdal-sentinel/main/src/sentinel/assets/logo.png" alt="Sentinel logo: a griffin on a shield" width="160">
+</p>
+
 # Sentinel
 
 Browser tests written in plain English. Claude compiles each step **once**; after
