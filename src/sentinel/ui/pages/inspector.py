@@ -1,4 +1,5 @@
-"""The Inspector: press an element on a device's screen and get its locators."""
+"""The Inspector: press an element on a device's screen, or on a page in a
+browser, and get its locators."""
 
 import asyncio
 import base64
@@ -11,7 +12,6 @@ from sentinel import devices
 from sentinel.cards import CardLoad
 from sentinel.devices import Device
 from sentinel.inspector import (
-    KEYS,
     TAP,
     TEXT,
     TYPE,
@@ -23,8 +23,10 @@ from sentinel.inspector import (
     locator_yaml,
     step_for,
 )
-from sentinel.models import AppConfig, Card
+from sentinel.inspector_web import PageInspector
+from sentinel.models import AppConfig, Card, SessionConfig, Step, StepType
 from sentinel.platforms import Platform
+from sentinel.profiles import list_profiles, normalise_url
 from sentinel.ui.components.live import back_to_devices, offer_running
 from sentinel.ui.layout import PRIMARY, header, page_body
 from sentinel.ui.services import get_cards, get_settings
@@ -32,14 +34,21 @@ from sentinel.ui.services import get_cards, get_settings
 NEW_CARD = ""  # what the list of cards calls "a new card"
 LISTED = 400  # how many elements the list of the screen shows at most
 PICK, TOUCH = "pick", "touch"
-MODES = {PICK: "Pick an element", TOUCH: "Tap the screen"}
+BROWSER = "browser"  # what the list of devices calls a page in a browser
+CLEAN = ""  # the browser session that remembers nothing
+# A key the page offers: its icon, and what it does on a device and in a browser.
+_KEYS: dict[str, tuple[str, str, str]] = {
+    "back": ("arrow_back", "Press Back on the device", "Go back a page"),
+    "home": ("home", "Press Home on the device", ""),
+    "enter": ("keyboard_return", "Press Enter on the device", "Press Enter"),
+    "reload": ("refresh", "", "Load the page again"),
+}
 _SWIPES = (
     ("up", "keyboard_arrow_up", "Swipe up: shows what is further down"),
     ("down", "keyboard_arrow_down", "Swipe down: shows what is further up"),
     ("left", "keyboard_arrow_left", "Swipe left"),
     ("right", "keyboard_arrow_right", "Swipe right"),
 )
-_KEY_ICONS = {"back": "arrow_back", "home": "home", "enter": "keyboard_return"}
 _CSS = f"""
 .s-mark {{ fill: transparent; stroke: transparent; cursor: pointer; }}
 .s-mark:hover {{
@@ -55,16 +64,22 @@ _CSS = f"""
 }}
 """
 
+# A screen that stands upright is as high as the window allows, and its
+# width follows. One that lies takes the width it gets.
 _LEFT = "flex: 0 0 360px; max-width: 100%; min-width: 0"
-_LISTED_ROW = "w-full items-center gap-2 no-wrap py-1 viz-row cursor-pointer"
+_LEFT_WIDE = "flex: 3 1 560px; max-width: 100%; min-width: 0"
 _PICTURE = "height: calc(100vh - 330px); min-height: 420px; max-width: 100%"
+_PICTURE_WIDE = "width: 100%"
+_LISTED_ROW = "w-full items-center gap-2 no-wrap py-1 viz-row cursor-pointer"
 
-# Every Inspector that holds a device, so that stopping Sentinel lets them go.
-_OPEN: set[Inspector] = set()
+Held = Inspector | PageInspector
+# Every Inspector that holds a device or a browser, so that stopping Sentinel
+# lets them go.
+_OPEN: set[Held] = set()
 
 
 def close_all() -> None:
-    """Let every device go that an Inspector page still holds."""
+    """Let every device and browser go that an Inspector page still holds."""
     for held in list(_OPEN):
         _OPEN.discard(held)
         held.close()
@@ -123,14 +138,40 @@ def new_card(name: str, platform: Platform, app: str) -> Card:
     return Card(name=name.strip(), platform=platform, app=AppConfig(id=app))
 
 
+def new_web_card(name: str, url: str, profile: str) -> Card:
+    """A card for the page that is open: it opens that page first, in the
+    browser session the page was looked at in."""
+    card = Card(name=name.strip(), start_url=url)
+    if profile:
+        card.session = SessionConfig(mode="profile", profile=profile)
+    opens = Step(type=StepType.NAVIGATE, text=f"open {url}", options={"url": url})
+    card.steps.append(opens)
+    return card
+
+
+def uses_for(web: bool) -> dict[str, str]:
+    """What a step can do with an element, in the words of the platform."""
+    return USES | {TAP: "Click it"} if web else USES
+
+
+def session_choices(profiles: list[Any]) -> dict[str, str]:
+    """The browser sessions a page can be looked at in."""
+    found = {CLEAN: "Clean session"}
+    return found | {saved.id: f"Profile: {saved.name}" for saved in profiles}
+
+
 class InspectorPage:  # pylint: disable=too-many-instance-attributes
-    """One device on a page: its screen, and the element that was pressed."""
+    """One device or one browser on a page: its screen, and the element that
+    was pressed."""
 
     def __init__(self, chosen: str) -> None:
         self.tools = devices.find_tools()
         self.chosen = chosen
         self.running: list[Device] = []
-        self.held: Inspector | None = None
+        self.held: Held | None = None
+        self.address = ""
+        self.profile = CLEAN
+        self.window = False  # the browser shows its own window too
         self.view: View | None = None
         self.picked: Picked | None = None
         self.mode = PICK
@@ -142,11 +183,27 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
         self.note: ui.label | None = None
         self.spinner: Any = None
         self.screen: ui.interactive_image | None = None
+        self.left: Any = None
+        self.browser_row: Any = None
+
+    @property
+    def web(self) -> bool:
+        """True when a page in a browser is looked at, and no device."""
+        return self.chosen == BROWSER
 
     @property
     def device(self) -> Device | None:
         """The device that is looked at."""
-        return devices.find(self.running, self.chosen) if self.chosen else None
+        if not self.chosen or self.web:
+            return None
+        return devices.find(self.running, self.chosen)
+
+    @property
+    def platform(self) -> Platform | None:
+        """What is looked at: a page, or the platform of the device."""
+        if self.web:
+            return Platform.WEB
+        return self.device.platform if self.device else None
 
     def _say(self, text: str, working: bool = False) -> None:
         if self.note is not None:
@@ -159,14 +216,47 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
     async def open(self) -> None:
         """Find the devices that are running, and reach the chosen one."""
         self.running, self.chosen = await offer_running(
-            self.tools, self.picker, self.chosen
+            self.tools, self.picker, self.chosen, {BROWSER: "A browser"}
         )
-        if self.device is None:
+        if self.platform is None:
             self._say(
-                "Choose a device that is running."
+                "Choose a browser, or a device that is running."
                 if self.running
-                else "No device is running. Start one on the Devices page."
+                else "Choose a browser. No device is running: start one on the "
+                "Devices page."
             )
+
+    async def _reach_browser(self) -> Held | None:
+        """Open the browser, at the address that was typed."""
+        session = SessionConfig()
+        if self.profile:
+            session = SessionConfig(mode="profile", profile=self.profile)
+        self._say("Opening the browser…", working=True)
+        held, problem = await run.io_bound(
+            PageInspector.open, get_settings(), session, not self.window
+        )
+        if held is None:
+            self._say(problem)
+            return None
+        self._say(f"Opening {self.address}…", working=True)
+        problem = await run.io_bound(held.goto, self.address)
+        if problem:
+            ui.notify(problem, type="warning")
+        return held
+
+    async def _reach_device(self, device: Device) -> Held | None:
+        first = " The first time on an iOS simulator takes a few minutes."
+        self._say(
+            f"Reaching {device.name}…"
+            + (first if device.platform is Platform.IOS else ""),
+            working=True,
+        )
+        held, problem = await run.io_bound(
+            Inspector.open, get_settings(), device.platform, device.id
+        )
+        if held is None:
+            self._say(problem)
+        return held
 
     async def reach(self, again: bool = True) -> None:
         """Let go of the device that is held, and reach the chosen one."""
@@ -175,23 +265,34 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
             self.close()
             self.view, self.picked, self.added = None, None, None
             self._draw()
-            if device is None:
+            self.tools_row.refresh()
+            if self.browser_row is not None:
+                self.browser_row.set_visibility(self.web)
+            if self.web and not self.address:
+                self._say("Type the address of a page and press Open.")
                 return
-            first = " The first time on an iOS simulator takes a few minutes."
-            self._say(
-                f"Reaching {device.name}…"
-                + (first if device.platform is Platform.IOS else ""),
-                working=True,
-            )
-            held, problem = await run.io_bound(
-                Inspector.open, get_settings(), device.platform, device.id
-            )
+            if self.web:
+                held = await self._reach_browser()
+            elif device is not None:
+                held = await self._reach_device(device)
+            else:
+                return
             if held is None:
-                self._say(problem)
                 return
             self.held = held
             _OPEN.add(held)
         await self.look(again)
+
+    async def go(self) -> None:
+        """Open the address that was typed, in the browser."""
+        self.address = normalise_url(self.address)
+        if not self.address:
+            return
+        if self.held is None:
+            await self.reach()
+        else:
+            address = self.address
+            await self._do(lambda held: held.goto(address))
 
     async def look(self, again: bool = True) -> None:
         """Read the screen again and show it.
@@ -200,11 +301,12 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
         the Inspector no more: it is reached anew then, once.
         """
         if self.held is None:
-            if self.device is not None and again:
+            if self.platform is not None and again:
                 await self.reach(again=False)
             return
         async with self.busy:
-            self._say("Reading the screen…", working=True)
+            what = "page" if self.web else "screen"
+            self._say(f"Reading the {what}…", working=True)
             self.view = await run.io_bound(self.held.look)
             self.picked = None
             self._draw()
@@ -215,12 +317,14 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
                 count = len(self.view.marks)
                 app = f" · {self.view.app}" if self.view.app else ""
                 name = self.device.name if self.device else self.held.device
-                self._say(f"{name}{app} · {count} elements on the screen")
+                where = "in the window" if self.web else "on the screen"
+                self._say(f"{name}{app} · {count} elements {where}")
         if lost and again:
             await self.reach(again=False)
 
     def close(self) -> None:
-        """Let the device go; Appium is stopped if it was started for this."""
+        """Let the device or the browser go; Appium is stopped if it was
+        started for this."""
         held, self.held = self.held, None
         if held is not None:
             _OPEN.discard(held)
@@ -237,6 +341,10 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
             if view is not None and shown:
                 encoded = base64.b64encode(view.picture).decode("ascii")
                 self.screen.set_source(f"data:image/png;base64,{encoded}")
+                lying = view.width > view.height
+                self.screen.style(replace=_PICTURE_WIDE if lying else _PICTURE)
+                if self.left is not None:
+                    self.left.style(replace=_LEFT_WIDE if lying else _LEFT)
             self.screen.set_visibility(shown)
         self._mark()
         self.details.refresh()
@@ -325,8 +433,8 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
         if picked is None:
             if self.view is not None and not self.view.problem:
                 ui.label(
-                    "Press an element on the picture to see what the device "
-                    "says about it, and the locators that find it."
+                    "Press an element on the picture to see what it is, and "
+                    "the locators that find it."
                 ).classes("text-sm s-muted")
             return
         with ui.row().classes("w-full items-center gap-2 no-wrap"):
@@ -356,7 +464,11 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
                 with ui.link(target=f"/card/{card_id}").classes("text-sm"):
                     ui.label(f"Added to {name}: open the card")
         with (
-            ui.expansion("Everything the device says about it")
+            ui.expansion(
+                "Every attribute it has"
+                if self.web
+                else "Everything the device says about it"
+            )
             .classes("w-full viz-row")
             .props("dense")
         ):
@@ -371,8 +483,9 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
         marks = self.view.marks if self.view else []
         if not marks:
             return
+        where = "in the window" if self.web else "on the screen"
         with (
-            ui.expansion(f"Every element on the screen ({len(marks)})")
+            ui.expansion(f"Every element {where} ({len(marks)})")
             .classes("w-full s-screen")
             .props("dense")
         ):
@@ -412,14 +525,18 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
     ) -> tuple[tuple[str, str] | None, str]:
         """Put a step for the picked element into a card. Returns the card's
         id and name, or why it could not be done."""
-        store, device = get_cards(), self.device
-        if device is None:
+        store, platform = get_cards(), self.platform
+        if platform is None:
             return None, "The device is gone."
         if where == NEW_CARD:
             if not name.strip():
                 return None, "Give the new card a name."
-            app = self.view.app if self.view else ""
-            card = new_card(name, device.platform, app)
+            # What is on the screen: the app, or the address of the page.
+            shown = self.view.app if self.view else ""
+            if platform is Platform.WEB:
+                card = new_web_card(name, shown, self.profile)
+            else:
+                card = new_card(name, platform, shown)
         else:
             loaded = store.get(where)
             if loaded.card is None:
@@ -434,10 +551,10 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
 
     def add(self) -> None:
         """Ask what the step does and which card it goes into."""
-        picked, device = self.picked, self.device
-        if picked is None or device is None:
+        picked, platform = self.picked, self.platform
+        if picked is None or platform is None:
             return
-        choices = card_choices(get_cards().list(), device.platform)
+        choices = card_choices(get_cards().list(), platform)
         last = self.last_card if self.last_card in choices else NEW_CARD
         reads = dict(picked.facts).get("Text", "")
         with (
@@ -449,7 +566,7 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
                 "The step finds the element by these locators, so it never "
                 "uses Claude."
             ).classes("text-sm s-muted")
-            use = ui.select(USES, value=TAP, label="What the step does")
+            use = ui.select(uses_for(self.web), value=TAP, label="What the step does")
             use.props("outlined dense options-dense").classes("w-full")
             value = ui.input("Text", value=reads).props("outlined dense")
             value.classes("w-full").bind_visibility_from(
@@ -487,13 +604,21 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
     # ── the page ──────────────────────────────────────────────────────────
 
     def _head(self) -> None:
-        back_to_devices()
+        if self.web:
+            # The page was opened for a browser, from the cards.
+            with ui.link(target="/").classes(
+                "no-underline s-muted flex items-center gap-1"
+            ):
+                ui.icon("arrow_back", size="16px")
+                ui.label("All cards").classes("text-sm")
+        else:
+            back_to_devices()
         with ui.row().classes("w-full items-center justify-between"):
             with ui.column().classes("gap-0"):
                 ui.label("Inspector").classes("text-2xl font-bold")
                 ui.label(
-                    "Press an element on the screen of a device to get its "
-                    "locators, and add it to a card as a step."
+                    "Press an element on a page in a browser, or on the screen "
+                    "of a device, to get its locators and add it to a card."
                 ).classes("text-sm s-muted")
             with ui.row().classes("items-center gap-2"):
 
@@ -501,15 +626,54 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
                     self.chosen = event.value or ""
                     ui.timer(0.01, self.reach, once=True)
 
-                self.picker = ui.select({}, label="Device", on_change=choose)
+                self.picker = ui.select({}, label="Browser or device", on_change=choose)
                 self.picker.props("outlined dense options-dense").style("width: 260px")
                 ui.button("Look again", icon="refresh", on_click=self.look).props(
                     "flat no-caps"
-                ).tooltip("Read the screen again, after it changed on the device")
+                ).tooltip("Read the screen again, after it changed")
 
-    def _tools(self) -> None:
+    def _browser(self) -> None:
+        """Where the browser goes, and which session and window it has."""
+
+        def changed(name: str, value: Any) -> None:
+            setattr(self, name, value)
+            if self.held is not None:
+                # Another session or window is another browser.
+                ui.timer(0.01, self.reach, once=True)
+
+        with ui.row().classes("w-full items-center gap-2") as self.browser_row:
+            address = ui.input("Address", placeholder="https://example.com")
+            address.props("outlined dense").classes("grow").style("min-width: 220px")
+            address.bind_value(self, "address")
+            address.on("keydown.enter", self.go)
+            ui.button("Open", icon="open_in_browser", on_click=self.go).props(
+                "unelevated no-caps"
+            )
+            session = ui.select(
+                session_choices(list_profiles(get_settings())),
+                value=self.profile,
+                label="Browser session",
+                on_change=lambda event: changed("profile", event.value or CLEAN),
+            )
+            session.props("outlined dense options-dense").style("width: 220px")
+            ui.switch(
+                "Show its window",
+                value=self.window,
+                on_change=lambda event: changed("window", bool(event.value)),
+            ).tooltip(
+                "The browser opens with a window of its own, to use the page "
+                "there as well. Press Look again after."
+            )
+        self.browser_row.set_visibility(self.web)
+
+    @ui.refreshable
+    def tools_row(self) -> None:
+        """Picking or touching, the swipes, the keys and the typing."""
+        web = self.web
+        modes = {PICK: "Pick an element"}
+        modes[TOUCH] = "Click the page" if web else "Tap the screen"
         ui.toggle(
-            MODES, value=self.mode, on_change=lambda e: self.set_mode(e.value)
+            modes, value=self.mode, on_change=lambda e: self.set_mode(e.value)
         ).props("no-caps unelevated spread toggle-color=primary").classes(
             "w-full s-screen"
         )
@@ -519,14 +683,17 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
                     icon=icon,
                     on_click=lambda d=direction: self._do(lambda held: held.swipe(d)),
                 ).props(f'flat round dense aria-label="{tip}"').tooltip(tip)
-            for key in KEYS:
-                tip = f"Press {key.capitalize()} on the device"
+            for key in PageInspector.keys if web else Inspector.keys:
+                icon, on_device, on_page = _KEYS[key]
+                tip = on_page if web else on_device
                 ui.button(
-                    icon=_KEY_ICONS[key],
+                    icon=icon,
                     on_click=lambda k=key: self._do(lambda held: held.key(k)),
                 ).props(f'flat round dense aria-label="{tip}"').tooltip(tip)
         with ui.row().classes("w-full items-center gap-1 no-wrap"):
-            typed = ui.input("Type into the field that has the keyboard")
+            typed = ui.input(
+                "Type into the field that has the " + ("cursor" if web else "keyboard")
+            )
             typed.props("outlined dense").classes("grow")
 
             async def send() -> None:
@@ -538,20 +705,22 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
             typed.on("keydown.enter", send)
             ui.button(icon="send", on_click=send).props(
                 'flat round dense aria-label="Type it"'
-            ).tooltip("Type it on the device")
+            ).tooltip("Type it there")
 
     def build(self) -> None:
         """Lay out the page."""
         ui.add_css(_CSS)
         with page_body("max-w-7xl"):
             self._head()
+            self._browser()
             with ui.row().classes("items-center gap-2"):
                 self.spinner = ui.spinner(size="xs")
                 self.note = ui.label("Looking for the devices that are running…")
                 self.note.classes("text-sm s-muted")
             with ui.row().classes("w-full items-start gap-6"):
-                with ui.column().classes("gap-2 items-center").style(_LEFT):
-                    self._tools()
+                with ui.column().classes("gap-2 items-center").style(_LEFT) as left:
+                    self.left = left
+                    self.tools_row()
                     self.screen = ui.interactive_image(
                         on_mouse=self.on_picture, events=["click"], sanitize=False
                     )
@@ -560,7 +729,7 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
                     self.screen.on("svg:pointerdown", self.on_mark)
                     self.screen.set_visibility(False)
                 with (
-                    ui.column().classes("gap-3").style("flex: 1 1 420px; min-width: 0")
+                    ui.column().classes("gap-3").style("flex: 2 1 380px; min-width: 0")
                 ):
                     with ui.card().classes("w-full p-4 gap-3"):
                         self.details()
@@ -573,6 +742,7 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
 
 @ui.page("/inspector")
 def page_inspector(device: str = "") -> None:
-    """The screen of one device that is running, and the locators of what is on it."""
-    header("Devices")
+    """A page in a browser or the screen of a device that is running, and the
+    locators of what is on it."""
+    header("Cards" if device == BROWSER else "Devices")
     InspectorPage(device).build()

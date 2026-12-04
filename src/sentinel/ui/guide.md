@@ -49,6 +49,17 @@ and Claude compiles it. A step that says **Compiled** replays as it is.
 Under **Details** you can give a step its locator yourself, as options. Such a
 step never uses Claude. Recorded cards are written this way.
 
+### Inspector
+
+To find a locator without writing it, press **Inspector** on the Cards page.
+Choose **A browser**, type an address and press **Open**: the page shows as a
+picture. Press an element on it to see what it is and the locators that find
+it and nothing else. **Add to a card** makes a step of it (a click, typed
+text, or a check) in a card you choose or a new one that opens the page first.
+**Click the page**, the arrows and typing move through the site from the
+picture; **Browser session** opens the page with a saved profile, signed in.
+The same page looks at the screen of an Android device or an iOS simulator.
+
 ### Actions on the browser itself
 
 Some actions are not about an element: refreshing the page, a hard refresh
@@ -223,7 +234,8 @@ tries them. **Add to a card** makes a step of it (a tap, typed text, or a
 check) that never uses Claude; the copy button copies one locator for the
 options of a step. **Tap the screen**, the arrows, and Back, Home and Enter
 move through the app from the page. A card that runs on the device takes it
-over: press **Look again** after it.
+over: press **Look again** after it. The same page looks at a page in a
+browser: see **Inspector** under **Steps**.
 
 **Real devices** are listed first, with how each is reached and what it still
 needs.

@@ -18,11 +18,14 @@ def toggle_pause(button: Any, paused: bool, redraw: Callable[[], None]) -> bool:
     return paused
 
 
-async def offer_running(tools: Any, picker: Any, chosen: str) -> tuple[list[Any], str]:
+async def offer_running(
+    tools: Any, picker: Any, chosen: str, first: dict[str, str] | None = None
+) -> tuple[list[Any], str]:
     """Find the devices that are running, and offer them in a page's picker.
 
     Returns them with the one that is chosen: the one the page was opened
-    for, or the only one that is running.
+    for, or the only one that is running. ``first`` is what a page offers
+    before the devices, such as a browser.
     """
     from nicegui import run
 
@@ -33,8 +36,11 @@ async def offer_running(tools: Any, picker: Any, chosen: str) -> tuple[list[Any]
     if not chosen and len(running) == 1:
         chosen = running[0].id
     if picker is not None:
-        picker.set_options({d.id: f"{d.name} · {d.system}" for d in running})
-        known = bool(chosen) and devices.find(running, chosen) is not None
+        own = first or {}
+        picker.set_options(own | {d.id: f"{d.name} · {d.system}" for d in running})
+        known = bool(chosen) and (
+            chosen in own or devices.find(running, chosen) is not None
+        )
         picker.set_value(chosen if known else None)
     return running, chosen
 
