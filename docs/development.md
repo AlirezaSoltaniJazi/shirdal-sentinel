@@ -95,6 +95,7 @@ src/sentinel/
   pytest_plugin.py   collects cards as pytest tests
   check.py           static card checks for the pre-commit hook
   runs.py            run history (SQLite)
+  locator_times.py   how long steps took to find their elements, from past runs
   reports.py         numbers behind the dashboard
   ui/                web app (NiceGUI)
   demo_site/         pages used by the demo cards and the tests

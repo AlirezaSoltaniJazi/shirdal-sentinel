@@ -20,14 +20,17 @@ from sentinel.locator_store import (
 )
 from sentinel.ui.components.board_filters import chip_row, chips_to_show
 from sentinel.elements import ElementLibrary
+from sentinel.locator_times import LOOKED_AT
 from sentinel.ui.components.locator_diff import locator_diff_view
+from sentinel.ui.components.locator_speed import ABOUT as SPEED_ABOUT
+from sentinel.ui.components.locator_speed import locator_speed
 from sentinel.ui.components.saved_elements import saved_elements
 from sentinel.ui.list_filters import LOCATOR_STATUSES, filter_elements
 from sentinel.ui.layout import header, page_body
-from sentinel.ui.services import get_cards, get_locators, get_settings
+from sentinel.ui.services import get_cards, get_locators, get_runs, get_settings
 
 _HISTORY_ROWS = 1000
-SAVED, REPAIRS = "saved", "repairs"
+SAVED, REPAIRS, SPEED = "saved", "repairs", "speed"
 _NO_SITE = "Page not recorded"
 _STATUS_LABELS = {
     "active": "In use",
@@ -163,7 +166,7 @@ def _filters(
 def first_tab(asked: str, waiting: int) -> str:
     """The part of the page that shows first: the one that was asked for, the
     repairs while one waits for a decision, else the saved elements."""
-    if asked in (SAVED, REPAIRS):
+    if asked in (SAVED, REPAIRS, SPEED):
         return asked
     return REPAIRS if waiting else SAVED
 
@@ -266,6 +269,7 @@ def page_locators(tab: str = "") -> None:
             ui.tab(
                 REPAIRS, f"Repairs ({count})" if count else "Repairs", icon="healing"
             )
+            ui.tab(SPEED, "Speed", icon="timer")
         with (
             ui.tab_panels(tabs, value=first)
             .classes("w-full bg-transparent")
@@ -291,3 +295,6 @@ def page_locators(tab: str = "") -> None:
                     "card only changes after you approve."
                 ).classes("text-sm s-muted max-w-2xl")
                 _repairs(refresh_badge)
+            with ui.tab_panel(SPEED).classes("p-0 gap-4"):
+                ui.label(SPEED_ABOUT).classes("text-sm s-muted max-w-2xl")
+                locator_speed(lambda: get_runs().recent(LOOKED_AT))

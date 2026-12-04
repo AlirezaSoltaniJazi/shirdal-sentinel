@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Locators › Speed.** A run writes down how long each step took to find its
+  element and which locator found it. The Locators page shows every step's
+  usual and slowest time over the latest 300 runs, the slowest step first,
+  for all platforms or one, with a search.
+
 ## [1.21.0] - 2026-12-04
 
 ### Added

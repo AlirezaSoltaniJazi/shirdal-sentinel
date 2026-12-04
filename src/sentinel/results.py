@@ -51,6 +51,12 @@ class StepResult:
     details: list[dict[str, Any]] = field(default_factory=list)
     # For a request step: the request that was sent and the answer to it.
     exchange: dict[str, Any] | None = None
+    # How long the step took to find its element, and the locator that found
+    # it; None for a step that looks for none. ``element`` is the saved
+    # element the step names, if it names one.
+    found_ms: float | None = None
+    found_with: str = ""
+    element: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         """Plain-dict form for JSON storage and events."""
