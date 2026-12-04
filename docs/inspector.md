@@ -1,0 +1,62 @@
+# Inspector
+
+Part of the [Sentinel documentation](../README.md#documentation).
+
+Which locator finds an element? The Inspector shows a page in a browser, or
+the screen of a device, as a picture. Press an element on it and you get its
+locators. Open it with **Inspector** on the Cards page, or with the Inspector
+button in the row of a running device on the Devices page, and choose a
+browser or a device at the top.
+
+- **Pick an element.** Press an element on the picture. The page marks it and
+  shows what it is: its kind, id, text, label, hint and state. Under that are
+  the locators that find it and nothing else, in the order a card tries them:
+  the first is the primary locator, the others are its fallbacks.
+- **What holds it** picks the element the picked one sits in, such as the row
+  of a text. **Every element** lists them all, for one that is hard to press.
+- **Add to a card** makes a step of it: a click or a tap, typed text, a check
+  that it is visible, or a check of what it reads. The step goes to the end of
+  a card of that platform, or into a new card: for the app that is on the
+  screen, or one that opens the page first.
+- The copy button beside a locator copies it as `locator: {...}`, to paste
+  into the options of a step under **Details**.
+- **Click the page** (on a device: **Tap the screen**) turns a press on the
+  picture into a click or a tap. The arrows scroll or swipe, and the buttons
+  beside them go back, press Enter, load the page again or press Home. A text
+  typed below them goes into the field that has the cursor. After each of
+  these the picture is read again. **Look again** reads it after something
+  changed by itself.
+
+A step added here carries its locators as options, so it never uses Claude:
+
+```yaml
+- type: action
+  text: tap the button Search
+  options:
+    verb: click
+    locator: {strategy: test_id, value: search_button}
+    fallbacks:
+    - {strategy: role, value: button, name: Search}
+    - {strategy: text, value: Search}
+```
+
+Each locator is tried on the page or the screen before it is listed, the way
+the locators of a compiled step are: an id or a name that several elements
+share is left out. An element with no id, text or label of its own is found
+only by its place in the tree, which breaks when the layout changes.
+
+**A browser.** Type an address and press **Open**. The browser is the one a
+card runs in, as the settings say, and **Browser session** opens it with a
+saved profile, already signed in. It has no window: the picture on the page is
+the browser. **Show its window** opens it with a window of its own, to use the
+page there as well; press **Look again** after. What is listed is what shows
+in the window: scroll to reach the rest. What is inside an embedded page (an
+iframe) is not listed: the frame is one element.
+
+**A device.** The page needs Appium, as cards do, and holds the device while
+it is open. Looking changes nothing on the device. A card that runs on that
+device takes it over; **Look again** reaches the device anew.
+
+Tried here in Chrome with the demo site, and on an Android 16 emulator and an
+iOS 26.5 simulator with the Record Shop demo app: on each, a card built with
+the Inspector alone passed with no AI. Not tried: a real phone; a real iPhone.

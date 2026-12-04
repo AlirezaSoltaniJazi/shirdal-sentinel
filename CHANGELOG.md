@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The README is short now.** It says what Sentinel is, how to install it,
+  how it works and which platforms it tests, and lists the pages of the
+  documentation. Everything else it held moved, unchanged, to a page of its
+  own under `docs/`: cards, steps and locators, the Inspector, recording, API,
+  Android and iOS cards, devices, setting up a Mac, secrets and variables,
+  accessibility, localization, browsers, evidence, settings, and working on
+  Sentinel. Links between them point at the new places.
+
 ## [1.19.1] - 2026-12-04
 
 ### Added
