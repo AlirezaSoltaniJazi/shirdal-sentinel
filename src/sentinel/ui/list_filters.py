@@ -6,41 +6,45 @@ from datetime import datetime
 from typing import Any
 
 from sentinel.cards import CardLoad
+from sentinel.i18n import later
 from sentinel.locator_store import ElementRow
 from sentinel.reports import period_start
 from sentinel.runs import RunRecord
 
 RUN_STATUSES: dict[str, str] = {
-    "failed": "Failed",
-    "error": "Could not run",
-    "stopped": "Stopped",
-    "passed": "Passed",
+    "failed": later("Failed"),
+    "error": later("Could not run"),
+    "stopped": later("Stopped"),
+    "passed": later("Passed"),
 }
 RUN_MARKS: dict[str, str] = {
-    "repaired": "Repaired",
-    "claude": "Used Claude",
-    "video": "Has a video",
-    "languages": "Several languages",
+    "repaired": later("Repaired"),
+    "claude": later("Used Claude"),
+    "video": later("Has a video"),
+    "languages": later("Several languages"),
 }
 RUN_PERIODS: dict[int, str] = {
-    0: "All time",
-    1: "Today",
-    7: "Last 7 days",
-    30: "Last 30 days",
+    0: later("All time"),
+    1: later("Today"),
+    7: later("Last 7 days"),
+    30: later("Last 30 days"),
 }
 RUN_SORTS: dict[str, str] = {
-    "newest": "Newest first",
-    "oldest": "Oldest first",
-    "longest": "Longest first",
-    "cost": "Most Claude spend first",
+    "newest": later("Newest first"),
+    "oldest": later("Oldest first"),
+    "longest": later("Longest first"),
+    "cost": later("Most Claude spend first"),
 }
 LOCATOR_STATUSES: dict[str, str] = {
-    "active": "In use",
-    "superseded": "Replaced",
-    "rejected": "Rejected",
-    "outdated": "Dropped",
+    "active": later("In use"),
+    "superseded": later("Replaced"),
+    "rejected": later("Rejected"),
+    "outdated": later("Dropped"),
 }
-PROFILE_USES: dict[str, str] = {"used": "Used by a card", "unused": "Not used"}
+PROFILE_USES: dict[str, str] = {
+    "used": later("Used by a card"),
+    "unused": later("Not used"),
+}
 
 
 def has_words(text: str, query: str) -> bool:

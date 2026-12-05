@@ -9,6 +9,7 @@ from typing import Any
 
 from sentinel.config import Settings
 from sentinel.engine.control import RUN, write_request
+from sentinel.i18n import t
 from sentinel.runs import new_run_id
 
 
@@ -186,7 +187,7 @@ def poll(handle: RunHandle) -> bool:
         tail = ""
         if handle.log_path.is_file():
             tail = handle.log_path.read_text(encoding="utf-8", errors="replace")[-400:]
-        handle.failure = f"The run stopped unexpectedly. {tail.strip()}"
+        handle.failure = t("The run stopped unexpectedly. {tail}", tail=tail.strip())
         handle.phase = "finished"
         changed = True
     if handle.finished and ACTIVE.get(handle.card_id) is handle:

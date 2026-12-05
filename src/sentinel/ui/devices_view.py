@@ -18,26 +18,32 @@ from sentinel.devices import (
     USB,
     Device,
 )
+from sentinel.i18n import later, t, t_n
 from sentinel.platforms import Platform
 from sentinel.ui.colour_vision import GOOD, IDLE, WARN
 
 KIND_LABELS: dict[str, str] = {
-    EMULATOR: "Emulator",
-    SIMULATOR: "Simulator",
-    PHONE: "Real device",
+    EMULATOR: later("Emulator"),
+    SIMULATOR: later("Simulator"),
+    PHONE: later("Real device"),
 }
-LINK_LABELS: dict[str, str] = {USB: "by cable", NETWORK: "over the network"}
+LINK_LABELS: dict[str, str] = {
+    USB: later("by cable"),
+    NETWORK: later("over the network"),
+}
 # What a row of the page offers for its device, besides choosing it for runs.
 START, STOP, TO_WIFI, DISCONNECT, PAIR = "start", "stop", "wifi", "disconnect", "pair"
 STATE_LABELS: dict[str, tuple[str, str, str]] = {
     # state: (label, colour, icon)
-    RUNNING: ("Running", GOOD, "check_circle"),
-    STARTING: ("Starting", WARN, "sync"),
-    OFF: ("Off", IDLE, "radio_button_unchecked"),
-    LOCKED: ("Needs a yes on the device", WARN, "lock"),
-    AWAY: ("Not reachable", IDLE, "link_off"),
+    RUNNING: (later("Running"), GOOD, "check_circle"),
+    STARTING: (later("Starting"), WARN, "sync"),
+    OFF: (later("Off"), IDLE, "radio_button_unchecked"),
+    LOCKED: (later("Needs a yes on the device"), WARN, "lock"),
+    AWAY: (later("Not reachable"), IDLE, "link_off"),
 }
-RUNNING_GROUP = "Running now"
+# The names of two groups of the page; the other groups are named by a system.
+RUNNING_GROUP = later("Running now")
+OTHER_GROUP = later("Other")
 
 
 def setting_of(device: Device) -> tuple[str, str]:
@@ -52,8 +58,8 @@ def setting_of(device: Device) -> tuple[str, str]:
 
 def about(device: Device) -> str:
     """The small line under a device's name: what it is and how it is reached."""
-    parts = [KIND_LABELS.get(device.kind, device.kind), device.system]
-    parts.append(LINK_LABELS.get(device.link, ""))
+    parts = [t(KIND_LABELS.get(device.kind, device.kind)), device.system]
+    parts.append(t(LINK_LABELS.get(device.link, "")))
     if device.platform is Platform.ANDROID:
         parts.append(device.serial)
     return " · ".join(part for part in parts if part)
@@ -124,12 +130,18 @@ def groups(
     found: dict[str, list[Device]] = {RUNNING_GROUP: first} if first else {}
     for device in devices:
         if device not in first:
-            found.setdefault(device.system or "Other", []).append(device)
+            found.setdefault(device.system or OTHER_GROUP, []).append(device)
     return list(found.items())
 
 
 def summary(devices: list[Device]) -> str:
     """``6 devices, 1 running``."""
     running = sum(1 for device in devices if device.state == RUNNING)
-    count = f"{len(devices)} device{'s' if len(devices) != 1 else ''}"
-    return f"{count}, {running} running" if running else count
+    if running:
+        return t_n(
+            len(devices),
+            "{count} device, {running} running",
+            "{count} devices, {running} running",
+            running=running,
+        )
+    return t_n(len(devices), "{count} device", "{count} devices")

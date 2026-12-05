@@ -8,6 +8,7 @@ from nicegui import app, ui
 
 from sentinel.config import BROWSERS
 from sentinel.device_logs import RUN_LOG
+from sentinel.i18n import t, t_n
 from sentinel.network import RUN_FILE
 from sentinel.runs import RunPass, RunRecord, pass_to_show, run_passes
 from sentinel.ui.colour_vision import IDLE
@@ -32,7 +33,7 @@ from sentinel.ui.components.pills import (
 )
 from sentinel.ui.components.step_result import format_cost, format_duration, step_result
 from sentinel.ui.formatting import local_time, time_ago
-from sentinel.ui.layout import header, name_link, page_body, page_title
+from sentinel.ui.layout import header, name_link, named, page_body, page_title
 
 _RUNS_SHOWN = 300  # the latest runs the list is filtered from
 
@@ -63,11 +64,16 @@ def _run_row(record: RunRecord) -> None:
                     f"{local_time(record.started_at)} · {time_ago(record.started_at)}"
                 ).classes("text-xs s-muted")
             if record.healed:
-                ui.label("Repaired").classes("text-xs text-warning")
-            ui.label(_cost(record) or "No AI").classes("text-xs s-muted")
+                ui.label(t("Repaired")).classes("text-xs text-warning")
+            ui.label(_cost(record) or t("No AI")).classes("text-xs s-muted")
             ui.label(format_duration(record.duration_ms)).classes(
                 "text-sm s-muted text-right"
             ).style("width: 64px")
+
+
+def _said(labels: dict[str, str]) -> dict[str, str]:
+    """The names of a row of chips in the language of the page."""
+    return {key: t(label) for key, label in labels.items()}
 
 
 def _runs_filters(
@@ -82,32 +88,35 @@ def _runs_filters(
     statuses, marks = run_counts(records)
     with ui.column().classes("w-full gap-2"):
         with ui.row().classes("w-full items-center gap-3"):
-            search = ui.input(placeholder="Search by card", value=view.text)
+            search = ui.input(placeholder=t("Search by card"), value=view.text)
             search.props("outlined dense clearable debounce=250").style("width: 280px")
-            search.props('aria-label="Search runs by card"')
+            named(search, t("Search runs by card"))
             search.on_value_change(lambda event: put("text", event.value or ""))
             with search.add_slot("prepend"):
                 ui.icon("search", size="18px")
             ui.select(
-                RUN_PERIODS,
+                {key: t(label) for key, label in RUN_PERIODS.items()},
                 value=view.days,
-                label="When",
+                label=t("When"),
                 on_change=lambda event: put("days", event.value),
             ).props("outlined dense options-dense").style("width: 170px")
             ui.select(
-                RUN_SORTS,
+                {key: t(label) for key, label in RUN_SORTS.items()},
                 value=view.sort,
-                label="Sort by",
+                label=t("Sort by"),
                 on_change=lambda event: put("sort", event.value),
             ).props("outlined dense options-dense").style("width: 230px")
         chip_row(
-            "Result",
-            chips_to_show(RUN_STATUSES, statuses, view.statuses),
+            t("Result"),
+            chips_to_show(_said(RUN_STATUSES), statuses, view.statuses),
             view.statuses,
             changed,
         )
         chip_row(
-            "Show", chips_to_show(RUN_MARKS, marks, view.marks), view.marks, changed
+            t("Show"),
+            chips_to_show(_said(RUN_MARKS), marks, view.marks),
+            view.marks,
+            changed,
         )
 
 
@@ -125,27 +134,38 @@ def page_runs() -> None:
     @ui.refreshable
     def listed() -> None:
         shown = filter_runs(records, view)
-        spent = sum(record.cost_usd for record in shown)
-        count = f"{len(shown)} of {len(records)}" if view.filtering else str(len(shown))
-        ui.label(f"{count} runs · ${spent:.4f} spent on compiling in total").classes(
-            "text-sm s-muted"
-        )
+        spent = f"{sum(record.cost_usd for record in shown):.4f}"
+        ui.label(
+            t(
+                "{shown} of {total} runs · ${spent} spent on compiling in total",
+                shown=len(shown),
+                total=len(records),
+                spent=spent,
+            )
+            if view.filtering
+            else t_n(
+                len(shown),
+                "{count} run · ${spent} spent on compiling in total",
+                "{count} runs · ${spent} spent on compiling in total",
+                spent=spent,
+            )
+        ).classes("text-sm s-muted")
         if not shown:
             with ui.card().classes("w-full p-8 items-center gap-2"):
                 ui.icon("filter_alt_off", size="32px").classes("s-muted")
-                ui.label("No run matches these filters").classes("font-medium")
+                ui.label(t("No run matches these filters")).classes("font-medium")
             return
         with ui.column().classes("w-full gap-2"):
             for record in shown:
                 _run_row(record)
 
     with page_body():
-        page_title("Runs")
+        page_title(t("Runs"))
         if not records:
             with ui.card().classes("w-full p-10 items-center gap-2"):
                 ui.icon("history", size="40px").classes("s-muted")
-                ui.label("Nothing has run yet").classes("text-lg font-semibold")
-                ui.label("Open a card and press Run.").classes("text-sm s-muted")
+                ui.label(t("Nothing has run yet")).classes("text-lg font-semibold")
+                ui.label(t("Open a card and press Run.")).classes("text-sm s-muted")
             return
         _runs_filters(view, records, changed)
         listed()
@@ -158,17 +178,17 @@ def _step_card(step: dict[str, Any], run_id: str) -> None:
         with ui.row().classes("w-full items-center gap-3 no-wrap"):
             if step.get("auto"):  # a scan the run made by itself
                 ui.icon("add", size="18px").classes("s-index").tooltip(
-                    "Added by the run: the card checks its pages as it runs"
+                    t("Added by the run: the card checks its pages as it runs")
                 )
             else:
                 ui.label(str(step["index"] + 1)).classes("s-index")
             type_pill(step["type"])
-            ui.label(step["text"] or "(no text)").classes("grow text-sm s-wrap")
+            ui.label(step["text"] or t("(no text)")).classes("grow text-sm s-wrap")
             if step.get("healed"):
-                ui.label("Repaired").classes("text-xs text-warning")
+                ui.label(t("Repaired")).classes("text-xs text-warning")
             if step.get("soft"):
-                ui.label("Soft check").classes("text-xs s-muted").tooltip(
-                    "It failed, and the run went on with the next step."
+                ui.label(t("Soft check")).classes("text-xs s-muted").tooltip(
+                    t("It failed, and the run went on with the next step.")
                 )
             status_pill(step["status"])
             ui.label(format_duration(step.get("duration_ms", 0))).classes(
@@ -189,8 +209,14 @@ def log_language(file_name: str) -> str:
 def console_count(lines: list[str]) -> str:
     """How much a console said, and how much of it went wrong."""
     wrong = sum(1 for line in lines if line[11:20].strip() in ("error", "exception"))
-    said = f"{len(lines)} line{'s' if len(lines) != 1 else ''}"
-    return f"{said}, {wrong} of them errors" if wrong else said
+    if not wrong:
+        return t_n(len(lines), "{count} line", "{count} lines")
+    return t_n(
+        len(lines),
+        "{count} line, {wrong} of them errors",
+        "{count} lines, {wrong} of them errors",
+        wrong=wrong,
+    )
 
 
 def _recording(record: RunRecord, language: str = "") -> None:
@@ -201,8 +227,11 @@ def _recording(record: RunRecord, language: str = "") -> None:
     with ui.card().classes("w-full p-4 gap-2"):
         with ui.row().classes("items-center gap-2"):
             ui.icon("videocam", size="18px").classes("s-muted")
-            title = "Session recording" + (f" · {language}" if language else "")
-            ui.label(title).classes("font-semibold")
+            ui.label(
+                t("Session recording · {language}", language=language)
+                if language
+                else t("Session recording")
+            ).classes("font-semibold")
         ui.video(f"/artifacts/{record.id}/{file}").classes("w-full rounded").style(
             "max-width: 860px; border: 1px solid var(--s-border)"
         )
@@ -215,8 +244,15 @@ def _device_recording(record: RunRecord) -> None:
         with ui.card().classes("w-full p-4 gap-2"):
             with ui.row().classes("items-center gap-2"):
                 ui.icon("videocam", size="18px").classes("s-muted")
-                part = f" · part {number} of {len(files)}" if len(files) > 1 else ""
-                ui.label(f"Recording of the device{part}").classes("font-semibold")
+                ui.label(
+                    t(
+                        "Recording of the device · part {number} of {total}",
+                        number=number,
+                        total=len(files),
+                    )
+                    if len(files) > 1
+                    else t("Recording of the device")
+                ).classes("font-semibold")
             ui.video(f"/artifacts/{record.id}/{file}").classes("rounded").style(
                 "max-height: 70vh; max-width: 100%; border: 1px solid var(--s-border)"
             )
@@ -225,23 +261,29 @@ def _device_recording(record: RunRecord) -> None:
 def _pass_heading(item: RunPass, total: int) -> None:
     """Which run of the card the steps below belong to."""
     with ui.row().classes("items-center gap-3 pt-2"):
-        ui.label(f"Run {item.number} of {total}").classes("font-semibold")
+        ui.label(t("Run {number} of {total}", number=item.number, total=total)).classes(
+            "font-semibold"
+        )
         if item.language:
             with ui.row().classes("items-center gap-1 s-muted"):
                 ui.icon("translate", size="16px")
                 ui.label(item.language).classes("text-sm")
         if item.row is not None:
-            ui.label(f"Row {item.row + 1}: {item.row_label}").classes(
-                "text-sm s-muted s-wrap"
-            )
+            ui.label(
+                t("Row {number}: {label}", number=item.row + 1, label=item.row_label)
+            ).classes("text-sm s-muted s-wrap")
         if item.status == "skipped":
-            ui.label("Skipped: already done").classes("text-xs s-muted")
+            ui.label(t("Skipped: already done")).classes("text-xs s-muted")
 
 
 def _pass_chip(item: RunPass, chosen: bool, choose: Callable[[], None]) -> None:
     """The chip of one run: its number, what it ran for, and how it ended."""
     colour = STATUS_HEX.get(item.status, IDLE)
-    label = f"Run {item.number}" + (f" · {item.label}" if item.label else "")
+    label = (
+        t("Run {number} · {label}", number=item.number, label=item.label)
+        if item.label
+        else t("Run {number}", number=item.number)
+    )
     chip = ui.button(label, icon=STATUS_ICONS.get(item.status), on_click=choose)
     chip.props(
         "no-caps dense rounded unelevated"
@@ -254,7 +296,12 @@ def _pass_chip(item: RunPass, chosen: bool, choose: Callable[[], None]) -> None:
         else f"color: {colour} !important"
     )
     chip.props(f'aria-pressed="{str(chosen).lower()}"')
-    chip.tooltip(f"{STATUS_LABELS.get(item.status, item.status)}. Show only this run.")
+    chip.tooltip(
+        t(
+            "{status}. Show only this run.",
+            status=t(STATUS_LABELS.get(item.status, item.status)),
+        )
+    )
 
 
 def _steps(record: RunRecord) -> None:
@@ -280,7 +327,7 @@ def _steps(record: RunRecord) -> None:
     def view() -> None:
         chosen = state["chosen"]
         with ui.row().classes("w-full items-center gap-2 s-run-chips"):
-            everything = ui.button("All runs", on_click=lambda: choose(None))
+            everything = ui.button(t("All runs"), on_click=lambda: choose(None))
             everything.props(
                 "no-caps dense rounded " + ("unelevated" if chosen is None else "flat")
             )
@@ -312,12 +359,16 @@ def _device_log(run_id: str, device: str) -> None:
     with ui.row().classes("items-center gap-2 s-muted"):
         ui.icon("subject", size="16px")
         ui.link(
-            f"Device log of the app ({lines} lines)",
+            t_n(
+                lines,
+                "Device log of the app ({count} line)",
+                "Device log of the app ({count} lines)",
+            ),
             f"/artifacts/{run_id}/{RUN_LOG}",
             new_tab=True,
         ).classes("text-sm")
         if device:
-            ui.label(f"on {device}").classes("text-sm")
+            ui.label(t("on {device}", device=device)).classes("text-sm")
 
 
 def _network_log(run_id: str) -> None:
@@ -332,10 +383,14 @@ def _network_log(run_id: str) -> None:
     with ui.row().classes("items-center gap-2 s-muted"):
         ui.icon("sensors", size="16px")
         ui.link(
-            f"Network log ({len(entries)} exchanges)",
+            t_n(
+                len(entries),
+                "Network log ({count} exchange)",
+                "Network log ({count} exchanges)",
+            ),
             f"/artifacts/{run_id}/{RUN_FILE}",
             new_tab=True,
-        ).classes("text-sm").tooltip("A HAR file: browsers and API tools open it")
+        ).classes("text-sm").tooltip(t("A HAR file: browsers and API tools open it"))
 
 
 def _browser_logs(run_id: str) -> None:
@@ -350,18 +405,27 @@ def _browser_logs(run_id: str) -> None:
         with ui.row().classes("items-center gap-2 s-muted"):
             ui.icon("sensors", size="16px")
             ui.link(
-                f"Network log of the browser{log_language(path.name)} "
-                f"({len(entries)} request{'s' if len(entries) != 1 else ''})",
+                t_n(
+                    len(entries),
+                    "Network log of the browser{language} ({count} request)",
+                    "Network log of the browser{language} ({count} requests)",
+                    language=log_language(path.name),
+                ),
                 f"/artifacts/{run_id}/{path.name}",
                 new_tab=True,
-            ).classes("text-sm").tooltip("A HAR file: browsers and API tools open it")
+            ).classes("text-sm").tooltip(
+                t("A HAR file: browsers and API tools open it")
+            )
     for path in sorted(folder.glob("console*.log")):
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
         with ui.row().classes("items-center gap-2 s-muted"):
             ui.icon("terminal", size="16px")
             ui.link(
-                f"Console of the browser{log_language(path.name)} "
-                f"({console_count(lines)})",
+                t(
+                    "Console of the browser{language} ({said})",
+                    language=log_language(path.name),
+                    said=console_count(lines),
+                ),
                 f"/artifacts/{run_id}/{path.name}",
                 new_tab=True,
             ).classes("text-sm")
@@ -377,29 +441,30 @@ def page_run_detail(run_id: str) -> None:
             "no-underline s-muted flex items-center gap-1"
         ):
             ui.icon("arrow_back", size="16px")
-            ui.label("All runs").classes("text-sm")
+            ui.label(t("All runs")).classes("text-sm")
         if record is None:
-            ui.label("This run does not exist").classes("text-xl font-bold")
+            ui.label(t("This run does not exist")).classes("text-xl font-bold")
             return
         with ui.row().classes("w-full items-center gap-3"):
             page_title(record.card_name)
             status_pill(record.status)
             ui.space()
-            ui.link("Open card", f"/card/{record.card_id}").classes("text-sm")
+            ui.link(t("Open card"), f"/card/{record.card_id}").classes("text-sm")
         when, took = local_time(record.started_at), format_duration(record.duration_ms)
-        ui.label(
-            f"{when} · {took} · {_cost(record) or 'no Claude tokens used'}"
-        ).classes("text-sm s-muted -mt-3")
+        spent = _cost(record) or t("no Claude tokens used")
+        ui.label(f"{when} · {took} · {spent}").classes("text-sm s-muted -mt-3")
         if record.browser:
             info = BROWSERS.get(record.browser)
             window = (
-                "hidden (headless)" if record.headless else "visible window (headed)"
+                t("hidden (headless)")
+                if record.headless
+                else t("visible window (headed)")
             )
             with ui.row().classes("items-center gap-2 s-muted -mt-3"):
                 ui.icon("public", size="16px")
                 parts = [info.label if info else record.browser, record.device, window]
                 if record.environment:
-                    parts.append(f"environment {record.environment}")
+                    parts.append(t("environment {name}", name=record.environment))
                 ui.label(", ".join(part for part in parts if part)).classes("text-sm")
         if record.error:
             with ui.card().classes("w-full p-4"):

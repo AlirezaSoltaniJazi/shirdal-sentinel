@@ -29,10 +29,11 @@ from sentinel.ui.devices_view import (
     setting_of,
     summary,
 )
-from sentinel.ui.layout import header, page_body, page_title
+from sentinel.ui.layout import header, named, page_body, page_title
 from sentinel.ui.services import get_settings
+from sentinel.i18n import later, t
 
-REAL_IPHONE = (
+REAL_IPHONE = later(
     "A real iPhone or iPad is listed here once it is plugged in and trusts "
     "this computer. To run a card on one it also needs Developer Mode switched "
     "on, and your Apple developer team on the Settings page, for signing the "
@@ -54,7 +55,7 @@ def _state_pill(state: str) -> None:
             ui.spinner(size="12px").style(f"color: {colour}")
         else:
             ui.icon(icon, size="14px")
-        ui.label(label)
+        ui.label(t(label))
 
 
 class DevicesPage:
@@ -121,15 +122,15 @@ class DevicesPage:
         value = "" if is_chosen(device, settings.mobile) else value
         saved = save_settings(settings.root, {"mobile": {key: value}})
         if not saved.success:
-            ui.notify(saved.error or "Could not save", type="negative")
+            ui.notify(saved.error or t("Could not save"), type="negative")
             return
         get_settings.cache_clear()
         label = PLATFORMS[device.platform].label
         ui.notify(
             (
-                f"{label} cards now run on {device.name}"
+                t("{label} cards now run on {name}", label=label, name=device.name)
                 if value
-                else f"{label} cards run on the device that is running"
+                else t("{label} cards run on the device that is running", label=label)
             ),
             type="positive",
         )
@@ -152,42 +153,46 @@ class DevicesPage:
                     icon="subject",
                     on_click=lambda: ui.navigate.to(f"/logs?device={quote(device.id)}"),
                 ).props("flat round dense color=grey-7")
-                log.tooltip("The log of this device, live")
-                log.props(f'aria-label="Log of {device.name}"')
+                log.tooltip(t("The log of this device, live"))
+                named(log, t("Log of {name}", name=device.name))
                 net = ui.button(
                     icon="sensors", on_click=lambda: ui.navigate.to("/network")
                 ).props("flat round dense color=grey-7")
-                net.tooltip("The network log: what devices ask of the internet")
-                net.props(f'aria-label="Network log, from {device.name}"')
+                net.tooltip(t("The network log: what devices ask of the internet"))
+                named(net, t("Network log, from {name}", name=device.name))
                 data = ui.button(
                     icon="storage",
                     on_click=lambda: ui.navigate.to(
                         f"/app-data?device={quote(device.id)}"
                     ),
                 ).props("flat round dense color=grey-7")
-                data.tooltip("What an app keeps on this device: databases, files")
-                data.props(f'aria-label="App data on {device.name}"')
+                data.tooltip(t("What an app keeps on this device: databases, files"))
+                named(data, t("App data on {name}", name=device.name))
                 look = ui.button(
                     icon="ads_click",
                     on_click=lambda: ui.navigate.to(
                         f"/inspector?device={quote(device.id)}"
                     ),
                 ).props("flat round dense color=grey-7")
-                look.tooltip("The Inspector: press an element, get its locators")
-                look.props(f'aria-label="Inspector on {device.name}"')
+                look.tooltip(t("The Inspector: press an element, get its locators"))
+                named(look, t("Inspector on {name}", name=device.name))
             use = ui.button(
-                "For runs" if chosen else "Use for runs",
+                t("For runs") if chosen else t("Use for runs"),
                 icon="radio_button_checked" if chosen else "radio_button_unchecked",
                 on_click=lambda: self.choose(device),
             ).props(
                 f"flat dense no-caps {'color=primary' if chosen else 'color=grey-7'}"
             )
             use.tooltip(
-                "Runs use this device, and start it when it is off. Press again "
-                "to let runs use whichever device is running."
+                t(
+                    "Runs use this device, and start it when it is off. Press again "
+                    "to let runs use whichever device is running."
+                )
                 if chosen
-                else "Make the runs of this platform use this device. A run "
-                "starts it when it is off."
+                else t(
+                    "Make the runs of this platform use this device. A run "
+                    "starts it when it is off."
+                )
             )
             self._action(device)
 
@@ -199,19 +204,19 @@ class DevicesPage:
             return
         tools = self.tools
         offered = {
-            STOP: ("Stop", "stop", lambda: self.stop(device)),
+            STOP: (t("Stop"), "stop", lambda: self.stop(device)),
             TO_WIFI: (
-                "Use over Wi-Fi",
+                t("Use over Wi-Fi"),
                 "wifi",
                 lambda: self.act(lambda: devices.to_network(device, tools)),
             ),
             DISCONNECT: (
-                "Disconnect",
+                t("Disconnect"),
                 "link_off",
                 lambda: self.act(lambda: devices.disconnect(tools, device.serial)),
             ),
             PAIR: (
-                "Pair",
+                t("Pair"),
                 "key",
                 lambda: self.act(lambda: devices.pair_iphone(device, tools)),
             ),
@@ -225,14 +230,14 @@ class DevicesPage:
 
     def _start_button(self, device: Device) -> None:
         with ui.dropdown_button(
-            "Start",
+            t("Start"),
             icon="play_arrow",
             split=True,
             on_click=lambda: self.start(device, True),
         ).props("outline dense no-caps") as button:
-            button.props(f'aria-label="Start {device.name}"')
+            named(button, t("Start {name}", name=device.name))
             ui.item(
-                "Start without its window",
+                t("Start without its window"),
                 on_click=lambda: self.start(device, False),
             )
 
@@ -248,7 +253,7 @@ class DevicesPage:
                 return
             self._devices(platform, listing)
             if platform is Platform.IOS:
-                ui.label(REAL_IPHONE).classes("text-xs s-muted pt-2")
+                ui.label(t(REAL_IPHONE)).classes("text-xs s-muted pt-2")
 
     def _devices(self, platform: Platform, listing: Listing) -> None:
         """The devices of one platform, in their groups."""
@@ -256,13 +261,18 @@ class DevicesPage:
         listed = matching(listed, self.words)
         if not listed:
             ui.label(
-                "No device has these words."
+                t("No device has these words.")
                 if self.words
                 else (
-                    "There is none yet. Make one in Android Studio, Device " "Manager."
+                    t(
+                        "There is none yet. Make one in Android Studio, Device "
+                        "Manager."
+                    )
                     if platform is Platform.ANDROID
-                    else "There is none yet. Install a simulator in Xcode, "
-                    "Settings, Components."
+                    else t(
+                        "There is none yet. Install a simulator in Xcode, "
+                        "Settings, Components."
+                    )
                 )
             ).classes("text-sm s-muted")
             return
@@ -270,8 +280,9 @@ class DevicesPage:
         parts = groups(listed, mobile)
         for position, (title, members) in enumerate(parts):
             # The first group is open: what is running, or the newest system.
+            # A group named by a system keeps that name in every language.
             with (
-                ui.expansion(f"{title} ({len(members)})", value=position == 0)
+                ui.expansion(f"{t(title)} ({len(members)})", value=position == 0)
                 .classes("w-full")
                 .props("dense header-class='text-sm font-medium'")
             ):
@@ -289,7 +300,7 @@ class DevicesPage:
         if self.found is None:
             with ui.row().classes("items-center gap-3 s-muted"):
                 ui.spinner(size="20px")
-                ui.label("Looking for the devices of this computer…")
+                ui.label(t("Looking for the devices of this computer…"))
             return
         for platform, listing in self.found.items():
             self._platform(platform, listing)
@@ -299,36 +310,40 @@ class DevicesPage:
         with page_body("max-w-4xl"):
             with ui.row().classes("w-full items-center justify-between"):
                 with ui.column().classes("gap-0"):
-                    page_title("Devices")
+                    page_title(t("Devices"))
                     ui.label(
-                        "The Android emulators and iOS simulators of this "
-                        "computer, and the phones that are plugged in."
+                        t(
+                            "The Android emulators and iOS simulators of this "
+                            "computer, and the phones that are plugged in."
+                        )
                     ).classes("text-sm s-muted")
                 with ui.row().classes("items-center gap-2"):
                     ui.button(
-                        "Network log",
+                        t("Network log"),
                         icon="sensors",
                         on_click=lambda: ui.navigate.to("/network"),
                     ).props("flat no-caps").tooltip(
-                        "What the devices ask of the internet, and the answers"
+                        t("What the devices ask of the internet, and the answers")
                     )
-                    ui.button("Look again", icon="refresh", on_click=self.load).props(
-                        "flat no-caps"
-                    )
+                    ui.button(
+                        t("Look again"), icon="refresh", on_click=self.load
+                    ).props("flat no-caps")
 
             def search(event: Any) -> None:
                 self.words = event.value or ""
                 self.shown.refresh()
 
-            box = ui.input(placeholder="Search devices", on_change=search)
-            box.props('outlined dense clearable aria-label="Search devices"')
+            box = ui.input(placeholder=t("Search devices"), on_change=search)
+            named(box.props("outlined dense clearable"), t("Search devices"))
             box.classes("w-full")
             with box.add_slot("prepend"):
                 ui.icon("search")
             ui.label(
-                "Android and iOS cards run on a device that is running. Choose "
-                "one for runs and a run starts it by itself when it is off; "
-                "with none chosen, a run uses the device that is running."
+                t(
+                    "Android and iOS cards run on a device that is running. Choose "
+                    "one for runs and a run starts it by itself when it is off; "
+                    "with none chosen, a run uses the device that is running."
+                )
             ).classes("text-sm s-muted")
             self.shown()
             # Outside what is drawn again when the page looks: what a person

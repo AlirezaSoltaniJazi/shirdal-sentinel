@@ -36,18 +36,24 @@ from sentinel.ui.components.pills import (
     tag_pill,
 )
 from sentinel.ui.formatting import time_ago
-from sentinel.ui.layout import header, name_link, page_body, page_title
+from sentinel.ui.layout import header, name_link, named, page_body, page_title
+from sentinel.i18n import later, t, t_n
 
 # Card kinds offered when creating a card: label and a one-line explanation.
 _KINDS: dict[str, tuple[str, str]] = {
     CardKind.STEPS.value: (
-        "Steps",
-        "You write one step per line and pick its type. Most control, fewest tokens.",
+        later("Steps"),
+        later(
+            "You write one step per line and pick its type. "
+            "Most control, fewest tokens."
+        ),
     ),
     CardKind.FREE.value: (
-        "Free description",
-        "You describe the test in your own words. Claude follows it once on the "
-        "real page and saves the steps it took.",
+        later("Free description"),
+        later(
+            "You describe the test in your own words. Claude follows it once on the "
+            "real page and saves the steps it took."
+        ),
     ),
 }
 
@@ -55,28 +61,36 @@ _KINDS: dict[str, tuple[str, str]] = {
 # What the new-card dialog asks for where a card starts, per platform: the
 # field's label, an example, a tooltip, and how such a card is written.
 _START: dict[Platform, tuple[str, str, str, str]] = {
-    Platform.WEB: ("Start URL (optional)", "https://example.com", "", ""),
+    Platform.WEB: (later("Start URL (optional)"), "https://example.com", "", ""),
     Platform.API: (
-        "Address of the API (optional)",
+        later("Address of the API (optional)"),
         "https://api.example.com",
-        "A request whose address is a path, such as /orders, is added to it.",
-        "You write one step per line: a request, then the checks on its "
-        "answer. No AI is used.",
+        later("A request whose address is a path, such as /orders, is added to it."),
+        later(
+            "You write one step per line: a request, then the checks on its "
+            "answer. No AI is used."
+        ),
     ),
     Platform.ANDROID: (
-        "App: its package name",
+        later("App: its package name"),
         "com.example.shop",
-        "The name Android knows the app by. The run opens this app on the "
-        "device before the first step.",
-        "You write one step per line and pick its type. Claude finds the "
-        "element on the screen once, as it does on a web page.",
+        later(
+            "The name Android knows the app by. The run opens this app on the "
+            "device before the first step."
+        ),
+        later(
+            "You write one step per line and pick its type. Claude finds the "
+            "element on the screen once, as it does on a web page."
+        ),
     ),
 }
 _START[Platform.IOS] = (
-    "App: its bundle id",
+    later("App: its bundle id"),
     "com.example.shop",
-    "The name iOS knows the app by. The run opens this app on the simulator "
-    "before the first step.",
+    later(
+        "The name iOS knows the app by. The run opens this app on the simulator "
+        "before the first step."
+    ),
     _START[Platform.ANDROID][3],
 )
 
@@ -99,7 +113,7 @@ def _platform_picker(chosen: Platform, choose: Callable[[Platform], None]) -> No
         mark(platform)
         choose(platform)
 
-    with ui.row().classes("w-full gap-2").props('role="group" aria-label="Platform"'):
+    with named(ui.row().classes("w-full gap-2").props('role="group"'), t("Platform")):
         for platform, label, ready in platform_buttons():
             button = ui.button(
                 label,
@@ -108,10 +122,12 @@ def _platform_picker(chosen: Platform, choose: Callable[[Platform], None]) -> No
             ).props("no-caps dense")
             button.classes("px-3").set_enabled(ready)
             button.tooltip(
-                PLATFORMS[platform].about
+                t(PLATFORMS[platform].about)
                 if ready
-                else f"{PLATFORMS[platform].label} cards are under development "
-                "and will be added soon."
+                else t(
+                    "{label} cards are under development and will be added soon.",
+                    label=PLATFORMS[platform].label,
+                )
             )
             buttons[platform] = button
     mark(chosen)
@@ -131,28 +147,28 @@ def _new_card_dialog(groups: list[str], section: Platform) -> ui.dialog:
         web = chosen["platform"] is Platform.WEB
         label, sample, tip, how = _START[chosen["platform"]]
         url = ui.input(
-            label,
+            t(label),
             value=chosen["url"],
             placeholder=sample,
             on_change=lambda event: chosen.update(url=event.value or ""),
         )
         url.props("outlined").classes("w-full")
         if tip:
-            url.tooltip(tip)
-        ui.label("How do you want to write it?").classes("text-sm font-medium")
+            url.tooltip(t(tip))
+        ui.label(t("How do you want to write it?")).classes("text-sm font-medium")
         if not web:
             # Claude works a free card out in a browser, which only web cards have.
-            ui.label(how).classes("text-xs s-muted -mt-3")
+            ui.label(t(how)).classes("text-xs s-muted -mt-3")
             return
         kind = ui.radio(
-            {key: label for key, (label, _) in _KINDS.items()},
+            {key: t(label) for key, (label, _) in _KINDS.items()},
             value=chosen["kind"],
         ).classes("-mt-3")
-        hint = ui.label(_KINDS[chosen["kind"]][1]).classes("text-xs s-muted -mt-3")
+        hint = ui.label(t(_KINDS[chosen["kind"]][1])).classes("text-xs s-muted -mt-3")
 
         def choose_kind(event: Any) -> None:
             chosen["kind"] = event.value
-            hint.set_text(_KINDS[event.value][1])
+            hint.set_text(t(_KINDS[event.value][1]))
 
         kind.on_value_change(choose_kind)
 
@@ -160,8 +176,8 @@ def _new_card_dialog(groups: list[str], section: Platform) -> ui.dialog:
         ui.dialog() as dialog,
         ui.card().classes("p-6 gap-4").style("width: 560px; max-width: 94vw"),
     ):
-        ui.label("New test card").classes("text-lg font-semibold")
-        ui.label("What does it test?").classes("text-sm font-medium")
+        ui.label(t("New test card")).classes("text-lg font-semibold")
+        ui.label(t("What does it test?")).classes("text-sm font-medium")
 
         def choose_platform(platform: Platform) -> None:
             chosen["platform"] = platform
@@ -170,7 +186,7 @@ def _new_card_dialog(groups: list[str], section: Platform) -> ui.dialog:
             by_platform.refresh()
 
         _platform_picker(chosen["platform"], choose_platform)
-        name = ui.input("Name", placeholder="Search for Box").props(
+        name = ui.input(t("Name"), placeholder=t("Search for Box")).props(
             "outlined autofocus"
         )
         name.classes("w-full")
@@ -181,7 +197,7 @@ def _new_card_dialog(groups: list[str], section: Platform) -> ui.dialog:
         def create() -> None:
             title = (name.value or "").strip()
             if not title:
-                ui.notify("Give the card a name", type="warning")
+                ui.notify(t("Give the card a name"), type="warning")
                 return
             platform: Platform = chosen["platform"]
             start = str(chosen["url"]).strip()
@@ -201,8 +217,8 @@ def _new_card_dialog(groups: list[str], section: Platform) -> ui.dialog:
 
         name.on("keydown.enter", create)
         with ui.row().classes("w-full justify-end gap-2"):
-            ui.button("Cancel", on_click=dialog.close).props("flat")
-            ui.button("Create card", on_click=create).props("unelevated")
+            ui.button(t("Cancel"), on_click=dialog.close).props("flat")
+            ui.button(t("Create card"), on_click=create).props("unelevated")
     return dialog
 
 
@@ -211,7 +227,7 @@ def _type_dots(card: Card) -> None:
     with ui.row().classes("items-center gap-3"):
         for step_type, label in TYPE_LABELS.items():
             if counts[step_type]:
-                with ui.row().classes("items-center gap-1").tooltip(label):
+                with ui.row().classes("items-center gap-1").tooltip(t(label)):
                     ui.element("span").classes("s-dot").style(
                         f"background: {TYPE_HEX[step_type]}"
                     )
@@ -225,9 +241,9 @@ def _star(card: Card, starred: bool, on_change: Callable[[], None]) -> None:
         get_favorites().toggle(card.id)
         on_change()
 
-    says = "Remove from favourites" if starred else "Add to favourites"
+    says = t("Remove from favourites") if starred else t("Add to favourites")
     star = ui.button(icon="star" if starred else "star_border")
-    star.props(f'flat round dense size=sm aria-label="{says}"')
+    named(star, says).props("flat round dense size=sm")
     star.props(f'aria-pressed="{str(starred).lower()}"')
     star.classes("s-accent" if starred else "s-muted").on("click.stop", flip)
     star.tooltip(says)
@@ -237,9 +253,11 @@ def _kind_notes(card: Card, permanent: bool) -> None:
     """Small notes under the name: a free card, a permanent card."""
     notes = []
     if card.kind is CardKind.FREE:
-        notes.append(("notes", "Free description", ""))
+        notes.append(("notes", t("Free description"), ""))
     if permanent:
-        notes.append(("push_pin", "Permanent", "Saved in the committed cards folder"))
+        notes.append(
+            ("push_pin", t("Permanent"), t("Saved in the committed cards folder"))
+        )
     if notes:
         with ui.row().classes("items-center gap-3 s-muted"):
             for icon, text, tip in notes:
@@ -293,10 +311,16 @@ def _tile(
                 for tag in card.tags:
                     tag_pill(tag)
                 if card.plan_stale():
-                    ui.label("description to compile").classes("text-xs text-warning")
+                    ui.label(t("description to compile")).classes(
+                        "text-xs text-warning"
+                    )
                 elif pending:
                     ui.label(
-                        f"{pending} step{'s' if pending != 1 else ''} to compile"
+                        t_n(
+                            pending,
+                            "{count} step to compile",
+                            "{count} steps to compile",
+                        )
                     ).classes("text-xs text-warning")
 
 
@@ -304,17 +328,19 @@ def _broken_tile(load: CardLoad) -> None:
     with ui.card().classes("p-4 gap-2 w-full"):
         with ui.row().classes("items-center gap-2 text-negative"):
             ui.icon("report", size="18px")
-            ui.label("Unreadable card file").classes("font-semibold")
+            ui.label(t("Unreadable card file")).classes("font-semibold")
         ui.label(load.error or "").classes("text-sm s-muted s-wrap")
 
 
 def _empty() -> None:
     with ui.card().classes("w-full p-10 items-center gap-3"):
         ui.icon("style", size="40px").classes("s-muted")
-        ui.label("No test cards yet").classes("text-lg font-semibold")
+        ui.label(t("No test cards yet")).classes("text-lg font-semibold")
         ui.label(
-            "A card is one test case. Write its steps in plain English; "
-            "Claude compiles them once, and after that they replay for free."
+            t(
+                "A card is one test case. Write its steps in plain English; "
+                "Claude compiles them once, and after that they replay for free."
+            )
         ).classes("text-sm s-muted text-center max-w-md")
 
 
@@ -323,14 +349,16 @@ def _coming_soon(platform: Platform) -> None:
     info = PLATFORMS[platform]
     with ui.card().classes("w-full p-10 items-center gap-2"):
         ui.icon(info.icon, size="36px").classes("s-muted")
-        ui.label(f"{info.label} cards are under development").classes(
+        ui.label(t("{label} cards are under development", label=info.label)).classes(
             "text-lg font-semibold"
         )
-        ui.label(info.about).classes("text-sm s-muted text-center max-w-md")
-        ui.label("They will be added soon.").classes("text-sm s-muted")
+        ui.label(t(info.about)).classes("text-sm s-muted text-center max-w-md")
+        ui.label(t("They will be added soon.")).classes("text-sm s-muted")
         ui.label(
-            "One card will be able to cross platforms: get a token from the API, "
-            "use it on the web, and check the result in an app."
+            t(
+                "One card will be able to cross platforms: get a token from the API, "
+                "use it on the web, and check the result in an app."
+            )
         ).classes("text-xs s-muted text-center max-w-md pt-2")
 
 
@@ -356,28 +384,34 @@ def _board() -> None:
 
     with ui.row().classes("w-full items-center justify-between"):
         with ui.column().classes("gap-0"):
-            page_title("Test cards")
+            page_title(t("Test cards"))
             ui.label(
-                f"{len(loads)} {PLATFORMS[platform].label} "
-                f"card{'s' if len(loads) != 1 else ''}"
+                t_n(
+                    len(loads),
+                    "{count} {label} card",
+                    "{count} {label} cards",
+                    label=PLATFORMS[platform].label,
+                )
             ).classes("text-sm s-muted")
         with ui.row().classes("items-center gap-2"):
             on_web = platform is Platform.WEB
             look = ui.button(
-                "Inspector",
+                t("Inspector"),
                 icon="ads_click",
                 on_click=lambda: ui.navigate.to(
                     "/inspector?device=browser" if on_web else "/inspector"
                 ),
             ).props("flat no-caps")
             look.tooltip(
-                "Press an element on a page or on a device's screen to get its "
-                "locators, and add it to a card"
+                t(
+                    "Press an element on a page or on a device's screen to get its "
+                    "locators, and add it to a card"
+                )
             )
             look.set_visibility(platform is not Platform.API)
             on_device = platform in (Platform.ANDROID, Platform.IOS)
             record = ui.button(
-                "Record a flow",
+                t("Record a flow"),
                 icon="fiber_manual_record",
                 on_click=lambda: (
                     ui.navigate.to("/inspector")
@@ -386,20 +420,22 @@ def _board() -> None:
                 ),
             ).props("outline")
             record.tooltip(
-                "On the Inspector: choose the device, press Record a flow, and "
-                "do the flow there; every tap becomes a step"
+                t(
+                    "On the Inspector: choose the device, press Record a flow, and "
+                    "do the flow there; every tap becomes a step"
+                )
                 if on_device
-                else "Do the flow in a browser; every action becomes a step"
+                else t("Do the flow in a browser; every action becomes a step")
             )
-            new = ui.button("New card", icon="add", on_click=dialog.open)
+            new = ui.button(t("New card"), icon="add", on_click=dialog.open)
             new.props("unelevated")
-            new.tooltip("A card of any platform that is built: you choose which")
+            new.tooltip(t("A card of any platform that is built: you choose which"))
             # A flow is recorded in a browser or on a device, not on an API.
             record.set_enabled(ready and platform is not Platform.API)
     sections = ui.toggle(
         platform_choices(every), value=platform.value, on_change=choose_platform
     )
-    sections.props('no-caps unelevated toggle-color=primary aria-label="Platform"')
+    named(sections, t("Platform")).props("no-caps unelevated toggle-color=primary")
     if not ready:
         _coming_soon(platform)
         return
@@ -452,14 +488,18 @@ def _cards_of_tab(
     def cards() -> None:
         matching = arrange(shown, latest, favorites, view)
         if view.filtering:
-            ui.label(f"Showing {len(matching)} of {len(shown)} cards").classes(
-                "text-sm s-muted"
-            )
+            ui.label(
+                t(
+                    "Showing {count} of {count2} cards",
+                    count=len(matching),
+                    count2=len(shown),
+                )
+            ).classes("text-sm s-muted")
         if not matching:
             with ui.card().classes("w-full p-8 items-center gap-2"):
                 ui.icon("filter_alt_off", size="32px").classes("s-muted")
-                ui.label("No card matches these filters").classes("font-medium")
-                ui.button("Clear filters", on_click=clear).props("flat no-caps")
+                ui.label(t("No card matches these filters")).classes("font-medium")
+                ui.button(t("Clear filters"), on_click=clear).props("flat no-caps")
             return
         grid = "w-full gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
         with ui.grid().classes(grid):

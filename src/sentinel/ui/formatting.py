@@ -2,6 +2,8 @@
 
 from datetime import UTC, datetime
 
+from sentinel.i18n import t, t_n
+
 
 def _parse(stamp: str) -> datetime | None:
     try:
@@ -24,10 +26,9 @@ def time_ago(stamp: str, now: datetime | None = None) -> str:
         return stamp
     seconds = int(((now or datetime.now(UTC)) - parsed).total_seconds())
     if seconds < 60:
-        return "just now"
+        return t("just now")
     if seconds < 3600:
-        return f"{seconds // 60} min ago"
+        return t("{count} min ago", count=seconds // 60)
     if seconds < 86400:
-        return f"{seconds // 3600} h ago"
-    days = seconds // 86400
-    return f"{days} day{'s' if days != 1 else ''} ago"
+        return t("{count} h ago", count=seconds // 3600)
+    return t_n(seconds // 86400, "{count} day ago", "{count} days ago")

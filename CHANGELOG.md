@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Every page in thirteen languages.** The test cards board and the card
+  editor, the dashboard, the runs and their reports, the devices, the device
+  log, the network log, app data, the Inspector, the locators, the browser
+  profiles, test data, the system page and the guide are translated, with the
+  plural forms each language needs. Times such as "5 min ago" and the progress
+  of a run follow the language too.
+
 ## [1.27.0] - 2026-12-05
 
 ### Added

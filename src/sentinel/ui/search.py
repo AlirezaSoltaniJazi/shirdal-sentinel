@@ -5,29 +5,43 @@ from dataclasses import dataclass
 from typing import Any
 
 from sentinel.cards import CardLoad
+from sentinel.i18n import later, t
 from sentinel.ui.guide import Section
 
 MAX_HITS = 40
 _SNIPPET = 90  # characters of text shown around a match
-# Each page of the web app: its name, its address, and the words it is found by.
+# Each page of the web app: its name in English, its address, and the words it
+# is found by. A page is found by its name in the language of the page too.
 PAGES: tuple[tuple[str, str, str], ...] = (
     (
-        "Cards",
+        later("Cards"),
         "/",
         "board test cards new card record a flow sort filter groups tags "
         "inspector pick element locator",
     ),
-    ("Runs", "/runs", "history results passed failed video screenshots recording"),
     (
-        "Locators",
+        later("Runs"),
+        "/runs",
+        "history results passed failed video screenshots recording",
+    ),
+    (
+        later("Locators"),
         "/locators",
         "self-healing repairs approve reject elements saved library common web "
         "android ios named element speed fast slow time",
     ),
-    ("Dashboard", "/dashboard", "report pass rate flaky cost accessibility chart"),
-    ("Profiles", "/profiles", "saved browser profile sign in login cookies session"),
     (
-        "Devices",
+        later("Dashboard"),
+        "/dashboard",
+        "report pass rate flaky cost accessibility chart",
+    ),
+    (
+        later("Profiles"),
+        "/profiles",
+        "saved browser profile sign in login cookies session",
+    ),
+    (
+        later("Devices"),
         "/devices",
         "android emulator ios simulator iphone phone tablet start stop device "
         "log logcat network log requests https proxy certificate traffic har "
@@ -35,26 +49,26 @@ PAGES: tuple[tuple[str, str, str], ...] = (
         "inspector pick element locator id xpath screen tap swipe",
     ),
     (
-        "Test data",
+        later("Test data"),
         "/data",
         "variables environments staging uat production secrets password encrypted "
         "random generator name phone address postal email uuid",
     ),
     (
-        "Settings",
+        later("Settings"),
         "/settings",
         "browser chrome edge firefox safari webkit version device responsive "
         "implicit wait timeout connection offline user agent screenshots video "
         "claude model budget environments list staging pre-prod uat",
     ),
     (
-        "System",
+        later("System"),
         "/system",
         "versions playwright pytest python update release about health check "
         "installed missing android sdk adb java appium driver xcode simulator",
     ),
     (
-        "Guide",
+        later("Guide"),
         "/guide",
         "help documentation how to install set up android ios sdk xcode appium",
     ),
@@ -103,7 +117,7 @@ def _card_hits(loads: list[CardLoad], words: list[str]) -> list[Hit]:
             where = " · ".join(
                 part for part in (card.group, ", ".join(card.tags)) if part
             )
-            hits.append(Hit("Card", card.name, where or "Card", link))
+            hits.append(Hit("Card", card.name, where or t("Card"), link))
             continue
         if card.description and _has_all(card.description, words):
             hits.append(
@@ -112,7 +126,11 @@ def _card_hits(loads: list[CardLoad], words: list[str]) -> list[Hit]:
             continue
         for number, step in enumerate(card.steps, 1):
             if _has_all(step.text, words):
-                detail = f"Step {number}: {snippet(step.text, words[0])}"
+                detail = t(
+                    "Step {number}: {words}",
+                    number=number,
+                    words=snippet(step.text, words[0]),
+                )
                 hits.append(Hit("Card", card.name, detail, link))
                 break
     return hits
@@ -126,29 +144,29 @@ def search(
 ) -> list[Hit]:
     """Everything that holds every word of the query, pages and the guide first.
 
-    A card is found by its name, group, tags, description or the text of a
-    step; a guide section by its title or its text; a profile by its name or
-    start page. Nothing is found for fewer than two letters.
+    A page is found by its name, in English or in the language of the page,
+    or by one of its words; a card by its name, group, tags, description or
+    the text of a step; a guide section by its title or its text; a profile
+    by its name or start page. Nothing is found for fewer than two letters.
     """
     words = _words(query)
     if len("".join(words)) < 2:
         return []
     hits = [
-        Hit("Page", name, "Open this page", link)
+        Hit("Page", t(name), t("Open this page"), link)
         for name, link, keywords in PAGES
-        if _has_all(f"{name} {keywords}", words)
+        if _has_all(f"{name} {t(name)} {keywords}", words)
     ]
     for section in sections:
         if _has_all(f"{section.title} {section.body}", words):
             in_title = _has_all(section.title, words)
-            detail = "Guide section" if in_title else snippet(section.body, words[0])
+            detail = snippet(section.body, words[0])
+            if in_title:
+                detail = t("Guide section")
             hits.append(Hit("Guide", section.title, detail, f"/guide#{section.anchor}"))
     hits += _card_hits(loads, words)
     for profile in profiles:
         if _has_all(f"{profile.name} {profile.url}", words):
-            hits.append(
-                Hit(
-                    "Profile", profile.name, profile.url or "Saved profile", "/profiles"
-                )
-            )
+            detail = profile.url or t("Saved profile")
+            hits.append(Hit("Profile", profile.name, detail, "/profiles"))
     return hits[:MAX_HITS]

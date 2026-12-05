@@ -9,6 +9,7 @@ from typing import Any
 from nicegui import ui
 
 from sentinel.engine.session import remove_app_shortcuts
+from sentinel.i18n import t, t_n
 from sentinel.profiles import (
     Profile,
     create_profile,
@@ -21,7 +22,7 @@ from sentinel.profiles import (
 from sentinel.ui.components.board_filters import chip_row, chips_to_show
 from sentinel.ui.components.confirm import confirm
 from sentinel.ui.components.profile_form import profile_form
-from sentinel.ui.layout import header, page_body, page_title
+from sentinel.ui.layout import header, named, page_body, page_title
 from sentinel.ui.list_filters import PROFILE_USES, filter_profiles
 from sentinel.ui.services import get_cards, get_settings
 
@@ -41,7 +42,7 @@ def _is_open(profile_id: str) -> bool:
 async def _open_browser(profile: Profile) -> None:
     """Open a visible browser on the profile's start page, as a separate process."""
     if _is_open(profile.id):
-        ui.notify("That profile's browser is already open", type="warning")
+        ui.notify(t("That profile's browser is already open"), type="warning")
         return
     command = [sys.executable, "-m", "sentinel.cli", "profile", "open", profile.id]
     _OPEN[profile.id] = await asyncio.create_subprocess_exec(
@@ -50,7 +51,7 @@ async def _open_browser(profile: Profile) -> None:
         stdout=asyncio.subprocess.DEVNULL,
         stderr=asyncio.subprocess.DEVNULL,
     )
-    ui.notify("Browser opened. Sign in, then close the window.", type="info")
+    ui.notify(t("Browser opened. Sign in, then close the window."), type="info")
 
 
 def _used_by(profile: Profile) -> list[str]:
@@ -69,9 +70,9 @@ def _used_by(profile: Profile) -> list[str]:
 
 def _status(profile: Profile, cards: list[str]) -> str:
     if _is_open(profile.id):
-        return "Browser window is open"
-    used = f"Used by {len(cards)} card{'s' if len(cards) != 1 else ''}"
-    return f"{profile.url or 'No start page'} · {used}"
+        return t("Browser window is open")
+    used = t_n(len(cards), "Used by {count} card", "Used by {count} cards")
+    return f"{profile.url or t('No start page')} · {used}"
 
 
 def _rows(text: str = "", uses: list[str] | None = None) -> list[tuple[Profile, str]]:
@@ -92,22 +93,20 @@ def _profile_row(
                 ui.label(profile.name).classes("font-medium")
                 ui.label(status).classes("text-xs s-muted truncate w-full")
             ui.button(
-                "Open browser",
+                t("Open browser"),
                 icon="open_in_new",
                 on_click=lambda: _open_browser(profile),
             ).props("flat no-caps").classes("shrink-0")
             edit_button = ui.button(icon="edit", on_click=lambda: edit(profile))
-            edit_button.props(
-                f'flat round dense aria-label="Edit profile {profile.name}"'
-            )
-            edit_button.classes("s-muted").tooltip("Rename or change the start page")
+            edit_button.props("flat round dense")
+            named(edit_button, t("Edit profile {name}", name=profile.name))
+            edit_button.classes("s-muted").tooltip(t("Rename or change the start page"))
             delete_button = ui.button(
                 icon="delete_outline", on_click=lambda: delete(profile)
             )
-            delete_button.props(
-                f'flat round dense aria-label="Delete profile {profile.name}"'
-            )
-            delete_button.classes("s-muted").tooltip("Delete profile")
+            delete_button.props("flat round dense")
+            named(delete_button, t("Delete profile {name}", name=profile.name))
+            delete_button.classes("s-muted").tooltip(t("Delete profile"))
 
 
 def _nothing(filtering: bool) -> None:
@@ -115,12 +114,14 @@ def _nothing(filtering: bool) -> None:
     with ui.card().classes("w-full p-8 items-center gap-2"):
         ui.icon("account_circle", size="36px").classes("s-muted")
         ui.label(
-            "No profile matches these filters" if filtering else "No saved profiles"
+            t("No profile matches these filters")
+            if filtering
+            else t("No saved profiles")
         ).classes("font-medium")
         if not filtering:
-            ui.label("Cards run in a clean session unless you pick a profile.").classes(
-                "text-sm s-muted"
-            )
+            ui.label(
+                t("Cards run in a clean session unless you pick a profile.")
+            ).classes("text-sm s-muted")
 
 
 def _filters(chosen: dict[str, Any], changed: Callable[[], None]) -> None:
@@ -135,14 +136,15 @@ def _filters(chosen: dict[str, Any], changed: Callable[[], None]) -> None:
 
     counts = Counter("used" if cards else "unused" for _, cards in every)
     with ui.column().classes("w-full gap-2"):
-        search = ui.input(placeholder="Search by name, start page or card")
+        search = ui.input(placeholder=t("Search by name, start page or card"))
         search.props("outlined dense clearable debounce=250").style("width: 340px")
-        search.props('aria-label="Search profiles"').on_value_change(typed)
+        named(search, t("Search profiles")).on_value_change(typed)
         with search.add_slot("prepend"):
             ui.icon("search", size="18px")
+        uses = {key: t(label) for key, label in PROFILE_USES.items()}
         chip_row(
-            "Show",
-            chips_to_show(PROFILE_USES, counts, chosen["uses"]),
+            t("Show"),
+            chips_to_show(uses, counts, chosen["uses"]),
             chosen["uses"],
             changed,
         )
@@ -158,7 +160,7 @@ def page_profiles() -> None:
     async def create() -> None:
         saved = create_profile(settings, new_name.value or "", new_url.value or "")
         if saved.profile is None:
-            ui.notify(saved.error or "Could not create the profile", type="warning")
+            ui.notify(saved.error or t("Could not create the profile"), type="warning")
             return
         await _open_browser(saved.profile)
         new_name.value = ""
@@ -173,19 +175,22 @@ def page_profiles() -> None:
         # being redrawn does not take an open dialog with it.
         with dialogs:
             if await profile_form(profile.name, profile.url, save):
-                ui.notify("Profile saved", type="positive")
+                ui.notify(t("Profile saved"), type="positive")
                 profile_list.refresh()
 
     async def delete(profile: Profile) -> None:
         if _is_open(profile.id):
-            ui.notify("Close that profile's browser window first", type="warning")
+            ui.notify(t("Close that profile's browser window first"), type="warning")
             return
         cards = _used_by(profile)
-        note = "Its cookies and logins are removed for good."
+        note = t("Its cookies and logins are removed for good.")
         if cards:
-            note += f" Used by: {', '.join(cards)}."
+            note = t(
+                "Its cookies and logins are removed for good. Used by: {cards}.",
+                cards=", ".join(cards),
+            )
         with dialogs:
-            if await confirm(f"Delete profile '{profile.name}'?", note):
+            if await confirm(t("Delete profile '{name}'?", name=profile.name), note):
                 folder = profile_dir(settings, profile.id).resolve()
                 if delete_profile(settings, profile.id) and sys.platform == "darwin":
                     remove_app_shortcuts(folder)
@@ -208,23 +213,26 @@ def page_profiles() -> None:
             profile_list.refresh()
 
     with page_body():
-        page_title("Browser profiles")
+        page_title(t("Browser profiles"))
         ui.label(
-            "A profile keeps cookies and logins between runs. Open it once, sign in by "
-            "hand, close the window, then choose the profile in a card's settings. "
-            "The start page opens every time you open the profile's browser. Logins "
-            "are kept separately for each browser, so sign in again after changing "
-            "the browser in Settings."
+            t(
+                "A profile keeps cookies and logins between runs. Open it once, "
+                "sign in by hand, close the window, then choose the profile in a "
+                "card's settings. The start page opens every time you open the "
+                "profile's browser. Logins are kept separately for each browser, "
+                "so sign in again after changing the browser in Settings."
+            )
         ).classes("text-sm s-muted -mt-3 max-w-2xl")
         with ui.card().classes("w-full p-4"):
             with ui.row().classes("w-full items-center gap-3 no-wrap"):
-                new_name = ui.input("New profile name", placeholder="work")
+                new_name = ui.input(t("New profile name"), placeholder=t("work"))
                 new_name.props("outlined dense").style("width: 220px")
                 new_url = ui.input(
-                    "Start page (optional)", placeholder="https://example.com/login"
+                    t("Start page (optional)"),
+                    placeholder="https://example.com/login",
                 )
                 new_url.props("outlined dense").classes("grow")
-                ui.button("Create and open", icon="add", on_click=create).props(
+                ui.button(t("Create and open"), icon="add", on_click=create).props(
                     "unelevated no-caps"
                 )
         _filters(chosen, profile_list.refresh)

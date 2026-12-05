@@ -4,6 +4,7 @@ from collections import Counter
 from dataclasses import dataclass
 
 from sentinel.cards import CardLoad
+from sentinel.i18n import t
 from sentinel.platforms import PLATFORMS, Platform, is_available
 
 ALL = "*all"
@@ -56,10 +57,10 @@ def board_tabs(loads: list[CardLoad], favorites: set[str]) -> list[BoardTab]:
     groups has the single tab ``All``.
     """
     cards = [load.card for load in loads if load.card is not None]
-    tabs = [BoardTab(ALL, "All", len(loads))]
+    tabs = [BoardTab(ALL, t("All"), len(loads))]
     starred = sum(1 for card in cards if card.id in favorites)
     if starred:
-        tabs.append(BoardTab(FAVORITES, "Favourites", starred, "star"))
+        tabs.append(BoardTab(FAVORITES, t("Favourites"), starred, "star"))
     sizes = Counter(card.group.strip() for card in cards)
     tabs += [BoardTab(_GROUP + name, name, sizes[name]) for name in group_names(loads)]
     return tabs
@@ -96,7 +97,7 @@ def platform_choices(loads: list[CardLoad]) -> dict[str, str]:
         platform.value: (
             f"{info.label} ({counts[platform]})"
             if is_available(platform)
-            else f"{info.label} · soon"
+            else t("{label} · soon", label=info.label)
         )
         for platform, info in PLATFORMS.items()
     }
@@ -108,7 +109,11 @@ def platform_buttons() -> list[tuple[Platform, str, bool]]:
     return [
         (
             platform,
-            info.label if is_available(platform) else f"{info.label} · soon",
+            (
+                info.label
+                if is_available(platform)
+                else t("{label} · soon", label=info.label)
+            ),
             is_available(platform),
         )
         for platform, info in PLATFORMS.items()

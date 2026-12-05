@@ -14,6 +14,7 @@ from sentinel.models import (
     Card,
     CardKind,
     Step,
+    StepMeta,
     StepType,
     Strategy,
     Target,
@@ -54,9 +55,10 @@ from sentinel.ui.components.step_result import (
     format_duration,
     step_outcome,
 )
-from sentinel.ui.layout import header, page_body
+from sentinel.ui.layout import header, named, page_body
 from sentinel.ui.run_control import ACTIVE, RunHandle, ask, poll, start_run
 from sentinel.ui.run_progress import progress_text, row_summary
+from sentinel.i18n import t, t_n
 
 _STATUS_ICONS = {
     "passed": "check_circle",
@@ -67,6 +69,24 @@ _STATUS_ICONS = {
 _AUTO = "auto"
 # The step types whose element Claude finds, so a locator strategy can be pinned.
 _LOCATED = (StepType.ACTION, StepType.ASSERT, StepType.EXTRACT)
+
+
+def _compiled_by(meta: StepMeta) -> str:
+    """Who compiled a step and, for Claude, with which model and at what cost."""
+    if meta.compiled_by == "claude":
+        line = t(
+            "Compiled by Claude ({model}) · {sent} in / {received} out tokens · "
+            "${cost}",
+            model=meta.model or t("unknown model"),
+            sent=f"{meta.input_tokens:,}",
+            received=f"{meta.output_tokens:,}",
+            cost=f"{meta.cost_usd:.4f}",
+        )
+    elif meta.compiled_by == "rule":
+        line = t("Compiled by a rule")
+    else:
+        line = t("Compiled by your options")
+    return f"{line} · {meta.note}" if meta.note else line
 
 
 class CardEditor:
@@ -99,7 +119,7 @@ class CardEditor:
     def save(self, notify: bool = True) -> bool:
         """Write the card to disk."""
         if not self.card.name.strip():
-            ui.notify("The card needs a name", type="warning")
+            ui.notify(t("The card needs a name"), type="warning")
             return False
         kept = clean_rows(self.card.data)
         if kept != self.card.data:
@@ -107,7 +127,7 @@ class CardEditor:
             self._data_section.refresh()
         get_cards().save(self.card)
         if notify:
-            ui.notify("Saved", type="positive", timeout=1200)
+            ui.notify(t("Saved"), type="positive", timeout=1200)
         return True
 
     def reload(self) -> None:
@@ -138,10 +158,10 @@ class CardEditor:
         if self.running or not self.save(notify=False):
             return
         if self.free and not self.card.description.strip():
-            ui.notify("Write a description first", type="warning")
+            ui.notify(t("Write a description first"), type="warning")
             return
         if not self.free and not self.card.steps:
-            ui.notify("Add a step first", type="warning")
+            ui.notify(t("Add a step first"), type="warning")
             return
         self.handle = await start_run(
             get_settings(),
@@ -174,7 +194,7 @@ class CardEditor:
             steps = latest[0].steps if latest else []
         rows = [row for row in failed_rows(steps) if row < len(self.card.data)]
         if not rows:
-            ui.notify("No row failed in the latest run of this card", type="info")
+            ui.notify(t("No row failed in the latest run of this card"), type="info")
             return
         await self.run(only_rows=tuple(rows))
 
@@ -272,10 +292,10 @@ class CardEditor:
         try:
             parsed = yaml.safe_load(text) if text.strip() else {}
         except yaml.YAMLError as error:
-            ui.notify(f"Not valid YAML: {error}", type="negative")
+            ui.notify(t("Not valid YAML: {error}", error=error), type="negative")
             return
         if not isinstance(parsed, dict):
-            ui.notify("Options must be a list of key: value lines", type="negative")
+            ui.notify(t("Options must be a list of key: value lines"), type="negative")
             return
         step.options = parsed
         self.refresh()
@@ -283,8 +303,8 @@ class CardEditor:
     async def delete_card(self) -> None:
         """Delete this card after confirmation."""
         if await confirm(
-            f"Delete '{self.card.name}'?",
-            "The card file is removed. Past runs stay in the history.",
+            t("Delete '{name}'?", name=self.card.name),
+            t("The card file is removed. Past runs stay in the history."),
         ):
             get_cards().delete(self.card.id)
             get_favorites().discard(self.card.id)
@@ -293,12 +313,12 @@ class CardEditor:
     def _set_permanent(self, permanent: bool) -> bool:
         """Move the card to the committed folder, or back to this computer only."""
         if self.running:
-            ui.notify("The card cannot be moved while it runs", type="warning")
+            ui.notify(t("The card cannot be moved while it runs"), type="warning")
             return False
         if not self.save(notify=False):
             return False
         moved = get_cards().set_permanent(self.card.id, permanent)
-        place = "Permanent: part of your next commit" if permanent else "Personal"
+        place = t("Permanent: part of your next commit") if permanent else t("Personal")
         ui.notify(
             moved.error or place, type="positive" if moved.success else "negative"
         )
@@ -313,7 +333,7 @@ class CardEditor:
                 "no-underline s-muted flex items-center gap-1"
             ):
                 ui.icon("arrow_back", size="16px")
-                ui.label("All cards").classes("text-sm")
+                ui.label(t("All cards")).classes("text-sm")
             self._title_row()
             card_settings(
                 lambda: self.card,
@@ -333,19 +353,19 @@ class CardEditor:
 
     def _title_row(self) -> None:
         # The name is a field to type in, so the page's heading is said apart.
-        heading = ui.label(self.card.name or "Card").classes("sr-only")
+        heading = ui.label(self.card.name or t("Card")).classes("sr-only")
         heading.props('role="heading" aria-level="1"')
         with ui.row().classes("w-full items-center gap-3 no-wrap"):
-            name = ui.input(value=self.card.name, placeholder="Card name")
+            name = ui.input(value=self.card.name, placeholder=t("Card name"))
             name.props("borderless dense input-class='text-2xl font-bold'").classes(
                 "grow"
             )
-            name.props('aria-label="Card name"')
+            named(name, t("Card name"))
             name.on_value_change(lambda event: setattr(self.card, "name", event.value))
             info = PLATFORMS[self.card.platform]
-            ui.label(f"{info.label} card").classes("s-pill s-muted shrink-0").tooltip(
-                info.about
-            )
+            ui.label(t("{label} card", label=info.label)).classes(
+                "s-pill s-muted shrink-0"
+            ).tooltip(t(info.about))
             self.toolbar()
 
     @ui.refreshable_method
@@ -358,28 +378,29 @@ class CardEditor:
             if browser or device:
                 # A card that only calls an API has nothing of these to keep.
                 self.keep = keep_menu(get_settings().capture, browser, device)
-            save = ui.button("Save", on_click=self.save).props("flat")
+            save = ui.button(t("Save"), on_click=self.save).props("flat")
             # A lambda, so NiceGUI does not pass its click event as ``allow_ai``.
             run = ui.button(
-                "Run",
+                t("Run"),
                 icon="play_arrow",
                 on_click=lambda: self.run(),  # pylint: disable=unnecessary-lambda
             )
-            run.props("outline").tooltip("Replay the compiled steps. Uses no AI.")
+            run.props("outline").tooltip(t("Replay the compiled steps. Uses no AI."))
             compile_run = ui.button(
-                "Compile & run",
+                t("Compile & run"),
                 icon="auto_awesome",
                 on_click=lambda: self.run(allow_ai=True),
             ).props("unelevated")
-            plural = "s" if pending != 1 else ""
             if self.card.plan_stale():
-                hint = "Claude works through the description and saves the steps."
+                hint = t("Claude works through the description and saves the steps.")
             elif pending:
-                hint = (
-                    f"Claude compiles {pending} new or edited step{plural}, then runs."
+                hint = t_n(
+                    pending,
+                    "Claude compiles {count} new or edited step, then runs.",
+                    "Claude compiles {count} new or edited steps, then runs.",
                 )
             else:
-                hint = "Nothing to compile: every step is ready."
+                hint = t("Nothing to compile: every step is ready.")
             compile_run.tooltip(hint)
             if pending:
                 with compile_run:
@@ -387,34 +408,34 @@ class CardEditor:
             for button in (save, run, compile_run):
                 button.set_enabled(not busy)
             more = ui.button(icon="more_vert").props("flat round dense")
-            with more.props('aria-label="More actions"'):
+            with named(more, t("More actions")):
                 with ui.menu():
                     repair = ui.menu_item(
-                        "Run and let Claude repair broken locators",
+                        t("Run and let Claude repair broken locators"),
                         on_click=lambda: self.run(heal=True),
                     )
                     repair.set_enabled(not busy)
                     if self.card.data:
                         chosen = ui.menu_item(
-                            "Run from a chosen row…", on_click=self._run_from_row
+                            t("Run from a chosen row…"), on_click=self._run_from_row
                         )
                         chosen.set_enabled(not busy)
                         failed = ui.menu_item(
-                            "Run the rows that failed last time",
+                            t("Run the rows that failed last time"),
                             on_click=self._run_failed_rows,
                         )
                         failed.set_enabled(not busy)
                     if self.free:
                         again = ui.menu_item(
-                            "Work out the steps again", on_click=self._regenerate
+                            t("Work out the steps again"), on_click=self._regenerate
                         )
                         convert = ui.menu_item(
-                            "Convert to a step card", on_click=self._convert
+                            t("Convert to a step card"), on_click=self._convert
                         )
                         for item in (again, convert):
                             item.set_enabled(not busy and bool(self.card.steps))
                     ui.separator()
-                    ui.menu_item("Delete card", on_click=self.delete_card).classes(
+                    ui.menu_item(t("Delete card"), on_click=self.delete_card).classes(
                         "text-negative"
                     )
 
@@ -448,20 +469,22 @@ class CardEditor:
     def _idle_hint(self, pending: int, total: int) -> str:
         """What the next run will do and cost, in one sentence."""
         if self.free and not self.card.description.strip():
-            return "Describe the test above, then press 'Compile & run'."
+            return t("Describe the test above, then press 'Compile & run'.")
         if self.card.plan_stale():
-            return (
+            return t(
                 "On the next 'Compile & run' Claude works through the description "
                 "and saves the steps. After that, runs use no AI."
             )
         if not total:
-            return "Add steps below, then compile and run."
+            return t("Add steps below, then compile and run.")
         if pending:
-            return (
-                f"{pending} of {total} steps will use Claude on the next "
-                "'Compile & run'. The others cost nothing."
+            return t(
+                "{pending} of {total} steps will use Claude on the next "
+                "'Compile & run'. The others cost nothing.",
+                pending=pending,
+                total=total,
             )
-        return "Every step is ready. Runs use no AI."
+        return t("Every step is ready. Runs use no AI.")
 
     @ui.refreshable_method
     def status_bar(self) -> None:
@@ -508,14 +531,14 @@ class CardEditor:
                 "text-sm s-muted"
             )
             cost = format_cost(summary)
-            ui.label(cost or "No Claude tokens used").classes("text-sm s-muted")
+            ui.label(cost or t("No Claude tokens used")).classes("text-sm s-muted")
             if summary.get("healed"):
-                ui.label("Repaired during this run").classes("text-sm text-warning")
+                ui.label(t("Repaired during this run")).classes("text-sm text-warning")
             rows = row_summary(summary)
             if rows:
                 ui.label(rows).classes("text-sm s-muted")
             ui.space()
-            ui.link("Open run", f"/runs/{handle.run_id}").classes("text-sm")
+            ui.link(t("Open run"), f"/runs/{handle.run_id}").classes("text-sm")
         stopped = summary.get("status") == "stopped"
         if summary.get("error"):
             tone = "s-muted" if stopped else "text-negative"
@@ -523,14 +546,18 @@ class CardEditor:
         resume = summary.get("resume_row")
         if stopped and resume is not None and resume < len(self.card.data):
             ui.button(
-                f"Continue from row {resume + 1}",
+                t("Continue from row {value}", value=resume + 1),
                 icon="play_arrow",
                 on_click=lambda: self.run(first_row=resume),
             ).props("outline").classes("mt-2")
         bad = len(failed_rows(summary.get("steps", [])))
         if bad and not self.card.plan_stale():
             ui.button(
-                f"Run the {bad} failed row{'s' if bad != 1 else ''} again",
+                t_n(
+                    bad,
+                    "Run the {count} failed row again",
+                    "Run the {count} failed rows again",
+                ),
                 icon="replay",
                 on_click=self._run_failed_rows,
             ).props("outline").classes("mt-2")
@@ -539,10 +566,13 @@ class CardEditor:
             with ui.row().classes("items-center gap-2 pt-1 text-warning"):
                 ui.icon("healing", size="18px")
                 ui.label(
-                    f"{waiting} locator change{'s' if waiting != 1 else ''} "
-                    "waiting for your approval."
+                    t_n(
+                        waiting,
+                        "{count} locator change waiting for your approval.",
+                        "{count} locator changes waiting for your approval.",
+                    )
                 ).classes("text-sm")
-                ui.link("Review", "/locators").classes("text-sm")
+                ui.link(t("Review"), "/locators").classes("text-sm")
 
     def _run_buttons(self, handle: RunHandle) -> None:
         """Pause or continue, and stop, for the run in progress."""
@@ -550,21 +580,25 @@ class CardEditor:
         with ui.row().classes("items-center gap-1 no-wrap shrink-0"):
             if handle.request == PAUSE:
                 switch = ui.button(
-                    "Continue", icon="play_arrow", on_click=lambda: self._ask(RUN)
+                    t("Continue"), icon="play_arrow", on_click=lambda: self._ask(RUN)
                 )
-                switch.tooltip("Go on with the next step.")
+                switch.tooltip(t("Go on with the next step."))
             else:
                 switch = ui.button(
-                    "Pause", icon="pause", on_click=lambda: self._ask(PAUSE)
+                    t("Pause"), icon="pause", on_click=lambda: self._ask(PAUSE)
                 )
                 switch.tooltip(
-                    "Wait before the next step. The browser stays open, "
-                    "and nothing is lost."
+                    t(
+                        "Wait before the next step. The browser stays open, "
+                        "and nothing is lost."
+                    )
                 )
-            stop = ui.button("Stop", icon="stop", on_click=lambda: self._ask(STOP))
+            stop = ui.button(t("Stop"), icon="stop", on_click=lambda: self._ask(STOP))
             stop.tooltip(
-                "End the run after the current step. Everything saved so far is "
-                "kept, and the run gets its report."
+                t(
+                    "End the run after the current step. Everything saved so far is "
+                    "kept, and the run gets its report."
+                )
             )
             switch.props("flat dense")
             stop.props("flat dense color=negative")
@@ -580,8 +614,8 @@ class CardEditor:
         if not self.card.steps:
             with ui.card().classes("w-full p-8 items-center gap-2"):
                 ui.icon("playlist_add", size="32px").classes("s-muted")
-                ui.label("This card has no steps yet").classes("font-medium")
-                ui.label("Pick a step type below to add the first one.").classes(
+                ui.label(t("This card has no steps yet")).classes("font-medium")
+                ui.label(t("Pick a step type below to add the first one.")).classes(
                     "text-sm s-muted"
                 )
             return
@@ -614,7 +648,7 @@ class CardEditor:
             with ui.row().classes("w-full items-center gap-3 no-wrap"):
                 self._marker(index, result, active)
                 kind = ui.select(
-                    TYPE_LABELS,
+                    {key: t(label) for key, label in TYPE_LABELS.items()},
                     value=step.type.value,
                     on_change=lambda event, step=step: self.set_type(step, event.value),
                 ).props("dense outlined options-dense")
@@ -661,14 +695,18 @@ class CardEditor:
                     for button in (up, down, remove):
                         button.props("flat round dense size=sm color=grey-6")
                         button.set_enabled(not locked)
+                    number = index + 1
                     labels = (
-                        (up, "Move up"),
-                        (down, "Move down"),
-                        (remove, "Delete step"),
+                        (up, t("Move up"), t("Move up {number}", number=number)),
+                        (down, t("Move down"), t("Move down {number}", number=number)),
+                        (
+                            remove,
+                            t("Delete step"),
+                            t("Delete step {number}", number=number),
+                        ),
                     )
-                    for button, label in labels:
-                        button.tooltip(label)
-                        button.props(f'aria-label="{label} {index + 1}"')
+                    for button, label, name in labels:
+                        named(button, name).tooltip(label)
             for control in (kind, text):
                 control.set_enabled(not locked)
             if step.compiled is not None and not step.is_stale():
@@ -684,7 +722,7 @@ class CardEditor:
     def _details(self, step: Step, editable: bool = True) -> None:
         # Kept open over a redraw, so a choice made inside does not close them.
         with (
-            ui.expansion("Details", value=step.id in self._open)
+            ui.expansion(t("Details"), value=step.id in self._open)
             .classes("w-full pl-8 s-muted")
             .props("dense header-class='text-xs'")
             .on_value_change(
@@ -697,30 +735,17 @@ class CardEditor:
                     with ui.row().classes("items-center gap-3 text-warning"):
                         ui.icon("build_circle", size="18px")
                         ui.label(
-                            "Claude repaired this step. Check the locators below."
+                            t("Claude repaired this step. Check the locators below.")
                         ).classes("text-sm")
                         ui.button(
-                            "Looks right", on_click=lambda step=step: self.approve(step)
+                            t("Looks right"),
+                            on_click=lambda step=step: self.approve(step),
                         ).props("flat dense")
                 target = getattr(step.compiled, "target", None)
                 if isinstance(target, Target) and not step.is_stale():
                     self._locators(target)
                 if meta and not step.is_stale():
-                    by = {
-                        "claude": "Claude",
-                        "rule": "a rule",
-                        "manual": "your options",
-                    }
-                    line = f"Compiled by {by[meta.compiled_by]}"
-                    if meta.compiled_by == "claude":
-                        tokens = (
-                            f"{meta.input_tokens:,} in / {meta.output_tokens:,} out"
-                        )
-                        model = meta.model or "unknown model"
-                        line += f" ({model}) · {tokens} tokens · ${meta.cost_usd:.4f}"
-                    if meta.note:
-                        line += f" · {meta.note}"
-                    ui.label(line).classes("text-xs")
+                    ui.label(_compiled_by(meta)).classes("text-xs")
                 if not editable:
                     return
                 on_api = self.card.platform_of(step) is Platform.API
@@ -733,33 +758,33 @@ class CardEditor:
                 options_editor(step, self.set_options, self.refresh, hint)
                 if step.compiled is not None:
                     ui.button(
-                        "Compile this step again",
+                        t("Compile this step again"),
                         icon="refresh",
                         on_click=lambda step=step: self.forget(step),
                     ).props("flat dense no-caps").classes("self-start")
 
     def _locators(self, target: Target) -> None:
         with ui.column().classes("w-full gap-1"):
-            ui.label("Locators, in the order they are tried").classes("text-xs")
+            ui.label(t("Locators, in the order they are tried")).classes("text-xs")
             with ui.column().classes("w-full gap-1 s-code"):
                 for position, locator in enumerate((target.primary, *target.fallbacks)):
                     with ui.row().classes("items-center gap-2 no-wrap"):
-                        ui.label("primary" if position == 0 else "fallback").classes(
-                            "text-xs w-16"
-                        )
+                        ui.label(
+                            t("primary") if position == 0 else t("fallback")
+                        ).classes("text-xs w-16")
                         ui.label(locator.describe()).classes("s-mono break-all")
 
     def _strategy_picker(self, step: Step) -> None:
-        options = {_AUTO: "Automatic (best available)"}
+        options = {_AUTO: t("Automatic (best available)")}
         options |= {item.value: item.value.replace("_", " ") for item in Strategy}
         picker = ui.select(
             options,
             value=step.options.get("strategy", _AUTO),
-            label="Locator strategy",
+            label=t("Locator strategy"),
             on_change=lambda event, step=step: self.set_strategy(step, event.value),
         ).props("dense outlined options-dense")
         picker.style("width: 260px")
-        picker.tooltip("Force the primary locator to use one strategy")
+        picker.tooltip(t("Force the primary locator to use one strategy"))
 
     def _description_box(self) -> None:
         """The free card's one input: what Claude should do and check."""
@@ -767,7 +792,7 @@ class CardEditor:
             with ui.row().classes("w-full items-center justify-between"):
                 with ui.row().classes("items-center gap-2"):
                     ui.icon("notes", size="18px").classes("s-muted")
-                    ui.label("Description").classes("font-semibold")
+                    ui.label(t("Description")).classes("font-semibold")
                 state_box = ui.row()
 
             def draw_state() -> None:
@@ -783,8 +808,10 @@ class CardEditor:
             box = ui.textarea(
                 value=self.card.description,
                 placeholder=(
-                    "Search for Box. The top 5 record titles should contain box. "
-                    "Then check the page header has a background image."
+                    t(
+                        "Search for Box. The top 5 record titles should contain box. "
+                        "Then check the page header has a background image."
+                    )
                 ),
             ).props("outlined autogrow input-style='min-height: 110px'")
             box.classes("w-full").on_value_change(on_text)
@@ -797,11 +824,13 @@ class CardEditor:
             self._sync_description = sync
             sync()
             ui.label(
-                "Write what to do and what to check, in order, as you would tell a "
-                "colleague. Say exactly which values and elements you mean. Claude "
-                "follows it once on the real page and saves the steps it took. To "
-                "repeat it for many values, write a name in double braces, such as "
-                "{{product}}: a data table for it appears below."
+                t(
+                    "Write what to do and what to check, in order, as you would tell a "
+                    "colleague. Say exactly which values and elements you mean. Claude "
+                    "follows it once on the real page and saves the steps it took. To "
+                    "repeat it for many values, write a name in double braces, such as "
+                    "{{product}}: a data table for it appears below."
+                )
             ).classes("text-xs s-muted")
 
     def _generated_rows(self) -> None:
@@ -814,16 +843,19 @@ class CardEditor:
         if not count and not exploring:
             with ui.card().classes("w-full p-8 items-center gap-2"):
                 ui.icon("auto_awesome", size="32px").classes("s-muted")
-                ui.label("No steps yet").classes("font-medium")
+                ui.label(t("No steps yet")).classes("font-medium")
                 ui.label(
-                    "They appear here as Claude works through the description."
+                    t("They appear here as Claude works through the description.")
                 ).classes("text-sm s-muted")
             return
         with ui.column().classes("w-full gap-3"):
             if steps and self.card.plan_stale() and not self.running:
                 ui.label(
-                    "These steps do not match the description any more, or the "
-                    "last attempt did not finish. Press 'Compile & run' to redo them."
+                    t(
+                        "These steps do not match the description any more, or "
+                        "the last attempt did not finish. Press 'Compile & run' to "
+                        "redo them."
+                    )
                 ).classes("text-sm text-warning")
             for index in range(count):
                 step = steps[index] if index < len(steps) else None
@@ -832,7 +864,7 @@ class CardEditor:
                 with ui.card().classes("s-step w-full p-3"):
                     with ui.row().classes("items-center gap-3 s-muted"):
                         ui.spinner(size="22px")
-                        ui.label("Claude is reading the page…").classes("text-sm")
+                        ui.label(t("Claude is reading the page…")).classes("text-sm")
 
     def _generated_row(
         self, index: int, step: Step | None, result: dict[str, Any] | None
@@ -851,7 +883,7 @@ class CardEditor:
                 exploring = handle is not None and handle.exploring
                 self._marker(index, result, active and not exploring)
                 type_pill(kind)
-                ui.label(text or "(no text)").classes("grow text-sm s-wrap")
+                ui.label(text or t("(no text)")).classes("grow text-sm s-wrap")
                 if step is not None and not self.card.plan_stale():
                     step_pills(step_state(step), step.is_soft())
                 if result and result.get("duration_ms"):
@@ -874,16 +906,18 @@ class CardEditor:
         self.card.generated_from = None
         self.handle = None
         self.save(notify=False)
-        ui.notify("Press 'Compile & run' to work the steps out again", type="info")
+        ui.notify(t("Press 'Compile & run' to work the steps out again"), type="info")
         self.refresh()
 
     async def _convert(self) -> None:
         """Turn a free card into a step card, keeping the steps Claude found."""
         if not await confirm(
-            "Convert to a step card?",
-            "You can then edit the steps by hand. The description stays as a note, "
-            "but Claude no longer regenerates the steps from it.",
-            action="Convert",
+            t("Convert to a step card?"),
+            t(
+                "You can then edit the steps by hand. The description stays as a note, "
+                "but Claude no longer regenerates the steps from it."
+            ),
+            action=t("Convert"),
         ):
             return
         self.card.kind = CardKind.STEPS
@@ -894,19 +928,21 @@ class CardEditor:
     def _add_row(self) -> None:
         with ui.column().classes("w-full gap-2"):
             with ui.row().classes("w-full items-center gap-2"):
-                ui.label("Add step").classes("text-sm font-medium mr-1")
+                ui.label(t("Add step")).classes("text-sm font-medium mr-1")
                 for step_type in StepType:
                     colour = TYPE_HEX[step_type.value]
                     button = ui.button(
-                        TYPE_LABELS[step_type.value],
+                        t(TYPE_LABELS[step_type.value]),
                         icon=TYPE_ICONS[step_type.value],
                         on_click=lambda kind=step_type: self.add_step(kind),
                     ).props("outline no-caps dense")
                     button.classes("px-3").style(f"color: {colour} !important")
             ui.label(
-                "Navigate, Accessibility and Request steps never use Claude. Action "
-                "and Assert steps in a browser use it once, when they are first "
-                "compiled. A Request step calls a server's API."
+                t(
+                    "Navigate, Accessibility and Request steps never use Claude. "
+                    "Action and Assert steps in a browser use it once, when they are "
+                    "first compiled. A Request step calls a server's API."
+                )
             ).classes("text-xs s-muted")
 
 
@@ -917,8 +953,8 @@ def page_card_editor(card_id: str) -> None:
     loaded = get_cards().get(card_id)
     if loaded.card is None:
         with page_body():
-            ui.label("This card cannot be opened").classes("text-xl font-bold")
+            ui.label(t("This card cannot be opened")).classes("text-xl font-bold")
             ui.label(loaded.error or "").classes("s-muted")
-            ui.link("Back to all cards", "/")
+            ui.link(t("Back to all cards"), "/")
         return
     CardEditor(loaded.card).build()

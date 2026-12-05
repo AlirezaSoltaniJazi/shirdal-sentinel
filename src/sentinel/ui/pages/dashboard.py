@@ -6,6 +6,7 @@ from typing import Any
 
 from nicegui import app, ui
 
+from sentinel.i18n import later, t, t_n
 from sentinel.reports import (
     CARD_SORTS,
     DEFAULT_CARD_SORT,
@@ -28,7 +29,7 @@ from sentinel.ui.components.charts import (
 from sentinel.ui.components.pills import impact_pill
 from sentinel.ui.components.step_result import format_duration
 from sentinel.ui.formatting import time_ago
-from sentinel.ui.layout import header, page_body, page_title
+from sentinel.ui.layout import header, named, page_body, page_title
 from sentinel.ui.board_tabs import group_names, tag_names
 from sentinel.ui.list_filters import cards_matching
 from sentinel.ui.services import get_cards, get_runs
@@ -37,18 +38,23 @@ _CARD_GRID = "grid-template-columns: minmax(170px, 2fr) 1.5fr 56px 80px 76px 150
 # The columns of the card table: sort key (None: not sortable), title, whether
 # it is right-aligned, and a tooltip.
 _CARD_COLUMNS: tuple[tuple[str | None, str, bool, str], ...] = (
-    ("name", "Card", False, ""),
-    ("pass_rate", "Pass rate", False, ""),
-    ("runs", "Runs", True, ""),
-    ("avg_time", "Avg time", True, ""),
+    ("name", later("Card"), False, ""),
+    ("pass_rate", later("Pass rate"), False, ""),
+    ("runs", later("Runs"), True, ""),
+    ("avg_time", later("Avg time"), True, ""),
     (
         "cost",
         "Claude",
         True,
-        "Spent on compiling and repairing this card's steps in the period",
+        later("Spent on compiling and repairing this card's steps in the period"),
     ),
-    (None, "Recent results", False, "Up to the last 10 runs, newest on the right"),
-    ("last_run", "Last run", True, ""),
+    (
+        None,
+        later("Recent results"),
+        False,
+        later("Up to the last 10 runs, newest on the right"),
+    ),
+    ("last_run", later("Last run"), True, ""),
 )
 
 
@@ -73,26 +79,26 @@ def _report_filters(chosen: dict[str, Any], changed: Callable[[], None]) -> None
         app.storage.user["report_filter"] = dict(chosen)
         changed()
 
-    groups = {"": "All groups"} | {name: name for name in group_names(loads)}
+    groups = {"": t("All groups")} | {name: name for name in group_names(loads)}
     with ui.row().classes("items-center gap-3"):
         ui.select(
             groups,
             value=chosen["group"] if chosen["group"] in groups else "",
-            label="Group",
+            label=t("Group"),
             on_change=lambda event: put("group", event.value or ""),
         ).props("outlined dense options-dense").style("width: 200px")
         ui.select(
             tag_names(loads),
             value=[tag for tag in chosen["tags"] if tag in tag_names(loads)],
-            label="Tags",
+            label=t("Tags"),
             multiple=True,
             on_change=lambda event: put("tags", list(event.value or [])),
         ).props("outlined dense options-dense use-chips clearable").style(
             "width: 260px"
         )
-        search = ui.input(placeholder="Search by card", value=chosen["text"])
+        search = ui.input(placeholder=t("Search by card"), value=chosen["text"])
         search.props("outlined dense clearable debounce=300").style("width: 240px")
-        search.props('aria-label="Search the report by card"')
+        named(search, t("Search the report by card"))
         search.on_value_change(lambda event: put("text", event.value or ""))
         with search.add_slot("prepend"):
             ui.icon("search", size="18px")
@@ -102,39 +108,48 @@ def _tiles(report: Report) -> None:
     rate = report.pass_rate
     with ui.row().classes("w-full gap-4 items-stretch"):
         stat_tile(
-            "Runs",
+            t("Runs"),
             f"{report.total:,}",
-            f"{report.passed:,} passed · {report.failed + report.error:,} not passed",
+            t(
+                "{passed} passed · {not_passed} not passed",
+                passed=f"{report.passed:,}",
+                not_passed=f"{report.failed + report.error:,}",
+            ),
         )
         stat_tile(
-            "Pass rate",
+            t("Pass rate"),
             "—" if rate is None else f"{rate * 100:.0f}%",
             (
-                f"vs previous {report.days} days"
+                t("vs previous {days} days", days=report.days)
                 if report.pass_rate_change is not None
                 else ""
             ),
             report.pass_rate_change,
         )
-        stat_tile("Average run time", format_duration(report.avg_duration_ms))
+        stat_tile(t("Average run time"), format_duration(report.avg_duration_ms))
         stat_tile(
-            "Claude spend",
+            t("Claude spend"),
             f"${report.cost_usd:.2f}",
-            f"{report.input_tokens + report.output_tokens:,} tokens, compiling only",
+            t(
+                "{tokens} tokens, compiling only",
+                tokens=f"{report.input_tokens + report.output_tokens:,}",
+            ),
         )
         stat_tile(
-            "Repaired runs", f"{report.healed:,}", "passed after a locator repair"
+            t("Repaired runs"),
+            f"{report.healed:,}",
+            t("passed after a locator repair"),
         )
 
 
 def _daily(report: Report) -> None:
     with ui.card().classes("w-full p-4 gap-3"):
         with ui.row().classes("w-full items-center justify-between"):
-            ui.label("Runs per day").classes("font-semibold")
+            ui.label(t("Runs per day")).classes("font-semibold")
             legend()
         daily_results_chart(report.daily)
         with (
-            ui.expansion("View as table")
+            ui.expansion(t("View as table"))
             .classes("w-full s-muted")
             .props("dense header-class='text-xs'")
         ):
@@ -147,9 +162,11 @@ def _card_row(card: CardStats) -> None:
         with ui.row().classes("items-center gap-2 min-w-0 no-wrap"):
             ui.link(card.name, f"/card/{card.card_id}").classes("text-sm truncate")
             if card.flaky:
-                ui.label("Flaky").classes("s-pill").style(
+                ui.label(t("Flaky")).classes("s-pill").style(
                     "color: var(--s-muted); border: 1px solid var(--s-border)"
-                ).tooltip("Recent results keep switching between passed and not passed")
+                ).tooltip(
+                    t("Recent results keep switching between passed and not passed")
+                )
         with ui.row().classes("items-center gap-2 no-wrap"):
             meter(card.pass_rate)
             ui.label(f"{card.pass_rate * 100:.0f}%").classes("text-sm viz-num").style(
@@ -184,6 +201,7 @@ def _column_head(
 ) -> None:
     """One title of the card table; a click on a sortable one orders by it."""
     key, title, right, tip = column
+    title, tip = t(title), t(tip)
     if key is None:
         head = ui.label(title).classes("viz-head")
     else:
@@ -191,12 +209,16 @@ def _column_head(
         head.props("flat dense no-caps no-wrap padding='2px 0'").classes("viz-head")
         if key == chosen[0]:
             head.props(f"icon-right={'south' if chosen[1] else 'north'}")
-            head.props(
-                f"aria-label='{title}, sorted "
-                f"{'largest' if chosen[1] else 'smallest'} first'"
+            named(
+                head,
+                (
+                    t("{title}, sorted largest first", title=title)
+                    if chosen[1]
+                    else t("{title}, sorted smallest first", title=title)
+                ),
             )
             head.style("color: inherit")
-        tip = tip or "Click to sort; click again to turn the order round"
+        tip = tip or t("Click to sort; click again to turn the order round")
     head.style(f"justify-self: {'end' if right else 'start'}")
     if tip:
         head.tooltip(tip)
@@ -214,7 +236,7 @@ def _cards(report: Report) -> None:
         _cards.refresh()
 
     with ui.card().classes("w-full p-4 gap-1"):
-        ui.label("Cards").classes("font-semibold pb-1")
+        ui.label(t("Cards")).classes("font-semibold pb-1")
         with (
             ui.element("div")
             .classes("grid gap-3 pb-2 w-full items-center")
@@ -228,9 +250,9 @@ def _cards(report: Report) -> None:
 
 def _failing_steps(report: Report) -> None:
     with ui.card().classes("p-4 gap-2 grow").style("flex-basis: 380px"):
-        ui.label("Steps that stop runs most often").classes("font-semibold")
+        ui.label(t("Steps that stop runs most often")).classes("font-semibold")
         if not report.step_failures:
-            ui.label("No step failed in this period.").classes("text-sm s-muted")
+            ui.label(t("No step failed in this period.")).classes("text-sm s-muted")
             return
         highest = report.step_failures[0].count
         for item in report.step_failures:
@@ -238,7 +260,9 @@ def _failing_steps(report: Report) -> None:
                 with ui.row().classes(
                     "w-full items-baseline justify-between no-wrap gap-3"
                 ):
-                    ui.label(item.step_text or "(no text)").classes("text-sm truncate")
+                    ui.label(item.step_text or t("(no text)")).classes(
+                        "text-sm truncate"
+                    )
                     ui.link(item.card_name, f"/runs/{item.last_run_id}").classes(
                         "text-xs shrink-0"
                     )
@@ -249,13 +273,13 @@ def _failing_steps(report: Report) -> None:
 
 def _violations(report: Report) -> None:
     with ui.card().classes("p-4 gap-2 grow").style("flex-basis: 380px"):
-        ui.label("Accessibility rules broken most often").classes("font-semibold")
+        ui.label(t("Accessibility rules broken most often")).classes("font-semibold")
         if not report.violations:
-            ui.label("No accessibility violations in this period.").classes(
+            ui.label(t("No accessibility violations in this period.")).classes(
                 "text-sm s-muted"
             )
             return
-        ui.label("Bars count affected elements across all runs.").classes(
+        ui.label(t("Bars count affected elements across all runs.")).classes(
             "text-xs s-muted"
         )
         highest = report.violations[0].elements
@@ -268,7 +292,12 @@ def _violations(report: Report) -> None:
                     impact_pill(item.impact)
                 ranked_bar(item.elements, highest)
                 ui.label(
-                    f"{item.rule} · in {item.runs} run{'s' if item.runs != 1 else ''}"
+                    t_n(
+                        item.runs,
+                        "{rule} · in {count} run",
+                        "{rule} · in {count} runs",
+                        rule=item.rule,
+                    )
                 ).classes("text-xs s-muted")
 
 
@@ -297,13 +326,14 @@ def page_dashboard() -> None:
             with ui.card().classes("w-full p-10 items-center gap-2"):
                 ui.icon("insights", size="40px").classes("s-muted")
                 ui.label(
-                    f"No runs in the last {days} days"
-                    + (" for these cards" if only is not None else "")
+                    t("No runs in the last {days} days for these cards", days=days)
+                    if only is not None
+                    else t("No runs in the last {days} days", days=days)
                 ).classes("text-lg font-semibold")
                 ui.label(
-                    "Change the filters above."
+                    t("Change the filters above.")
                     if only is not None
-                    else "Run a card, then come back."
+                    else t("Run a card, then come back.")
                 ).classes("text-sm s-muted")
             return
         _tiles(report)
@@ -320,9 +350,9 @@ def page_dashboard() -> None:
         content.refresh(days)
 
     with page_body("max-w-6xl"):
-        page_title("Dashboard")
+        page_title(t("Dashboard"))
         ui.toggle(
-            {days: f"Last {days} days" for days in RANGES},
+            {days: t("Last {days} days", days=days) for days in RANGES},
             value=start,
             on_change=change,
         ).props("unelevated no-caps toggle-color=primary padding='6px 14px'").classes(

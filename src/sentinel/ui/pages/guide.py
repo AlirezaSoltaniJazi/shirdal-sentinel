@@ -4,6 +4,7 @@ from nicegui import ui
 
 from sentinel.ui.guide import guide_sections
 from sentinel.ui.layout import header, page_body, page_title
+from sentinel.i18n import t
 
 # Moves to the section named in the address, such as /guide#accessibility. The
 # page is drawn after it loads, so the browser's own jump comes too early.
@@ -20,10 +21,10 @@ async def page_guide() -> None:
     header("Guide")
     sections = guide_sections()
     with page_body("max-w-6xl"):
-        page_title("Guide")
+        page_title(t("Guide"))
         with ui.row().classes("w-full items-start gap-8 no-wrap"):
             with ui.column().classes("gap-1 shrink-0 s-guide-list"):
-                ui.label("On this page").classes("viz-head pb-1")
+                ui.label(t("On this page")).classes("viz-head pb-1")
                 for section in sections:
                     ui.link(section.title, f"#{section.anchor}").classes(
                         "text-sm no-underline s-muted"
