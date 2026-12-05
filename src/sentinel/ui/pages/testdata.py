@@ -14,7 +14,7 @@ from sentinel.testdata import (
     generate,
 )
 from sentinel.ui.components.variables_panel import variables_panel
-from sentinel.ui.layout import header, page_body
+from sentinel.ui.layout import header, page_body, page_title
 from sentinel.ui.services import get_settings
 from sentinel.variables import open_store
 
@@ -46,7 +46,7 @@ def page_testdata() -> None:
     """Variables per environment, and a generator of made-up test data."""
     header("Test data")
     with page_body():
-        ui.label("Test data").classes("text-2xl font-bold")
+        page_title("Test data")
         shown = app.storage.user.get("testdata_tab")
         if shown not in (_VARIABLES, _MADE_UP):
             shown = _VARIABLES

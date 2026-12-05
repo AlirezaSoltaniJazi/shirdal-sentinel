@@ -1,0 +1,162 @@
+"""The web app itself, held to what Sentinel checks in other sites: its own
+pages scanned for accessibility, and used with the keyboard alone."""
+
+import os
+import socket
+import subprocess
+import sys
+import time
+from collections.abc import Iterator
+from urllib.error import URLError
+from urllib.request import urlopen
+
+import pytest
+from axe_playwright_python.sync_playwright import Axe
+from playwright.sync_api import Browser, Page
+
+from sentinel.project import set_up
+from sentinel.ui.layout import LANGUAGE, MAIN_ID, SKIP
+
+# WCAG 2.2 at levels A and AA, and what axe calls best practice.
+_RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
+_PAGES = (
+    "/",
+    "/runs",
+    "/locators",
+    "/dashboard",
+    "/profiles",
+    "/devices",
+    "/data",
+    "/settings",
+    "/system",
+    "/guide",
+    "/inspector",
+    "/app-data",
+    "/logs",
+    "/network",
+    "/card/record-shop-demo",
+    "/card/record-shop-api",
+)
+_DARK = "Switch between light and dark"
+
+
+def _free_port() -> int:
+    with socket.socket() as found:
+        found.bind(("127.0.0.1", 0))
+        return int(found.getsockname()[1])
+
+
+@pytest.fixture(scope="module")
+def app_url(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
+    """The web app, started on a project of its own with the example cards."""
+    project = tmp_path_factory.mktemp("web-app")
+    set_up(project)
+    port = _free_port()
+    # NiceGUI behaves as in a test of its own when it finds pytest's mark in
+    # the environment; this is the app as a person starts it.
+    env = {k: v for k, v in os.environ.items() if not k.startswith("PYTEST_")}
+    log = project / "web-app.log"
+    with log.open("w", encoding="utf-8") as out:
+        started = subprocess.Popen(  # nosec B603: Sentinel's own command
+            [sys.executable, "-m", "sentinel.cli", "ui", "--port", str(port)]
+            + ["--no-browser"],
+            cwd=project,
+            env=env,
+            stdout=out,
+            stderr=subprocess.STDOUT,
+        )
+    url = f"http://127.0.0.1:{port}"
+    try:
+        for _ in range(120):
+            try:
+                with urlopen(url, timeout=2):  # nosec B310: this computer
+                    break
+            except URLError, OSError:
+                assert started.poll() is None, log.read_text(encoding="utf-8")
+                time.sleep(0.25)
+        else:
+            pytest.fail("the web app did not start")
+        yield url
+    finally:
+        started.terminate()
+        started.wait(timeout=20)
+
+
+@pytest.fixture
+def page(browser: Browser) -> Iterator[Page]:
+    context = browser.new_context(viewport={"width": 1280, "height": 900})
+    yield context.new_page()
+    context.close()
+
+
+def _open(page: Page, url: str) -> None:
+    page.goto(url)
+    page.locator(f"#{MAIN_ID}").wait_for()
+    page.wait_for_timeout(700)  # the page fades in, and its lists are filled
+
+
+def _found(page: Page) -> list[str]:
+    """What a scan of the page finds, each as a rule and the element."""
+    scan = Axe().run(page, options={"runOnly": {"type": "tag", "values": _RULES}})
+    return [
+        f"{item['id']}: {node['html'][:140]}"
+        for item in scan.response.get("violations", [])
+        for node in item["nodes"]
+    ]
+
+
+@pytest.mark.parametrize("dark", (False, True), ids=("light", "dark"))
+def test_a_scan_of_every_page_finds_nothing(
+    page: Page, app_url: str, dark: bool
+) -> None:
+    _open(page, app_url)
+    if dark:
+        page.get_by_role("button", name=_DARK).click()
+        page.wait_for_timeout(300)
+    found = {}
+    for path in _PAGES:
+        _open(page, app_url + path)
+        problems = _found(page)
+        if problems:
+            found[path] = problems
+    assert not found
+
+
+def test_every_page_says_its_language_and_has_one_main_heading(
+    page: Page, app_url: str
+) -> None:
+    for path in _PAGES:
+        _open(page, app_url + path)
+        assert page.locator("html").get_attribute("lang") == LANGUAGE, path
+        assert page.locator('h1, [role="heading"][aria-level="1"]').count() == 1, path
+
+
+def test_the_keyboard_alone_reaches_the_content_and_opens_a_card(
+    page: Page, app_url: str
+) -> None:
+    _open(page, app_url)
+    # The first stop is the way past the bar, seen only while it has the focus.
+    skip = page.get_by_role("link", name=SKIP)
+    assert skip.bounding_box()["y"] < 0  # type: ignore[index]
+    page.keyboard.press("Tab")
+    assert page.evaluate("document.activeElement.textContent") == SKIP
+    assert skip.bounding_box()["y"] >= 0  # type: ignore[index]
+    # What has the focus shows it.
+    outline = page.evaluate("getComputedStyle(document.activeElement).outlineStyle")
+    assert outline == "solid"
+    page.keyboard.press("Enter")
+    assert page.evaluate("document.activeElement.id") == MAIN_ID
+    # A card opens from its name, with no mouse.
+    name = page.get_by_role("link", name="Example: Record shop demo")
+    name.focus()
+    assert page.evaluate("getComputedStyle(document.activeElement).outlineStyle") == (
+        "solid"
+    )
+    page.keyboard.press("Enter")
+    page.wait_for_url("**/card/record-shop-demo")
+    # Every button that is only an icon has a name.
+    _open(page, app_url)
+    unnamed = page.evaluate("""() => [...document.querySelectorAll('button')].filter(
+            (button) => !button.innerText.trim() && !button.getAttribute('aria-label')
+        ).length""")
+    assert unnamed == 0

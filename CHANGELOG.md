@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The web app without a mouse.** The first press of Tab shows **Skip to the
+  content**; what has the focus has a ring round it; a card and a run open
+  from their name, a row of the Network log from its path, and the rows of
+  **Every element** in the Inspector, a file of the App data page and a
+  screenshot of a step are reached with Tab and pressed with Enter.
+- **The web app for screen readers.** Every page says its language and has
+  one main heading, and every button that shows only an icon has a name.
+- A test scans every page of the web app with Sentinel's own accessibility
+  scan, light and dark, and expects it to find nothing.
+
+### Changed
+
+- The colours of a step's type and of how bad a finding is are darker on a
+  light page and lighter on a dark one, so that each can be read, and so are grey
+  buttons and the comments in the guide's code.
+- A browser that asks for less motion gets pages that do not fade in.
+
 ## [1.24.0] - 2026-12-05
 
 ### Added

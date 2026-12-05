@@ -36,7 +36,7 @@ from sentinel.ui.components.pills import (
     tag_pill,
 )
 from sentinel.ui.formatting import time_ago
-from sentinel.ui.layout import header, page_body
+from sentinel.ui.layout import header, name_link, page_body, page_title
 
 # Card kinds offered when creating a card: label and a one-line explanation.
 _KINDS: dict[str, tuple[str, str]] = {
@@ -225,10 +225,12 @@ def _star(card: Card, starred: bool, on_change: Callable[[], None]) -> None:
         get_favorites().toggle(card.id)
         on_change()
 
+    says = "Remove from favourites" if starred else "Add to favourites"
     star = ui.button(icon="star" if starred else "star_border")
-    star.props(f"flat round dense size=sm color={'amber' if starred else 'grey'}")
-    star.on("click.stop", flip)
-    star.tooltip("Remove from favourites" if starred else "Add to favourites")
+    star.props(f'flat round dense size=sm aria-label="{says}"')
+    star.props(f'aria-pressed="{str(starred).lower()}"')
+    star.classes("s-accent" if starred else "s-muted").on("click.stop", flip)
+    star.tooltip(says)
 
 
 def _kind_notes(card: Card, permanent: bool) -> None:
@@ -265,8 +267,10 @@ def _tile(
     with ui.card().classes("s-tile p-4 gap-3 w-full min-w-0").on("click", open_card):
         with ui.row().classes("w-full items-start justify-between no-wrap gap-2"):
             with ui.column().classes("gap-1 min-w-0"):
-                ui.label(card.name).classes(
-                    "text-base font-semibold leading-tight s-wrap"
+                name_link(
+                    card.name,
+                    f"/card/{card.id}",
+                    "text-base font-semibold leading-tight s-wrap",
                 )
                 _kind_notes(card, load.permanent)
             with ui.row().classes("items-center gap-1 no-wrap"):
@@ -352,7 +356,7 @@ def _board() -> None:
 
     with ui.row().classes("w-full items-center justify-between"):
         with ui.column().classes("gap-0"):
-            ui.label("Test cards").classes("text-2xl font-bold")
+            page_title("Test cards")
             ui.label(
                 f"{len(loads)} {PLATFORMS[platform].label} "
                 f"card{'s' if len(loads) != 1 else ''}"

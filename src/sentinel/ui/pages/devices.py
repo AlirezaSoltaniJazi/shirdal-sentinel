@@ -29,7 +29,7 @@ from sentinel.ui.devices_view import (
     setting_of,
     summary,
 )
-from sentinel.ui.layout import header, page_body
+from sentinel.ui.layout import header, page_body, page_title
 from sentinel.ui.services import get_settings
 
 REAL_IPHONE = (
@@ -299,7 +299,7 @@ class DevicesPage:
         with page_body("max-w-4xl"):
             with ui.row().classes("w-full items-center justify-between"):
                 with ui.column().classes("gap-0"):
-                    ui.label("Devices").classes("text-2xl font-bold")
+                    page_title("Devices")
                     ui.label(
                         "The Android emulators and iOS simulators of this "
                         "computer, and the phones that are plugged in."

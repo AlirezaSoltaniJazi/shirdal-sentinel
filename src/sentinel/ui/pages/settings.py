@@ -22,7 +22,7 @@ from sentinel.config import (
     save_settings,
 )
 from sentinel.ui.components.appearance import appearance_card
-from sentinel.ui.layout import header, page_body
+from sentinel.ui.layout import header, page_body, page_title
 from sentinel.ui.services import get_settings
 
 # Reads one card's fields; None means a field was left empty.
@@ -354,7 +354,7 @@ def page_settings() -> None:
     header("Settings")
     settings = get_settings()
     with page_body("max-w-3xl"):
-        ui.label("Settings").classes("text-2xl font-bold")
+        page_title("Settings")
         appearance_card()
         ui.label("The project").classes("text-lg font-semibold mt-2")
         ui.label(

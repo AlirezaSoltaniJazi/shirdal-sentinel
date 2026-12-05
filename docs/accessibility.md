@@ -79,3 +79,29 @@ uv run pytest cards --sentinel-accessibility wcag21aaa
 
 Each violation is reported with its severity, the affected elements and a link
 to the fix.
+
+## The web app itself
+
+Sentinel's own pages are held to what it checks in other sites. A test scans
+every page with the same scan a card uses, for WCAG 2.2 at levels A and AA and
+for what the scan calls best practice, with the light and the dark side of
+the theme, and expects it to find nothing.
+
+- **Keyboard.** Every page can be used without a mouse. The first press of
+  Tab shows **Skip to the content**, which jumps past the top bar. What has
+  the focus has a ring round it. A card and a run open from their name, which
+  is a link; a row of the Network log opens from its path.
+- **The Inspector.** The picture of a page or a screen needs a pointer.
+  **Every element** below it lists the same elements, and each row is reached
+  with Tab and picked with Enter.
+- **Screen readers.** A page says its language, has one main heading, and
+  every button that shows only an icon has a name.
+- **Colour.** Words keep a contrast of 4.5 to 1 or more on every theme, and a
+  result is told by an icon and a word as well as a colour. **Settings ›
+  Appearance** has colours for colour-blind people: see
+  [Settings](settings.md#appearance).
+- **Motion.** A browser that asks for less motion gets pages that do not fade
+  in or move.
+
+A scan cannot judge everything: whether a name makes sense, or whether the
+order of the Tab key follows the meaning of a page, takes a person.

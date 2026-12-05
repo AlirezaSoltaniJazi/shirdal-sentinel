@@ -28,7 +28,7 @@ from sentinel.ui.components.charts import (
 from sentinel.ui.components.pills import impact_pill
 from sentinel.ui.components.step_result import format_duration
 from sentinel.ui.formatting import time_ago
-from sentinel.ui.layout import header, page_body
+from sentinel.ui.layout import header, page_body, page_title
 from sentinel.ui.board_tabs import group_names, tag_names
 from sentinel.ui.list_filters import cards_matching
 from sentinel.ui.services import get_cards, get_runs
@@ -320,7 +320,7 @@ def page_dashboard() -> None:
         content.refresh(days)
 
     with page_body("max-w-6xl"):
-        ui.label("Dashboard").classes("text-2xl font-bold")
+        page_title("Dashboard")
         ui.toggle(
             {days: f"Last {days} days" for days in RANGES},
             value=start,

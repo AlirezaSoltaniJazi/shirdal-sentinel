@@ -32,6 +32,9 @@ _KIND_ICONS = {
     "Profile": "account_circle",
 }
 _LONGEST_SHOWN = 18  # characters of an environment's name in the top bar
+LANGUAGE = "en"
+SKIP = "Skip to the content"
+MAIN_ID = "s-main"
 
 
 def _environment_picker() -> None:
@@ -101,7 +104,7 @@ def header(active: str = "") -> Callable[[], None]:
     """
     from nicegui import app, ui
 
-    from sentinel.ui.colour_vision import chosen_set, signals_css
+    from sentinel.ui.colour_vision import chosen_set, marks_css, signals_css
     from sentinel.ui.themes import chosen, theme_css
 
     refresh_badge: Callable[[], None] = lambda: None
@@ -113,7 +116,9 @@ def header(active: str = "") -> Callable[[], None]:
         negative=signals.fill_bad,
         warning="#d97706",
     )
-    ui.add_css(theme_css(theme) + signals_css(signals))
+    ui.add_css(theme_css(theme) + signals_css(signals) + marks_css())
+    # A screen reader reads the page in the language it is told.
+    ui.add_head_html(f'<script>document.documentElement.lang = "{LANGUAGE}";</script>')
     dark = ui.dark_mode(value=app.storage.user.get("dark", False))
 
     def toggle_dark() -> None:
@@ -122,7 +127,10 @@ def header(active: str = "") -> Callable[[], None]:
         toggle.props(f"icon={'light_mode' if dark.value else 'dark_mode'}")
 
     with ui.header().classes("items-center px-6 py-2 gap-2"):
-        with ui.link(target="/").classes("flex items-center gap-2 no-underline mr-6"):
+        # The first stop of the Tab key: past the bar, to what the page is for.
+        ui.link(SKIP, f"#{MAIN_ID}").classes("s-skip")
+        home = ui.link(target="/").classes("flex items-center gap-2 no-underline mr-6")
+        with home.props('aria-label="Sentinel: the cards"'):
             ui.element("img").props(f'src="{LOGO_URL}" alt=""').style(
                 "width: 30px; height: 30px"
             )
@@ -247,5 +255,32 @@ def page_body(width: str = "max-w-5xl") -> Iterator[None]:
     """Centered content column used by every page."""
     from nicegui import ui
 
-    with ui.column().classes(f"w-full {width} mx-auto px-6 py-6 gap-5 s-fade"):
+    column = ui.column().classes(f"w-full {width} mx-auto px-6 py-6 gap-5 s-fade")
+    with column.props(f'id="{MAIN_ID}" tabindex="-1"'):
         yield
+
+
+def page_title(text: str) -> Any:
+    """The name of a page, as its one heading of the first level."""
+    from nicegui import ui
+
+    title = ui.label(text).classes("text-2xl font-bold")
+    return title.props('role="heading" aria-level="1"')
+
+
+def pressable(element: Any, name: str, press: Callable[[], Any]) -> Any:
+    """Let the keyboard reach and press an element that a click presses: it
+    is a stop of the Tab key, is called ``name``, and Enter presses it."""
+    element.props('role="button" tabindex="0"')
+    element.props["aria-label"] = name
+    element.on("click", press)
+    element.on("keydown.enter", press)
+    return element
+
+
+def name_link(text: str, target: str, classes: str = "") -> Any:
+    """The name of a tile as a link, so the keyboard opens what a click on
+    the tile opens. It looks like the name it is."""
+    from nicegui import ui
+
+    return ui.link(text, target).classes(f"s-name-link {classes}")

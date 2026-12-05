@@ -36,7 +36,7 @@ from sentinel.profiles import list_profiles, normalise_url
 from sentinel.ui.components.flow_panel import ask_name, flow_panel
 from sentinel.ui.components.live import back_to_devices, offer_running
 from sentinel.ui.components.saved_elements import save_picked_dialog
-from sentinel.ui.layout import header, page_body
+from sentinel.ui.layout import header, page_body, page_title, pressable
 from sentinel.ui.services import get_cards, get_settings
 
 NEW_CARD = ""  # what the list of cards calls "a new card"
@@ -565,7 +565,11 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
                     ui.button(
                         icon="content_copy",
                         on_click=lambda line=line: self._copy(f"locator: {line}"),
-                    ).props("flat dense round size=sm").classes("s-muted").tooltip(
+                    ).props(
+                        'flat dense round size=sm aria-label="Copy this locator"'
+                    ).classes(
+                        "s-muted"
+                    ).tooltip(
                         "Copy it as the option of a step"
                     )
 
@@ -673,11 +677,12 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
             def rows() -> None:
                 found = in_reading_order(marks, self.words)
                 for mark in found[:LISTED]:
-                    with (
-                        ui.row()
-                        .classes(_LISTED_ROW)
-                        .on("click", lambda mark=mark: self._pick(mark.number))
-                    ):
+                    row = pressable(
+                        ui.row().classes(_LISTED_ROW),
+                        f"Pick {mark.kind} {mark.name}",
+                        lambda mark=mark: self._pick(mark.number),
+                    )
+                    with row:
                         ui.label(mark.kind).classes("text-xs s-muted shrink-0").style(
                             "width: 130px"
                         )
@@ -805,7 +810,7 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
             back_to_devices()
         with ui.row().classes("w-full items-center justify-between"):
             with ui.column().classes("gap-0"):
-                ui.label("Inspector").classes("text-2xl font-bold")
+                page_title("Inspector")
                 ui.label(
                     "Press an element on a page in a browser, or on the screen "
                     "of a device, to get its locators and add it to a card."

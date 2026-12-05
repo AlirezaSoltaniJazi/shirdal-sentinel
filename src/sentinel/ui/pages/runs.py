@@ -32,7 +32,7 @@ from sentinel.ui.components.pills import (
 )
 from sentinel.ui.components.step_result import format_cost, format_duration, step_result
 from sentinel.ui.formatting import local_time, time_ago
-from sentinel.ui.layout import header, page_body
+from sentinel.ui.layout import header, name_link, page_body, page_title
 
 _RUNS_SHOWN = 300  # the latest runs the list is filtered from
 
@@ -56,7 +56,9 @@ def _run_row(record: RunRecord) -> None:
             with ui.element("div").style("width: 130px"):
                 status_pill(record.status)
             with ui.column().classes("gap-0 grow min-w-0"):
-                ui.label(record.card_name).classes("font-medium truncate")
+                name_link(
+                    record.card_name, f"/runs/{record.id}", "font-medium truncate"
+                )
                 ui.label(
                     f"{local_time(record.started_at)} · {time_ago(record.started_at)}"
                 ).classes("text-xs s-muted")
@@ -138,7 +140,7 @@ def page_runs() -> None:
                 _run_row(record)
 
     with page_body():
-        ui.label("Runs").classes("text-2xl font-bold")
+        page_title("Runs")
         if not records:
             with ui.card().classes("w-full p-10 items-center gap-2"):
                 ui.icon("history", size="40px").classes("s-muted")
@@ -380,7 +382,7 @@ def page_run_detail(run_id: str) -> None:
             ui.label("This run does not exist").classes("text-xl font-bold")
             return
         with ui.row().classes("w-full items-center gap-3"):
-            ui.label(record.card_name).classes("text-2xl font-bold")
+            page_title(record.card_name)
             status_pill(record.status)
             ui.space()
             ui.link("Open card", f"/card/{record.card_id}").classes("text-sm")

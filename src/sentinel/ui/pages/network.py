@@ -38,7 +38,10 @@ _OUTCOME_CELL = """
 """
 _PATH_CELL = """
 <q-td :props="props" style="max-width: 420px">
-  <div class="ellipsis" :title="props.value">{{ props.value }}</div>
+  <button type="button" class="s-row-open ellipsis" :title="props.value"
+          @click.stop="() => $parent.$emit('open', props.row.number)">
+    {{ props.value }}
+  </button>
 </q-td>
 """
 
@@ -190,7 +193,9 @@ class NetworkPage:  # pylint: disable=too-many-instance-attributes
                 ui.label(f"{exchange.method} {exchange.host}").classes(
                     "text-base font-semibold s-wrap"
                 )
-                ui.button(icon="close", on_click=dialog.close).props("flat round dense")
+                ui.button(icon="close", on_click=dialog.close).props(
+                    'flat round dense aria-label="Close"'
+                )
             ui.label(exchange.url).classes("s-mono text-xs s-muted").style(
                 "word-break: break-all"
             )
@@ -501,6 +506,8 @@ class NetworkPage:  # pylint: disable=too-many-instance-attributes
             self.table.on(
                 "rowClick", lambda event: self.open_exchange(event.args[1]["number"])
             )
+            # The path is a button, so the keyboard opens a row as well.
+            self.table.on("open", lambda event: self.open_exchange(event.args))
         self.redraw()
         ui.timer(0.1, self.look, once=True)
         ui.timer(0.7, self.tick)

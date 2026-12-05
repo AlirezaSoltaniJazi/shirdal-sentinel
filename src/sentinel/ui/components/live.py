@@ -69,9 +69,11 @@ def live_head(
     """
     from nicegui import ui
 
+    from sentinel.ui.layout import page_title
+
     back_to_devices()
     with ui.row().classes("w-full items-center justify-between"):
-        ui.label(title).classes("text-2xl font-bold")
+        page_title(title)
         with ui.row().classes("items-center gap-2"):
             button = ui.button("Pause", icon="pause").props("flat no-caps")
             button.on_click(lambda: pause(button))

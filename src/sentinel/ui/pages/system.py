@@ -7,7 +7,7 @@ from nicegui import run, ui
 from sentinel import system_info
 from sentinel.system_info import Part
 from sentinel.ui.components.health_check import health_check
-from sentinel.ui.layout import header, page_body
+from sentinel.ui.layout import header, page_body, page_title
 
 
 def _table(title: str, note: str, parts: list[Part]) -> None:
@@ -119,7 +119,7 @@ def page_system() -> None:
         libraries.refresh(found)
 
     with page_body():
-        ui.label("System").classes("text-2xl font-bold")
+        page_title("System")
         _about(own_update)
         health_check()
         libraries()
