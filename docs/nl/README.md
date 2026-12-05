@@ -6,19 +6,19 @@ Elk deel van Sentinel heeft een eigen pagina. Pagina's die nog niet vertaald zij
 |---|
 | [Kaarten](../cards.md) (Engels) |
 | [Stappen, locators en controles](../steps.md) (Engels) |
-| [Inspector](../inspector.md) (Engels) |
+| [Inspector](inspector.md) |
 | [Opgeslagen elementen](saved-elements.md) |
 | [Een flow opnemen](recording.md) |
 | [API-kaarten](../api-cards.md) (Engels) |
 | [Android-kaarten](../android-cards.md) (Engels) |
 | [iOS-kaarten](ios-cards.md) |
 | [Apparaten](../devices.md) (Engels) |
-| [Een Mac klaarmaken voor Android en iOS](../setup-mac.md) (Engels) |
+| [Een Mac klaarmaken voor Android en iOS](setup-mac.md) |
 | [Geheimen, variabelen en testgegevens](../secrets-and-variables.md) (Engels) |
-| [Toegankelijkheid](../accessibility.md) (Engels) |
-| [Lokalisatie](../localization.md) (Engels) |
+| [Toegankelijkheid](accessibility.md) |
+| [Lokalisatie](localization.md) |
 | [Browser, venster en sessies](browsers.md) |
-| [Bewijs: screenshots, video en logs](../evidence.md) (Engels) |
+| [Bewijs: screenshots, video en logs](evidence.md) |
 | [Instellingen, kosten en grenzen](settings.md) |
 | [Werken aan Sentinel](../development.md) (Engels) |
 

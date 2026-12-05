@@ -26,7 +26,7 @@ søket ser i navn, i hva et element er og i lokatorene.
   trinn, endrer elementet og fjerner det. En rad sier hvor mange trinn som
   bruker det; navnet på et element som er i bruk, kan ikke endres.
 
-I [Inspector](../inspector.md) lagrer **Lagre som et element** et valgt element
+I [Inspector](inspector.md) lagrer **Lagre som et element** et valgt element
 med lokatorene Inspector fant: for plattformen det ble valgt på, eller som
 felles. Felles beholder bare det som betyr det samme overalt (en id, en
 etikett, en rolle, en tekst, en plassholder), siden en sti gjennom én plattforms

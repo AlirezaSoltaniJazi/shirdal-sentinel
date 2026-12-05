@@ -6,19 +6,19 @@ Jeder Teil von Sentinel hat eine eigene Seite. Seiten, die noch nicht übersetzt
 |---|
 | [Karten](../cards.md) (Englisch) |
 | [Schritte, Locators und Prüfungen](../steps.md) (Englisch) |
-| [Inspector](../inspector.md) (Englisch) |
+| [Inspector](inspector.md) |
 | [Gespeicherte Elemente](saved-elements.md) |
 | [Einen Ablauf aufnehmen](recording.md) |
 | [API-Karten](../api-cards.md) (Englisch) |
 | [Android-Karten](../android-cards.md) (Englisch) |
 | [iOS-Karten](ios-cards.md) |
 | [Geräte](../devices.md) (Englisch) |
-| [Einen Mac für Android und iOS einrichten](../setup-mac.md) (Englisch) |
+| [Einen Mac für Android und iOS einrichten](setup-mac.md) |
 | [Geheimnisse, Variablen und Testdaten](../secrets-and-variables.md) (Englisch) |
-| [Barrierefreiheit](../accessibility.md) (Englisch) |
-| [Lokalisierung](../localization.md) (Englisch) |
+| [Barrierefreiheit](accessibility.md) |
+| [Lokalisierung](localization.md) |
 | [Browser, Fenster und Sitzungen](browsers.md) |
-| [Nachweise: Screenshots, Video und Logs](../evidence.md) (Englisch) |
+| [Nachweise: Screenshots, Video und Logs](evidence.md) |
 | [Einstellungen, Kosten und Grenzen](settings.md) |
 | [An Sentinel arbeiten](../development.md) (Englisch) |
 

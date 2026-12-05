@@ -29,7 +29,7 @@ paikantimista.
   elementtiä ja poistavat sen. Rivi kertoo, kuinka moni vaihe käyttää sitä;
   käytössä olevan elementin nimeä ei voi muuttaa.
 
-[Inspectorissa](../inspector.md) **Tallenna elementiksi** tallentaa valitun
+[Inspectorissa](inspector.md) **Tallenna elementiksi** tallentaa valitun
 elementin Inspectorin löytämine paikantimineen: sille alustalle, jolla se
 valittiin, tai yhteisenä. Yhteinen säilyttää vain sen, mikä tarkoittaa samaa
 kaikkialla (tunniste, nimiö, rooli, teksti, paikkamerkki), koska polku yhden

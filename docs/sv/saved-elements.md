@@ -27,7 +27,7 @@ sökningen tittar i namn, i vad ett element är och i lokatorerna.
   ändrar elementet och tar bort det. En rad säger hur många steg som använder
   det; namnet på ett element som används kan inte ändras.
 
-I [Inspector](../inspector.md) sparar **Spara som ett element** ett valt
+I [Inspector](inspector.md) sparar **Spara som ett element** ett valt
 element med de lokatorer som Inspector hittade: för plattformen där det valdes,
 eller som gemensamt. Gemensam behåller bara det som betyder samma sak överallt
 (ett id, en etikett, en roll, en text, en platshållare), eftersom en sökväg

@@ -43,7 +43,7 @@ falha.
 
 ## Gravar um fluxo num aplicativo
 
-Um fluxo num aplicativo Android ou iOS é gravado no [Inspector](../inspector.md).
+Um fluxo num aplicativo Android ou iOS é gravado no [Inspector](inspector.md).
 Abra o aplicativo no dispositivo, abra o Inspector para esse dispositivo
 (**Gravar um fluxo** na página Cartões leva você até lá a partir de uma seção
 Android ou iOS), e pressione **Gravar um fluxo**. O aplicativo é aberto de novo

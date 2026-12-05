@@ -6,19 +6,19 @@
 |---|
 | [کارت‌ها](../cards.md) (انگلیسی) |
 | [مراحل، مکان‌یاب‌ها و بررسی‌ها](../steps.md) (انگلیسی) |
-| [Inspector](../inspector.md) (انگلیسی) |
+| [Inspector](inspector.md) |
 | [عنصرهای ذخیره‌شده](saved-elements.md) |
 | [ضبط یک روند](recording.md) |
 | [کارت‌های API](../api-cards.md) (انگلیسی) |
 | [کارت‌های Android](../android-cards.md) (انگلیسی) |
 | [کارت‌های iOS](ios-cards.md) |
 | [دستگاه‌ها](../devices.md) (انگلیسی) |
-| [آماده‌کردن مک برای Android و iOS](../setup-mac.md) (انگلیسی) |
+| [آماده‌کردن مک برای Android و iOS](setup-mac.md) |
 | [رازها، متغیرها و دادهٔ آزمون](../secrets-and-variables.md) (انگلیسی) |
-| [دسترس‌پذیری](../accessibility.md) (انگلیسی) |
-| [بومی‌سازی](../localization.md) (انگلیسی) |
+| [دسترس‌پذیری](accessibility.md) |
+| [بومی‌سازی](localization.md) |
 | [مرورگر، پنجره و نشست‌ها](browsers.md) |
-| [شواهد: تصویر صفحه، ویدیو و گزارش‌ها](../evidence.md) (انگلیسی) |
+| [شواهد: تصویر صفحه، ویدیو و گزارش‌ها](evidence.md) |
 | [تنظیمات، هزینه و محدودیت‌ها](settings.md) |
 | [کار روی Sentinel](../development.md) (انگلیسی) |
 

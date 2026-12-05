@@ -31,8 +31,8 @@ steps:
   `npm install -g appium`، سپس `appium driver install xcuitest`.
 
 `uv run sentinel health ios` می‌گوید کدام‌یک از این‌ها سر جایشان هستند:
-[بررسی سلامت پلتفرم‌ها](../setup-mac.md#platform-health-check) را ببینید. نصب
-گام‌به‌گام آن‌ها: [آماده‌کردن مک برای Android و iOS](../setup-mac.md).
+[بررسی سلامت پلتفرم‌ها](setup-mac.md#platform-health-check) را ببینید. نصب
+گام‌به‌گام آن‌ها: [آماده‌کردن مک برای Android و iOS](setup-mac.md).
 
 یک اجرا از شبیه‌ساز روشن استفاده می‌کند، یا آنی را که نامش را می‌برد روشن می‌کند
 ([دستگاه‌ها](../devices.md) را ببینید)، بی پنجره‌اش. نخستین اجرا روی یک شبیه‌ساز

@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   translated, each language under `docs/<code>/` with an index of every page.
   A page not translated yet is linked in English. The README links each
   language.
+- **More of the documentation in thirteen languages.** Evidence and logs,
+  accessibility, the Inspector, localization and setting up a Mac for Android
+  and iOS are translated too.
 
 ## [1.29.0] - 2026-12-05
 

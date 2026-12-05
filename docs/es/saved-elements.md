@@ -29,7 +29,7 @@ en los localizadores.
   paso, cambian el elemento y lo quitan. Una fila dice cuántos pasos lo usan; el
   nombre de un elemento en uso no se puede cambiar.
 
-En el [Inspector](../inspector.md), **Guardar como elemento** guarda un
+En el [Inspector](inspector.md), **Guardar como elemento** guarda un
 elemento elegido con los localizadores que encontró el Inspector: para la
 plataforma en la que se eligió, o como común. Común conserva solo lo que
 significa lo mismo en todas partes (un id, una etiqueta, un rol, un texto, un

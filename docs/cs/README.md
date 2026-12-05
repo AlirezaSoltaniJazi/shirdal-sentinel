@@ -6,19 +6,19 @@ Každá část Sentinelu má vlastní stránku. Stránky, které ještě nejsou 
 |---|
 | [Karty](../cards.md) (anglicky) |
 | [Kroky, lokátory a kontroly](../steps.md) (anglicky) |
-| [Inspector](../inspector.md) (anglicky) |
+| [Inspector](inspector.md) |
 | [Uložené prvky](saved-elements.md) |
 | [Nahrávání postupu](recording.md) |
 | [Karty API](../api-cards.md) (anglicky) |
 | [Karty Android](../android-cards.md) (anglicky) |
 | [Karty iOS](ios-cards.md) |
 | [Zařízení](../devices.md) (anglicky) |
-| [Příprava Macu pro Android a iOS](../setup-mac.md) (anglicky) |
+| [Příprava Macu pro Android a iOS](setup-mac.md) |
 | [Tajemství, proměnné a testovací data](../secrets-and-variables.md) (anglicky) |
-| [Přístupnost](../accessibility.md) (anglicky) |
-| [Lokalizace](../localization.md) (anglicky) |
+| [Přístupnost](accessibility.md) |
+| [Lokalizace](localization.md) |
 | [Prohlížeč, okno a relace](browsers.md) |
-| [Důkazy: snímky obrazovky, video a logy](../evidence.md) (anglicky) |
+| [Důkazy: snímky obrazovky, video a logy](evidence.md) |
 | [Nastavení, náklady a omezení](settings.md) |
 | [Práce na Sentinelu](../development.md) (anglicky) |
 

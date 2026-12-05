@@ -29,7 +29,7 @@ localizzatori.
   passo, modificano l'elemento e lo rimuovono. Una riga dice quanti passi lo
   usano; il nome di un elemento in uso non si può cambiare.
 
-Nell'[Inspector](../inspector.md), **Salva come elemento** salva un elemento
+Nell'[Inspector](inspector.md), **Salva come elemento** salva un elemento
 scelto con i localizzatori che l'Inspector ha trovato: per la piattaforma su
 cui è stato scelto, o come comune. Comune tiene solo ciò che significa la
 stessa cosa ovunque (un id, un'etichetta, un ruolo, un testo, un segnaposto),

@@ -40,7 +40,7 @@ selže.
 
 ## Nahrávání postupu v aplikaci
 
-Postup v aplikaci pro Android nebo iOS se nahrává v [Inspectoru](../inspector.md).
+Postup v aplikaci pro Android nebo iOS se nahrává v [Inspectoru](inspector.md).
 Otevřete aplikaci na zařízení, otevřete pro toto zařízení Inspector (**Nahrát
 postup** na stránce Karty vás tam dovede z oddílu Android nebo iOS) a stiskněte
 **Nahrát postup**. Aplikace se otevře znovu od začátku, tak jak ji otevírá běh.

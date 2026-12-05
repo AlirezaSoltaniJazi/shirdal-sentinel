@@ -30,9 +30,9 @@ steps:
   `npm install -g appium`, sedan `appium driver install xcuitest`.
 
 `uv run sentinel health ios` säger vilka av dessa som är på plats: se
-[Hälsokontroll för plattformarna](../setup-mac.md#platform-health-check).
+[Hälsokontroll för plattformarna](setup-mac.md#platform-health-check).
 Installera dem steg för steg:
-[Förbereda en Mac för Android och iOS](../setup-mac.md).
+[Förbereda en Mac för Android och iOS](setup-mac.md).
 
 En körning använder simulatorn som körs, eller startar den som den nämner (se
 [Enheter](../devices.md)), utan dess fönster. Den första körningen på en
