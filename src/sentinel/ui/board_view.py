@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any, NamedTuple
 
 from sentinel.cards import CardLoad
+from sentinel.i18n import later
 from sentinel.models import CardKind
 from sentinel.runs import RunRecord
 
@@ -22,31 +23,44 @@ class Sort(NamedTuple):
 
 
 SORTS: dict[str, Sort] = {
-    "name": Sort("Name", False, "A to Z", "Z to A"),
-    "created": Sort("Date created", True, "Newest first", "Oldest first"),
-    "last_run": Sort("Latest run", True, "Most recent first", "Longest ago first"),
-    "status": Sort("Result", False, "Problems first", "Passed first"),
-    "duration": Sort("Run time", True, "Longest first", "Shortest first"),
-    "steps": Sort("Number of steps", True, "Most first", "Fewest first"),
+    "name": Sort(later("Name"), False, later("A to Z"), later("Z to A")),
+    "created": Sort(
+        later("Date created"), True, later("Newest first"), later("Oldest first")
+    ),
+    "last_run": Sort(
+        later("Latest run"),
+        True,
+        later("Most recent first"),
+        later("Longest ago first"),
+    ),
+    "status": Sort(
+        later("Result"), False, later("Problems first"), later("Passed first")
+    ),
+    "duration": Sort(
+        later("Run time"), True, later("Longest first"), later("Shortest first")
+    ),
+    "steps": Sort(
+        later("Number of steps"), True, later("Most first"), later("Fewest first")
+    ),
 }
 DEFAULT_SORT = "name"
 # Results a card can be filtered by, in the order problems are sorted first.
 STATUSES: dict[str, str] = {
-    "failed": "Failed",
-    "error": "Could not run",
-    "stopped": "Stopped",
-    NEVER: "Never run",
-    "passed": "Passed",
+    "failed": later("Failed"),
+    "error": later("Could not run"),
+    "stopped": later("Stopped"),
+    NEVER: later("Never run"),
+    "passed": later("Passed"),
 }
 # Other things a card can be filtered by.
 MARKS: dict[str, str] = {
-    "favorite": "Favourite",
-    "permanent": "Permanent",
-    "personal": "Personal",
-    "free": "Free description",
-    "to_compile": "Needs compile",
-    "rows": "Has data rows",
-    "accessibility": "Checks accessibility",
+    "favorite": later("Favourite"),
+    "permanent": later("Permanent"),
+    "personal": later("Personal"),
+    "free": later("Free description"),
+    "to_compile": later("Needs compile"),
+    "rows": later("Has data rows"),
+    "accessibility": later("Checks accessibility"),
 }
 
 

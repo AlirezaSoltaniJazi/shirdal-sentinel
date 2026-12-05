@@ -11,14 +11,15 @@ from sentinel import app_data, devices
 from sentinel.app_data import DATABASE, PREFERENCES, Entry, Listing, Reach, Result
 from sentinel.devices import Device
 from sentinel.ui.components.live import back_to_devices
-from sentinel.ui.layout import header, page_body, page_title
+from sentinel.ui.layout import header, named, page_body, page_title
+from sentinel.i18n import later, t, t_n
 
 EVERY_S = 5.0  # how often the page looks again when it is told to keep looking
 CELL_LIMIT = 300  # how many characters of one value a row shows
 GROUPS = (
-    (DATABASE, "Databases", "storage"),
-    (PREFERENCES, "Preferences", "tune"),
-    ("", "Other files", "description"),
+    (DATABASE, later("Databases"), "storage"),
+    (PREFERENCES, later("Preferences"), "tune"),
+    ("", later("Other files"), "description"),
 )
 
 
@@ -30,10 +31,10 @@ def matching(entries: list[Entry], words: str) -> list[Entry]:
 
 def grouped(entries: list[Entry]) -> list[tuple[str, str, list[Entry]]]:
     """The files under their headings: databases, preferences, the rest."""
-    named = {DATABASE, PREFERENCES}
+    headed = {DATABASE, PREFERENCES}
     found = []
     for kind, title, icon in GROUPS:
-        own = [e for e in entries if (e.kind == kind if kind else e.kind not in named)]
+        own = [e for e in entries if (e.kind == kind if kind else e.kind not in headed)]
         if own:
             found.append((title, icon, own))
     return found
@@ -60,10 +61,41 @@ def as_rows(result: Result) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]
 def answer_note(result: Result) -> str:
     """One line about an answer: how many rows, and how long it took."""
     count = len(result.rows)
-    rows = f"{count} row{'' if count == 1 else 's'}"
+    rows = t_n(count, "{count} row", "{count} rows")
     if result.more:
-        rows = f"The first {count} rows; there are more"
+        rows = t("The first {count} rows; there are more", count=count)
     return f"{rows} · {result.ms} ms"
+
+
+def files_note(how: str, count: int, cut: bool) -> str:
+    """One line about the files of an app: how they are read, and how many."""
+    if cut:
+        files = t_n(
+            count,
+            "{count} file, and more that are not listed.",
+            "{count} files, and more that are not listed.",
+        )
+    else:
+        files = t_n(count, "{count} file.", "{count} files.")
+    return f"{t(how)} {files}"
+
+
+def table_note(table: app_data.Table) -> str:
+    """What a table or a view of a database is, for the tip of its button."""
+    columns = ", ".join(table.columns) or t("no columns")
+    if table.kind == "view":
+        return t_n(
+            table.rows,
+            "View with {count} row: {columns}",
+            "View with {count} rows: {columns}",
+            columns=columns,
+        )
+    return t_n(
+        table.rows,
+        "Table with {count} row: {columns}",
+        "Table with {count} rows: {columns}",
+        columns=columns,
+    )
 
 
 class AppDataPage:  # pylint: disable=too-many-instance-attributes
@@ -76,7 +108,7 @@ class AppDataPage:  # pylint: disable=too-many-instance-attributes
         self.running: list[Device] = []
         self.way: Reach | None = None
         self.found = Listing()
-        self.note = "Looking for the devices that are running…"
+        self.note = t("Looking for the devices that are running…")
         self.words = ""
         self.entry: Entry | None = None
         self.local: Path | None = None
@@ -125,12 +157,12 @@ class AppDataPage:  # pylint: disable=too-many-instance-attributes
         self.way, self.found, self.entry, self.local = None, Listing(), None, None
         if device is None:
             self.note = (
-                "Choose a device that is running."
+                t("Choose a device that is running.")
                 if self.running
-                else "No device is running. Start one on the Devices page."
+                else t("No device is running. Start one on the Devices page.")
             )
         elif not self.app:
-            self.note = "Choose an app, or type the id of one."
+            self.note = t("Choose an app, or type the id of one.")
         else:
             self.way, self.note = await run.io_bound(
                 app_data.reach, device, self.tools, self.app
@@ -138,9 +170,8 @@ class AppDataPage:  # pylint: disable=too-many-instance-attributes
         if self.way is not None:
             self.found = await run.io_bound(app_data.listing, self.way, self.tools)
             count = len(self.found.entries)
-            more = ", and more that are not listed" if self.found.cut else ""
-            self.note = self.found.problem or (
-                f"{self.way.how} {count} file{'' if count == 1 else 's'}{more}."
+            self.note = self.found.problem or files_note(
+                self.way.how, count, self.found.cut
             )
         self.files.refresh()
         first = [e for e in self.found.entries if e.kind == DATABASE][:1]
@@ -197,7 +228,7 @@ class AppDataPage:  # pylint: disable=too-many-instance-attributes
 
     def of_table(self, name: str) -> None:
         """Write the query that shows a table, and run it."""
-        table = next((t for t in self.tables if t.name == name), None)
+        table = next((one for one in self.tables if one.name == name), None)
         box = self.pickers.get("query")
         if table is not None and box is not None:
             box.set_value(table.select())
@@ -212,7 +243,7 @@ class AppDataPage:  # pylint: disable=too-many-instance-attributes
     def save_rows(self) -> None:
         """Hand the rows of the answer to the person, as CSV."""
         if self.result is None or not self.result.columns or self.entry is None:
-            ui.notify("There are no rows to save", type="warning")
+            ui.notify(t("There are no rows to save"), type="warning")
             return
         name = f"{Path(self.entry.name).stem}.csv"
         ui.download.content(app_data.to_csv(self.result), name, "text/csv")
@@ -229,10 +260,12 @@ class AppDataPage:  # pylint: disable=too-many-instance-attributes
         ui.label(self.note).classes("text-sm s-muted s-wrap")
         entries = matching(self.found.entries, self.words)
         if self.found.entries and not entries:
-            ui.label("No file has these words in its path.").classes("text-sm s-muted")
+            ui.label(t("No file has these words in its path.")).classes(
+                "text-sm s-muted"
+            )
         for title, icon, own in grouped(entries):
             folded = ui.expansion(
-                f"{title} ({len(own)})", icon=icon, value=len(own) <= 40
+                f"{t(title)} ({len(own)})", icon=icon, value=len(own) <= 40
             ).classes("w-full")
             with folded:
                 for entry in own:
@@ -245,7 +278,8 @@ class AppDataPage:  # pylint: disable=too-many-instance-attributes
             + ("bg-primary text-white" if chosen else "viz-row")
         )
         row.on("click", lambda: self.show(entry))
-        row.props(f'role="button" tabindex="0" aria-label="Open {entry.path}"')
+        row.props('role="button" tabindex="0"')
+        named(row, t("Open {path}", path=entry.path))
         row.on("keydown.enter", lambda: self.show(entry))
         with row:
             with ui.column().classes("gap-0 grow min-w-0"):
@@ -263,20 +297,24 @@ class AppDataPage:  # pylint: disable=too-many-instance-attributes
         entry = self.entry
         if entry is None:
             ui.label(
-                "Choose a file to see what is in it."
+                t("Choose a file to see what is in it.")
                 if self.found.entries
-                else "Nothing to show yet."
+                else t("Nothing to show yet.")
             ).classes("text-sm s-muted")
             return
         with ui.row().classes("w-full items-center justify-between no-wrap gap-3"):
             with ui.column().classes("gap-0 min-w-0"):
                 ui.label(entry.path).classes("text-base font-semibold s-wrap")
                 ui.label(
-                    f"{app_data.size_text(entry.size)} · written {entry.when} · "
-                    "a copy: nothing on the device is changed from here"
+                    t(
+                        "{size_text} · written {when} · a copy: nothing on the device "
+                        "is changed from here",
+                        size_text=app_data.size_text(entry.size),
+                        when=entry.when,
+                    )
                 ).classes("text-xs s-muted s-wrap")
             if self.local is not None:
-                ui.button("Download", icon="download", on_click=self.download).props(
+                ui.button(t("Download"), icon="download", on_click=self.download).props(
                     "flat no-caps dense"
                 )
         if self.local is None:
@@ -293,12 +331,14 @@ class AppDataPage:  # pylint: disable=too-many-instance-attributes
             )
             if more:
                 ui.label(
-                    "Only the beginning is shown. Download it for the rest."
+                    t("Only the beginning is shown. Download it for the rest.")
                 ).classes("text-xs s-muted")
         else:
             ui.label(
-                "This file is not text, so it is not shown. Download it to open "
-                "it with a program that reads it."
+                t(
+                    "This file is not text, so it is not shown. Download it to open "
+                    "it with a program that reads it."
+                )
             ).classes("text-sm s-muted")
 
     def _preferences(self, local: Path) -> None:
@@ -307,9 +347,9 @@ class AppDataPage:  # pylint: disable=too-many-instance-attributes
             ui.label(problem).classes("text-sm text-negative")
             return
         columns = [
-            {"name": "name", "label": "Name", "field": "name", "align": "left"},
-            {"name": "kind", "label": "Is a", "field": "kind", "align": "left"},
-            {"name": "value", "label": "Value", "field": "value", "align": "left"},
+            {"name": "name", "label": t("Name"), "field": "name", "align": "left"},
+            {"name": "kind", "label": t("Is a"), "field": "kind", "align": "left"},
+            {"name": "value", "label": t("Value"), "field": "value", "align": "left"},
         ]
         rows = [
             {"name": one.name, "kind": one.kind, "value": one.value[:CELL_LIMIT]}
@@ -317,9 +357,9 @@ class AppDataPage:  # pylint: disable=too-many-instance-attributes
         ]
         table = ui.table(columns=columns, rows=rows, row_key="name")
         table.props(
-            'flat dense wrap-cells :rows-per-page-options="[0]" hide-pagination '
-            'no-data-label="It holds nothing"'
+            'flat dense wrap-cells :rows-per-page-options="[0]" hide-pagination'
         ).classes("w-full s-mono text-xs")
+        table.props["no-data-label"] = t("It holds nothing")
 
     def _database(self) -> None:
         if self.problem:
@@ -331,12 +371,9 @@ class AppDataPage:  # pylint: disable=too-many-instance-attributes
                     f"{table.name} · {table.rows}",
                     on_click=lambda name=table.name: self.of_table(name),
                 ).props("outline dense no-caps size=sm")
-                chip.tooltip(
-                    f"{'View' if table.kind == 'view' else 'Table'} with "
-                    f"{table.rows} rows: {', '.join(table.columns) or 'no columns'}"
-                )
+                chip.tooltip(table_note(table))
         box = ui.textarea(
-            "A query, in SQL",
+            t("A query, in SQL"),
             value=self.sql,
             on_change=lambda event: setattr(self, "sql", event.value or ""),
         ).props('outlined dense autogrow input-class="s-mono text-sm"')
@@ -345,12 +382,12 @@ class AppDataPage:  # pylint: disable=too-many-instance-attributes
         box.on("keydown.ctrl.enter", self.ask)
         box.on("keydown.meta.enter", self.ask)
         with ui.row().classes("w-full items-center gap-2"):
-            ui.button("Run", icon="play_arrow", on_click=self.ask).props(
+            ui.button(t("Run"), icon="play_arrow", on_click=self.ask).props(
                 "unelevated no-caps color=primary"
-            ).tooltip("Ctrl+Enter, or ⌘ Enter, runs it too")
-            ui.button("Save rows", icon="download", on_click=self.save_rows).props(
+            ).tooltip(t("Ctrl+Enter, or ⌘ Enter, runs it too"))
+            ui.button(t("Save rows"), icon="download", on_click=self.save_rows).props(
                 "flat no-caps"
-            ).tooltip("The rows of the answer, as CSV")
+            ).tooltip(t("The rows of the answer, as CSV"))
         self.answer()
 
     @ui.refreshable
@@ -368,9 +405,9 @@ class AppDataPage:  # pylint: disable=too-many-instance-attributes
         columns, rows = as_rows(result)
         table = ui.table(columns=columns, rows=rows, row_key="_row")
         table.props(
-            'flat dense virtual-scroll :rows-per-page-options="[0]" hide-pagination '
-            'no-data-label="No rows"'
+            'flat dense virtual-scroll :rows-per-page-options="[0]" hide-pagination'
         )
+        table.props["no-data-label"] = t("No rows")
         table.classes("w-full s-mono text-xs").style("max-height: 55vh")
 
     def _pickers(self) -> None:
@@ -385,23 +422,25 @@ class AppDataPage:  # pylint: disable=too-many-instance-attributes
                     self.app = event.value or ""
                     ui.timer(0.01, self.load, once=True)
 
-            self.pickers["device"] = ui.select({}, label="Device", on_change=device)
+            self.pickers["device"] = ui.select({}, label=t("Device"), on_change=device)
             self.pickers["device"].props("outlined dense options-dense").style(
                 "width: 260px"
             )
             self.pickers["app"] = ui.select(
                 [],
-                label="App",
+                label=t("App"),
                 with_input=True,
                 new_value_mode="add-unique",
                 on_change=app,
             ).props("outlined dense options-dense")
             self.pickers["app"].style("width: 340px").tooltip(
-                "The apps installed on the device. Type the id of any other: "
-                "its package on Android, its bundle id on iOS."
+                t(
+                    "The apps installed on the device. Type the id of any other: "
+                    "its package on Android, its bundle id on iOS."
+                )
             )
             words = ui.input(
-                "Files with",
+                t("Files with"),
                 on_change=lambda event: (
                     setattr(self, "words", event.value or ""),
                     self.files.refresh(),
@@ -414,15 +453,18 @@ class AppDataPage:  # pylint: disable=too-many-instance-attributes
         with page_body("max-w-7xl"):
             back_to_devices()
             with ui.row().classes("w-full items-center justify-between"):
-                page_title("App data")
+                page_title(t("App data"))
                 with ui.row().classes("items-center gap-3"):
-                    keep = ui.switch("Keep looking").tooltip(
-                        f"Copy the open file again every {EVERY_S:g} seconds and "
-                        "run the same query: what the app keeps, as it changes"
+                    keep = ui.switch(t("Keep looking")).tooltip(
+                        t(
+                            "Copy the open file again every {every_s:g} seconds and "
+                            "run the same query: what the app keeps, as it changes",
+                            every_s=EVERY_S,
+                        )
                     )
-                    ui.button("Look again", icon="refresh", on_click=self.again).props(
-                        "flat no-caps"
-                    )
+                    ui.button(
+                        t("Look again"), icon="refresh", on_click=self.again
+                    ).props("flat no-caps")
             self._pickers()
             with ui.row().classes("w-full items-start gap-4 no-wrap"):
                 with (

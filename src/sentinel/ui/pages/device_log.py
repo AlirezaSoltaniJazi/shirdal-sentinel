@@ -9,6 +9,7 @@ from sentinel.device_logs import LEVELS, Filter, LogLine, LogStream
 from sentinel.devices import Device
 from sentinel.ui.components.live import live_head, offer_running, toggle_pause
 from sentinel.ui.layout import header, page_body
+from sentinel.i18n import t
 
 SHOWN_LINES = 2000  # how many lines the page holds at once
 # How each level reads on the page.
@@ -74,14 +75,14 @@ class LogPage:
         device = self.device
         if device is None:
             self._say(
-                "Choose a device that is running."
+                t("Choose a device that is running.")
                 if self.running
-                else "No device is running. Start one on the Devices page."
+                else t("No device is running. Start one on the Devices page.")
             )
             return
         self.stream = LogStream(device, self.tools)
         problem = await run.io_bound(self.stream.start)
-        self._say(problem or f"Following the log of {device.name}.")
+        self._say(problem or t("Following the log of {name}.", name=device.name))
         if self.app is not None:
             apps = await run.io_bound(device_logs.apps_of, device, self.tools)
             self.app.set_options(apps)
@@ -127,7 +128,7 @@ class LogPage:
             self.stream.lines_after(0) if self.stream else [], self.wanted, 10**9
         )
         if device is None or not lines:
-            ui.notify("There are no lines to save", type="warning")
+            ui.notify(t("There are no lines to save"), type="warning")
             return
         text = "\n".join(line.text() for line in lines) + "\n"
         ui.download.content(text, file_name(device, self.wanted.app), "text/plain")
@@ -145,38 +146,40 @@ class LogPage:
                 self.chosen = event.value or ""
                 ui.timer(0.01, self.follow, once=True)
 
-            self.picker = ui.select({}, label="Device", on_change=choose)
+            self.picker = ui.select({}, label=t("Device"), on_change=choose)
             self.picker.props("outlined dense options-dense").style("width: 260px")
             self.app = ui.select(
                 [],
-                label="App",
+                label=t("App"),
                 with_input=True,
                 new_value_mode="add-unique",
                 clearable=True,
                 on_change=lambda event: self.filter(app=event.value or ""),
             ).props("outlined dense options-dense")
             self.app.style("width: 280px").tooltip(
-                "Only what this app wrote: its package on Android, its name on "
-                "iOS. Type part of a name to see every app that has it."
+                t(
+                    "Only what this app wrote: its package on Android, its name on "
+                    "iOS. Type part of a name to see every app that has it."
+                )
             )
             ui.select(
-                LEVELS,
+                {key: t(label) for key, label in LEVELS.items()},
                 value="V",
-                label="This serious, or more",
+                label=t("This serious, or more"),
                 on_change=lambda event: self.filter(level=event.value or "V"),
             ).props("outlined dense options-dense").style("width: 190px")
             words = ui.input(
-                "Words", on_change=lambda event: self.filter(words=event.value or "")
+                t("Words"), on_change=lambda event: self.filter(words=event.value or "")
             )
             words.props("outlined dense clearable debounce=300").classes("grow")
-            words.tooltip("Only lines that have every one of these words")
+            words.tooltip(t("Only lines that have every one of these words"))
 
     def build(self) -> None:
         """Lay out the page."""
         with page_body("max-w-7xl"):
-            live_head("Device log", self.pause, self.clear, self.save)
+            live_head(t("Device log"), self.pause, self.clear, self.save)
             self._filters()
-            self.note = ui.label("Looking for the devices that are running…")
+            self.note = ui.label(t("Looking for the devices that are running…"))
             self.note.classes("text-sm s-muted")
             self.view = ui.log(max_lines=SHOWN_LINES)
             self.view.classes("w-full s-mono text-xs").style(

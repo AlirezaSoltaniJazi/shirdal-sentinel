@@ -5,6 +5,7 @@ from typing import Any
 
 from nicegui import app, ui
 
+from sentinel.i18n import later, t
 from sentinel.testdata import (
     COUNTRIES,
     DEFAULT_COUNTRY,
@@ -18,26 +19,28 @@ from sentinel.ui.layout import header, page_body, page_title
 from sentinel.ui.services import get_settings
 from sentinel.variables import open_store
 
-_VARIABLES = "Variables"
-_MADE_UP = "Made-up person"
+# The two tabs. The English name is also what the browser keeps for the tab
+# that was open, so it stays the same in every language.
+_VARIABLES = later("Variables")
+_MADE_UP = later("Made-up person")
 
 
 def _copy(value: str, what: str) -> None:
     ui.clipboard.write(value)
-    ui.notify(f"{what} copied", type="positive", timeout=1200)
+    ui.notify(t("{what} copied", what=what), type="positive", timeout=1200)
 
 
 def _row(label: str, value: str, extra: tuple[str, str] | None = None) -> None:
     """One generated value with its Copy button; ``extra`` adds a second one."""
     with ui.row().classes("w-full items-center gap-3 no-wrap py-2 viz-row"):
         ui.label(label).classes("text-sm s-muted shrink-0").style("width: 150px")
-        ui.label(value or "(none in this country)").classes("grow s-mono s-wrap")
+        ui.label(value or t("(none in this country)")).classes("grow s-mono s-wrap")
         if extra is not None:
             ui.button(extra[0], on_click=lambda: _copy(extra[1], label)).props(
                 "flat dense no-caps"
-            ).tooltip("Copy the number without the country's code")
+            ).tooltip(t("Copy the number without the country's code"))
         ui.button(
-            "Copy", icon="content_copy", on_click=lambda: _copy(value, label)
+            t("Copy"), icon="content_copy", on_click=lambda: _copy(value, label)
         ).props("flat dense no-caps").set_enabled(bool(value))
 
 
@@ -46,7 +49,7 @@ def page_testdata() -> None:
     """Variables per environment, and a generator of made-up test data."""
     header("Test data")
     with page_body():
-        page_title("Test data")
+        page_title(t("Test data"))
         shown = app.storage.user.get("testdata_tab")
         if shown not in (_VARIABLES, _MADE_UP):
             shown = _VARIABLES
@@ -54,8 +57,8 @@ def page_testdata() -> None:
             value=shown,
             on_change=lambda event: app.storage.user.update(testdata_tab=event.value),
         ) as tabs:
-            ui.tab(_VARIABLES)
-            ui.tab(_MADE_UP)
+            ui.tab(_VARIABLES, label=t(_VARIABLES))
+            ui.tab(_MADE_UP, label=t(_MADE_UP))
         tabs.props("dense no-caps align=left").classes("w-full")
         with ui.tab_panels(tabs, value=shown).classes("w-full bg-transparent"):
             with ui.tab_panel(_VARIABLES).classes("p-0 gap-4"):
@@ -99,28 +102,33 @@ def _made_up() -> None:
         data = made["data"]
         with ui.card().classes("w-full p-4 gap-0"):
             for key, label in FIELDS.items():
-                local = ("No code", data["phone_local"]) if key == "phone" else None
-                _row(label, data[key], local)
+                local = (t("No code"), data["phone_local"]) if key == "phone" else None
+                _row(t(label), data[key], local)
 
     with ui.column().classes("w-full gap-4"):
         ui.label(
-            "A made-up person for filling in forms: a name, an address and a phone "
-            "number as the country writes them. Nothing here belongs to a real "
-            "person on purpose. E-mail addresses use a domain kept for examples, "
-            "so no real inbox gets your test mail; put in your own domain if you "
-            "need to receive it."
+            t(
+                "A made-up person for filling in forms: a name, an address and a phone "
+                "number as the country writes them. Nothing here belongs to a real "
+                "person on purpose. E-mail addresses use a domain kept for examples, "
+                "so no real inbox gets your test mail; put in your own domain if you "
+                "need to receive it."
+            )
         ).classes("text-sm s-muted max-w-2xl")
         with ui.card().classes("w-full p-4"):
             with ui.row().classes("w-full items-center gap-3"):
                 ui.select(
-                    {key: f"{info.label} · {key}" for key, info in COUNTRIES.items()},
+                    {
+                        key: f"{t(info.label)} · {key}"
+                        for key, info in COUNTRIES.items()
+                    },
                     value=chosen["country"],
-                    label="Country and language",
+                    label=t("Country and language"),
                     with_input=True,
                     on_change=lambda event: choose("country", event.value),
                 ).props("outlined dense options-dense").style("width: 320px")
                 ui.number(
-                    "Random number length",
+                    t("Random number length"),
                     value=chosen["digits"],
                     min=1,
                     max=MAX_DIGITS,
@@ -128,7 +136,7 @@ def _made_up() -> None:
                     on_change=lambda event: choose("digits", event.value),
                 ).props("outlined dense").style("width: 190px")
                 ui.input(
-                    "E-mail domain",
+                    t("E-mail domain"),
                     value=chosen["domain"],
                     on_change=lambda event: choose(
                         "domain", (event.value or "").strip()
@@ -136,14 +144,14 @@ def _made_up() -> None:
                 ).props("outlined dense debounce=400").style("width: 220px")
                 ui.space()
                 ui.button(
-                    "Copy all",
+                    t("Copy all"),
                     icon="content_copy",
                     on_click=lambda: _copy(
                         json.dumps(made["data"], ensure_ascii=False, indent=2),
-                        "Everything",
+                        t("Everything"),
                     ),
-                ).props("flat no-caps").tooltip("Every value at once, as JSON")
-                ui.button("Generate again", icon="refresh", on_click=renew).props(
+                ).props("flat no-caps").tooltip(t("Every value at once, as JSON"))
+                ui.button(t("Generate again"), icon="refresh", on_click=renew).props(
                     "unelevated no-caps"
                 )
         made["data"] = generate(chosen["country"], chosen["digits"], chosen["domain"])
