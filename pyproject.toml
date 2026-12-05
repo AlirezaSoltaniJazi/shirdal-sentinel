@@ -1,6 +1,6 @@
 [project]
 name = "shirdal-sentinel"
-version = "1.22.2"
+version = "1.23.0"
 description = "Agentic browser testing: write test cards in plain English, Claude compiles them once, pytest replays them."
 readme = "README.md"
 requires-python = ">=3.14"
