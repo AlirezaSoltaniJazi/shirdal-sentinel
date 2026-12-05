@@ -40,6 +40,24 @@ _SEEN = {
     ),
 }
 Rgb = tuple[float, float, float]
+# Colours that mark a kind and carry no verdict: the type of a step, how bad
+# a finding is. Each for a light page and for a dark one, where it is read.
+MARKS: dict[str, tuple[str, str]] = {
+    "navigate": ("#0369a1", "#38bdf8"),
+    "action": ("#4338ca", "#a5b4fc"),
+    "assert": ("#0f766e", "#2dd4bf"),
+    "accessibility": ("#7e22ce", "#c084fc"),
+    "extract": ("#92400e", "#fbbf24"),
+    "request": ("#be123c", "#fb7185"),
+    "localization": ("#be185d", "#f472b6"),
+    "serious": ("#c2410c", "#fb923c"),
+    "moderate": ("#92400e", "#fbbf24"),
+}
+
+
+def mark(name: str) -> str:
+    """What the styles call the colour that marks a kind."""
+    return f"var(--s-mark-{name})"
 
 
 @dataclass(frozen=True)
@@ -157,6 +175,13 @@ def signals_css(signal_set: SignalSet) -> str:
         f"body {{ {variables(signal_set.light)} }}\n"
         f"body.body--dark {{ {variables(signal_set.dark)} }}\n"
     )
+
+
+def marks_css() -> str:
+    """The style sheet of the colours that mark a kind."""
+    light = " ".join(f"--s-mark-{name}: {pair[0]};" for name, pair in MARKS.items())
+    dark = " ".join(f"--s-mark-{name}: {pair[1]};" for name, pair in MARKS.items())
+    return f"body {{ {light} }}\nbody.body--dark {{ {dark} }}\n"
 
 
 def tint(colour: str) -> str:

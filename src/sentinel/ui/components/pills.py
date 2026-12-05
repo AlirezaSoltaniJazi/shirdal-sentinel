@@ -1,6 +1,6 @@
 """Small coloured labels: run status, step type and step state."""
 
-from sentinel.ui.colour_vision import BAD, BUSY, GOOD, IDLE, WARN, tint
+from sentinel.ui.colour_vision import BAD, BUSY, GOOD, IDLE, WARN, mark, tint
 
 _STATUS: dict[str, tuple[str, str, str]] = {
     # key: (label, text colour, icon)
@@ -13,12 +13,8 @@ _STATUS: dict[str, tuple[str, str, str]] = {
     "never": ("Never run", IDLE, "radio_button_unchecked"),
 }
 TYPE_HEX: dict[str, str] = {
-    "navigate": "#0284c7",
-    "action": "#4f46e5",
-    "assert": "#0d9488",
-    "accessibility": "#9333ea",
-    "extract": "#b45309",
-    "request": "#be123c",
+    name: mark(name)
+    for name in ("navigate", "action", "assert", "accessibility", "extract", "request")
 }
 TYPE_LABELS: dict[str, str] = {
     "navigate": "Navigate",
@@ -39,13 +35,13 @@ TYPE_ICONS: dict[str, str] = {
 # Checks a run adds by itself. They are not step types, so a step cannot be one.
 CHECK_TYPES: dict[str, tuple[str, str, str]] = {
     # key: (label, colour, icon)
-    "accessibility": ("Accessibility", "#9333ea", "accessibility_new"),
-    "localization": ("Localization", "#be185d", "translate"),
+    "accessibility": ("Accessibility", mark("accessibility"), "accessibility_new"),
+    "localization": ("Localization", mark("localization"), "translate"),
 }
 LEVEL_HEX: dict[str, str] = {
     "untranslated": BAD,
-    "content": "#d97706",
-    "format": "#0284c7",
+    "content": mark("moderate"),
+    "format": mark("navigate"),
 }
 _STATE: dict[str, tuple[str, str, str]] = {
     # key: (label, colour, tooltip)
@@ -62,7 +58,7 @@ _STATE: dict[str, tuple[str, str, str]] = {
     ),
     "rule": (
         "No AI needed",
-        "#0284c7",
+        mark("navigate"),
         "Worked out by rules on every run. Costs nothing.",
     ),
 }
@@ -71,8 +67,8 @@ STATUS_LABELS: dict[str, str] = {key: value[0] for key, value in _STATUS.items()
 STATUS_ICONS: dict[str, str] = {key: value[2] for key, value in _STATUS.items()}
 IMPACT_HEX: dict[str, str] = {
     "critical": BAD,
-    "serious": "#ea580c",
-    "moderate": "#d97706",
+    "serious": mark("serious"),
+    "moderate": mark("moderate"),
     "minor": IDLE,
 }
 

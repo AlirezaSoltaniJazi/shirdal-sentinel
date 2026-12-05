@@ -21,7 +21,7 @@ from sentinel.profiles import (
 from sentinel.ui.components.board_filters import chip_row, chips_to_show
 from sentinel.ui.components.confirm import confirm
 from sentinel.ui.components.profile_form import profile_form
-from sentinel.ui.layout import header, page_body
+from sentinel.ui.layout import header, page_body, page_title
 from sentinel.ui.list_filters import PROFILE_USES, filter_profiles
 from sentinel.ui.services import get_cards, get_settings
 
@@ -208,7 +208,7 @@ def page_profiles() -> None:
             profile_list.refresh()
 
     with page_body():
-        ui.label("Browser profiles").classes("text-2xl font-bold")
+        page_title("Browser profiles")
         ui.label(
             "A profile keeps cookies and logins between runs. Open it once, sign in by "
             "hand, close the window, then choose the profile in a card's settings. "

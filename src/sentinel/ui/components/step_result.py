@@ -6,6 +6,7 @@ from sentinel.ui.colour_vision import IDLE
 from sentinel.ui.components.exchange import exchange_view
 from sentinel.ui.components.findings import findings
 from sentinel.ui.components.pills import CHECK_TYPES, STATUS_HEX
+from sentinel.ui.layout import pressable
 
 
 def format_duration(milliseconds: int) -> str:
@@ -74,9 +75,9 @@ def step_result(result: dict[str, Any], run_id: str | None) -> None:
                     "skipped": "Screenshot of what was already there",
                 }.get(status, "Screenshot at the moment it failed")
                 ui.label(caption).classes("text-xs s-muted")
-                ui.image(source).classes("rounded cursor-pointer").style(
-                    "width: 280px; border: 1px solid var(--s-border)"
-                ).on("click", dialog.open)
+                small = ui.image(source).classes("rounded cursor-pointer")
+                small.style("width: 280px; border: 1px solid var(--s-border)")
+                pressable(small, f"{caption}: show it larger", dialog.open)
 
 
 def check_panel(scan: dict[str, Any], run_id: str | None) -> None:

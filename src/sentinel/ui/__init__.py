@@ -32,6 +32,40 @@ body.body--light, body.body--dark {
     .text-positive { color: var(--s-good) !important; }
     .text-negative { color: var(--s-bad) !important; }
     .text-warning { color: var(--s-warn) !important; }
+    /* Quasar's greys are too pale on one side or the other. */
+    .text-grey, .text-grey-6, .text-grey-7, .text-grey-8 {
+        color: var(--s-muted) !important;
+    }
+    /* What the keyboard is on shows: Quasar takes the outline away. */
+    :focus-visible { outline: 2px solid var(--s-accent) !important; outline-offset: 2px; }
+    .q-field__native:focus-visible, .q-field__input:focus-visible {
+        outline: none !important;  /* a field shows it with its own frame */
+    }
+}
+/* The first stop of the Tab key, seen only while the keyboard is on it. */
+.s-skip {
+    position: absolute; left: 8px; top: -60px; z-index: 10000; padding: 8px 14px;
+    border-radius: 8px; background: var(--s-surface); color: var(--s-accent);
+    border: 2px solid var(--s-accent); font-weight: 600;
+}
+.s-skip:focus { top: 8px; }
+#s-main:focus { outline: none; }
+/* The name of a tile is a link that looks like the name. */
+.s-name-link { color: inherit; text-decoration: none; display: block; }
+.s-name-link:hover { text-decoration: underline; }
+/* A cell of a table that opens its row. */
+.s-row-open {
+    background: none; border: 0; padding: 0; margin: 0; color: inherit; font: inherit;
+    cursor: pointer; display: block; max-width: 100%; text-align: left;
+}
+/* Comments in a block of code are read too. */
+.codehilite .c, .codehilite .c1, .codehilite .cm, .codehilite .ch {
+    color: var(--s-muted) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    .s-fade { animation: none !important; }
+    .s-tile { transition: none !important; }
+    .s-tile:hover { transform: none !important; }
 }
 .s-accent { color: var(--s-accent); }
 /* A link in the text. A link with a class of its own keeps that class's colour. */

@@ -332,11 +332,15 @@ class CardEditor:
         self.timer = ui.timer(0.4, self.tick, active=self.running)
 
     def _title_row(self) -> None:
+        # The name is a field to type in, so the page's heading is said apart.
+        heading = ui.label(self.card.name or "Card").classes("sr-only")
+        heading.props('role="heading" aria-level="1"')
         with ui.row().classes("w-full items-center gap-3 no-wrap"):
             name = ui.input(value=self.card.name, placeholder="Card name")
             name.props("borderless dense input-class='text-2xl font-bold'").classes(
                 "grow"
             )
+            name.props('aria-label="Card name"')
             name.on_value_change(lambda event: setattr(self.card, "name", event.value))
             info = PLATFORMS[self.card.platform]
             ui.label(f"{info.label} card").classes("s-pill s-muted shrink-0").tooltip(

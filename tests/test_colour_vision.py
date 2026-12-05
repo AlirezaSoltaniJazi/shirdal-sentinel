@@ -8,11 +8,14 @@ from sentinel.ui.colour_vision import (
     GOOD,
     HABIT,
     KINDS,
+    MARKS,
     SAFE,
     WARN,
     SignalSet,
     apart,
     least_apart,
+    mark,
+    marks_css,
     seen_by,
     signals_css,
     tint,
@@ -86,3 +89,16 @@ def test_a_result_is_told_by_colour_icon_and_word() -> None:
     for status in ("passed", "failed", "error"):
         assert STATUS_ICONS[status] and STATUS_LABELS[status]
     assert len({STATUS_ICONS[key] for key in ("passed", "failed", "error")}) == 3
+
+
+def test_the_colours_that_mark_a_kind_are_read_on_every_theme() -> None:
+    for name, (light, dark) in MARKS.items():
+        for theme in THEMES.values():
+            for colour, palette in ((light, theme.light), (dark, theme.dark)):
+                for ground in (palette.page, palette.surface, palette.code):
+                    assert contrast(colour, ground) >= AA, (name, theme.key, ground)
+        assert mark(name) == f"var(--s-mark-{name})"
+    light_line, dark_line = marks_css().strip().splitlines()
+    assert f"--s-mark-navigate: {MARKS['navigate'][0]};" in light_line
+    assert dark_line.startswith("body.body--dark {")
+    assert f"--s-mark-serious: {MARKS['serious'][1]};" in dark_line

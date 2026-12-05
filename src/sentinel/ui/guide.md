@@ -789,6 +789,10 @@ demo app that comes with Sentinel and runs against it.
   side, turned with the switch in the top bar. The choice is kept for your
   browser. **Colours for colour-blind people**, in the same place, shows
   passed in blue and failed in orange where they are green and red by habit.
+- **Keyboard.** Every page works without a mouse: Tab moves on, and its first
+  press shows **Skip to the content**. A card and a run open from their name.
+  In the Inspector, **Every element** lists what is on the picture, to pick
+  with Tab and Enter.
 - **System** shows the version of Sentinel and of everything it runs on, and
   can check whether newer versions exist. Its **Platform health check** says,
   for the web, Android and iOS, whether everything is installed that the

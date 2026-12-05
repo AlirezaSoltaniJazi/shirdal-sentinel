@@ -11,7 +11,7 @@ from sentinel import app_data, devices
 from sentinel.app_data import DATABASE, PREFERENCES, Entry, Listing, Reach, Result
 from sentinel.devices import Device
 from sentinel.ui.components.live import back_to_devices
-from sentinel.ui.layout import header, page_body
+from sentinel.ui.layout import header, page_body, page_title
 
 EVERY_S = 5.0  # how often the page looks again when it is told to keep looking
 CELL_LIMIT = 300  # how many characters of one value a row shows
@@ -414,7 +414,7 @@ class AppDataPage:  # pylint: disable=too-many-instance-attributes
         with page_body("max-w-7xl"):
             back_to_devices()
             with ui.row().classes("w-full items-center justify-between"):
-                ui.label("App data").classes("text-2xl font-bold")
+                page_title("App data")
                 with ui.row().classes("items-center gap-3"):
                     keep = ui.switch("Keep looking").tooltip(
                         f"Copy the open file again every {EVERY_S:g} seconds and "

@@ -54,7 +54,7 @@ def _command(command: str) -> None:
             "white-space: pre-wrap; overflow-wrap: anywhere"
         )
         ui.button(icon="content_copy", on_click=lambda: _copy(command)).props(
-            "flat dense round size=sm"
+            'flat dense round size=sm aria-label="Copy the command"'
         ).classes("s-muted").tooltip("Copy the command")
 
 

@@ -26,7 +26,7 @@ from sentinel.ui.components.locator_speed import ABOUT as SPEED_ABOUT
 from sentinel.ui.components.locator_speed import locator_speed
 from sentinel.ui.components.saved_elements import saved_elements
 from sentinel.ui.list_filters import LOCATOR_STATUSES, filter_elements
-from sentinel.ui.layout import header, page_body
+from sentinel.ui.layout import header, page_body, page_title
 from sentinel.ui.services import get_cards, get_locators, get_runs, get_settings
 
 _HISTORY_ROWS = 1000
@@ -260,7 +260,7 @@ def page_locators(tab: str = "") -> None:
     was learned."""
     refresh_badge = header("Locators")
     with page_body():
-        ui.label("Locators").classes("text-2xl font-bold")
+        page_title("Locators")
         count = len(get_locators().pending())
         first = first_tab(tab, count)
         with ui.tabs(value=first).props("no-caps dense inline-label") as tabs:
