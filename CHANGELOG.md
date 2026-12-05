@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.25.0] - 2026-12-05
+
 ### Added
 
 - **The web app without a mouse.** The first press of Tab shows **Skip to the
