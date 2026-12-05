@@ -94,6 +94,13 @@ ui.radio({key: t(label) for key, label in MODES.items()})
   `tests/test_guide_languages.py` fails when a translation lost a section, a
   table row or a piece of code; a translation whose sections differ from the
   English ones is not shown, and the English guide is.
+- The documentation has a folder per language, `docs/<code>/`, with an index,
+  `README.md`, of every page. A translated page keeps the code, the tables and
+  where the links of the English page lead; a link to a page not translated
+  yet goes to the English one, `../<page>.md`. A section other pages link to
+  keeps its English name as an anchor, `<a id="appearance"></a>`, above its
+  heading. `tests/test_docs_languages.py` checks all of this, and that every
+  language has the same pages. This page stays in English.
 
 ## Layout
 

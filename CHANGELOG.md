@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The documentation in thirteen languages, first pages.** Settings, the
+  browser and sessions, saved elements, iOS cards and recording a flow are
+  translated, each language under `docs/<code>/` with an index of every page.
+  A page not translated yet is linked in English. The README links each
+  language.
+
 ## [1.29.0] - 2026-12-05
 
 ### Added

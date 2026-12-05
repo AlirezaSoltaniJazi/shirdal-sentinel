@@ -1,0 +1,154 @@
+"""The documentation in other languages, under ``docs/<code>/``.
+
+A translated page keeps everything a reader copies or follows exactly as the
+English page has it: its code, its commands, its sections and tables, and
+where its links lead. A page that is not translated yet is linked in English.
+"""
+
+import re
+from collections import Counter
+from pathlib import Path
+
+import pytest
+
+from sentinel.i18n import DEFAULT, LANGUAGES
+
+ROOT = Path(__file__).resolve().parent.parent
+DOCS = ROOT / "docs"
+OTHERS = [code for code in LANGUAGES if code != DEFAULT]
+ENGLISH = sorted(path.name for path in DOCS.glob("*.md"))
+# For people who work on Sentinel's code, and so kept in English.
+UNTRANSLATED = {"development.md"}
+
+_FENCED = re.compile(r"^ *```.*?^ *```", re.S | re.M)
+_INLINE = re.compile(r"`[^`\n]+`")
+_LINK = re.compile(r"\]\(([^)\s]+)\)")
+_ANCHOR = re.compile(r'<a id="([a-z0-9-]+)"></a>')
+
+
+def pages(code: str) -> list[str]:
+    return sorted(p.name for p in (DOCS / code).glob("*.md") if p.name != "README.md")
+
+
+def fenced(text: str) -> list[str]:
+    return [
+        "\n".join(line.strip() for line in block.splitlines())
+        for block in _FENCED.findall(text)
+    ]
+
+
+def inline(text: str) -> Counter[str]:
+    return Counter(_INLINE.findall(_FENCED.sub("", text)))
+
+
+def shape(text: str) -> list[tuple[int, int]]:
+    """For each section, how many sub-headings and table rows it has."""
+    return [
+        (body.count("\n### "), body.count("\n|"))
+        for body in re.split(r"^## ", text, flags=re.M)
+    ]
+
+
+def anchors(path: Path) -> set[str]:
+    """The names a link can point to inside a page, as GitHub makes them."""
+    text = _FENCED.sub("", path.read_text(encoding="utf-8"))
+    names = set(_ANCHOR.findall(text))
+    for heading in re.findall(r"^#+ (.+)$", text, flags=re.M):
+        names.add(re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-"))
+    return names
+
+
+def links(path: Path) -> list[tuple[Path, str]]:
+    """Where the links of a page lead: a file of the repository and an anchor."""
+    found = []
+    for target in _LINK.findall(_FENCED.sub("", path.read_text(encoding="utf-8"))):
+        if "://" in target or target.startswith("#"):
+            continue
+        file, _, anchor = target.partition("#")
+        found.append(((path.parent / file).resolve(), anchor))
+    return found
+
+
+def as_english(target: Path, code: str) -> Path:
+    """The English page a link in a language's folder stands for."""
+    folder = (DOCS / code).resolve()
+    return DOCS.resolve() / target.name if target.parent == folder else target
+
+
+@pytest.mark.parametrize("code", OTHERS)
+def test_every_language_has_the_same_pages(code: str) -> None:
+    assert pages(code) == pages(OTHERS[0])
+    assert set(pages(code)) <= set(ENGLISH) - UNTRANSLATED
+
+
+@pytest.mark.parametrize(
+    ("code", "name"), [(code, name) for code in OTHERS for name in pages(code)]
+)
+def test_a_translated_page_keeps_what_the_english_one_has(code: str, name: str) -> None:
+    english = (DOCS / name).read_text(encoding="utf-8")
+    path = DOCS / code / name
+    text = path.read_text(encoding="utf-8")
+    assert text.endswith("\n") and not text.endswith("\n\n")
+    # The title is translated.
+    assert text.splitlines()[0].startswith("# ")
+    assert text.splitlines()[0] != english.splitlines()[0]
+    # Commands, code and the values a card is written with stay as they are.
+    assert fenced(text) == fenced(english)
+    assert inline(text) == inline(english), inline(text) ^ inline(english)
+    assert shape(text) == shape(english)
+    # And the words around them are not left in English.
+    prose = {
+        line.strip()
+        for line in _FENCED.sub("", english).splitlines()
+        if len(line.split()) > 4
+    }
+    kept = [
+        line for line in _FENCED.sub("", text).splitlines() if line.strip() in prose
+    ]
+    kept = [line for line in kept if not line.strip().startswith(("|", "`"))]
+    assert len(kept) <= 3, kept
+
+
+@pytest.mark.parametrize(
+    ("code", "name"), [(code, name) for code in OTHERS for name in pages(code)]
+)
+def test_a_translated_page_links_where_the_english_one_does(
+    code: str, name: str
+) -> None:
+    path = DOCS / code / name
+    ours = links(path)
+    for target, anchor in ours:
+        assert target.is_file(), target
+        if anchor:
+            assert anchor in anchors(target), (target, anchor)
+        # A page that is translated is linked in this language.
+        if target.parent == DOCS.resolve() and (DOCS / code / target.name).is_file():
+            pytest.fail(f"{target.name} is translated: link docs/{code}/{target.name}")
+    readme = (DOCS / code / "README.md").resolve()
+    theirs = Counter((as_english(t, code), a) for t, a in ours if t != readme)
+    english = Counter(
+        (t, a) for t, a in links(DOCS / name) if t != (ROOT / "README.md").resolve()
+    )
+    assert theirs == english
+
+
+@pytest.mark.parametrize("code", OTHERS)
+def test_a_translated_page_can_be_linked_by_its_english_names(code: str) -> None:
+    """A section other pages link to keeps its English name, as an anchor."""
+    for name in ENGLISH:
+        for target, anchor in links(DOCS / name):
+            translated = DOCS / code / target.name
+            if anchor and target.parent == DOCS.resolve() and translated.is_file():
+                assert anchor in anchors(translated), (translated, anchor)
+
+
+@pytest.mark.parametrize("code", OTHERS)
+def test_each_language_has_an_index_of_every_page(code: str) -> None:
+    index = DOCS / code / "README.md"
+    listed = links(index)
+    assert all(target.is_file() for target, _ in listed)
+    shown = sorted(target.name for target, _ in listed if target.suffix == ".md")
+    assert [n for n in shown if n != "README.md"] == ENGLISH
+    for target, _ in listed:
+        if target.name in pages(code):
+            assert target.parent == (DOCS / code).resolve(), target
