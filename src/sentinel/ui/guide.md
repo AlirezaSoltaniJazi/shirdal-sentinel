@@ -784,7 +784,9 @@ demo app that comes with Sentinel and runs against it.
   button.
 - **Search**, in the top bar, looks through cards, this guide, the pages of
   the app and the profiles.
-- **Settings › Appearance** chooses a theme: **Shirdal**, gold on black like
+- **Settings › Appearance** chooses the language of the web app, from
+  thirteen; pages that are not translated yet show in English. It also
+  chooses a theme: **Shirdal**, gold on black like
   the logo, or Indigo, Ocean, Plum or Slate. Each has a light and a dark
   side, turned with the switch in the top bar. The choice is kept for your
   browser. **Colours for colour-blind people**, in the same place, shows

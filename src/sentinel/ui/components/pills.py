@@ -1,16 +1,17 @@
 """Small coloured labels: run status, step type and step state."""
 
+from sentinel.i18n import later, t
 from sentinel.ui.colour_vision import BAD, BUSY, GOOD, IDLE, WARN, mark, tint
 
 _STATUS: dict[str, tuple[str, str, str]] = {
     # key: (label, text colour, icon)
-    "passed": ("Passed", GOOD, "check_circle"),
-    "failed": ("Failed", BAD, "cancel"),
-    "error": ("Could not run", WARN, "error"),
-    "skipped": ("Skipped", IDLE, "remove_circle_outline"),
-    "stopped": ("Stopped", IDLE, "stop_circle"),
-    "running": ("Running", BUSY, "sync"),
-    "never": ("Never run", IDLE, "radio_button_unchecked"),
+    "passed": (later("Passed"), GOOD, "check_circle"),
+    "failed": (later("Failed"), BAD, "cancel"),
+    "error": (later("Could not run"), WARN, "error"),
+    "skipped": (later("Skipped"), IDLE, "remove_circle_outline"),
+    "stopped": (later("Stopped"), IDLE, "stop_circle"),
+    "running": (later("Running"), BUSY, "sync"),
+    "never": (later("Never run"), IDLE, "radio_button_unchecked"),
 }
 TYPE_HEX: dict[str, str] = {
     name: mark(name)
@@ -91,7 +92,7 @@ def _pill(label: str, colour: str, icon: str | None = None, tooltip: str = "") -
 def status_pill(status: str) -> None:
     """Run or step outcome."""
     label, colour, icon = _STATUS.get(status, _STATUS["never"])
-    _pill(label, colour, icon)
+    _pill(t(label), colour, icon)
 
 
 def type_pill(step_type: str) -> None:

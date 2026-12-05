@@ -6,34 +6,37 @@ from pathlib import Path
 from typing import Any
 
 from sentinel.system_info import sentinel_version
+from sentinel import i18n
+from sentinel.i18n import later, t
 
 # The logo: the Shirdal, the griffin of Persian myth, on a sentinel's shield.
 ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
 LOGO_URL = "/assets/logo.png"
 
+# Each page of the top bar: its name in English, which the pages also use to
+# say which one is open, its address and its icon.
 NAV_ITEMS: tuple[tuple[str, str, str], ...] = (
-    ("Cards", "/", "style"),
-    ("Runs", "/runs", "history"),
-    ("Locators", "/locators", "healing"),
-    ("Dashboard", "/dashboard", "insights"),
-    ("Profiles", "/profiles", "account_circle"),
-    ("Devices", "/devices", "devices"),
-    ("Test data", "/data", "badge"),
-    ("Settings", "/settings", "settings"),
-    ("System", "/system", "info"),
-    ("Guide", "/guide", "menu_book"),
+    (later("Cards"), "/", "style"),
+    (later("Runs"), "/runs", "history"),
+    (later("Locators"), "/locators", "healing"),
+    (later("Dashboard"), "/dashboard", "insights"),
+    (later("Profiles"), "/profiles", "account_circle"),
+    (later("Devices"), "/devices", "devices"),
+    (later("Test data"), "/data", "badge"),
+    (later("Settings"), "/settings", "settings"),
+    (later("System"), "/system", "info"),
+    (later("Guide"), "/guide", "menu_book"),
 )
 # The search stands in the bar just before this page's link.
 _SEARCH_BEFORE = "Guide"
 _KIND_ICONS = {
-    "Page": "web",
-    "Guide": "menu_book",
-    "Card": "style",
-    "Profile": "account_circle",
+    later("Page"): "web",
+    later("Guide"): "menu_book",
+    later("Card"): "style",
+    later("Profile"): "account_circle",
 }
 _LONGEST_SHOWN = 18  # characters of an environment's name in the top bar
-LANGUAGE = "en"
-SKIP = "Skip to the content"
+SKIP = later("Skip to the content")
 MAIN_ID = "s-main"
 
 
@@ -53,7 +56,7 @@ def _environment_picker() -> None:
         if problem:
             ui.notify(problem, type="warning")
             return
-        ui.notify(f"Runs now read the values of {name}.", type="positive")
+        ui.notify(t("Runs now read the values of {name}.", name=name), type="positive")
         shown.refresh()
 
     seen = {"name": store.default()}
@@ -69,19 +72,25 @@ def _environment_picker() -> None:
         current = seen["name"] = store.default()
         label = current if len(current) <= _LONGEST_SHOWN else current[:17] + "…"
         with ui.dropdown_button(
-            label or "Environment", icon="dns", auto_close=True
+            label or t("Environment"), icon="dns", auto_close=True
         ) as button:
             for name in known_environments(store, settings.environments):
                 item = ui.item(name, on_click=lambda name=name: use(name))
                 if name == current:
                     item.classes("font-semibold")
         button.props("flat dense no-caps").classes("s-muted")
-        button.props('aria-label="Environment of the runs"')
+        named(button, t("Environment of the runs"))
         button.tooltip(
-            f"Runs read the values of {current}. Its variables are under Test data."
+            t(
+                "Runs read the values of {current}. Its variables are under "
+                "Test data.",
+                current=current,
+            )
             if current
-            else "No environment is chosen yet. Pick the one the runs should "
-            "read their values from."
+            else t(
+                "No environment is chosen yet. Pick the one the runs should "
+                "read their values from."
+            )
         )
 
     shown()
@@ -117,8 +126,13 @@ def header(active: str = "") -> Callable[[], None]:
         warning="#d97706",
     )
     ui.add_css(theme_css(theme) + signals_css(signals) + marks_css())
-    # A screen reader reads the page in the language it is told.
-    ui.add_head_html(f'<script>document.documentElement.lang = "{LANGUAGE}";</script>')
+    # A screen reader reads the page in the language it is told, and a
+    # language that is written from the right has its page laid out so.
+    language = i18n.current()
+    ui.add_head_html(
+        f'<script>document.documentElement.lang = "{language.code}";'
+        f'document.documentElement.dir = "{language.direction}";</script>'
+    )
     dark = ui.dark_mode(value=app.storage.user.get("dark", False))
 
     def toggle_dark() -> None:
@@ -128,9 +142,9 @@ def header(active: str = "") -> Callable[[], None]:
 
     with ui.header().classes("items-center px-6 py-2 gap-2"):
         # The first stop of the Tab key: past the bar, to what the page is for.
-        ui.link(SKIP, f"#{MAIN_ID}").classes("s-skip")
+        ui.link(t(SKIP), f"#{MAIN_ID}").classes("s-skip")
         home = ui.link(target="/").classes("flex items-center gap-2 no-underline mr-6")
-        with home.props('aria-label="Sentinel: the cards"'):
+        with named(home, t("Sentinel: the cards")):
             ui.element("img").props(f'src="{LOGO_URL}" alt=""').style(
                 "width: 30px; height: 30px"
             )
@@ -145,7 +159,7 @@ def header(active: str = "") -> Callable[[], None]:
                 classes += " s-nav-active"
             with ui.link(target=target).classes(classes):
                 ui.icon(icon, size="18px")
-                ui.label(label)
+                ui.label(t(label))
                 if label == "Locators":
                     refresh_badge = _waiting_badge()
         ui.space()
@@ -157,8 +171,8 @@ def header(active: str = "") -> Callable[[], None]:
             )
             .classes("s-muted")
         )
-        toggle.tooltip("Switch between light and dark")
-        toggle.props('aria-label="Switch between light and dark"')
+        toggle.tooltip(t("Switch between light and dark"))
+        named(toggle, t("Switch between light and dark"))
     return refresh_badge
 
 
@@ -194,9 +208,9 @@ def _search_button() -> None:
     def results(query: str = "") -> None:
         if not found:
             hint = (
-                "Nothing found"
+                t("Nothing found")
                 if len(query.strip()) >= 2
-                else "Type two letters or more"
+                else t("Type two letters or more")
             )
             ui.label(hint).classes("text-sm s-muted px-1 py-2")
             return
@@ -215,20 +229,20 @@ def _search_button() -> None:
                     with ui.column().classes("gap-0 min-w-0 grow"):
                         ui.label(hit.title).classes("text-sm font-medium s-wrap")
                         ui.label(hit.detail).classes("text-xs s-muted s-wrap")
-                    ui.label(hit.kind).classes("text-xs s-muted shrink-0")
+                    ui.label(t(hit.kind)).classes("text-xs s-muted shrink-0")
 
     with ui.dialog().props("position=top") as dialog:
         with ui.card().classes("p-4 gap-2").style("width: 620px; max-width: 94vw"):
-            box = ui.input(placeholder="Search cards, the guide, pages and profiles")
+            box = ui.input(placeholder=t("Search cards, the guide, pages and profiles"))
             box.props("outlined dense autofocus clearable debounce=200").classes(
                 "w-full"
             )
-            box.props('aria-label="Search"').on_value_change(look)
+            named(box, t("Search")).on_value_change(look)
             box.on("keydown.enter", open_first)
             with box.add_slot("prepend"):
                 ui.icon("search", size="20px")
             results()
-    button = ui.button("Search", icon="search", on_click=dialog.open)
+    button = ui.button(t("Search"), icon="search", on_click=dialog.open)
     button.props("flat no-caps dense").classes("s-nav")
 
 
@@ -242,9 +256,8 @@ def _waiting_badge() -> Callable[[], None]:
     def badge() -> None:
         waiting = len(get_locators().pending())
         if waiting:
-            ui.badge(str(waiting), color="warning").props(
-                f'rounded aria-label="{waiting} waiting for approval"'
-            )
+            badge_shown = ui.badge(str(waiting), color="warning").props("rounded")
+            named(badge_shown, t("{count} waiting for approval", count=waiting))
 
     badge()
     return badge.refresh
@@ -268,11 +281,17 @@ def page_title(text: str) -> Any:
     return title.props('role="heading" aria-level="1"')
 
 
+def named(element: Any, name: str) -> Any:
+    """Give an element the name a screen reader says for it."""
+    element.props["aria-label"] = name
+    return element
+
+
 def pressable(element: Any, name: str, press: Callable[[], Any]) -> Any:
     """Let the keyboard reach and press an element that a click presses: it
     is a stop of the Tab key, is called ``name``, and Enter presses it."""
     element.props('role="button" tabindex="0"')
-    element.props["aria-label"] = name
+    named(element, name)
     element.on("click", press)
     element.on("keydown.enter", press)
     return element

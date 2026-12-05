@@ -24,21 +24,32 @@ from sentinel.config import (
 from sentinel.ui.components.appearance import appearance_card
 from sentinel.ui.layout import header, page_body, page_title
 from sentinel.ui.services import get_settings
+from sentinel.i18n import later, t
 
 # Reads one card's fields; None means a field was left empty.
 Reader = Callable[[], dict[str, Any] | None]
 _MODELS: dict[str, str] = {
-    "": "Claude CLI default",
-    "haiku": "Haiku (cheapest)",
+    "": later("Claude CLI default"),
+    "haiku": later("Haiku (cheapest)"),
     "sonnet": "Sonnet",
     "opus": "Opus",
 }
 _EFFORTS: dict[str, str] = {
-    "": "Claude CLI default",
-    "low": "Low",
-    "medium": "Medium",
-    "high": "High",
+    "": later("Claude CLI default"),
+    "low": later("Low"),
+    "medium": later("Medium"),
+    "high": later("High"),
 }
+_KINDS: dict[str, str] = {
+    "desktop": later("Desktop"),
+    "phone": later("Phone"),
+    "tablet": later("Tablet"),
+}
+
+
+def _translated(choices: dict[str, str]) -> dict[str, str]:
+    """Choices with what each is called in the language of the page."""
+    return {key: t(label) for key, label in choices.items()}
 
 
 def _device_options() -> dict[str, str]:
@@ -46,7 +57,8 @@ def _device_options() -> dict[str, str]:
     options = {}
     for key, device in DEVICES.items():
         size = f" ({device.width} × {device.height})" if device.width else ""
-        options[key] = f"{device.kind.capitalize()} · {device.label}{size}"
+        kind = t(_KINDS.get(device.kind, device.kind.capitalize()))
+        options[key] = f"{kind} · {t(device.label)}{size}"
     return options
 
 
@@ -67,12 +79,14 @@ def _whole(*fields: ui.number) -> bool:
 
 def _browser_card(settings: Settings) -> Reader:
     with ui.card().classes("w-full p-5 gap-4"):
-        _section("Browser", "Which browser runs the cards, and which version of it.")
+        _section(
+            t("Browser"), t("Which browser runs the cards, and which version of it.")
+        )
         known = settings.browser.name in BROWSERS
         browser = ui.select(
             {name: info.label for name, info in BROWSERS.items()},
             value=settings.browser.name if known else None,
-            label="Browser",
+            label=t("Browser"),
         ).props("outlined dense options-dense")
         browser.style("max-width: 360px")
         note = ui.label().classes("text-xs s-muted -mt-2")
@@ -80,52 +94,64 @@ def _browser_card(settings: Settings) -> Reader:
         def show_note() -> None:
             info = BROWSERS.get(browser.value)
             install = f"uv run playwright install {info.install}" if info else ""
-            note.text = f"{info.note} If it is missing: {install}" if info else ""
+            note.text = (
+                t(
+                    "{note} If it is missing: {install}",
+                    note=t(info.note),
+                    install=install,
+                )
+                if info
+                else ""
+            )
 
         browser.on_value_change(show_note)
         show_note()
         program = ui.input(
-            "Browser program, for one exact version (optional)",
+            t("Browser program, for one exact version (optional)"),
             value=settings.browser.executable_path,
-            placeholder="/path/to/the/browser/program",
+            placeholder=t("/path/to/the/browser/program"),
         ).props("outlined dense clearable")
         program.classes("w-full")
         ui.label(
-            "A browser's version is the one that is installed: Chrome and Edge "
-            "run as they are on this computer, and their Beta, Dev and Canary "
-            "versions can be chosen above when installed. Chromium, Firefox and "
-            "WebKit come with Playwright, one fixed version each. To run any "
-            "other version, give the path of that browser's program here; it "
-            "must be of the same family as the browser chosen above."
+            t(
+                "A browser's version is the one that is installed: Chrome and Edge "
+                "run as they are on this computer, and their Beta, Dev and Canary "
+                "versions can be chosen above when installed. Chromium, Firefox and "
+                "WebKit come with Playwright, one fixed version each. To run any "
+                "other version, give the path of that browser's program here; it "
+                "must be of the same family as the browser chosen above."
+            )
         ).classes("text-xs s-muted -mt-2")
         with ui.grid().classes("w-full gap-4 grid-cols-1 md:grid-cols-2"):
             timeout = _number(
-                "Implicit wait: every step waits for its element up to",
+                t("Implicit wait: every step waits for its element up to"),
                 settings.browser.timeout_ms,
                 "ms",
                 500,
             )
             network = ui.select(
-                {key: info.label for key, info in NETWORKS.items()},
+                {key: t(info.label) for key, info in NETWORKS.items()},
                 value=(
                     settings.browser.network
                     if settings.browser.network in NETWORKS
                     else DEFAULT_NETWORK
                 ),
-                label="Internet connection",
+                label=t("Internet connection"),
             ).props("outlined dense options-dense")
         agent = ui.input(
-            "User agent (optional)",
+            t("User agent (optional)"),
             value=settings.browser.user_agent,
-            placeholder="The browser's own",
+            placeholder=t("The browser's own"),
         ).props("outlined dense clearable")
         agent.classes("w-full")
         ui.label(
-            "Visible or hidden (headed or headless) is chosen per card. A card "
-            "can also take over the browser, device, connection, wait and user "
-            "agent for itself, in its card settings. Saved profiles are kept "
-            "separately for each browser. Slowing the connection down works in "
-            "Chrome, Edge and Chromium only."
+            t(
+                "Visible or hidden (headed or headless) is chosen per card. A card "
+                "can also take over the browser, device, connection, wait and user "
+                "agent for itself, in its card settings. Saved profiles are kept "
+                "separately for each browser. Slowing the connection down works in "
+                "Chrome, Edge and Chromium only."
+            )
         ).classes("text-xs s-muted")
 
     def read() -> dict[str, Any] | None:
@@ -145,30 +171,36 @@ def _browser_card(settings: Settings) -> Reader:
 def _device_card(settings: Settings) -> Reader:
     with ui.card().classes("w-full p-5 gap-4"):
         _section(
-            "Device",
-            "The screen the browser pretends to be, like Chrome's responsive mode.",
+            t("Device"),
+            t("The screen the browser pretends to be, like Chrome's responsive mode."),
         )
         known = settings.browser.device in DEVICES
         device = ui.select(
             _device_options(),
             value=settings.browser.device if known else DEFAULT_DEVICE,
-            label="Device",
+            label=t("Device"),
         ).props("outlined dense options-dense")
         device.style("max-width: 360px")
-        landscape = ui.switch("Landscape (rotated)", value=settings.browser.landscape)
+        landscape = ui.switch(
+            t("Landscape (rotated)"), value=settings.browser.landscape
+        )
         landscape.bind_visibility_from(
             device, "value", lambda key: DEVICES[key].emulates is not None
         )
         with ui.grid().classes("w-full gap-4 grid-cols-1 md:grid-cols-3") as size:
-            width = _number("Window width", settings.browser.viewport_width, "px", 10)
+            width = _number(
+                t("Window width"), settings.browser.viewport_width, "px", 10
+            )
             height = _number(
-                "Window height", settings.browser.viewport_height, "px", 10
+                t("Window height"), settings.browser.viewport_height, "px", 10
             )
         size.bind_visibility_from(device, "value", lambda key: key == DEFAULT_DEVICE)
         ui.label(
-            "Phones and tablets also use the device's user agent, pixel density "
-            "and touch input. Firefox takes the size, user agent and touch, but "
-            "cannot switch a page to its mobile layout the way Chrome does."
+            t(
+                "Phones and tablets also use the device's user agent, pixel density "
+                "and touch input. Firefox takes the size, user agent and touch, but "
+                "cannot switch a page to its mobile layout the way Chrome does."
+            )
         ).classes("text-xs s-muted")
 
     def read() -> dict[str, Any] | None:
@@ -186,41 +218,56 @@ def _device_card(settings: Settings) -> Reader:
 
 def _evidence_card(settings: Settings) -> Reader:
     with ui.card().classes("w-full p-5 gap-4"):
-        _section("Evidence", "What each run keeps, shown on the run's page.")
-        screenshots = ui.radio(SCREENSHOT_MODES, value=settings.capture.screenshots)
+        _section(t("Evidence"), t("What each run keeps, shown on the run's page."))
+        screenshots = ui.radio(
+            _translated(SCREENSHOT_MODES), value=settings.capture.screenshots
+        )
         screenshots.props("inline")
-        video = ui.switch("Record a video of every run", value=settings.capture.video)
+        video = ui.switch(
+            t("Record a video of every run"), value=settings.capture.video
+        )
         video.tooltip(
-            "Of the browser a card runs in, and of the screen of the Android "
-            "device or the iOS simulator it runs on."
+            t(
+                "Of the browser a card runs in, and of the screen of the Android "
+                "device or the iOS simulator it runs on."
+            )
         )
         device_log = ui.switch(
-            "Keep the device's log of the app for every run on a device",
+            t("Keep the device's log of the app for every run on a device"),
             value=settings.capture.device_log,
         )
         network_log = ui.switch(
-            "Keep the network log for every run in a browser or on an Android device",
+            t(
+                "Keep the network log for every run in a browser or on an "
+                "Android device"
+            ),
             value=settings.capture.network_log,
         )
         network_log.tooltip(
-            "A browser writes down its own requests. An Android device sends "
-            "its network through a proxy on this computer for the run, and "
-            "reaches the internet directly again after it: that needs "
-            "mitmproxy, and secure requests are read when the device trusts "
-            "the proxy's certificate, which the Network log page sets up."
+            t(
+                "A browser writes down its own requests. An Android device sends "
+                "its network through a proxy on this computer for the run, and "
+                "reaches the internet directly again after it: that needs "
+                "mitmproxy, and secure requests are read when the device trusts "
+                "the proxy's certificate, which the Network log page sets up."
+            )
         )
         console_log = ui.switch(
-            "Keep the browser's console for every run in a browser",
+            t("Keep the browser's console for every run in a browser"),
             value=settings.capture.console_log,
         )
         console_log.tooltip(
-            "What the pages write to the console, and the errors of their "
-            "scripts that nobody caught."
+            t(
+                "What the pages write to the console, and the errors of their "
+                "scripts that nobody caught."
+            )
         )
         ui.label(
-            "Video and per-step screenshots take disk space under .sentinel/runs "
-            "and slow runs down slightly. A card can turn video on or off for "
-            "itself in its card settings."
+            t(
+                "Video and per-step screenshots take disk space under .sentinel/runs "
+                "and slow runs down slightly. A card can turn video on or off for "
+                "itself in its card settings."
+            )
         ).classes("text-xs s-muted -mt-2")
     return lambda: {
         "screenshots": screenshots.value,
@@ -233,21 +280,30 @@ def _evidence_card(settings: Settings) -> Reader:
 
 def _claude_card(settings: Settings) -> Reader:
     with ui.card().classes("w-full p-5 gap-4"):
-        _section("Claude", "Used only when a step is compiled or repaired.")
+        _section(t("Claude"), t("Used only when a step is compiled or repaired."))
         with ui.grid().classes("w-full gap-4 grid-cols-1 md:grid-cols-2"):
-            model = ui.select(_MODELS, value=settings.claude.model, label="Model")
-            effort = ui.select(_EFFORTS, value=settings.claude.effort, label="Effort")
+            model = ui.select(
+                _translated(_MODELS), value=settings.claude.model, label=t("Model")
+            )
+            effort = ui.select(
+                _translated(_EFFORTS), value=settings.claude.effort, label=t("Effort")
+            )
             for control in (model, effort):
                 control.props("outlined dense options-dense")
             budget = _number(
-                "Budget cap per call", settings.claude.max_budget_usd, "USD", 0.1
+                t("Budget cap per call"), settings.claude.max_budget_usd, "USD", 0.1
             )
             outline = _number(
-                "Page outline limit", settings.claude.snapshot_max_chars, "chars", 1000
+                t("Page outline limit"),
+                settings.claude.snapshot_max_chars,
+                "chars",
+                1000,
             )
         ui.label(
-            "A smaller outline limit costs fewer tokens per step, but Claude sees "
-            "less of a long page."
+            t(
+                "A smaller outline limit costs fewer tokens per step, but Claude sees "
+                "less of a long page."
+            )
         ).classes("text-xs s-muted -mt-2")
 
     def read() -> dict[str, Any] | None:
@@ -266,46 +322,54 @@ def _claude_card(settings: Settings) -> Reader:
 def _mobile_card(settings: Settings) -> Reader:
     with ui.card().classes("w-full p-5 gap-4"):
         _section(
-            "Phones, tablets and emulators",
-            "Android and iOS cards run in an app on a device. Appium drives the "
-            "device: install it with 'npm install -g appium', then 'appium "
-            "driver install uiautomator2' for Android and 'appium driver "
-            "install xcuitest' for iOS. Start an emulator or a simulator, or "
-            "plug in a phone, before a run.",
+            t("Phones, tablets and emulators"),
+            t(
+                "Android and iOS cards run in an app on a device. Appium drives the "
+                "device: install it with 'npm install -g appium', then 'appium "
+                "driver install uiautomator2' for Android and 'appium driver "
+                "install xcuitest' for iOS. Start an emulator or a simulator, or "
+                "plug in a phone, before a run."
+            ),
         )
-        address = ui.input("Address of Appium", value=settings.mobile.appium_url)
+        address = ui.input(t("Address of Appium"), value=settings.mobile.appium_url)
         address.props("outlined dense").classes("w-full")
         start = ui.switch(
-            "Start Appium for a run when it is not running, and stop it after",
+            t("Start Appium for a run when it is not running, and stop it after"),
             value=settings.mobile.start_appium,
         )
         device = ui.input(
-            "Android device (optional)",
+            t("Android device (optional)"),
             value=settings.mobile.device,
-            placeholder="The one that is connected",
+            placeholder=t("The one that is connected"),
         ).props("outlined dense clearable")
         device.classes("w-full").tooltip(
-            "The serial number 'adb devices' lists, such as emulator-5554. "
-            "Needed only when more than one device is connected."
+            t(
+                "The serial number 'adb devices' lists, such as emulator-5554. "
+                "Needed only when more than one device is connected."
+            )
         )
         ios_device = ui.input(
-            "iOS simulator or iPhone (optional)",
+            t("iOS simulator or iPhone (optional)"),
             value=settings.mobile.ios_device,
-            placeholder="The simulator that is running",
+            placeholder=t("The simulator that is running"),
         ).props("outlined dense clearable")
         ios_device.classes("w-full").tooltip(
-            "The id 'xcrun simctl list devices' gives. Needed only when more "
-            "than one simulator is running."
+            t(
+                "The id 'xcrun simctl list devices' gives. Needed only when more "
+                "than one simulator is running."
+            )
         )
         team = ui.input(
-            "Apple developer team, for a real iPhone (optional)",
+            t("Apple developer team, for a real iPhone (optional)"),
             value=settings.mobile.ios_team,
             placeholder="ABCDE12345",
         ).props("outlined dense clearable")
         team.classes("w-full").tooltip(
-            "The ten-character id of your team at Apple, from the Membership "
-            "page of your developer account. The helper app that drives a real "
-            "iPhone is signed for it. Simulators need none."
+            t(
+                "The ten-character id of your team at Apple, from the Membership "
+                "page of your developer account. The helper app that drives a real "
+                "iPhone is signed for it. Simulators need none."
+            )
         )
 
     def read() -> dict[str, Any] | None:
@@ -323,22 +387,26 @@ def _mobile_card(settings: Settings) -> Reader:
 def _environments_card(settings: Settings) -> Reader:
     with ui.card().classes("w-full p-5 gap-4"):
         _section(
-            "Environments",
-            "The environments offered under Test data › Variables when one is "
-            "added there. One name per line, in the order they are shown.",
+            t("Environments"),
+            t(
+                "The environments offered under Test data › Variables when one is "
+                "added there. One name per line, in the order they are shown."
+            ),
         )
         names = ui.textarea(value="\n".join(settings.environments))
         names.props("outlined dense autogrow").classes("w-full")
         names.props('aria-label="Environments, one per line"')
         with ui.row().classes("w-full items-center gap-3"):
             ui.button(
-                "Use the default list",
+                t("Use the default list"),
                 icon="restart_alt",
                 on_click=lambda: names.set_value("\n".join(DEFAULT_ENVIRONMENTS)),
             ).props("flat no-caps dense")
             ui.label(
-                "Environments that were already added, and their variables, are "
-                "not changed by this list."
+                t(
+                    "Environments that were already added, and their variables, are "
+                    "not changed by this list."
+                )
             ).classes("text-xs s-muted")
 
     def read() -> dict[str, Any] | None:
@@ -354,11 +422,11 @@ def page_settings() -> None:
     header("Settings")
     settings = get_settings()
     with page_body("max-w-3xl"):
-        page_title("Settings")
+        page_title(t("Settings"))
         appearance_card()
-        ui.label("The project").classes("text-lg font-semibold mt-2")
+        ui.label(t("The project")).classes("text-lg font-semibold mt-2")
         ui.label(
-            "Saved in pyproject.toml, so the web app, pytest and CI all use them."
+            t("Saved in pyproject.toml, so the web app, pytest and CI all use them.")
         ).classes("text-sm s-muted -mt-3")
         browser = _browser_card(settings)
         device = _device_card(settings)
@@ -377,7 +445,7 @@ def page_settings() -> None:
                 mobile(),
             )
             if any(part is None for part in parts):
-                ui.notify("Fill in every field first", type="warning")
+                ui.notify(t("Fill in every field first"), type="warning")
                 return
             values = {
                 "browser": {**(parts[0] or {}), **(parts[1] or {})},
@@ -388,10 +456,12 @@ def page_settings() -> None:
             }
             result = save_settings(settings.root, values)
             if not result.success:
-                ui.notify(result.error or "Could not save", type="negative")
+                ui.notify(result.error or t("Could not save"), type="negative")
                 return
             get_settings.cache_clear()
-            ui.notify("Saved. The next run uses these settings.", type="positive")
+            ui.notify(t("Saved. The next run uses these settings."), type="positive")
 
         with ui.row().classes("w-full justify-end"):
-            ui.button("Save settings", icon="save", on_click=save).props("unelevated")
+            ui.button(t("Save settings"), icon="save", on_click=save).props(
+                "unelevated"
+            )

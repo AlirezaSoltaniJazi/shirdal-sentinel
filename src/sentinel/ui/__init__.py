@@ -44,7 +44,7 @@ body.body--light, body.body--dark {
 }
 /* The first stop of the Tab key, seen only while the keyboard is on it. */
 .s-skip {
-    position: absolute; left: 8px; top: -60px; z-index: 10000; padding: 8px 14px;
+    position: absolute; inset-inline-start: 8px; top: -60px; z-index: 10000; padding: 8px 14px;
     border-radius: 8px; background: var(--s-surface); color: var(--s-accent);
     border: 2px solid var(--s-accent); font-weight: 600;
 }
@@ -56,11 +56,17 @@ body.body--light, body.body--dark {
 /* A cell of a table that opens its row. */
 .s-row-open {
     background: none; border: 0; padding: 0; margin: 0; color: inherit; font: inherit;
-    cursor: pointer; display: block; max-width: 100%; text-align: left;
+    cursor: pointer; display: block; max-width: 100%; text-align: start;
 }
 /* Comments in a block of code are read too. */
 .codehilite .c, .codehilite .c1, .codehilite .cm, .codehilite .ch {
     color: var(--s-muted) !important;
+}
+/* A language written from the right: its words in a fitting letter, and
+   code, addresses and numbers still from the left. */
+[dir="rtl"] body { font-family: Vazirmatn, 'Noto Naskh Arabic', Tahoma, 'Segoe UI', system-ui, sans-serif; }
+[dir="rtl"] .s-mono, [dir="rtl"] .s-code, [dir="rtl"] code, [dir="rtl"] pre {
+    direction: ltr; text-align: left; unicode-bidi: isolate;
 }
 @media (prefers-reduced-motion: reduce) {
     .s-fade { animation: none !important; }
@@ -87,7 +93,10 @@ body.body--light, body.body--dark {
 .s-nav-active { color: var(--s-accent) !important; background: var(--s-tint-strong); }
 .s-tile { transition: border-color .15s ease, transform .15s ease; cursor: pointer; }
 .s-tile:hover { border-color: var(--s-accent); transform: translateY(-1px); }
-.s-step { border-left: 4px solid var(--s-accent, var(--s-border)); border-radius: 12px !important; }
+.s-step {
+    border-inline-start: 4px solid var(--s-accent, var(--s-border));
+    border-radius: 12px !important;
+}
 .s-pill {
     display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px;
     border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 20px; white-space: nowrap;
@@ -157,13 +166,15 @@ body.body--light, body.body--dark {
 .viz-row { border-top: 1px solid var(--s-border); }
 /* A check the run made by itself: a block of its own under the step it came after. */
 .s-check {
-    border: 1px solid var(--s-border); border-left: 3px solid var(--s-accent, var(--s-border));
+    border: 1px solid var(--s-border);
+    border-inline-start: 3px solid var(--s-accent, var(--s-border));
     border-radius: 10px; padding: 12px 14px; background: var(--s-code);
 }
 .s-check .s-code { background: var(--s-surface); }
 /* One finding of a check: a line to scan that opens to show what it is about. */
 .s-finding {
-    border: 1px solid var(--s-border); border-left: 3px solid var(--s-accent, var(--s-border));
+    border: 1px solid var(--s-border);
+    border-inline-start: 3px solid var(--s-accent, var(--s-border));
     border-radius: 8px; background: var(--s-surface);
 }
 .s-finding .q-item { padding: 6px 10px; min-height: 0; }
@@ -190,13 +201,13 @@ body.body--light, body.body--dark {
 .s-guide-list a:hover { color: var(--s-accent); }
 .s-guide table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 13.5px; }
 .s-guide th, .s-guide td {
-    border: 1px solid var(--s-border); padding: 6px 10px; text-align: left; vertical-align: top;
+    border: 1px solid var(--s-border); padding: 6px 10px; text-align: start; vertical-align: top;
 }
 .s-guide th { background: var(--s-code); font-weight: 600; }
 .s-guide code { background: var(--s-code); border-radius: 4px; padding: 1px 5px; font-size: 12.5px; }
 .s-guide h3 { font-size: 15px; font-weight: 600; margin: 14px 0 4px; line-height: 1.4; }
 .s-guide p, .s-guide li { font-size: 14px; line-height: 1.6; }
-.s-guide ul, .s-guide ol { padding-left: 22px; margin: 6px 0; }
+.s-guide ul, .s-guide ol { padding-inline-start: 22px; margin: 6px 0; }
 .s-guide ul { list-style: disc; }
 .s-guide ol { list-style: decimal; }
 .s-guide a[id] { scroll-margin-top: 80px; }
@@ -205,7 +216,7 @@ body.body--light, body.body--dark {
 /* A theme to choose: a few of its colours, and its name. */
 .s-theme {
     border: 2px solid var(--s-border); border-radius: 12px; padding: 10px 12px;
-    background: var(--s-surface); color: var(--s-text); cursor: pointer; text-align: left;
+    background: var(--s-surface); color: var(--s-text); cursor: pointer; text-align: start;
     min-width: 150px;
 }
 .s-theme:hover, .s-theme:focus-visible { border-color: var(--s-accent); }

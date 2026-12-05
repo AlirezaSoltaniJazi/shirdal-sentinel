@@ -13,8 +13,21 @@ take over the browser, device, connection, wait and user agent for itself.
 
 ## Appearance
 
-The top of the Settings page chooses how the web app looks. This is kept for
-the browser you are in, not in `pyproject.toml`, and is used at once.
+The top of the Settings page chooses how the web app looks and which language
+it speaks. This is kept for the browser you are in, not in `pyproject.toml`,
+and is used at once.
+
+**Language** offers English, Persian, Arabic, Portuguese, Dutch, German,
+Italian, French, Spanish, Norwegian, Swedish, Finnish and Czech, each listed
+in its own words. Persian and Arabic are laid out from the right.
+
+- The top bar and the Settings page are translated. The other pages follow;
+  a text that has no translation yet is shown in English.
+- The guide and the documentation stay in English, and so does what a run
+  writes down: what a step did and why it failed are kept in the history and
+  read in CI.
+- The translations were written with Claude and not yet read by people who
+  speak each language. A better wording is welcome as an issue.
 
 | Theme | Its colours |
 |---|---|

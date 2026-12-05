@@ -7,6 +7,7 @@ from typing import Any
 
 import tomlkit
 
+from sentinel.i18n import later
 from sentinel.models import Strategy
 
 DEFAULT_LOCATOR_ORDER: tuple[Strategy, ...] = (
@@ -36,31 +37,38 @@ class BrowserInfo:
 # The first entry is the default.
 BROWSERS: dict[str, BrowserInfo] = {
     "chrome": BrowserInfo(
-        "Google Chrome", "chromium", "chrome", "chrome", "Your installed Google Chrome."
+        "Google Chrome",
+        "chromium",
+        "chrome",
+        "chrome",
+        later("Your installed Google Chrome."),
     ),
     "firefox": BrowserInfo(
-        "Firefox", "firefox", None, "firefox", "Playwright's own Firefox build."
+        "Firefox", "firefox", None, "firefox", later("Playwright's own Firefox build.")
     ),
     "chromium": BrowserInfo(
         "Chromium",
         "chromium",
         None,
         "chromium",
-        "Playwright's bundled Chromium. Handy on machines without Chrome.",
+        later("Playwright's bundled Chromium. Handy on machines without Chrome."),
     ),
     "edge": BrowserInfo(
         "Microsoft Edge",
         "chromium",
         "msedge",
         "msedge",
-        "Your installed Microsoft Edge.",
+        later("Your installed Microsoft Edge."),
     ),
     "webkit": BrowserInfo(
         "Safari (WebKit)",
         "webkit",
         None,
         "webkit",
-        "Playwright's WebKit build: the engine of Safari, not the Safari app itself.",
+        later(
+            "Playwright's WebKit build: the engine of Safari, not the Safari "
+            "app itself."
+        ),
     ),
     # Other release channels: the version that comes after the stable one.
     "chrome-beta": BrowserInfo(
@@ -68,28 +76,28 @@ BROWSERS: dict[str, BrowserInfo] = {
         "chromium",
         "chrome-beta",
         "chrome-beta",
-        "The next version of Chrome, if you have Chrome Beta installed.",
+        later("The next version of Chrome, if you have Chrome Beta installed."),
     ),
     "chrome-canary": BrowserInfo(
         "Google Chrome Canary",
         "chromium",
         "chrome-canary",
         "chrome-canary",
-        "The nightly build of Chrome, if you have Chrome Canary installed.",
+        later("The nightly build of Chrome, if you have Chrome Canary installed."),
     ),
     "edge-beta": BrowserInfo(
         "Microsoft Edge Beta",
         "chromium",
         "msedge-beta",
         "msedge-beta",
-        "The next version of Edge, if you have Edge Beta installed.",
+        later("The next version of Edge, if you have Edge Beta installed."),
     ),
     "edge-dev": BrowserInfo(
         "Microsoft Edge Dev",
         "chromium",
         "msedge-dev",
         "msedge-dev",
-        "The weekly build of Edge, if you have Edge Dev installed.",
+        later("The weekly build of Edge, if you have Edge Dev installed."),
     ),
 }
 DEFAULT_BROWSER = next(iter(BROWSERS))
@@ -109,10 +117,10 @@ class DeviceInfo:
 # The first entry is the default. Phones and tablets also get the device's user
 # agent, pixel density and touch input, like Chrome's responsive mode.
 DEVICES: dict[str, DeviceInfo] = {
-    "desktop": DeviceInfo("Desktop, custom size", "desktop", None),
-    "desktop-small": DeviceInfo("Desktop small", "desktop", None, 1366, 768),
-    "laptop": DeviceInfo("Desktop medium", "desktop", None, 1440, 900),
-    "desktop-hd": DeviceInfo("Desktop large", "desktop", None, 1920, 1080),
+    "desktop": DeviceInfo(later("Desktop, custom size"), "desktop", None),
+    "desktop-small": DeviceInfo(later("Desktop small"), "desktop", None, 1366, 768),
+    "laptop": DeviceInfo(later("Desktop medium"), "desktop", None, 1440, 900),
+    "desktop-hd": DeviceInfo(later("Desktop large"), "desktop", None, 1920, 1080),
     "iphone-se": DeviceInfo("iPhone SE", "phone", "iPhone SE", 320, 568),
     "iphone-se-3rd-gen": DeviceInfo(
         "iPhone SE (3rd generation)", "phone", "iPhone SE (3rd gen)", 375, 667
@@ -198,15 +206,17 @@ class NetworkInfo:
 # The first entry is the default. The slow ones are close to what Chrome's
 # developer tools call "Fast 3G" and "Slow 3G".
 NETWORKS: dict[str, NetworkInfo] = {
-    "strong": NetworkInfo("Strong (not slowed down)"),
-    "medium": NetworkInfo("Medium (1.6 Mbit/s, 150 ms delay)", False, 1600, 750, 150),
-    "weak": NetworkInfo("Weak (500 kbit/s, 400 ms delay)", False, 500, 500, 400),
-    "offline": NetworkInfo("Offline (no connection)", True),
+    "strong": NetworkInfo(later("Strong (not slowed down)")),
+    "medium": NetworkInfo(
+        later("Medium (1.6 Mbit/s, 150 ms delay)"), False, 1600, 750, 150
+    ),
+    "weak": NetworkInfo(later("Weak (500 kbit/s, 400 ms delay)"), False, 500, 500, 400),
+    "offline": NetworkInfo(later("Offline (no connection)"), True),
 }
 DEFAULT_NETWORK = next(iter(NETWORKS))
 SCREENSHOT_MODES: dict[str, str] = {
-    "failures": "Only when a step fails",
-    "all": "After every step",
+    "failures": later("Only when a step fails"),
+    "all": later("After every step"),
 }
 
 

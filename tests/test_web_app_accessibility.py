@@ -15,7 +15,9 @@ from axe_playwright_python.sync_playwright import Axe
 from playwright.sync_api import Browser, Page
 
 from sentinel.project import set_up
-from sentinel.ui.layout import LANGUAGE, MAIN_ID, SKIP
+from sentinel.i18n import DEFAULT as LANGUAGE
+from sentinel.i18n import LANGUAGES, catalog
+from sentinel.ui.layout import MAIN_ID, SKIP
 
 # WCAG 2.2 at levels A and AA, and what axe calls best practice.
 _RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
@@ -160,3 +162,34 @@ def test_the_keyboard_alone_reaches_the_content_and_opens_a_card(
             (button) => !button.innerText.trim() && !button.getAttribute('aria-label')
         ).length""")
     assert unnamed == 0
+
+
+def _speak(page: Page, now: str, code: str) -> None:
+    """Choose a language under Settings; ``now`` is what the field is called."""
+    page.get_by_label(now, exact=True).click()
+    page.get_by_role("option", name=LANGUAGES[code].label, exact=True).click()
+    page.wait_for_function(f"document.documentElement.lang === '{code}'")
+    page.locator(f"#{MAIN_ID}").wait_for()
+    page.wait_for_timeout(700)
+
+
+def test_a_language_is_chosen_under_settings_and_kept(page: Page, app_url: str) -> None:
+    german, persian = catalog("de"), catalog("fa")
+    _open(page, app_url + "/settings")
+    _speak(page, "Language", "de")
+    assert page.locator("html").get_attribute("dir") == "ltr"
+    assert page.get_by_role("heading", name=german["Settings"], exact=True).count() == 1
+    assert page.get_by_role("button", name=german["Save settings"]).count() == 1
+    # The next page speaks it too: the top bar, and the way past it.
+    _open(page, app_url + "/runs")
+    assert page.locator("html").get_attribute("lang") == "de"
+    assert page.get_by_role("link", name=german["Skip to the content"]).count() == 1
+    assert page.get_by_role("link", name=german["Dashboard"], exact=True).count() == 1
+    # Persian is laid out from the right, and a scan still finds nothing.
+    _open(page, app_url + "/settings")
+    _speak(page, german["Language"], "fa")
+    assert page.locator("html").get_attribute("dir") == "rtl"
+    assert (
+        page.get_by_role("heading", name=persian["Settings"], exact=True).count() == 1
+    )
+    assert _found(page) == []

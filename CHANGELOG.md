@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Languages.** **Settings › Appearance** chooses the language of the web
+  app: English, Persian, Arabic, Portuguese, Dutch, German, Italian, French,
+  Spanish, Norwegian, Swedish, Finnish or Czech. The choice is kept for the
+  browser. The top bar and the Settings page are translated; the other pages
+  follow, and a text with no translation yet is shown in English. Persian and
+  Arabic are laid out from the right. The guide, and what a run writes down,
+  stay in English.
+
 ## [1.25.0] - 2026-12-05
 
 ### Added
