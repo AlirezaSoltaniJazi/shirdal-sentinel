@@ -62,11 +62,39 @@ library and of Sentinel. Only names are sent. Its
 [platform health check](setup-mac.md#platform-health-check) says what each platform still
 needs on this computer, and lists the browsers with their versions.
 
+## Languages
+
+The texts of the web app are written in English in the code, inside
+`t("...")` from `sentinel.i18n`. Each other language has a file,
+`src/sentinel/locales/<code>.json`, that gives its words for the English ones.
+
+```python
+from sentinel.i18n import later, t
+
+ui.button(t("Save settings"))
+ui.notify(t("Runs now read the values of {name}.", name=name))
+
+MODES = {"all": later("After every step")}   # a constant: no page is drawn yet
+ui.radio({key: t(label) for key, label in MODES.items()})
+```
+
+- A value goes in by name, in braces. A translation puts the same name where
+  its grammar wants it. An f-string cannot be translated: its text is not
+  known until it is built.
+- A text written where no page is being drawn, such as a constant of a
+  module, is marked with `later("...")` and handed to `t` when it is shown.
+- `tests/test_i18n.py` fails when a language lacks a text of the code, has
+  one the code no longer uses, or lost a value in braces. So a new text needs
+  its words in every file, and a changed text needs them again.
+- A language is added by a line in `LANGUAGES` and a file of its words.
+
 ## Layout
 
 ```
 src/sentinel/
   models.py          card, step and compiled-instruction models
+  i18n.py            the languages of the web app, and t() for its texts
+  locales/           the words of each language for the English texts
   cards.py           reading and writing *.card.yaml, permanent and personal
   accessibility.py   the WCAG versions and levels a scan can check
   platforms.py       the platforms a card can test, and which are built

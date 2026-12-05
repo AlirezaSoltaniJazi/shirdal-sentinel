@@ -11,6 +11,8 @@ level of WCAG; a test checks all of them.
 
 from dataclasses import dataclass
 
+from sentinel.i18n import later
+
 STORAGE_KEY = "theme"
 DEFAULT = "shirdal"
 AA = 4.5  # the least contrast for words, by WCAG at level AA
@@ -92,7 +94,7 @@ def _cool(
 _SHIRDAL = Theme(
     "shirdal",
     "Shirdal",
-    "Gold on black, the colours of the logo",
+    later("Gold on black, the colours of the logo"),
     Palette(
         page="#f8f6f0",
         header="#ffffff",
@@ -126,7 +128,7 @@ THEMES: dict[str, Theme] = {
         _cool(
             "indigo",
             "Indigo",
-            "The look Sentinel had before its logo",
+            later("The look Sentinel had before its logo"),
             "#4f46e5",
             "#4f46e5",
             "#a5b4fc",
@@ -135,7 +137,7 @@ THEMES: dict[str, Theme] = {
         _cool(
             "ocean",
             "Ocean",
-            "A calm blue-green",
+            later("A calm blue-green"),
             "#0e7490",
             "#0e7490",
             "#67e8f9",
@@ -144,7 +146,7 @@ THEMES: dict[str, Theme] = {
         _cool(
             "plum",
             "Plum",
-            "A deep purple",
+            later("A deep purple"),
             "#7e22ce",
             "#7e22ce",
             "#d8b4fe",
@@ -153,7 +155,7 @@ THEMES: dict[str, Theme] = {
         _cool(
             "slate",
             "Slate",
-            "Grey, with no colour of its own",
+            later("Grey, with no colour of its own"),
             "#475569",
             "#3f4c5f",
             "#cbd5e1",
