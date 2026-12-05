@@ -39,6 +39,8 @@ class TestTheWheel:
         names = set(zipfile.ZipFile(built[0]).namelist())
         for needed in (
             "sentinel/ui/guide.md",
+            "sentinel/locales/guide/de.md",
+            "sentinel/locales/de.json",
             "sentinel/engine/js/snapshot.js",
             "sentinel/demo_site/index.html",
             "sentinel/demo_site/account.html",

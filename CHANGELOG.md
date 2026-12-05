@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The guide in thirteen languages.** The guide is shown in the language
+  chosen in Settings, and the search of the top bar looks through it in that
+  language. Its sections keep their links, so a link to a part of the guide
+  opens the same part in every language.
+
 ## [1.28.0] - 2026-12-05
 
 ### Added

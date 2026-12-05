@@ -21,11 +21,9 @@ and is used at once.
 Italian, French, Spanish, Norwegian, Swedish, Finnish and Czech, each listed
 in its own words. Persian and Arabic are laid out from the right.
 
-- The top bar and the Settings page are translated. The other pages follow;
-  a text that has no translation yet is shown in English.
-- The guide and the documentation stay in English, and so does what a run
-  writes down: what a step did and why it failed are kept in the history and
-  read in CI.
+- Every page is translated, and so is the guide. The documentation stays in
+  English for now, and so does what a run writes down: what a step did and
+  why it failed are kept in the history and read in CI.
 - The translations were written with Claude and not yet read by people who
   speak each language. A better wording is welcome as an issue.
 
