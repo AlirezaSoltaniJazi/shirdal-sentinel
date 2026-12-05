@@ -153,10 +153,27 @@ Each part of Sentinel has a page of its own under [`docs/`][docs].
 
 The web app has the same in short, on its **Guide** page.
 
+In other languages: [فارسی][docs-fa] · [العربية][docs-ar] · [Português][docs-pt] ·
+[Nederlands][docs-nl] · [Deutsch][docs-de] · [Italiano][docs-it] ·
+[Français][docs-fr] · [Español][docs-es] · [Norsk][docs-nb] · [Svenska][docs-sv] ·
+[Suomi][docs-fi] · [Čeština][docs-cs]. A page not translated yet opens in English.
+
 [api-cards]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/api-cards.md
 [android-cards]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/android-cards.md
 [ios-cards]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/ios-cards.md
 [docs]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs
+[docs-fa]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/fa/README.md
+[docs-ar]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/ar/README.md
+[docs-pt]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/pt/README.md
+[docs-nl]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/nl/README.md
+[docs-de]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/de/README.md
+[docs-it]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/it/README.md
+[docs-fr]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/fr/README.md
+[docs-es]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/es/README.md
+[docs-nb]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/nb/README.md
+[docs-sv]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/sv/README.md
+[docs-fi]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/fi/README.md
+[docs-cs]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/cs/README.md
 [cards]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/cards.md
 [steps]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/steps.md
 [inspector]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/inspector.md
