@@ -784,6 +784,10 @@ demo app that comes with Sentinel and runs against it.
   button.
 - **Search**, in the top bar, looks through cards, this guide, the pages of
   the app and the profiles.
+- **Settings › Appearance** chooses a theme: **Shirdal**, gold on black like
+  the logo, or Indigo, Ocean, Plum or Slate. Each has a light and a dark
+  side, turned with the switch in the top bar. The choice is kept for your
+  browser.
 - **System** shows the version of Sentinel and of everything it runs on, and
   can check whether newer versions exist. Its **Platform health check** says,
   for the web, Android and iOS, whether everything is installed that the

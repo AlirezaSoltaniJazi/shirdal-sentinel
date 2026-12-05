@@ -36,7 +36,7 @@ from sentinel.profiles import list_profiles, normalise_url
 from sentinel.ui.components.flow_panel import ask_name, flow_panel
 from sentinel.ui.components.live import back_to_devices, offer_running
 from sentinel.ui.components.saved_elements import save_picked_dialog
-from sentinel.ui.layout import PRIMARY, header, page_body
+from sentinel.ui.layout import header, page_body
 from sentinel.ui.services import get_cards, get_settings
 
 NEW_CARD = ""  # what the list of cards calls "a new card"
@@ -57,19 +57,20 @@ _SWIPES = (
     ("left", "keyboard_arrow_left", "Swipe left"),
     ("right", "keyboard_arrow_right", "Swipe right"),
 )
-_CSS = f"""
-.s-mark {{ fill: transparent; stroke: transparent; cursor: pointer; }}
-.s-mark:hover {{
-    fill: {PRIMARY}2e; stroke: {PRIMARY}; stroke-width: 2px;
+_CSS = """
+.s-mark { fill: transparent; stroke: transparent; cursor: pointer; }
+.s-mark:hover {
+    fill: color-mix(in srgb, var(--s-accent) 18%, transparent);
+    stroke: var(--s-accent); stroke-width: 2px;
     vector-effect: non-scaling-stroke;
-}}
-.s-picked {{
+}
+.s-picked {
     fill: #f59e0b33; stroke: #f59e0b; stroke-width: 3px;
     vector-effect: non-scaling-stroke;
-}}
-.s-screen {{
+}
+.s-screen {
     border: 1px solid var(--s-border); border-radius: 12px; overflow: hidden;
-}}
+}
 """
 
 # A screen that stands upright is as high as the window allows, and its
