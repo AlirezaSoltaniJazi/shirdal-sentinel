@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Colours for colour-blind people.** A switch under **Settings ›
+  Appearance** shows passed in blue, failed in orange and "could not run" in
+  purple or yellow, on every page. A test works out how each of the three
+  kinds of colour blindness sees them and checks that they stay apart.
+
+### Changed
+
+- The green, red and amber of results are darker on a light page and lighter
+  on a dark one, so that each can be read: a contrast of 4.5 to 1 or more on
+  every theme. Grey results (skipped, stopped, never run) and tags use the
+  theme's grey for words.
+
 ## [1.23.0] - 2026-12-05
 
 ### Added

@@ -1,14 +1,16 @@
 """Small coloured labels: run status, step type and step state."""
 
+from sentinel.ui.colour_vision import BAD, BUSY, GOOD, IDLE, WARN, tint
+
 _STATUS: dict[str, tuple[str, str, str]] = {
     # key: (label, text colour, icon)
-    "passed": ("Passed", "#16a34a", "check_circle"),
-    "failed": ("Failed", "#dc2626", "cancel"),
-    "error": ("Could not run", "#d97706", "error"),
-    "skipped": ("Skipped", "#8b93a7", "remove_circle_outline"),
-    "stopped": ("Stopped", "#8b93a7", "stop_circle"),
-    "running": ("Running", "#4f46e5", "sync"),
-    "never": ("Never run", "#8b93a7", "radio_button_unchecked"),
+    "passed": ("Passed", GOOD, "check_circle"),
+    "failed": ("Failed", BAD, "cancel"),
+    "error": ("Could not run", WARN, "error"),
+    "skipped": ("Skipped", IDLE, "remove_circle_outline"),
+    "stopped": ("Stopped", IDLE, "stop_circle"),
+    "running": ("Running", BUSY, "sync"),
+    "never": ("Never run", IDLE, "radio_button_unchecked"),
 }
 TYPE_HEX: dict[str, str] = {
     "navigate": "#0284c7",
@@ -41,21 +43,21 @@ CHECK_TYPES: dict[str, tuple[str, str, str]] = {
     "localization": ("Localization", "#be185d", "translate"),
 }
 LEVEL_HEX: dict[str, str] = {
-    "untranslated": "#dc2626",
+    "untranslated": BAD,
     "content": "#d97706",
     "format": "#0284c7",
 }
 _STATE: dict[str, tuple[str, str, str]] = {
     # key: (label, colour, tooltip)
-    "ready": ("Compiled", "#16a34a", "Compiled. Replays without using Claude."),
+    "ready": ("Compiled", GOOD, "Compiled. Replays without using Claude."),
     "review": (
         "Review",
-        "#d97706",
+        WARN,
         "Claude repaired this step after its element changed. Check the new locator.",
     ),
     "stale": (
         "Needs compile",
-        "#d97706",
+        WARN,
         "New or edited. Claude compiles it on the next 'Compile & run'.",
     ),
     "rule": (
@@ -68,10 +70,10 @@ STATUS_HEX: dict[str, str] = {key: value[1] for key, value in _STATUS.items()}
 STATUS_LABELS: dict[str, str] = {key: value[0] for key, value in _STATUS.items()}
 STATUS_ICONS: dict[str, str] = {key: value[2] for key, value in _STATUS.items()}
 IMPACT_HEX: dict[str, str] = {
-    "critical": "#dc2626",
+    "critical": BAD,
     "serious": "#ea580c",
     "moderate": "#d97706",
-    "minor": "#8b93a7",
+    "minor": IDLE,
 }
 
 
@@ -81,7 +83,7 @@ def _pill(label: str, colour: str, icon: str | None = None, tooltip: str = "") -
     with (
         ui.element("span")
         .classes("s-pill")
-        .style(f"color: {colour}; background: {colour}1a") as pill
+        .style(f"color: {colour}; background: {tint(colour)}") as pill
     ):
         if icon:
             ui.icon(icon, size="14px")
@@ -98,7 +100,7 @@ def status_pill(status: str) -> None:
 
 def type_pill(step_type: str) -> None:
     """Step type, in its own colour."""
-    label, colour, icon = CHECK_TYPES.get(step_type, (step_type, "#8b93a7", None))
+    label, colour, icon = CHECK_TYPES.get(step_type, (step_type, IDLE, None))
     _pill(
         TYPE_LABELS.get(step_type, label),
         TYPE_HEX.get(step_type, colour),
@@ -118,21 +120,21 @@ def step_pills(state: str, soft: bool) -> None:
     if soft:
         _pill(
             "Soft",
-            "#667085",
+            IDLE,
             tooltip="A soft check: when it fails, the run goes on with the next step.",
         )
 
 
 def impact_pill(impact: str) -> None:
     """Severity of an accessibility violation."""
-    _pill(impact.capitalize(), IMPACT_HEX.get(impact, "#8b93a7"))
+    _pill(impact.capitalize(), IMPACT_HEX.get(impact, IDLE))
 
 
 def tag_pill(tag: str) -> None:
     """A card tag."""
-    _pill(tag, "#667085")
+    _pill(tag, IDLE)
 
 
 def group_pill(group: str) -> None:
     """The group a card is filed under."""
-    _pill(group, "#4f46e5", "folder", tooltip="Group")
+    _pill(group, BUSY, "folder", tooltip="Group")

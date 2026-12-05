@@ -19,6 +19,7 @@ from sentinel.devices import (
     Device,
 )
 from sentinel.platforms import Platform
+from sentinel.ui.colour_vision import GOOD, IDLE, WARN
 
 KIND_LABELS: dict[str, str] = {
     EMULATOR: "Emulator",
@@ -30,11 +31,11 @@ LINK_LABELS: dict[str, str] = {USB: "by cable", NETWORK: "over the network"}
 START, STOP, TO_WIFI, DISCONNECT, PAIR = "start", "stop", "wifi", "disconnect", "pair"
 STATE_LABELS: dict[str, tuple[str, str, str]] = {
     # state: (label, colour, icon)
-    RUNNING: ("Running", "#16a34a", "check_circle"),
-    STARTING: ("Starting", "#d97706", "sync"),
-    OFF: ("Off", "#8b93a7", "radio_button_unchecked"),
-    LOCKED: ("Needs a yes on the device", "#d97706", "lock"),
-    AWAY: ("Not reachable", "#8b93a7", "link_off"),
+    RUNNING: ("Running", GOOD, "check_circle"),
+    STARTING: ("Starting", WARN, "sync"),
+    OFF: ("Off", IDLE, "radio_button_unchecked"),
+    LOCKED: ("Needs a yes on the device", WARN, "lock"),
+    AWAY: ("Not reachable", IDLE, "link_off"),
 }
 RUNNING_GROUP = "Running now"
 

@@ -787,7 +787,8 @@ demo app that comes with Sentinel and runs against it.
 - **Settings › Appearance** chooses a theme: **Shirdal**, gold on black like
   the logo, or Indigo, Ocean, Plum or Slate. Each has a light and a dark
   side, turned with the switch in the top bar. The choice is kept for your
-  browser.
+  browser. **Colours for colour-blind people**, in the same place, shows
+  passed in blue and failed in orange where they are green and red by habit.
 - **System** shows the version of Sentinel and of everything it runs on, and
   can check whether newer versions exist. Its **Platform health check** says,
   for the web, Android and iOS, whether everything is installed that the

@@ -27,6 +27,11 @@ body.body--light, body.body--dark {
 @layer overrides {
     .bg-primary { background: var(--s-primary) !important; }
     .bg-primary.text-white { color: var(--s-on-primary) !important; }
+    /* Good, bad and a warning as words: sentinel.ui.colour_vision gives the
+       colours, which a browser can ask for in a set for colour-blind people. */
+    .text-positive { color: var(--s-good) !important; }
+    .text-negative { color: var(--s-bad) !important; }
+    .text-warning { color: var(--s-warn) !important; }
 }
 .s-accent { color: var(--s-accent); }
 /* A link in the text. A link with a class of its own keeps that class's colour. */
@@ -53,10 +58,8 @@ body.body--light, body.body--dark {
     display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px;
     border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 20px; white-space: nowrap;
 }
-.s-diff-add { color: #15803d; }
-.s-diff-del { color: #b91c1c; }
-.body--dark .s-diff-add { color: #4ade80; }
-.body--dark .s-diff-del { color: #f87171; }
+.s-diff-add { color: var(--s-good); }
+.s-diff-del { color: var(--s-bad); }
 .s-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .s-index {
     width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center;

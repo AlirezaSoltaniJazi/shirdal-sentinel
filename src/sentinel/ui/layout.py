@@ -101,18 +101,19 @@ def header(active: str = "") -> Callable[[], None]:
     """
     from nicegui import app, ui
 
+    from sentinel.ui.colour_vision import chosen_set, signals_css
     from sentinel.ui.themes import chosen, theme_css
 
     refresh_badge: Callable[[], None] = lambda: None
 
-    theme = chosen()
+    theme, signals = chosen(), chosen_set()
     ui.colors(
         primary=theme.light.accent,
-        positive="#16a34a",
-        negative="#dc2626",
+        positive=signals.fill_good,
+        negative=signals.fill_bad,
         warning="#d97706",
     )
-    ui.add_css(theme_css(theme))
+    ui.add_css(theme_css(theme) + signals_css(signals))
     dark = ui.dark_mode(value=app.storage.user.get("dark", False))
 
     def toggle_dark() -> None:
