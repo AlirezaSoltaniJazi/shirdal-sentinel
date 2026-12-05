@@ -6,19 +6,19 @@
 |---|
 | [البطاقات](../cards.md) (بالإنجليزية) |
 | [الخطوات والمحددات والتحققات](../steps.md) (بالإنجليزية) |
-| [Inspector](../inspector.md) (بالإنجليزية) |
+| [Inspector](inspector.md) |
 | [العناصر المحفوظة](saved-elements.md) |
 | [تسجيل مسار](recording.md) |
 | [بطاقات API](../api-cards.md) (بالإنجليزية) |
 | [بطاقات Android](../android-cards.md) (بالإنجليزية) |
 | [بطاقات iOS](ios-cards.md) |
 | [الأجهزة](../devices.md) (بالإنجليزية) |
-| [تجهيز جهاز Mac لـ Android وiOS](../setup-mac.md) (بالإنجليزية) |
+| [تجهيز جهاز Mac لـ Android وiOS](setup-mac.md) |
 | [الأسرار والمتغيرات وبيانات الاختبار](../secrets-and-variables.md) (بالإنجليزية) |
-| [إمكانية الوصول](../accessibility.md) (بالإنجليزية) |
-| [التوطين](../localization.md) (بالإنجليزية) |
+| [إمكانية الوصول](accessibility.md) |
+| [التوطين](localization.md) |
 | [المتصفح والنافذة والجلسات](browsers.md) |
-| [الأدلة: لقطات الشاشة والفيديو والسجلات](../evidence.md) (بالإنجليزية) |
+| [الأدلة: لقطات الشاشة والفيديو والسجلات](evidence.md) |
 | [الإعدادات والتكلفة والحدود](settings.md) |
 | [العمل على Sentinel](../development.md) (بالإنجليزية) |
 

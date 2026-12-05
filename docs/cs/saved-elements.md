@@ -27,7 +27,7 @@ vyhledávání se dívá do názvů, do toho, čím prvek je, a do lokátorů.
   odebírají ho. Řádek uvádí, kolik kroků ho používá; název používaného prvku
   nelze změnit.
 
-V [Inspectoru](../inspector.md) uloží **Uložit jako prvek** vybraný prvek
+V [Inspectoru](inspector.md) uloží **Uložit jako prvek** vybraný prvek
 s lokátory, které Inspector našel: pro platformu, na které byl vybrán, nebo
 jako společný. Společné drží jen to, co všude znamená totéž (id, popisek,
 roli, text, zástupný text), protože cesta obrazovkou jedné platformy na jiné nic

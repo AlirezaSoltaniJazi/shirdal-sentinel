@@ -27,7 +27,7 @@ e a busca olha nos nomes, no que um elemento é e nos localizadores.
   passo, alteram o elemento e o removem. Uma linha diz quantos passos o usam; o
   nome de um elemento em uso não pode ser mudado.
 
-No [Inspector](../inspector.md), **Salvar como elemento** salva um elemento
+No [Inspector](inspector.md), **Salvar como elemento** salva um elemento
 escolhido com os localizadores que o Inspector encontrou: para a plataforma em
 que foi escolhido, ou como comum. Comum guarda só o que significa a mesma coisa
 em todo lugar (um id, um rótulo, um papel, um texto, um texto de exemplo), já

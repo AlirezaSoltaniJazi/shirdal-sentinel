@@ -43,7 +43,7 @@ päivitys muuttaa sitä, `sentinel record` kertoo sen ja
 
 ## Kulun tallentaminen sovelluksessa
 
-Android- tai iOS-sovelluksen kulku tallennetaan [Inspectorissa](../inspector.md).
+Android- tai iOS-sovelluksen kulku tallennetaan [Inspectorissa](inspector.md).
 Avaa sovellus laitteella, avaa Inspector kyseiselle laitteelle (**Tallenna
 kulku** Kortit-sivulla vie sinut sinne Android- tai iOS-osiosta) ja paina
 **Tallenna kulku**. Sovellus avataan uudelleen alusta, kuten ajo sen avaa.

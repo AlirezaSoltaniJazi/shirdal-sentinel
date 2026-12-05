@@ -41,7 +41,7 @@ feiler.
 
 ## Ta opp en flyt i en app
 
-En flyt i en Android- eller iOS-app tas opp i [Inspector](../inspector.md).
+En flyt i en Android- eller iOS-app tas opp i [Inspector](inspector.md).
 Åpne appen på enheten, åpne Inspector for den enheten (**Ta opp en flyt** på
 Kort-siden tar deg dit fra en Android- eller iOS-del), og trykk **Ta opp en
 flyt**. Appen åpnes på nytt fra start, slik en kjøring åpner den. Fra da av

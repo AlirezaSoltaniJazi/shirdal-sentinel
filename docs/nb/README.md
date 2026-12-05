@@ -6,19 +6,19 @@ Hver del av Sentinel har sin egen side. Sider som ikke er oversatt ennå, åpnes
 |---|
 | [Kort](../cards.md) (engelsk) |
 | [Trinn, lokatorer og sjekker](../steps.md) (engelsk) |
-| [Inspector](../inspector.md) (engelsk) |
+| [Inspector](inspector.md) |
 | [Lagrede elementer](saved-elements.md) |
 | [Ta opp en flyt](recording.md) |
 | [API-kort](../api-cards.md) (engelsk) |
 | [Android-kort](../android-cards.md) (engelsk) |
 | [iOS-kort](ios-cards.md) |
 | [Enheter](../devices.md) (engelsk) |
-| [Gjør en Mac klar for Android og iOS](../setup-mac.md) (engelsk) |
+| [Gjør en Mac klar for Android og iOS](setup-mac.md) |
 | [Hemmeligheter, variabler og testdata](../secrets-and-variables.md) (engelsk) |
-| [Tilgjengelighet](../accessibility.md) (engelsk) |
-| [Lokalisering](../localization.md) (engelsk) |
+| [Tilgjengelighet](accessibility.md) |
+| [Lokalisering](localization.md) |
 | [Nettleser, vindu og økter](browsers.md) |
-| [Bevis: skjermbilder, video og logger](../evidence.md) (engelsk) |
+| [Bevis: skjermbilder, video og logger](evidence.md) |
 | [Innstillinger, kostnad og begrensninger](settings.md) |
 | [Arbeide på Sentinel](../development.md) (engelsk) |
 

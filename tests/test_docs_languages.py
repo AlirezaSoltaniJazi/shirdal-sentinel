@@ -19,6 +19,8 @@ OTHERS = [code for code in LANGUAGES if code != DEFAULT]
 ENGLISH = sorted(path.name for path in DOCS.glob("*.md"))
 # For people who work on Sentinel's code, and so kept in English.
 UNTRANSLATED = {"development.md"}
+# Pages named after a part of the app, whose name is not translated.
+SAME_TITLE = {"inspector.md"}
 
 _FENCED = re.compile(r"^ *```.*?^ *```", re.S | re.M)
 _INLINE = re.compile(r"`[^`\n]+`")
@@ -89,9 +91,10 @@ def test_a_translated_page_keeps_what_the_english_one_has(code: str, name: str) 
     path = DOCS / code / name
     text = path.read_text(encoding="utf-8")
     assert text.endswith("\n") and not text.endswith("\n\n")
-    # The title is translated.
+    # The title is translated, unless it is the name of a part of the app.
     assert text.splitlines()[0].startswith("# ")
-    assert text.splitlines()[0] != english.splitlines()[0]
+    if name not in SAME_TITLE:
+        assert text.splitlines()[0] != english.splitlines()[0]
     # Commands, code and the values a card is written with stay as they are.
     assert fenced(text) == fenced(english)
     assert inline(text) == inline(english), inline(text) ^ inline(english)

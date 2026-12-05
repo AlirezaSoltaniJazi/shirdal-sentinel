@@ -29,7 +29,7 @@ in de locators.
   stap, wijzigen het element en verwijderen het. Een rij zegt hoeveel stappen
   het gebruiken; de naam van een gebruikt element kan niet veranderd worden.
 
-In de [Inspector](../inspector.md) slaat **Opslaan als element** een gekozen
+In de [Inspector](inspector.md) slaat **Opslaan als element** een gekozen
 element op met de locators die de Inspector vond: voor het platform waarop het
 gekozen is, of als gemeenschappelijk. Gemeenschappelijk houdt alleen wat
 overal hetzelfde betekent (een id, een label, een rol, een tekst, een

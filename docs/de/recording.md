@@ -45,7 +45,7 @@ ein Playwright-Update ihn ändert, sagt `sentinel record` das, und
 
 ## Einen Ablauf in einer App aufnehmen
 
-Ein Ablauf in einer Android- oder iOS-App wird im [Inspector](../inspector.md)
+Ein Ablauf in einer Android- oder iOS-App wird im [Inspector](inspector.md)
 aufgenommen. Öffnen Sie die App auf dem Gerät, öffnen Sie den Inspector für
 dieses Gerät (**Einen Ablauf aufnehmen** auf der Seite Karten führt Sie aus
 einem Android- oder iOS-Bereich dorthin) und drücken Sie **Einen Ablauf

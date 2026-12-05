@@ -41,7 +41,7 @@ Playwright-uppdatering ändrar det säger `sentinel record` det, och
 
 ## Spela in ett flöde i en app
 
-Ett flöde i en Android- eller iOS-app spelas in i [Inspector](../inspector.md).
+Ett flöde i en Android- eller iOS-app spelas in i [Inspector](inspector.md).
 Öppna appen på enheten, öppna Inspector för den enheten (**Spela in ett flöde**
 på sidan Kort tar dig dit från en Android- eller iOS-del) och tryck **Spela in
 ett flöde**. Appen öppnas på nytt från början, som en körning öppnar den.

@@ -45,7 +45,7 @@ actualización de Playwright la cambia, `sentinel record` lo dice y
 
 ## Grabar un flujo en una app
 
-Un flujo en una app Android o iOS se graba en el [Inspector](../inspector.md).
+Un flujo en una app Android o iOS se graba en el [Inspector](inspector.md).
 Abre la app en el dispositivo, abre el Inspector para ese dispositivo (**Grabar
 un flujo** en la página Tarjetas te lleva allí desde una sección Android o
 iOS), y pulsa **Grabar un flujo**. La app se abre de nuevo desde cero, como la

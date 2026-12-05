@@ -45,7 +45,7 @@ van Playwright die verandert, zegt `sentinel record` dat en mislukt
 ## Een flow in een app opnemen
 
 Een flow in een Android- of iOS-app wordt opgenomen in de
-[Inspector](../inspector.md). Open de app op het apparaat, open de Inspector
+[Inspector](inspector.md). Open de app op het apparaat, open de Inspector
 voor dat apparaat (**Een flow opnemen** op de pagina Kaarten brengt je daar
 vanuit een Android- of iOS-sectie) en druk op **Een flow opnemen**. De app
 wordt opnieuw vanaf het begin geopend, zoals een run hem opent. Vanaf dan wordt

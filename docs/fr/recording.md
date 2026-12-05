@@ -46,7 +46,7 @@ appel interne que le paquet Python de Playwright ne documente pas. Si une mise
 ## Enregistrer un parcours dans une application
 
 Un parcours dans une application Android ou iOS s'enregistre dans
-l'[Inspector](../inspector.md). Ouvrez l'application sur l'appareil, ouvrez
+l'[Inspector](inspector.md). Ouvrez l'application sur l'appareil, ouvrez
 l'Inspector pour cet appareil (**Enregistrer un parcours** sur la page Fiches
 vous y mène depuis une section Android ou iOS), et appuyez sur **Enregistrer un
 parcours**. L'application est rouverte depuis le début, comme une exécution

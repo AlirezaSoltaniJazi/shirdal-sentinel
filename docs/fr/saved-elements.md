@@ -29,7 +29,7 @@ et dans les localisateurs.
   étape, modifient l'élément et le suppriment. Une ligne indique combien
   d'étapes l'utilisent ; le nom d'un élément utilisé ne peut pas être changé.
 
-Dans l'[Inspector](../inspector.md), **Enregistrer comme élément** enregistre
+Dans l'[Inspector](inspector.md), **Enregistrer comme élément** enregistre
 un élément choisi avec les localisateurs que l'Inspector a trouvés : pour la
 plateforme sur laquelle il a été choisi, ou comme commun. Commun ne garde que
 ce qui veut dire la même chose partout (un id, un libellé, un rôle, un texte,

@@ -30,8 +30,8 @@ steps:
   `npm install -g appium`، ثم `appium driver install xcuitest`.
 
 يقول `uv run sentinel health ios` أيّ هذه في مكانه: انظر
-[فحص سلامة المنصات](../setup-mac.md#platform-health-check). وتثبيتها خطوة خطوة:
-[تجهيز جهاز Mac لـ Android وiOS](../setup-mac.md).
+[فحص سلامة المنصات](setup-mac.md#platform-health-check). وتثبيتها خطوة خطوة:
+[تجهيز جهاز Mac لـ Android وiOS](setup-mac.md).
 
 يستعمل التشغيل المحاكي الذي يعمل، أو يشغّل المحاكي الذي يسمّيه (انظر
 [الأجهزة](../devices.md))، بلا نافذته. ويستغرق التشغيل الأول على محاكٍ بضع دقائق:

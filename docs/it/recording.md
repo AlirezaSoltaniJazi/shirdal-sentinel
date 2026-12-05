@@ -45,7 +45,7 @@ aggiornamento di Playwright la cambia, `sentinel record` lo dice e
 
 ## Registrare un flusso in un'app
 
-Un flusso in un'app Android o iOS si registra nell'[Inspector](../inspector.md).
+Un flusso in un'app Android o iOS si registra nell'[Inspector](inspector.md).
 Apri l'app sul dispositivo, apri l'Inspector per quel dispositivo (**Registra
 un flusso** nella pagina Schede ti porta lì da una sezione Android o iOS), e
 premi **Registra un flusso**. L'app viene riaperta da capo, come la apre

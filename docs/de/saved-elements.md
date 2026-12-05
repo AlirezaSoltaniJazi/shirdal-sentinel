@@ -30,7 +30,7 @@ ist, und in die Locators.
   viele Schritte es verwenden; der Name eines verwendeten Elements kann nicht
   geändert werden.
 
-Im [Inspector](../inspector.md) speichert **Als Element speichern** ein
+Im [Inspector](inspector.md) speichert **Als Element speichern** ein
 ausgewähltes Element mit den Locators, die der Inspector gefunden hat: für die
 Plattform, auf der es ausgewählt wurde, oder als gemeinsam. Gemeinsam behält
 nur, was überall dasselbe bedeutet (eine ID, ein Label, eine Rolle, ein Text,
