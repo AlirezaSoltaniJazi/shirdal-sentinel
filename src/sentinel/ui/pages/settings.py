@@ -1,6 +1,7 @@
-"""Settings page: browser, evidence, Claude and the environments on offer.
+"""Settings page: how Sentinel looks, then browser, evidence, Claude and the
+environments on offer.
 
-Saved to pyproject.toml.
+The look is kept for the browser. The rest is saved to pyproject.toml.
 """
 
 from collections.abc import Callable
@@ -20,6 +21,7 @@ from sentinel.config import (
     clean_environments,
     save_settings,
 )
+from sentinel.ui.components.appearance import appearance_card
 from sentinel.ui.layout import header, page_body
 from sentinel.ui.services import get_settings
 
@@ -353,6 +355,8 @@ def page_settings() -> None:
     settings = get_settings()
     with page_body("max-w-3xl"):
         ui.label("Settings").classes("text-2xl font-bold")
+        appearance_card()
+        ui.label("The project").classes("text-lg font-semibold mt-2")
         ui.label(
             "Saved in pyproject.toml, so the web app, pytest and CI all use them."
         ).classes("text-sm s-muted -mt-3")

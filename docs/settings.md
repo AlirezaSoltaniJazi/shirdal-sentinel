@@ -11,6 +11,25 @@ user agent, screenshots, video, Claude model, effort, budget cap, outline size,
 the environments on offer) and writes them back to that file, leaving the rest of it alone. A card can
 take over the browser, device, connection, wait and user agent for itself.
 
+## Appearance
+
+The top of the Settings page chooses how the web app looks. This is kept for
+the browser you are in, not in `pyproject.toml`, and is used at once.
+
+| Theme | Its colours |
+|---|---|
+| **Shirdal** | Gold on black, the colours of the logo. The main theme |
+| **Indigo** | The look Sentinel had before its logo |
+| **Ocean** | A calm blue-green |
+| **Plum** | A deep purple |
+| **Slate** | Grey, with no colour of its own |
+
+Every theme has a light and a dark side; the switch in the top bar turns
+between them. The words of every theme keep a contrast of 4.5 to 1 or more
+against what they stand on, the AA level of WCAG, light and dark. That is why
+the gold of the logo fills buttons, with dark words on it, and a darker gold
+is used for words on a light page.
+
 ## Cost
 
 Measured on the demo card with the Claude CLI's default model at the time

@@ -70,7 +70,7 @@ repos:
 
       - id: tests-fast
         name: fast tests (no browser)
-        entry: uv run pytest -q tests/test_models_cards.py tests/test_rules.py tests/test_ui_logic.py tests/test_check.py tests/test_settings_reports.py tests/test_recording.py tests/test_localization.py tests/test_tools.py tests/test_board.py tests/test_secrets.py tests/test_variables.py tests/test_platforms.py tests/test_api.py tests/test_android.py tests/test_ios.py tests/test_devices.py tests/test_device_logs.py tests/test_network.py tests/test_network_devices.py tests/test_app_data.py tests/test_health.py tests/test_inspector.py tests/test_app_recording.py tests/test_device_video.py tests/test_elements.py tests/test_locator_times.py
+        entry: uv run pytest -q tests/test_models_cards.py tests/test_rules.py tests/test_ui_logic.py tests/test_check.py tests/test_settings_reports.py tests/test_recording.py tests/test_localization.py tests/test_tools.py tests/test_board.py tests/test_secrets.py tests/test_variables.py tests/test_platforms.py tests/test_api.py tests/test_android.py tests/test_ios.py tests/test_devices.py tests/test_device_logs.py tests/test_network.py tests/test_network_devices.py tests/test_app_data.py tests/test_health.py tests/test_inspector.py tests/test_app_recording.py tests/test_device_video.py tests/test_elements.py tests/test_locator_times.py tests/test_themes.py
         language: system
         files: ^(src|tests)/.*\.(py|js)$
         pass_filenames: false

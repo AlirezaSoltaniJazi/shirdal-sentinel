@@ -31,7 +31,6 @@ _KIND_ICONS = {
     "Card": "style",
     "Profile": "account_circle",
 }
-PRIMARY = "#4f46e5"
 _LONGEST_SHOWN = 18  # characters of an environment's name in the top bar
 
 
@@ -102,11 +101,18 @@ def header(active: str = "") -> Callable[[], None]:
     """
     from nicegui import app, ui
 
+    from sentinel.ui.themes import chosen, theme_css
+
     refresh_badge: Callable[[], None] = lambda: None
 
+    theme = chosen()
     ui.colors(
-        primary=PRIMARY, positive="#16a34a", negative="#dc2626", warning="#d97706"
+        primary=theme.light.accent,
+        positive="#16a34a",
+        negative="#dc2626",
+        warning="#d97706",
     )
+    ui.add_css(theme_css(theme))
     dark = ui.dark_mode(value=app.storage.user.get("dark", False))
 
     def toggle_dark() -> None:
@@ -120,9 +126,7 @@ def header(active: str = "") -> Callable[[], None]:
                 "width: 30px; height: 30px"
             )
             with ui.column().classes("gap-0"):
-                ui.label("Sentinel").classes("text-lg font-bold leading-none").style(
-                    f"color: {PRIMARY}"
-                )
+                ui.label("Sentinel").classes("text-lg font-bold leading-none s-accent")
                 ui.label(version_label()).classes("s-muted").style(_VERSION_STYLE)
         for label, target, icon in NAV_ITEMS:
             if label == _SEARCH_BEFORE:

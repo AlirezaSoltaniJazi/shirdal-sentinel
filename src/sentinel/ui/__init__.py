@@ -6,25 +6,31 @@ from pathlib import Path
 from sentinel.ui.layout import ASSETS_DIR
 from sentinel.ui.services import get_settings
 
+# The colours come from the theme: sentinel.ui.themes writes the variables
+# (--s-page, --s-accent and the others) that these styles read.
 _GLOBAL_CSS = """
-:root {
-    --s-border: #e3e6ee;
-    --s-muted: #667085;
-    --s-surface: #ffffff;
-    --s-code: #f4f5f9;
+body {
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --s-tint: color-mix(in srgb, var(--s-accent) 9%, transparent);
+    --s-tint-strong: color-mix(in srgb, var(--s-accent) 15%, transparent);
 }
-.body--dark {
-    --s-border: #2a2d3e;
-    --s-muted: #9aa3b8;
-    --s-surface: #181a27;
-    --s-code: #11121b;
+body.body--light, body.body--dark {
+    background: var(--s-page) !important; color: var(--s-text);
 }
-body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
-.body--light { background: #f6f7fb !important; }
-.body--dark { background: #0e0f17 !important; }
-.body--dark .q-header { background: #12131d !important; border-bottom: 1px solid var(--s-border); }
-.body--light .q-header { background: #ffffff !important; border-bottom: 1px solid var(--s-border); }
-.q-header { box-shadow: none !important; }
+.q-header {
+    background: var(--s-header) !important; color: var(--s-text);
+    border-bottom: 1px solid var(--s-border); box-shadow: none !important;
+}
+/* The accent fills a button in one colour and is read as words in another:
+   Quasar's own colour is the one for words. Quasar's rules are marked
+   important inside the last layer, and only an earlier layer overrules them. */
+@layer overrides {
+    .bg-primary { background: var(--s-primary) !important; }
+    .bg-primary.text-white { color: var(--s-on-primary) !important; }
+}
+.s-accent { color: var(--s-accent); }
+/* A link in the text. A link with a class of its own keeps that class's colour. */
+:where(a.nicegui-link) { color: var(--s-accent); }
 .q-btn { text-transform: none !important; letter-spacing: 0 !important; }
 .q-card {
     border-radius: 12px !important;
@@ -38,11 +44,10 @@ body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 
 .s-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
 .s-code { background: var(--s-code); border-radius: 8px; padding: 8px 10px; }
 .s-nav { color: var(--s-muted); border-radius: 8px; padding: 6px 12px; font-weight: 500; }
-.s-nav:hover { background: rgba(79, 70, 229, 0.08); }
-.s-nav-active { color: #4f46e5 !important; background: rgba(79, 70, 229, 0.1); }
-.body--dark .s-nav-active { color: #a5b4fc !important; }
+.s-nav:hover { background: var(--s-tint); }
+.s-nav-active { color: var(--s-accent) !important; background: var(--s-tint-strong); }
 .s-tile { transition: border-color .15s ease, transform .15s ease; cursor: pointer; }
-.s-tile:hover { border-color: #4f46e5; transform: translateY(-1px); }
+.s-tile:hover { border-color: var(--s-accent); transform: translateY(-1px); }
 .s-step { border-left: 4px solid var(--s-accent, var(--s-border)); border-radius: 12px !important; }
 .s-pill {
     display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px;
@@ -130,23 +135,22 @@ body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 
    the steps scroll, so another run is always one click away. */
 .s-run-chips {
     position: sticky; top: 58px; z-index: 5; padding: 10px 0;
-    background: #f6f7fb; border-bottom: 1px solid var(--s-border);
+    background: var(--s-page); border-bottom: 1px solid var(--s-border);
 }
-.body--dark .s-run-chips { background: #0e0f17; }
 .s-run-chip .q-icon { font-size: 16px; }
 /* One thing a search found. */
 .s-hit { padding: 8px 10px; border-radius: 8px; color: inherit; }
-.s-hit:hover, .s-hit:focus-visible { background: rgba(79, 70, 229, 0.08); }
+.s-hit:hover, .s-hit:focus-visible { background: var(--s-tint); }
 /* One language of a card that is checked in several. */
 .s-language {
     border: 1px solid var(--s-border); border-radius: 8px; padding: 6px 10px;
     background: var(--s-surface);
 }
 /* A filter chip that is switched on is filled, so it stands out from the others. */
-.s-chip.q-chip--selected { background: rgba(79, 70, 229, 0.16) !important; font-weight: 600; }
+.s-chip.q-chip--selected { background: var(--s-tint-strong) !important; font-weight: 600; }
 /* The guide: its list of sections stays in view while the text scrolls. */
 .s-guide-list { position: sticky; top: 76px; width: 190px; }
-.s-guide-list a:hover { color: #4f46e5; }
+.s-guide-list a:hover { color: var(--s-accent); }
 .s-guide table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 13.5px; }
 .s-guide th, .s-guide td {
     border: 1px solid var(--s-border); padding: 6px 10px; text-align: left; vertical-align: top;
@@ -161,6 +165,15 @@ body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 
 .s-guide a[id] { scroll-margin-top: 80px; }
 @keyframes sFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .s-fade { animation: sFade .25s ease-out; }
+/* A theme to choose: a few of its colours, and its name. */
+.s-theme {
+    border: 2px solid var(--s-border); border-radius: 12px; padding: 10px 12px;
+    background: var(--s-surface); color: var(--s-text); cursor: pointer; text-align: left;
+    min-width: 150px;
+}
+.s-theme:hover, .s-theme:focus-visible { border-color: var(--s-accent); }
+.s-theme[aria-pressed="true"] { border-color: var(--s-accent); background: var(--s-tint); }
+.s-swatch { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--s-border); }
 """
 
 

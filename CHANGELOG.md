@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Themes.** **Settings › Appearance** chooses how the web app looks:
+  **Shirdal**, gold on black like the logo, or Indigo, Ocean, Plum or Slate.
+  Each has a light and a dark side, and the choice is kept for the browser.
+  The words of every theme keep a contrast of 4.5 to 1 or more, light and
+  dark, which a test checks.
+
+### Changed
+
+- **Shirdal is the look Sentinel starts with.** The indigo look it had before
+  is the theme **Indigo**.
+- Links in a text have the colour of the theme. They were a blue that was too
+  pale to read well on white.
+
 ## [1.22.2] - 2026-12-04
 
 ### Fixed
