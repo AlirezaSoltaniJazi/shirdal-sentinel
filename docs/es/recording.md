@@ -29,7 +29,7 @@ tiene. Cierra la ventana del navegador y se abre la nueva tarjeta.
 - Una contraseña escrita en un campo llamado "password" no se guarda. El paso
   recibe `{{password}}`, y la tarjeta un secreto con ese nombre, leído de una
   variable con el nombre de la tarjeta: consulta
-  [Secretos y variables](../secrets-and-variables.md#secrets-and-variables). El
+  [Secretos y variables](secrets-and-variables.md#secrets-and-variables). El
   resto del texto escrito se guarda tal como lo escribiste.
 - Solo se graba la primera pestaña. Las acciones en otra pestaña o ventana, las
   subidas de archivos y las comprobaciones de instantánea se dejan fuera, y la

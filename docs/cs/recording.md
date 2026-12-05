@@ -25,7 +25,7 @@ ukazuje nebo jakou má hodnotu. Zavřete okno prohlížeče a otevře se nová k
 - Heslo napsané do pole s názvem „password" se neuloží. Krok dostane
   `{{password}}` a karta tajemství s tímto názvem, čtené z proměnné pojmenované
   podle karty: viz
-  [Tajemství a proměnné](../secrets-and-variables.md#secrets-and-variables).
+  [Tajemství a proměnné](secrets-and-variables.md#secrets-and-variables).
   Ostatní napsaný text se uloží tak, jak jste ho napsali.
 - Nahrává se jen první karta prohlížeče. Akce v jiné kartě nebo okně, nahrávání
   souborů a kontroly snímků se vynechají a popis karty to uvede.

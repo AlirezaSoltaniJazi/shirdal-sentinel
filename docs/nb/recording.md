@@ -25,7 +25,7 @@ nettleservinduet, så åpnes det nye kortet.
 - Et passord skrevet i et felt kalt «password» lagres ikke. Trinnet får
   `{{password}}`, og kortet en hemmelighet med det navnet, lest fra en variabel
   oppkalt etter kortet: se
-  [Hemmeligheter og variabler](../secrets-and-variables.md#secrets-and-variables).
+  [Hemmeligheter og variabler](secrets-and-variables.md#secrets-and-variables).
   Annen skrevet tekst lagres slik du skrev den.
 - Bare den første fanen tas opp. Handlinger i en annen fane eller et annet
   vindu, filopplastinger og snapshot-sjekker utelates, og kortets beskrivelse

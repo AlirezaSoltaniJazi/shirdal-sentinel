@@ -9,12 +9,12 @@
 | [Inspector](inspector.md) |
 | [العناصر المحفوظة](saved-elements.md) |
 | [تسجيل مسار](recording.md) |
-| [بطاقات API](../api-cards.md) (بالإنجليزية) |
-| [بطاقات Android](../android-cards.md) (بالإنجليزية) |
+| [بطاقات API](api-cards.md) |
+| [بطاقات Android](android-cards.md) |
 | [بطاقات iOS](ios-cards.md) |
 | [الأجهزة](../devices.md) (بالإنجليزية) |
 | [تجهيز جهاز Mac لـ Android وiOS](setup-mac.md) |
-| [الأسرار والمتغيرات وبيانات الاختبار](../secrets-and-variables.md) (بالإنجليزية) |
+| [الأسرار والمتغيرات وبيانات الاختبار](secrets-and-variables.md) |
 | [إمكانية الوصول](accessibility.md) |
 | [التوطين](localization.md) |
 | [المتصفح والنافذة والجلسات](browsers.md) |

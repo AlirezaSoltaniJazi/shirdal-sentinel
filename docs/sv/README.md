@@ -9,12 +9,12 @@ Varje del av Sentinel har en egen sida. Sidor som inte är översatta ännu öpp
 | [Inspector](inspector.md) |
 | [Sparade element](saved-elements.md) |
 | [Spela in ett flöde](recording.md) |
-| [API-kort](../api-cards.md) (engelska) |
-| [Android-kort](../android-cards.md) (engelska) |
+| [API-kort](api-cards.md) |
+| [Android-kort](android-cards.md) |
 | [iOS-kort](ios-cards.md) |
 | [Enheter](../devices.md) (engelska) |
 | [Förbereda en Mac för Android och iOS](setup-mac.md) |
-| [Hemligheter, variabler och testdata](../secrets-and-variables.md) (engelska) |
+| [Hemligheter, variabler och testdata](secrets-and-variables.md) |
 | [Tillgänglighet](accessibility.md) |
 | [Lokalisering](localization.md) |
 | [Webbläsare, fönster och sessioner](browsers.md) |

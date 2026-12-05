@@ -28,7 +28,7 @@ de nieuwe kaart opent.
 - Een wachtwoord dat in een veld met de naam "password" wordt getypt, wordt
   niet opgeslagen. De stap krijgt `{{password}}`, en de kaart een geheim met die
   naam, gelezen uit een variabele genoemd naar de kaart: zie
-  [Geheimen en variabelen](../secrets-and-variables.md#secrets-and-variables).
+  [Geheimen en variabelen](secrets-and-variables.md#secrets-and-variables).
   Andere getypte tekst wordt opgeslagen zoals je hem typte.
 - Alleen het eerste tabblad wordt opgenomen. Acties in een ander tabblad of
   venster, het uploaden van bestanden en snapshotcontroles worden weggelaten,

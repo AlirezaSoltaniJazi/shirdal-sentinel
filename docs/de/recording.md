@@ -29,7 +29,7 @@ welchen Wert es hat. Schließen Sie das Browserfenster, und die neue Karte
 - Ein Passwort, das in ein Feld namens „password" getippt wird, wird nicht
   gespeichert. Der Schritt bekommt `{{password}}` und die Karte ein Geheimnis
   dieses Namens, gelesen aus einer nach der Karte benannten Variable: siehe
-  [Geheimnisse und Variablen](../secrets-and-variables.md#secrets-and-variables).
+  [Geheimnisse und Variablen](secrets-and-variables.md#secrets-and-variables).
   Anderer getippter Text wird so gespeichert, wie Sie ihn getippt haben.
 - Nur der erste Tab wird aufgenommen. Aktionen in einem anderen Tab oder
   Fenster, Datei-Uploads und Snapshot-Prüfungen werden ausgelassen, und die

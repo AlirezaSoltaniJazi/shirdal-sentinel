@@ -25,7 +25,7 @@ webbläsarfönstret så öppnas det nya kortet.
 - Ett lösenord som skrivs i ett fält som heter ”password” sparas inte. Steget
   får `{{password}}`, och kortet en hemlighet med det namnet, läst från en
   variabel uppkallad efter kortet: se
-  [Hemligheter och variabler](../secrets-and-variables.md#secrets-and-variables).
+  [Hemligheter och variabler](secrets-and-variables.md#secrets-and-variables).
   Annan skriven text sparas som du skrev den.
 - Bara den första fliken spelas in. Åtgärder i en annan flik eller ett annat
   fönster, filuppladdningar och snapshot-kontroller utelämnas, och kortets

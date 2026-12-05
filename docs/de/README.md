@@ -9,12 +9,12 @@ Jeder Teil von Sentinel hat eine eigene Seite. Seiten, die noch nicht übersetzt
 | [Inspector](inspector.md) |
 | [Gespeicherte Elemente](saved-elements.md) |
 | [Einen Ablauf aufnehmen](recording.md) |
-| [API-Karten](../api-cards.md) (Englisch) |
-| [Android-Karten](../android-cards.md) (Englisch) |
+| [API-Karten](api-cards.md) |
+| [Android-Karten](android-cards.md) |
 | [iOS-Karten](ios-cards.md) |
 | [Geräte](../devices.md) (Englisch) |
 | [Einen Mac für Android und iOS einrichten](setup-mac.md) |
-| [Geheimnisse, Variablen und Testdaten](../secrets-and-variables.md) (Englisch) |
+| [Geheimnisse, Variablen und Testdaten](secrets-and-variables.md) |
 | [Barrierefreiheit](accessibility.md) |
 | [Lokalisierung](localization.md) |
 | [Browser, Fenster und Sitzungen](browsers.md) |
