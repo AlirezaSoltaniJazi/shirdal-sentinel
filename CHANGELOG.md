@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The cards in thirteen languages.** What a card shows and asks for is
+  translated: its settings, the steps and their options, the data rows, the
+  secrets and variables, the accessibility and localization forms, the
+  recorder, the results of a step and the platform health check. The pages
+  around them follow.
+
 ## [1.26.0] - 2026-12-05
 
 ### Added

@@ -3,6 +3,8 @@
 import json
 from typing import Any
 
+from sentinel.i18n import t, t_n
+
 
 def exchange_title(exchange: dict[str, Any]) -> str:
     """One line for a request and its answer: ``POST /api/login · 200 OK · 12 ms``."""
@@ -12,13 +14,15 @@ def exchange_title(exchange: dict[str, Any]) -> str:
         parts.append(f"{exchange.get('ms', 0)} ms")
         parts.append(size_text(int(exchange.get("size", 0))))
     else:
-        parts.append("no answer")
+        parts.append(t("no answer"))
     return " · ".join(parts)
 
 
 def size_text(size: int) -> str:
     """``87 bytes`` or ``2.4 kB``."""
-    return f"{size} bytes" if size < 1000 else f"{size / 1000:.1f} kB"
+    if size < 1000:
+        return t_n(size, "{count} byte", "{count} bytes")
+    return f"{size / 1000:.1f} kB"
 
 
 def pretty(text: str) -> str:
@@ -52,7 +56,7 @@ def _side(title: str, headers: str, body: str, note: str = "") -> None:
                     "max-height: 360px; overflow: auto; width: 100%"
                 )
             if not headers and not body:
-                ui.label("Nothing").classes("text-xs s-muted")
+                ui.label(t("Nothing")).classes("text-xs s-muted")
         if note:
             ui.label(note).classes("text-xs s-muted")
 
@@ -68,14 +72,14 @@ def exchange_view(exchange: dict[str, Any], opened: bool = False) -> None:
     ):
         with ui.row().classes("w-full gap-4 items-start"):
             _side(
-                "Request",
+                t("Request"),
                 header_lines(exchange.get("request_headers")),
                 pretty(str(exchange.get("request_body") or "")),
             )
             if "status" in exchange:
-                cut = "Only the beginning of a long body is kept."
+                cut = t("Only the beginning of a long body is kept.")
                 _side(
-                    "Answer",
+                    t("Answer"),
                     header_lines(exchange.get("headers")),
                     pretty(str(exchange.get("body") or "")),
                     cut if exchange.get("cut") else "",

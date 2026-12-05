@@ -4,6 +4,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from sentinel.models import SessionConfig
+from sentinel.i18n import t
 
 if TYPE_CHECKING:
     from nicegui import ui
@@ -15,9 +16,9 @@ _CHOICES: dict[str, bool | None] = {_FOLLOW: None, _ALWAYS: True, _NEVER: False}
 def video_choices(default: bool) -> dict[str, str]:
     """The three choices in words; ``default`` is the project setting."""
     return {
-        _FOLLOW: f"As in Settings ({'on' if default else 'off'})",
-        _ALWAYS: "Always record",
-        _NEVER: "Never record",
+        _FOLLOW: t("As in Settings (on)") if default else t("As in Settings (off)"),
+        _ALWAYS: t("Always record"),
+        _NEVER: t("Never record"),
     }
 
 
@@ -37,13 +38,15 @@ def video_select(session: Callable[[], SessionConfig], default: bool) -> "ui.sel
     select = ui.select(
         video_choices(default),
         value=video_key(session().video),
-        label="Video recording",
+        label=t("Video recording"),
     ).props("outlined dense")
     select.on_value_change(
         lambda event: setattr(session(), "video", _CHOICES[event.value])
     )
     select.tooltip(
-        "A video of the whole run, shown on the run's page. This card can "
-        "follow the Settings page or decide for itself."
+        t(
+            "A video of the whole run, shown on the run's page. This card can "
+            "follow the Settings page or decide for itself."
+        )
     )
     return select

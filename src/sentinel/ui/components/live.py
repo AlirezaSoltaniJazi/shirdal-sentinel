@@ -3,6 +3,8 @@
 from collections.abc import Callable
 from typing import Any
 
+from sentinel.i18n import t
+
 
 def toggle_pause(button: Any, paused: bool, redraw: Callable[[], None]) -> bool:
     """Hold a live page still, or let it move again; returns whether it holds.
@@ -11,7 +13,7 @@ def toggle_pause(button: Any, paused: bool, redraw: Callable[[], None]) -> bool:
     that moves again is drawn with what came in the meantime.
     """
     paused = not paused
-    button.set_text("Go on" if paused else "Pause")
+    button.set_text(t("Go on") if paused else t("Pause"))
     button.props(f"icon={'play_arrow' if paused else 'pause'}")
     if not paused:
         redraw()
@@ -53,7 +55,7 @@ def back_to_devices() -> None:
         "no-underline s-muted flex items-center gap-1"
     ):
         ui.icon("arrow_back", size="16px")
-        ui.label("All devices").classes("text-sm")
+        ui.label(t("All devices")).classes("text-sm")
 
 
 def live_head(
@@ -75,10 +77,12 @@ def live_head(
     with ui.row().classes("w-full items-center justify-between"):
         page_title(title)
         with ui.row().classes("items-center gap-2"):
-            button = ui.button("Pause", icon="pause").props("flat no-caps")
+            button = ui.button(t("Pause"), icon="pause").props("flat no-caps")
             button.on_click(lambda: pause(button))
-            ui.button("Clear", icon="clear_all", on_click=clear).props("flat no-caps")
-            kept = ui.button("Save", icon="download", on_click=save)
+            ui.button(t("Clear"), icon="clear_all", on_click=clear).props(
+                "flat no-caps"
+            )
+            kept = ui.button(t("Save"), icon="download", on_click=save)
             kept.props("outline no-caps")
             if save_tip:
                 kept.tooltip(save_tip)

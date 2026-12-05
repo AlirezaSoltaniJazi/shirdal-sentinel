@@ -2,6 +2,8 @@
 
 from collections.abc import Callable
 
+from sentinel.i18n import t
+
 
 async def profile_form(
     name: str, url: str, save: Callable[[str, str], str | None]
@@ -15,15 +17,17 @@ async def profile_form(
     from nicegui import ui
 
     with ui.dialog() as dialog, ui.card().classes("p-6 gap-4"):
-        ui.label("Edit profile").classes("text-lg font-semibold")
-        name_box = ui.input("Name", value=name).props("outlined dense autofocus")
+        ui.label(t("Edit profile")).classes("text-lg font-semibold")
+        name_box = ui.input(t("Name"), value=name).props("outlined dense autofocus")
         url_box = ui.input(
-            "Start page (optional)", value=url, placeholder="https://example.com/login"
+            t("Start page (optional)"),
+            value=url,
+            placeholder="https://example.com/login",
         ).props("outlined dense")
         for box in (name_box, url_box):
             box.style("width: 440px; max-width: 80vw")
         ui.label(
-            "Renaming keeps the saved logins and every card that uses this profile."
+            t("Renaming keeps the saved logins and every card that uses this profile.")
         ).classes("text-xs s-muted")
 
         def submit() -> None:
@@ -36,6 +40,6 @@ async def profile_form(
         name_box.on("keydown.enter", submit)
         url_box.on("keydown.enter", submit)
         with ui.row().classes("w-full justify-end gap-2"):
-            ui.button("Cancel", on_click=lambda: dialog.submit(False)).props("flat")
-            ui.button("Save", on_click=submit).props("unelevated")
+            ui.button(t("Cancel"), on_click=lambda: dialog.submit(False)).props("flat")
+            ui.button(t("Save"), on_click=submit).props("unelevated")
     return bool(await dialog)

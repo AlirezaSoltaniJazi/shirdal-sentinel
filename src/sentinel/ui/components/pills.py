@@ -18,12 +18,12 @@ TYPE_HEX: dict[str, str] = {
     for name in ("navigate", "action", "assert", "accessibility", "extract", "request")
 }
 TYPE_LABELS: dict[str, str] = {
-    "navigate": "Navigate",
-    "action": "Action",
-    "assert": "Assert",
-    "accessibility": "Accessibility",
-    "extract": "Extract",
-    "request": "Request",
+    "navigate": later("Navigate"),
+    "action": later("Action"),
+    "assert": later("Assert"),
+    "accessibility": later("Accessibility"),
+    "extract": later("Extract"),
+    "request": later("Request"),
 }
 TYPE_ICONS: dict[str, str] = {
     "navigate": "public",
@@ -36,8 +36,12 @@ TYPE_ICONS: dict[str, str] = {
 # Checks a run adds by itself. They are not step types, so a step cannot be one.
 CHECK_TYPES: dict[str, tuple[str, str, str]] = {
     # key: (label, colour, icon)
-    "accessibility": ("Accessibility", mark("accessibility"), "accessibility_new"),
-    "localization": ("Localization", mark("localization"), "translate"),
+    "accessibility": (
+        later("Accessibility"),
+        mark("accessibility"),
+        "accessibility_new",
+    ),
+    "localization": (later("Localization"), mark("localization"), "translate"),
 }
 LEVEL_HEX: dict[str, str] = {
     "untranslated": BAD,
@@ -46,21 +50,28 @@ LEVEL_HEX: dict[str, str] = {
 }
 _STATE: dict[str, tuple[str, str, str]] = {
     # key: (label, colour, tooltip)
-    "ready": ("Compiled", GOOD, "Compiled. Replays without using Claude."),
+    "ready": (
+        later("Compiled"),
+        GOOD,
+        later("Compiled. Replays without using Claude."),
+    ),
     "review": (
-        "Review",
+        later("Review"),
         WARN,
-        "Claude repaired this step after its element changed. Check the new locator.",
+        later(
+            "Claude repaired this step after its element changed. "
+            "Check the new locator."
+        ),
     ),
     "stale": (
-        "Needs compile",
+        later("Needs compile"),
         WARN,
-        "New or edited. Claude compiles it on the next 'Compile & run'.",
+        later("New or edited. Claude compiles it on the next 'Compile & run'."),
     ),
     "rule": (
-        "No AI needed",
+        later("No AI needed"),
         mark("navigate"),
-        "Worked out by rules on every run. Costs nothing.",
+        later("Worked out by rules on every run. Costs nothing."),
     ),
 }
 STATUS_HEX: dict[str, str] = {key: value[1] for key, value in _STATUS.items()}
@@ -71,6 +82,12 @@ IMPACT_HEX: dict[str, str] = {
     "serious": mark("serious"),
     "moderate": mark("moderate"),
     "minor": IDLE,
+}
+IMPACT_LABELS: dict[str, str] = {
+    "critical": later("Critical"),
+    "serious": later("Serious"),
+    "moderate": later("Moderate"),
+    "minor": later("Minor"),
 }
 
 
@@ -99,7 +116,7 @@ def type_pill(step_type: str) -> None:
     """Step type, in its own colour."""
     label, colour, icon = CHECK_TYPES.get(step_type, (step_type, IDLE, None))
     _pill(
-        TYPE_LABELS.get(step_type, label),
+        t(TYPE_LABELS.get(step_type, label)),
         TYPE_HEX.get(step_type, colour),
         TYPE_ICONS.get(step_type, icon),
     )
@@ -108,7 +125,7 @@ def type_pill(step_type: str) -> None:
 def state_pill(state: str) -> None:
     """Whether a step is compiled, stale, rule-based or waiting for review."""
     label, colour, tooltip = _STATE[state]
-    _pill(label, colour, tooltip=tooltip)
+    _pill(t(label), colour, tooltip=t(tooltip))
 
 
 def step_pills(state: str, soft: bool) -> None:
@@ -116,15 +133,19 @@ def step_pills(state: str, soft: bool) -> None:
     state_pill(state)
     if soft:
         _pill(
-            "Soft",
+            t("Soft"),
             IDLE,
-            tooltip="A soft check: when it fails, the run goes on with the next step.",
+            tooltip=t(
+                "A soft check: when it fails, the run goes on with the next step."
+            ),
         )
 
 
 def impact_pill(impact: str) -> None:
     """Severity of an accessibility violation."""
-    _pill(impact.capitalize(), IMPACT_HEX.get(impact, IDLE))
+    _pill(
+        t(IMPACT_LABELS.get(impact, impact.capitalize())), IMPACT_HEX.get(impact, IDLE)
+    )
 
 
 def tag_pill(tag: str) -> None:
@@ -134,4 +155,4 @@ def tag_pill(tag: str) -> None:
 
 def group_pill(group: str) -> None:
     """The group a card is filed under."""
-    _pill(group, BUSY, "folder", tooltip="Group")
+    _pill(group, BUSY, "folder", tooltip=t("Group"))

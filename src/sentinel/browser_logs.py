@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from sentinel.i18n import later
 from sentinel.network import BODY_LIMIT
 
 NETWORK_FILE = "browser.har"
@@ -21,10 +22,10 @@ CONSOLE_FILE = "console.log"
 NETWORK, CONSOLE, VIDEO, LOG = "network", "console", "video", "log"
 # What a run can be told to keep, and what each is called where one chooses.
 KEEPS: dict[str, str] = {
-    VIDEO: "Video",
-    NETWORK: "Network log",
-    CONSOLE: "Console log of the browser",
-    LOG: "Log of the app on a device",
+    VIDEO: later("Video"),
+    NETWORK: later("Network log"),
+    CONSOLE: later("Console log of the browser"),
+    LOG: later("Log of the app on a device"),
 }
 NOTHING = "none"
 _TEXT_KINDS = ("text/", "json", "xml", "javascript", "x-www-form-urlencoded", "csv")

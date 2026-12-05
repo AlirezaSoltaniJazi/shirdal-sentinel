@@ -21,12 +21,13 @@ from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
 
 from sentinel import devices
 from sentinel.config import BROWSERS, BrowserInfo, Settings
 from sentinel.devices import Device, Run, Tools, run_program
 from sentinel.engine import appium
+from sentinel.i18n import later
 from sentinel.network import PROGRAM as PROXY_PROGRAM
 from sentinel.platforms import PLATFORMS, Platform
 
@@ -39,19 +40,21 @@ TITLES = {
     WEB: PLATFORMS[Platform.WEB].label,
     ANDROID: PLATFORMS[Platform.ANDROID].label,
     IOS: PLATFORMS[Platform.IOS].label,
-    EXTRAS: "Extras",
+    EXTRAS: later("Extras"),
 }
-OTHER_SYSTEM = (
+OTHER_SYSTEM = later(
     "The health check knows macOS first. On this system it looks for the same "
     "things, and what it says about installing them may not fit."
 )
-_NEW_TERMINAL = "Add the line to ~/.zshrc, then start Sentinel from a new terminal."
-_SDK_TOOLS = (
+_NEW_TERMINAL = later(
+    "Add the line to ~/.zshrc, then start Sentinel from a new terminal."
+)
+_SDK_TOOLS = later(
     "In Android Studio: Settings, Languages & Frameworks, Android SDK, SDK "
     "Tools. Tick {what}."
 )
-_MOBILE_SETTINGS = "Settings › Phones, tablets and emulators"
-_NOT_FOUND = "Not installed, or not on the PATH"
+_MOBILE_SETTINGS = later("Settings › Phones, tablets and emulators")
+_NOT_FOUND = later("Not installed, or not on the PATH")
 _BRANDED = {
     "chrome": ("google-chrome", "google-chrome-stable"),
     "msedge": ("microsoft-edge", "microsoft-edge-stable"),
@@ -59,6 +62,34 @@ _BRANDED = {
 _BUILD = re.compile(r"^(?P<title>\S.*?) \(playwright (?P<name>[\w-]+) v\d+\)\s*$")
 _PLACE = re.compile(r"^\s+Install location:\s+(?P<path>.+?)\s*$")
 _NUMBER = re.compile(r"\d+(?:\.\d+)+")
+
+
+class Text(str):
+    """A text with values in it, such as a path, a version or an address.
+
+    It reads as the English text with its values put in, which is what the
+    command line prints. It keeps the text and the values apart as well, so
+    that a page can say the same in its own language.
+    """
+
+    text: str
+    values: dict[str, Any]
+
+    def __new__(cls, text: str, **values: Any) -> Self:
+        whole = super().__new__(cls, text.format(**values) if values else text)
+        whole.text, whole.values = text, values
+        return whole
+
+
+def _count(count: int, one: str, other: str) -> Text:
+    """A text that counts: ``one`` for a single thing, ``other`` for any other
+    number. Both name ``{count}``."""
+    return Text(one if count == 1 else other, count=count)
+
+
+def _both(first: str, second: str) -> Text:
+    """Two sentences one after the other, each still a text of its own."""
+    return Text("{first} {second}", first=first, second=second)
 
 
 @dataclass(frozen=True)
@@ -106,17 +137,28 @@ class Section:
     def summary(self) -> str:
         """The state in a few words: ``Ready``, ``2 things to put right``."""
         if self.state == OFF:
-            return "Not set up"
+            return later("Not set up")
         wrong = sum(item.wrong for item in self.items)
         if wrong:
-            return f"{wrong} thing{'' if wrong == 1 else 's'} to put right"
+            return _count(
+                wrong,
+                later("{count} thing to put right"),
+                later("{count} things to put right"),
+            )
         spare = sum(item.optional and item.state != READY for item in self.items)
         if not spare:
-            return "Ready"
-        spares = f"{spare} extra{'' if spare == 1 else 's'}"
+            return later("Ready")
         if all(item.optional for item in self.items):
-            return f"{spares} not installed"
-        return f"Ready, without {spares}"
+            return _count(
+                spare,
+                later("{count} extra not installed"),
+                later("{count} extras not installed"),
+            )
+        return _count(
+            spare,
+            later("Ready, without {count} extra"),
+            later("Ready, without {count} extras"),
+        )
 
 
 def _answers(url: str) -> bool:
@@ -153,7 +195,7 @@ class Computer:  # pylint: disable=too-many-instance-attributes
 
 def _first_line(text: str) -> str:
     lines = [line.strip() for line in text.splitlines() if line.strip()]
-    return lines[0][:200] if lines else "It gave no answer"
+    return lines[0][:200] if lines else later("It gave no answer")
 
 
 def _number(text: str, pattern: str = "") -> str:
@@ -218,17 +260,18 @@ def _bundled(
     """A browser Playwright downloads itself: is its folder there, and whole?"""
     item = Item(
         label,
-        fix="Playwright downloads its own build of it.",
+        fix=later("Playwright downloads its own build of it."),
         command=_install(computer, name),
     )
     if name not in builds:
-        found = "Playwright did not say where it keeps it"
+        found = later("Playwright did not say where it keeps it")
         return replace(item, state=ATTENTION, found=found)
     version, folder = builds[name]
     parts = [key for key in builds if key == name or key.startswith(f"{name}-")]
     whole = all((builds[key][1] / "INSTALLATION_COMPLETE").is_file() for key in parts)
     if not whole:
-        return replace(item, state=MISSING, version=version, found="Not downloaded")
+        found = later("Not downloaded")
+        return replace(item, state=MISSING, version=version, found=found)
     return Item(label, READY, version, computer.short(folder))
 
 
@@ -245,7 +288,9 @@ def _branded(info: BrowserInfo, computer: Computer) -> Item:
     """Chrome or Edge as installed on this computer."""
     item = Item(
         info.label,
-        fix=f"Install {info.label}, or let Playwright fetch it.",
+        fix=Text(
+            later("Install {browser}, or let Playwright fetch it."), browser=info.label
+        ),
         command=_install(computer, info.install),
     )
     if computer.system != "darwin":
@@ -257,23 +302,25 @@ def _branded(info: BrowserInfo, computer: Computer) -> Item:
         if version is not None:
             where = computer.short(apps / f"{info.label}.app")
             return Item(info.label, READY, version, where)
-    return replace(item, state=MISSING, found="Not installed")
+    return replace(item, state=MISSING, found=later("Not installed"))
 
 
 def _own_browser(path: str, computer: Computer) -> Item:
     item = Item(
-        "Your own browser program",
+        later("Your own browser program"),
         found=computer.short(path),
-        about="The browser the runs use, as Settings › Browser names it.",
+        about=later("The browser the runs use, as Settings › Browser names it."),
     )
     if Path(path).is_file():
         return item
     return replace(
         item,
         state=MISSING,
-        found=f"{computer.short(path)} is not there",
-        fix="Name a program that exists under Settings › Browser, or empty the "
-        "field to use the browser chosen there.",
+        found=Text(later("{path} is not there"), path=computer.short(path)),
+        fix=later(
+            "Name a program that exists under Settings › Browser, or empty the "
+            "field to use the browser chosen there."
+        ),
     )
 
 
@@ -292,13 +339,17 @@ def web(settings: Settings, computer: Computer) -> Section:
             item = _branded(info, computer)
         else:
             item = _bundled(info.label, info.install, builds, computer)
-        about = "The browser the runs use. " if key == chosen else ""
-        items.append(replace(item, about=about + info.note, optional=key != chosen))
-    video = _bundled("Video recorder (FFmpeg)", "ffmpeg", builds, computer)
-    about = "Records the video of a run, when Settings › Evidence asks for one."
+        about = info.note
+        if key == chosen:
+            about = _both(later("The browser the runs use."), info.note)
+        items.append(replace(item, about=about, optional=key != chosen))
+    video = _bundled(later("Video recorder (FFmpeg)"), "ffmpeg", builds, computer)
+    about = later("Records the video of a run, when Settings › Evidence asks for one.")
     items.append(replace(video, about=about, optional=not settings.capture.video))
     info = PLATFORMS[Platform.WEB]
-    about = "Web cards run in a browser. API cards need nothing more than Sentinel."
+    about = later(
+        "Web cards run in a browser. API cards need nothing more than Sentinel."
+    )
     return Section(WEB, TITLES[WEB], info.icon, about, tuple(items))
 
 
@@ -308,8 +359,8 @@ def web(settings: Settings, computer: Computer) -> Section:
 def _node(computer: Computer) -> Item:
     item = Item(
         "Node.js",
-        about="Appium runs on it.",
-        fix="Install Node.js. It brings npm, which installs Appium.",
+        about=later("Appium runs on it."),
+        fix=later("Install Node.js. It brings npm, which installs Appium."),
         command="brew install node",
     )
     return _program(computer, item, computer.which("node"), "--version")
@@ -327,9 +378,9 @@ def _driver(computer: Computer, program: str, name: str, version: str) -> Item:
     """One of Appium's drivers, as Appium itself lists it."""
     label = "Android" if name == "uiautomator2" else "iOS"
     item = Item(
-        f"Appium driver {name}",
-        about=f"Appium drives {label} devices with it.",
-        fix="Install it with Appium.",
+        Text(later("Appium driver {name}"), name=name),
+        about=Text(later("Appium drives {platform} devices with it."), platform=label),
+        fix=later("Install it with Appium."),
         command=f"appium driver install {name}",
     )
     code, said = computer.ask(program, "driver", "list", "--installed", "--json")
@@ -337,7 +388,7 @@ def _driver(computer: Computer, program: str, name: str, version: str) -> Item:
         return replace(item, state=ATTENTION, found=_first_line(said), fix="")
     entry = _parsed(said).get(name)
     if not isinstance(entry, dict) or entry.get("installed") is False:
-        return replace(item, state=MISSING, found="Not installed")
+        return replace(item, state=MISSING, found=later("Not installed"))
     own = str(entry.get("version") or "")
     wanted = str(entry.get("appiumVersion") or "")
     if not _made_for(version, wanted):
@@ -345,8 +396,12 @@ def _driver(computer: Computer, program: str, name: str, version: str) -> Item:
             item,
             state=ATTENTION,
             version=own,
-            found=f"Made for Appium {wanted}, and Appium {version} is installed",
-            fix="Bring the driver up to date.",
+            found=Text(
+                later("Made for Appium {wanted}, and Appium {version} is installed"),
+                wanted=wanted,
+                version=version,
+            ),
+            fix=later("Bring the driver up to date."),
             command=f"appium driver update {name}",
         )
     where = computer.short(str(entry.get("installPath") or ""))
@@ -356,26 +411,32 @@ def _driver(computer: Computer, program: str, name: str, version: str) -> Item:
 def _server(settings: Settings, computer: Computer, program: str) -> Item:
     """Appium on this computer: installed, and running where a run expects it."""
     url = settings.mobile.appium_url
-    item = Item("Appium", about="Drives the device for Sentinel.")
+    item = Item("Appium", about=later("Drives the device for Sentinel."))
     code, said = computer.ask(program, "--version")
     if code != 0:
         return replace(
             item,
             state=ATTENTION,
             found=_first_line(said),
-            fix="Appium is there and does not start. Install it again.",
+            fix=later("Appium is there and does not start. Install it again."),
             command="npm install -g appium",
         )
     item = replace(item, version=_number(said), found=computer.short(program))
     if computer.answers(url):
-        return replace(item, found=f"{item.found}, running at {url}")
+        found = Text(later("{where}, running at {url}"), where=item.found, url=url)
+        return replace(item, found=found)
     if settings.mobile.start_appium:
         return item
     return replace(
         item,
         state=ATTENTION,
-        found=f"Nothing answers at {url}, and runs do not start it",
-        fix=f"Start it yourself, or let the runs start it: {_MOBILE_SETTINGS}.",
+        found=Text(
+            later("Nothing answers at {url}, and runs do not start it"), url=url
+        ),
+        fix=Text(
+            later("Start it yourself, or let the runs start it: {where}."),
+            where=_MOBILE_SETTINGS,
+        ),
         command="appium",
     )
 
@@ -384,12 +445,18 @@ def _appium(settings: Settings, computer: Computer, driver: str) -> list[Item]:
     """Appium and one of its drivers, or the Appium of another computer."""
     url = settings.mobile.appium_url
     if not appium.on_this_computer(url):
-        there = Item("Appium", about="Drives the device for Sentinel.")
+        there = Item("Appium", about=later("Drives the device for Sentinel."))
         if computer.answers(url):
-            found = f"Answers at {url}. Its drivers cannot be read from here."
+            found = Text(
+                later("Answers at {url}. Its drivers cannot be read from here."),
+                url=url,
+            )
             return [replace(there, found=found)]
-        fix = f"Start Appium there, or change its address: {_MOBILE_SETTINGS}."
-        found = f"Nothing answers at {url}"
+        fix = Text(
+            later("Start Appium there, or change its address: {where}."),
+            where=_MOBILE_SETTINGS,
+        )
+        found = Text(later("Nothing answers at {url}"), url=url)
         return [replace(there, state=MISSING, found=found, fix=fix)]
     program = computer.which("appium")
     if program is None:
@@ -397,14 +464,14 @@ def _appium(settings: Settings, computer: Computer, driver: str) -> list[Item]:
             "Appium",
             MISSING,
             found=_NOT_FOUND,
-            about="Drives the device for Sentinel.",
-            fix="Install it with npm.",
+            about=later("Drives the device for Sentinel."),
+            fix=later("Install it with npm."),
             command="npm install -g appium",
         )
         wanted = Item(
-            f"Appium driver {driver}",
+            Text(later("Appium driver {name}"), name=driver),
             MISSING,
-            found="Needs Appium first",
+            found=later("Needs Appium first"),
             command=f"appium driver install {driver}",
         )
         return [_node(computer), missing, wanted]
@@ -416,17 +483,24 @@ def _appium(settings: Settings, computer: Computer, driver: str) -> list[Item]:
     ]
 
 
-def _counted(listed: list[Device], kinds: dict[str, str]) -> str:
-    """``4 emulators (1 running), 1 phone``."""
-    parts = []
-    for kind, word in kinds.items():
+def _counted(listed: list[Device], kinds: dict[str, tuple[str, str]]) -> str:
+    """``4 emulators (1 running), 1 phone``.
+
+    ``kinds`` gives the words that count each kind: for one, and for more.
+    """
+    whole: str = ""
+    for kind, (one, other) in kinds.items():
         those = [device for device in listed if device.kind == kind]
         if not those:
             continue
         ready = sum(device.running for device in those)
-        text = f"{len(those)} {word}{'' if len(those) == 1 else 's'}"
-        parts.append(text + (f" ({ready} running)" if ready else ""))
-    return ", ".join(parts)
+        text = _count(len(those), one, other)
+        if ready:
+            text = Text(later("{devices} ({count} running)"), devices=text, count=ready)
+        if whole:
+            text = Text(later("{first}, {second}"), first=whole, second=text)
+        whole = text
+    return whole
 
 
 # --- Android ---------------------------------------------------------------
@@ -434,7 +508,9 @@ def _counted(listed: list[Device], kinds: dict[str, str]) -> str:
 
 def _sdk(computer: Computer) -> tuple[Item, Path | None]:
     """The Android SDK, and whether Appium will find it too."""
-    item = Item("Android SDK", about="Brings adb, the emulator and the build tools.")
+    item = Item(
+        "Android SDK", about=later("Brings adb, the emulator and the build tools.")
+    )
     named = computer.env.get("ANDROID_HOME") or computer.env.get("ANDROID_SDK_ROOT")
     if named and Path(named).is_dir():
         return replace(item, found=computer.short(named)), Path(named)
@@ -442,9 +518,14 @@ def _sdk(computer: Computer) -> tuple[Item, Path | None]:
     usual = next((folder for folder in folders if folder.is_dir()), None)
     if usual is None:
         return replace(item, state=MISSING, fix=devices.NO_ANDROID_SDK), None
-    wrong = f"ANDROID_HOME names {named}, which is not there" if named else ""
-    found = wrong or f"{computer.short(usual)}, and ANDROID_HOME is not set"
-    fix = f"Appium looks for the SDK under ANDROID_HOME. {_NEW_TERMINAL}"
+    found = Text(
+        later("{folder}, and ANDROID_HOME is not set"), folder=computer.short(usual)
+    )
+    if named:
+        found = Text(
+            later("ANDROID_HOME names {folder}, which is not there"), folder=named
+        )
+    fix = _both(later("Appium looks for the SDK under ANDROID_HOME."), _NEW_TERMINAL)
     command = f'export ANDROID_HOME="{usual}"'
     item = replace(item, state=ATTENTION, found=found, fix=fix, command=command)
     return item, usual
@@ -452,9 +533,9 @@ def _sdk(computer: Computer) -> tuple[Item, Path | None]:
 
 def _build_tools(computer: Computer, sdk: Path | None) -> Item:
     item = Item(
-        "SDK build tools",
-        about="Appium reads and signs an app with them.",
-        fix=_SDK_TOOLS.format(what="Android SDK Build-Tools"),
+        later("SDK build tools"),
+        about=later("Appium reads and signs an app with them."),
+        fix=Text(_SDK_TOOLS, what="Android SDK Build-Tools"),
     )
     folder = sdk / "build-tools" if sdk else None
     there = folder is not None and folder.is_dir()
@@ -464,28 +545,36 @@ def _build_tools(computer: Computer, sdk: Path | None) -> Item:
         key=lambda name: [int(part) for part in re.findall(r"\d+", name)],
     )
     if not versions or folder is None:
-        return replace(item, state=MISSING, found="None is installed")
+        return replace(item, state=MISSING, found=later("None is installed"))
     return replace(item, version=versions[-1], found=computer.short(folder), fix="")
 
 
 def _android_device(computer: Computer, tools: Tools) -> Item:
     item = Item(
-        "A device to run on", about="An emulator, or a phone that is plugged in."
+        later("A device to run on"),
+        about=later("An emulator, or a phone that is plugged in."),
     )
     listed = devices.android_devices(tools, computer.run).devices
-    kinds = {devices.EMULATOR: "emulator", devices.PHONE: "phone"}
+    kinds = {
+        devices.EMULATOR: (later("{count} emulator"), later("{count} emulators")),
+        devices.PHONE: (later("{count} phone"), later("{count} phones")),
+    }
     if not listed:
         return replace(
             item,
             state=MISSING,
-            fix="Make an emulator in Android Studio's Device Manager, or plug in "
-            "a phone with USB debugging switched on.",
+            fix=later(
+                "Make an emulator in Android Studio's Device Manager, or plug in "
+                "a phone with USB debugging switched on."
+            ),
         )
     item = replace(item, found=_counted(listed, kinds))
     phones = any(device.kind == devices.PHONE for device in listed)
     if tools.emulator is None and not phones:
-        fix = "They cannot be started: the emulator program is missing. "
-        fix += _SDK_TOOLS.format(what="Android Emulator")
+        fix = _both(
+            later("They cannot be started: the emulator program is missing."),
+            Text(_SDK_TOOLS, what="Android Emulator"),
+        )
         return replace(item, state=ATTENTION, fix=fix)
     return item
 
@@ -495,18 +584,24 @@ def _java_fix(computer: Computer) -> tuple[str, str]:
     for apps in computer.apps:
         inside = apps / "Android Studio.app" / "Contents" / "jbr" / "Contents" / "Home"
         if (inside / "bin" / "java").is_file():
-            fix = (
-                f"Android Studio brings a Java: point JAVA_HOME at it. {_NEW_TERMINAL}"
+            fix = _both(
+                later("Android Studio brings a Java: point JAVA_HOME at it."),
+                _NEW_TERMINAL,
             )
             return fix, f'export JAVA_HOME="{inside}"'
-    fix = f"Install a Java development kit and point JAVA_HOME at it. {_NEW_TERMINAL}"
+    fix = _both(
+        later("Install a Java development kit and point JAVA_HOME at it."),
+        _NEW_TERMINAL,
+    )
     home = "$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home"
     return fix, f'brew install openjdk@17\nexport JAVA_HOME="{home}"'
 
 
 def _java(computer: Computer) -> Item:
     """Java, where Appium looks for it: under JAVA_HOME, then on the PATH."""
-    item = Item("Java", about="Appium's Android driver signs its helper app with it.")
+    item = Item(
+        "Java", about=later("Appium's Android driver signs its helper app with it.")
+    )
     named = computer.env.get("JAVA_HOME", "")
     inside = Path(named) / "bin" / "java" if named else None
     held = inside is not None and inside.is_file()
@@ -517,20 +612,30 @@ def _java(computer: Computer) -> Item:
         fix, command = _java_fix(computer)
         found = _NOT_FOUND
         if named and not held:
-            found = f"None under JAVA_HOME ({named}), and none on the PATH"
+            found = Text(
+                later("None under JAVA_HOME ({folder}), and none on the PATH"),
+                folder=named,
+            )
         return replace(item, state=MISSING, found=found, fix=fix, command=command)
     home = _number(said, r"java\.home = (.+)").strip()
     item = replace(item, version=_number(said, r"java\.version = (\S+)"))
     if held:
         return replace(item, found=computer.short(home or named))
     if not named:
-        note = "JAVA_HOME is not set, so the one on the PATH is used"
-        return replace(item, found=f"{computer.short(home)}. {note}")
+        found = Text(
+            later("{folder}. JAVA_HOME is not set, so the one on the PATH is used"),
+            folder=computer.short(home),
+        )
+        return replace(item, found=found)
     return replace(
         item,
         state=ATTENTION,
-        found=f"JAVA_HOME names {named}, which holds no Java",
-        fix=f"Point JAVA_HOME at the Java that is installed. {_NEW_TERMINAL}",
+        found=Text(
+            later("JAVA_HOME names {folder}, which holds no Java"), folder=named
+        ),
+        fix=_both(
+            later("Point JAVA_HOME at the Java that is installed."), _NEW_TERMINAL
+        ),
         command=f'export JAVA_HOME="{home}"',
     )
 
@@ -541,15 +646,15 @@ def android(settings: Settings, computer: Computer) -> Section:
     base, sdk = _sdk(computer)
     adb = Item(
         "adb",
-        found="Not in the SDK, and not on the PATH",
-        about="Talks to an emulator or a phone.",
-        fix=_SDK_TOOLS.format(what="Android SDK Platform-Tools"),
+        found=later("Not in the SDK, and not on the PATH"),
+        about=later("Talks to an emulator or a phone."),
+        fix=Text(_SDK_TOOLS, what="Android SDK Platform-Tools"),
     )
     emulator = Item(
-        "Emulator program",
-        found="Not in the SDK, and not on the PATH",
-        about="Starts the emulators. A phone runs cards without it.",
-        fix=_SDK_TOOLS.format(what="Android Emulator"),
+        later("Emulator program"),
+        found=later("Not in the SDK, and not on the PATH"),
+        about=later("Starts the emulators. A phone runs cards without it."),
+        fix=Text(_SDK_TOOLS, what="Android Emulator"),
         optional=True,
     )
     items = [
@@ -562,7 +667,9 @@ def android(settings: Settings, computer: Computer) -> Section:
         *_appium(settings, computer, "uiautomator2"),
     ]
     info = PLATFORMS[Platform.ANDROID]
-    about = "Android cards run in an app on an emulator or a phone. Appium drives it."
+    about = later(
+        "Android cards run in an app on an emulator or a phone. Appium drives it."
+    )
     return Section(ANDROID, info.label, info.icon, about, tuple(items), base.name)
 
 
@@ -571,16 +678,18 @@ def android(settings: Settings, computer: Computer) -> Section:
 
 def _xcode(computer: Computer) -> Item:
     """Xcode itself: the whole of it, and done with its first start."""
-    item = Item("Xcode", about="Brings the simulators and what drives an iOS app.")
+    item = Item(
+        "Xcode", about=later("Brings the simulators and what drives an iOS app.")
+    )
     select, build = computer.which("xcode-select"), computer.which("xcodebuild")
     code, said = computer.ask(select, "-p") if select else (1, "")
     folder = said.strip() if code == 0 else ""
     command = "sudo xcode-select -s /Applications/Xcode.app/Contents/Developer"
     if not folder or build is None or "CommandLineTools" in folder:
-        found = "Only its command line tools are installed" if folder else ""
-        fix = "Install Xcode from the App Store and open it once."
+        found = later("Only its command line tools are installed") if folder else ""
+        fix = later("Install Xcode from the App Store and open it once.")
         if folder:
-            fix += " Then point the tools at it."
+            fix = _both(fix, later("Then point the tools at it."))
         return replace(
             item, state=MISSING, found=found, fix=fix, command=command if folder else ""
         )
@@ -590,7 +699,7 @@ def _xcode(computer: Computer) -> Item:
             item,
             state=ATTENTION,
             found=_first_line(said),
-            fix="Open Xcode once and agree to its licence.",
+            fix=later("Open Xcode once and agree to its licence."),
             command="sudo xcodebuild -license accept",
         )
     item = replace(item, version=_number(said), found=computer.short(folder))
@@ -598,8 +707,8 @@ def _xcode(computer: Computer) -> Item:
         return replace(
             item,
             state=ATTENTION,
-            found="It has not finished its first start",
-            fix="Open Xcode once, or let it finish from a terminal.",
+            found=later("It has not finished its first start"),
+            fix=later("Open Xcode once, or let it finish from a terminal."),
             command="sudo xcodebuild -runFirstLaunch",
         )
     return item
@@ -608,9 +717,9 @@ def _xcode(computer: Computer) -> Item:
 def _runtimes(computer: Computer, xcrun: str) -> Item:
     """The iOS versions a simulator can run."""
     item = Item(
-        "iOS simulator runtime",
-        about="The iOS a simulator runs.",
-        fix="Get one in Xcode: Settings, Components.",
+        later("iOS simulator runtime"),
+        about=later("The iOS a simulator runs."),
+        fix=later("Get one in Xcode: Settings, Components."),
         command="xcodebuild -downloadPlatform iOS",
     )
     asked = (xcrun, "simctl", "list", "runtimes", "--json")
@@ -629,34 +738,44 @@ def _runtimes(computer: Computer, xcrun: str) -> Item:
         key=lambda version: [int(part) for part in re.findall(r"\d+", version)],
     )
     if not versions:
-        return replace(item, state=MISSING, found="None is installed")
+        return replace(item, state=MISSING, found=later("None is installed"))
     found = "iOS " + ", ".join(versions)
     return replace(item, version=versions[-1], found=found, fix="", command="")
 
 
 def _ios_device(computer: Computer, tools: Tools) -> Item:
-    item = Item("A device to run on", about="A simulator, or an iPhone.")
+    item = Item(later("A device to run on"), about=later("A simulator, or an iPhone."))
     listed = devices.ios_devices(tools, computer.run).devices
     if listed:
-        kinds = {devices.SIMULATOR: "simulator", devices.PHONE: "iPhone"}
+        kinds = {
+            devices.SIMULATOR: (
+                later("{count} simulator"),
+                later("{count} simulators"),
+            ),
+            devices.PHONE: (later("{count} iPhone"), later("{count} iPhones")),
+        }
         return replace(item, found=_counted(listed, kinds))
     return replace(
         item,
         state=MISSING,
-        fix="Add a simulator in Xcode: Window, Devices and Simulators, Simulators.",
+        fix=later(
+            "Add a simulator in Xcode: Window, Devices and Simulators, Simulators."
+        ),
     )
 
 
 def ios(settings: Settings, computer: Computer) -> Section:
     """What an iOS card needs."""
     info = PLATFORMS[Platform.IOS]
-    about = "iOS cards run in an app on a simulator or an iPhone. Appium drives it."
+    about = later(
+        "iOS cards run in an app on a simulator or an iPhone. Appium drives it."
+    )
     if computer.system != "darwin":
         mac = Item(
-            "A Mac",
+            later("A Mac"),
             MISSING,
-            found="This computer is not a Mac",
-            fix="iOS apps are tested on a Mac: Xcode runs nowhere else.",
+            found=later("This computer is not a Mac"),
+            fix=later("iOS apps are tested on a Mac: Xcode runs nowhere else."),
         )
         return Section(IOS, info.label, info.icon, about, (mac,), mac.name)
     tools = devices.find_tools(computer.env, computer.home, computer.which)
@@ -676,8 +795,10 @@ def extras(_settings: Settings, computer: Computer) -> Section:
     beside = Path(computer.python).parent / PROXY_PROGRAM
     proxy = Item(
         "mitmproxy",
-        about="The network log reads a device's traffic through it.",
-        fix="Install it, or add the extra 'shirdal-sentinel[network]' to the project.",
+        about=later("The network log reads a device's traffic through it."),
+        fix=later(
+            "Install it, or add the extra 'shirdal-sentinel[network]' to the project."
+        ),
         command="brew install mitmproxy",
         optional=True,
     )
@@ -686,14 +807,16 @@ def extras(_settings: Settings, computer: Computer) -> Section:
     if computer.system == "darwin":
         log = Item(
             "idevicesyslog",
-            about="The device log reads a real iPhone with it.",
-            fix="It is part of libimobiledevice.",
+            about=later("The device log reads a real iPhone with it."),
+            fix=later("It is part of libimobiledevice."),
             command="brew install libimobiledevice",
             optional=True,
         )
         program = computer.which("idevicesyslog")
         items.append(_program(computer, log, program, "--version"))
-    about = "For the network log and the log of a real iPhone. Cards run without them."
+    about = later(
+        "For the network log and the log of a real iPhone. Cards run without them."
+    )
     return Section(EXTRAS, TITLES[EXTRAS], "extension", about, tuple(items))
 
 

@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qsl, urlsplit
 
+from sentinel.i18n import later
 from sentinel.config import DEFAULT_PROXY_PORT
 from sentinel.devices import follow_items, size_text, start_reading, stop_program
 from sentinel.network_addon import MARK
@@ -49,12 +50,12 @@ UNTRUSTED = (
 )
 # Which answers a filter lets through, and how each choice reads on the page.
 ANSWERS: dict[str, str] = {
-    "": "Every answer",
-    "2xx": "2xx: went well",
-    "3xx": "3xx: sent elsewhere",
-    "4xx": "4xx: the request was wrong",
-    "5xx": "5xx: the server failed",
-    "failed": "Everything that went wrong",
+    "": later("Every answer"),
+    "2xx": later("2xx: went well"),
+    "3xx": later("3xx: sent elsewhere"),
+    "4xx": later("4xx: the request was wrong"),
+    "5xx": later("5xx: the server failed"),
+    "failed": later("Everything that went wrong"),
 }
 METHODS = ("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS")
 Pairs = tuple[tuple[str, str], ...]
@@ -116,7 +117,7 @@ class Exchange:  # pylint: disable=too-many-instance-attributes
         """The status, or what happened in place of one."""
         if self.status:
             return str(self.status)
-        return "unread" if "untrusted" in self.marks else "failed"
+        return later("unread") if "untrusted" in self.marks else later("failed")
 
     def header(self, name: str, request: bool = False) -> str:
         """The value of a header of the answer, or of the request."""

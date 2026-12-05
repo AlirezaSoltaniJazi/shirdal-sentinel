@@ -8,9 +8,10 @@ from typing import Any
 
 from sentinel.config import Settings
 from sentinel.profiles import list_profiles
+from sentinel.i18n import later, t
 
 _CLEAN = ""
-_HOW = (
+_HOW = later(
     "A browser window has opened, with the recorder's window next to it. Do the "
     "flow there. To check something, use the toolbar at the top of the page: "
     "pick 'assert visibility', 'assert text' or 'assert value', then click the "
@@ -51,7 +52,9 @@ def read_outcome(code: int | None, stdout: str, stderr: str) -> Recorded:
         except ValueError, KeyError, TypeError:
             pass
     problem = [line for line in stderr.splitlines() if line.strip()]
-    return Recorded(error=problem[-1] if problem else "The recording did not finish.")
+    return Recorded(
+        error=problem[-1] if problem else t("The recording did not finish.")
+    )
 
 
 async def _record(
@@ -76,20 +79,23 @@ def _form(settings: Settings, groups: list[str]) -> dict[str, Any]:
 
     from sentinel.ui.components.card_place import group_input
 
-    profiles = {_CLEAN: "Clean session (nothing remembered)"}
+    profiles = {_CLEAN: t("Clean session (nothing remembered)")}
     profiles |= {
-        saved.id: f"Profile: {saved.name}" for saved in list_profiles(settings)
+        saved.id: t("Profile: {name}", name=saved.name)
+        for saved in list_profiles(settings)
     }
     with ui.column().classes("w-full gap-4").style("width: 460px") as box:
         ui.label(
-            "Do the flow yourself in a browser. Every click, typed text and "
-            "check becomes a step of a new card. No AI is used."
+            t(
+                "Do the flow yourself in a browser. Every click, typed text and "
+                "check becomes a step of a new card. No AI is used."
+            )
         ).classes("text-sm s-muted")
-        name = ui.input("Card name", placeholder="Order a record")
+        name = ui.input(t("Card name"), placeholder=t("Order a record"))
         name.props("outlined autofocus").classes("w-full")
-        url = ui.input("Start at", placeholder="https://example.com")
+        url = ui.input(t("Start at"), placeholder="https://example.com")
         url.props("outlined").classes("w-full")
-        profile = ui.select(profiles, value=_CLEAN, label="Browser session")
+        profile = ui.select(profiles, value=_CLEAN, label=t("Browser session"))
         profile.props("outlined").classes("w-full")
         group = group_input("", groups, lambda value: None).classes("w-full")
         problem = ui.label("").classes("text-sm text-negative s-wrap")
@@ -109,13 +115,13 @@ async def record_flow_dialog(settings: Settings, groups: list[str]) -> None:
 
     running: dict[str, Any] = {}
     with ui.dialog().props("persistent") as dialog, ui.card().classes("p-6 gap-4"):
-        ui.label("Record a flow").classes("text-lg font-semibold")
+        ui.label(t("Record a flow")).classes("text-lg font-semibold")
         form = _form(settings, groups)
         with ui.column().classes("w-full gap-3").style("width: 460px") as busy:
             with ui.row().classes("items-center gap-3"):
                 ui.spinner(size="20px")
-                ui.label("Recording…").classes("font-medium")
-            ui.label(_HOW).classes("text-sm s-muted")
+                ui.label(t("Recording…")).classes("font-medium")
+            ui.label(t(_HOW)).classes("text-sm s-muted")
         busy.set_visibility(False)
 
         def show(recording: bool) -> None:
@@ -126,7 +132,7 @@ async def record_flow_dialog(settings: Settings, groups: list[str]) -> None:
         async def start() -> None:
             title = (form["name"].value or "").strip()
             if not title:
-                ui.notify("Give the card a name", type="warning")
+                ui.notify(t("Give the card a name"), type="warning")
                 return
             command = record_command(
                 title,
@@ -149,9 +155,9 @@ async def record_flow_dialog(settings: Settings, groups: list[str]) -> None:
             dialog.submit(None)
 
         with ui.row().classes("w-full justify-end gap-2"):
-            ui.button("Cancel", on_click=cancel).props("flat")
+            ui.button(t("Cancel"), on_click=cancel).props("flat")
             begin = ui.button(
-                "Start recording", icon="fiber_manual_record", on_click=start
+                t("Start recording"), icon="fiber_manual_record", on_click=start
             ).props("unelevated")
     done = await dialog
     if isinstance(done, Recorded) and done.card:

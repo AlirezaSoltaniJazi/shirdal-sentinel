@@ -10,20 +10,26 @@ from sentinel.accessibility import (
     standard_label,
 )
 from sentinel.models import AccessibilityWatch, Card, Impact, Step
+from sentinel.i18n import later, t
 
 GUIDE_LINK = "/guide#accessibility"
 _WORDING = "wording"
 _NEVER = "never"
 FAIL_CHOICES: dict[str, str] = {
-    Impact.MINOR.value: "Any problem",
-    Impact.MODERATE.value: "Moderate or worse",
-    Impact.SERIOUS.value: "Serious or worse",
-    Impact.CRITICAL.value: "Critical only",
+    Impact.MINOR.value: later("Any problem"),
+    Impact.MODERATE.value: later("Moderate or worse"),
+    Impact.SERIOUS.value: later("Serious or worse"),
+    Impact.CRITICAL.value: later("Critical only"),
 }
 SCAN_CHOICES: dict[str, str] = {
-    "pages": "Each new page or screen",
-    "steps": "After every step that acts (slower, also finds dialogs)",
+    "pages": later("Each new page or screen"),
+    "steps": later("After every step that acts (slower, also finds dialogs)"),
 }
+
+
+def _in_words(choices: dict[str, str]) -> dict[str, str]:
+    """The choices of a select, in the language of the page."""
+    return {key: t(label) for key, label in choices.items()}
 
 
 def watch_fail_key(watch: AccessibilityWatch) -> str:
@@ -41,7 +47,8 @@ def set_watch_fail(watch: AccessibilityWatch, key: str) -> None:
 def step_standard_choices(text: str) -> dict[str, str]:
     """The standards a step can pick, led by the one its wording asks for."""
     worded = standard_label(standard_from_words(text))
-    return {_WORDING: f"As the step text says ({worded})"} | standard_choices()
+    asked = t("As the step text says ({standard})", standard=worded)
+    return {_WORDING: asked} | standard_choices()
 
 
 def set_step_option(step: Step, name: str, value: str) -> None:
@@ -64,18 +71,18 @@ def scan_options(step: Step, on_change: Callable[[], None]) -> None:
         standard = ui.select(
             step_standard_choices(step.text),
             value=step.options.get("standard", _WORDING),
-            label="Standard and level",
+            label=t("Standard and level"),
             on_change=lambda event: choose("standard", event),
         ).props("dense outlined options-dense")
         standard.style("width: 330px")
         fails = ui.select(
-            {_WORDING: "As the step text says"} | FAIL_CHOICES,
+            {_WORDING: t("As the step text says")} | _in_words(FAIL_CHOICES),
             value=step.options.get("fail_on", _WORDING),
-            label="Fails on",
+            label=t("Fails on"),
             on_change=lambda event: choose("fail_on", event),
         ).props("dense outlined options-dense")
         fails.style("width: 220px")
-        ui.link("What the levels mean", GUIDE_LINK).classes("text-xs")
+        ui.link(t("What the levels mean"), GUIDE_LINK).classes("text-xs")
 
 
 def accessibility_watch(card: Callable[[], Card]) -> None:
@@ -102,32 +109,34 @@ def accessibility_watch(card: Callable[[], Card]) -> None:
     with ui.column().classes("w-full gap-2 pt-4"):
         with ui.row().classes("items-center gap-3"):
             enabled = ui.switch(
-                "Check accessibility while the card runs",
+                t("Check accessibility while the card runs"),
                 value=start is not None,
                 on_change=switch,
             )
             enabled.tooltip(
-                "Every run also scans the pages the card visits. A problem fails "
-                "the card, but its steps still run to the end."
+                t(
+                    "Every run also scans the pages the card visits. A problem fails "
+                    "the card, but its steps still run to the end."
+                )
             )
-            ui.link("How this works", GUIDE_LINK).classes("text-xs")
+            ui.link(t("How this works"), GUIDE_LINK).classes("text-xs")
         with ui.row().classes("w-full items-center gap-3") as choices:
             ui.select(
                 standard_choices(),
                 value=start.standard if start else DEFAULT_STANDARD,
-                label="Standard and level",
+                label=t("Standard and level"),
                 on_change=lambda event: setattr(watch(), "standard", event.value),
             ).props("dense outlined options-dense").style("width: 330px")
             ui.select(
-                FAIL_CHOICES | {_NEVER: "Never (report only)"},
+                _in_words(FAIL_CHOICES) | {_NEVER: t("Never (report only)")},
                 value=watch_fail_key(start) if start else Impact.MINOR.value,
-                label="The card fails on",
+                label=t("The card fails on"),
                 on_change=lambda event: set_watch_fail(watch(), event.value),
             ).props("dense outlined options-dense").style("width: 220px")
             ui.select(
-                SCAN_CHOICES,
+                _in_words(SCAN_CHOICES),
                 value=start.scan if start else "pages",
-                label="Scan",
+                label=t("Scan"),
                 on_change=lambda event: setattr(watch(), "scan", event.value),
             ).props("dense outlined options-dense").style("width: 380px")
         choices.bind_visibility_from(enabled, "value")

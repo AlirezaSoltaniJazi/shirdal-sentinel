@@ -17,6 +17,8 @@ from typing import Any
 from faker import Faker
 from faker.config import AVAILABLE_LOCALES
 
+from sentinel.i18n import later
+
 
 @dataclass(frozen=True)
 class Country:
@@ -78,17 +80,17 @@ DEFAULT_DOMAIN = "example.com"
 MAX_DIGITS = 30
 # What is generated, in the order it is shown: key and label.
 FIELDS: dict[str, str] = {
-    "first_name": "First name",
-    "last_name": "Last name",
-    "phone": "Phone",
-    "address": "Address",
-    "city": "City",
-    "postcode": "Postal code",
-    "region": "Region / County",
-    "email": "Email",
-    "birth_date": "Date of birth",
+    "first_name": later("First name"),
+    "last_name": later("Last name"),
+    "phone": later("Phone number"),
+    "address": later("Address"),
+    "city": later("City"),
+    "postcode": later("Postal code"),
+    "region": later("Region / County"),
+    "email": later("Email"),
+    "birth_date": later("Date of birth"),
     "uuid": "UUID",
-    "number": "Random number",
+    "number": later("Random number"),
 }
 _REGION_NAMES = (
     "county",

@@ -21,6 +21,7 @@ from typing import Any
 import yaml
 from cryptography.fernet import Fernet, InvalidToken
 
+from sentinel.i18n import later
 from sentinel.config import Settings
 
 KEY_VARIABLE = "SENTINEL_KEY"  # the key itself, instead of the key file
@@ -61,7 +62,7 @@ _PERMANENT_HEADER = (
     "# Permanent variables, per environment. This file is committed, so everyone\n"
     "# with the project has these values. Never put a password or a key here.\n"
 )
-NO_SECRET_HERE = (
+NO_SECRET_HERE = later(
     "A secret cannot be permanent: a permanent variable is written to a file "
     "that is committed. Hand a secret over through an export, or set it in CI."
 )

@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from sentinel.i18n import later
 from sentinel.platforms import Platform
 
 RUNNING, STARTING, OFF = "running", "starting", "off"
@@ -44,7 +45,7 @@ IPHONE_AWAY = (
 )
 WIFI_PORT = 5555
 BOOT_WAIT_S = 240.0
-NO_ANDROID_SDK = (
+NO_ANDROID_SDK = later(
     "The Android SDK was not found. Install Android Studio, or set ANDROID_HOME "
     "to the folder of the SDK."
 )

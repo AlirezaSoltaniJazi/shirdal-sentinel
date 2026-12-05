@@ -3,20 +3,31 @@
 from collections import Counter
 from typing import Any
 
+from sentinel.i18n import later, t, t_n
 from sentinel.localization import LEVEL_LABELS
 from sentinel.models import IMPACT_ORDER, LocalizationLevel
 from sentinel.ui.colour_vision import IDLE, tint
-from sentinel.ui.components.pills import IMPACT_HEX, LEVEL_HEX
+from sentinel.ui.components.pills import IMPACT_HEX, IMPACT_LABELS, LEVEL_HEX
 
 # Severities from worst to mildest, as they are listed and counted.
 _WORST_FIRST = [impact.value for impact in reversed(IMPACT_ORDER)]
 _LEVELS = [level.value for level in LocalizationLevel]
 _KINDS: dict[str, str] = {
-    "placeholder": "placeholder of a field",
-    "title": "tooltip",
-    "alt": "description of an image",
-    "label": "label for screen readers",
-    "value": "button text",
+    "placeholder": later("placeholder of a field"),
+    "title": later("tooltip"),
+    "alt": later("description of an image"),
+    "label": later("label for screen readers"),
+    "value": later("button text"),
+}
+# What a count is of, as the chip beside its number says it: "2 serious".
+_COUNTED: dict[str, str] = {
+    "critical": later("critical"),
+    "serious": later("serious"),
+    "moderate": later("moderate"),
+    "minor": later("minor"),
+    LocalizationLevel.UNTRANSLATED.value: later("not translated"),
+    LocalizationLevel.CONTENT.value: later("content"),
+    LocalizationLevel.FORMAT.value: later("format"),
 }
 
 
@@ -72,7 +83,8 @@ def _problem_row(item: dict[str, Any], open_at_start: bool) -> None:
     """One problem: a line to scan, which opens to show the elements it is about."""
     from nicegui import ui
 
-    colour = IMPACT_HEX.get(item.get("impact", "minor"), IDLE)
+    impact = str(item.get("impact", "minor"))
+    colour = IMPACT_HEX.get(impact, IDLE)
     count = int(item.get("nodes", 0))
     elements = elements_of(item)
     with (
@@ -83,23 +95,29 @@ def _problem_row(item: dict[str, Any], open_at_start: bool) -> None:
     ):
         with row.add_slot("header"):
             with ui.row().classes("w-full items-center gap-3 no-wrap"):
-                ui.label(str(item.get("impact", "minor")).capitalize()).classes(
+                ui.label(t(IMPACT_LABELS.get(impact, impact.capitalize()))).classes(
                     "s-pill shrink-0"
                 ).style(f"color: {colour}; background: {tint(colour)}")
                 with ui.column().classes("gap-0 grow min-w-0"):
                     ui.label(item.get("help", "")).classes("text-sm font-medium s-wrap")
-                    plural = "s" if count != 1 else ""
-                    ui.label(f"{item.get('id', '')} · {count} element{plural}").classes(
-                        "text-xs s-muted"
-                    )
+                    ui.label(
+                        t_n(
+                            count,
+                            "{rule} · {count} element",
+                            "{rule} · {count} elements",
+                            rule=item.get("id", ""),
+                        )
+                    ).classes("text-xs s-muted")
                 if item.get("help_url"):
-                    link = ui.link("How to fix", item["help_url"], new_tab=True)
+                    link = ui.link(t("How to fix"), item["help_url"], new_tab=True)
                     link.classes("text-xs shrink-0").on("click.stop", lambda: None)
         with ui.column().classes("w-full gap-2 pb-2"):
             for element in elements:
                 _element_block(element)
             if count > len(elements):
-                ui.label(f"and {count - len(elements)} more").classes("text-xs s-muted")
+                ui.label(t("and {count} more", count=count - len(elements))).classes(
+                    "text-xs s-muted"
+                )
 
 
 def accessibility_findings(details: list[dict[str, Any]]) -> None:
@@ -115,11 +133,13 @@ def accessibility_findings(details: list[dict[str, Any]]) -> None:
     with ui.column().classes("w-full gap-2"):
         with ui.row().classes("items-center gap-2"):
             for impact, count in severity_counts(details):
-                _count_chip(impact, count, IMPACT_HEX.get(impact, IDLE))
+                _count_chip(
+                    t(_COUNTED.get(impact, impact)), count, IMPACT_HEX.get(impact, IDLE)
+                )
             elements = total_elements(details)
-            ui.label(f"on {elements} element{'s' if elements != 1 else ''}").classes(
-                "text-xs s-muted"
-            )
+            ui.label(
+                t_n(elements, "on {count} element", "on {count} elements")
+            ).classes("text-xs s-muted")
         with ui.column().classes("w-full gap-1"):
             for item in details:
                 _problem_row(item, open_at_start=len(details) <= 2)
@@ -133,7 +153,7 @@ def level_counts(details: list[dict[str, Any]]) -> list[tuple[str, int]]:
 
 def place_of(item: dict[str, Any]) -> str:
     """Where a text is: its element, and what it is when it is not plain text."""
-    kind = _KINDS.get(str(item.get("kind") or ""), "")
+    kind = t(_KINDS.get(str(item.get("kind") or ""), ""))
     where = str(item.get("where") or "")
     return f"{where} · {kind}" if kind and where else where or kind
 
@@ -160,9 +180,9 @@ def localization_findings(details: list[dict[str, Any]]) -> None:
     with ui.column().classes("w-full gap-2"):
         with ui.row().classes("items-center gap-2"):
             for level, count in level_counts(details):
-                _count_chip(LEVEL_LABELS[level].lower(), count, LEVEL_HEX[level])
+                _count_chip(t(_COUNTED[level]), count, LEVEL_HEX[level])
         for level, count in level_counts(details):
-            title = f"{LEVEL_LABELS[level]} ({count})"
+            title = f"{t(LEVEL_LABELS[level])} ({count})"
             with (
                 ui.expansion(title, value=True)
                 .classes("w-full s-finding")

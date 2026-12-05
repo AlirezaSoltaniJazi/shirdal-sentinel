@@ -15,6 +15,7 @@ from typing import Any
 import yaml
 from pydantic import ValidationError
 
+from sentinel.i18n import later
 from sentinel.models import Locator, Target
 from sentinel.platforms import PLATFORMS, Platform
 
@@ -27,7 +28,7 @@ PLACES: tuple[str, ...] = (
     Platform.ANDROID.value,
     Platform.IOS.value,
 )
-PLACE_LABELS: dict[str, str] = {COMMON: "Common"} | {
+PLACE_LABELS: dict[str, str] = {COMMON: later("Common")} | {
     place: PLATFORMS[Platform(place)].label for place in PLACES[1:]
 }
 ABOUT = "about"

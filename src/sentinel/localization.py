@@ -15,6 +15,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
+from sentinel.i18n import later
 from sentinel.models import Language, LocalizationLevel
 
 _SPACES = "   "  # no-break, narrow no-break and thin space
@@ -69,9 +70,9 @@ LEVEL_OF: dict[str, LocalizationLevel] = {
     "number-format": LocalizationLevel.FORMAT,
 }
 LEVEL_LABELS: dict[str, str] = {
-    LocalizationLevel.UNTRANSLATED.value: "Not translated",
-    LocalizationLevel.CONTENT.value: "Content",
-    LocalizationLevel.FORMAT.value: "Format",
+    LocalizationLevel.UNTRANSLATED.value: later("Not translated"),
+    LocalizationLevel.CONTENT.value: later("Content"),
+    LocalizationLevel.FORMAT.value: later("Format"),
 }
 
 

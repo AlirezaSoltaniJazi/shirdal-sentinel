@@ -2,6 +2,8 @@
 
 from collections.abc import Callable
 
+from sentinel.i18n import t
+
 MAX_FILE_BYTES = 2_000_000
 
 
@@ -22,7 +24,7 @@ def import_button(on_text: Callable[[str], None], tooltip: str = "") -> None:
     ).props('accept=".csv,.tsv,.txt"')
     picker.classes("hidden")
     button = ui.button(
-        "Import CSV",
+        t("Import CSV"),
         icon="upload_file",
         on_click=lambda: picker.run_method("pickFiles"),
     ).props("flat dense no-caps")

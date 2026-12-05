@@ -8,15 +8,16 @@ from sentinel.compiler.api_rules import request_line
 from sentinel.engine.api import schema_problem
 from sentinel.models import ANSWER_CHECKS, METHODS, Card, Match, Step, StepType
 from sentinel.platforms import PLATFORMS, Platform, available
+from sentinel.i18n import later, t
 
 OWN = "card"  # the choice "as the card": the step names no platform
 CHECK_LABELS: dict[str, str] = {
-    "status": "Status",
-    "header": "Header",
-    "body": "Body, or a field of it",
-    "schema": "Schema (JSON Schema)",
-    "time": "Time (ms)",
-    "size": "Size of the body (bytes)",
+    "status": later("Status"),
+    "header": later("Header"),
+    "body": later("Body, or a field of it"),
+    "schema": later("Schema (JSON Schema)"),
+    "time": later("Time (ms)"),
+    "size": later("Size of the body (bytes)"),
 }
 # The checks that say where to look: a header's name, or a field's place.
 NAMED_CHECKS = ("header", "body", "schema")
@@ -25,15 +26,15 @@ SCHEMA_SAMPLE = (
     '"properties": {"id": {"type": "integer"}, "title": {"type": "string"}}}'
 )
 _MATCH_LABELS: dict[str, str] = {
-    Match.EQUALS.value: "is exactly",
-    Match.CONTAINS.value: "contains",
-    Match.STARTS_WITH.value: "starts with",
-    Match.ENDS_WITH.value: "ends with",
-    Match.REGEX.value: "matches the pattern",
-    Match.AT_LEAST.value: "is at least",
-    Match.AT_MOST.value: "is at most",
+    Match.EQUALS.value: later("is exactly"),
+    Match.CONTAINS.value: later("contains"),
+    Match.STARTS_WITH.value: later("starts with"),
+    Match.ENDS_WITH.value: later("ends with"),
+    Match.REGEX.value: later("matches the pattern"),
+    Match.AT_LEAST.value: later("is at least"),
+    Match.AT_MOST.value: later("is at most"),
 }
-PLACES_HINT = (
+PLACES_HINT = later(
     "A place is status, time, size, url, header.<name>, cookie.<name>, body "
     "or body.<field>, such as body.token or body.items[0].id."
 )
@@ -89,7 +90,7 @@ def parse_schema(text: str) -> tuple[Any, str]:
     try:
         parsed = json.loads(text)
     except ValueError as error:
-        return None, f"The schema is not JSON: {error}"
+        return None, t("The schema is not JSON: {error}", error=error)
     problem = schema_problem(parsed)
     return (None, problem[:1].upper() + problem[1:]) if problem else (parsed, "")
 
@@ -124,7 +125,7 @@ def set_answer_check(step: Step, on: bool) -> None:
 
 def platform_choices(card: Card) -> dict[str, str]:
     """Where a step can run: as its card, or on a platform that is built."""
-    choices = {OWN: f"As the card ({PLATFORMS[card.platform].label})"}
+    choices = {OWN: t("As the card ({label})", label=PLATFORMS[card.platform].label)}
     return choices | {item.value: PLATFORMS[item].label for item in available()}
 
 
@@ -143,7 +144,10 @@ def _request_form(step: Step, on_change: Callable[[], None]) -> None:
     def keep_pairs(key: str, text: str, mark: str) -> None:
         pairs, bad = parse_pairs(text, mark)
         if bad:
-            ui.notify(f"Not written name{mark}value: {bad}", type="negative")
+            ui.notify(
+                t("Not written name{mark}value: {bad}", mark=mark, bad=bad),
+                type="negative",
+            )
             return
         keep(key, pairs)
 
@@ -152,61 +156,71 @@ def _request_form(step: Step, on_change: Callable[[], None]) -> None:
         ui.select(
             list(METHODS),
             value=method if method in METHODS else "GET",
-            label="Method",
+            label=t("Method"),
             on_change=lambda event: keep("method", event.value),
         ).props("dense outlined options-dense").style("width: 120px")
-        address = ui.input("Address", value=url, placeholder="/api/records")
+        address = ui.input(t("Address"), value=url, placeholder="/api/records")
         address.props("dense outlined").classes("grow")
         address.on("blur", lambda: keep("url", (address.value or "").strip()))
         address.tooltip(
-            "A whole address, or a path starting with / that is added to the "
-            "card's start URL."
+            t(
+                "A whole address, or a path starting with / that is added to the "
+                "card's start URL."
+            )
         )
         status = ui.input(
-            "Expected status",
+            t("Expected status"),
             value=str(step.options.get("status") or ""),
-            placeholder="below 400",
+            placeholder=t("below 400"),
         ).props("dense outlined")
         status.style("width: 170px").tooltip(
-            "200, a group such as 2xx, several with commas, or any. Empty: "
-            "every status below 400 passes."
+            t(
+                "200, a group such as 2xx, several with commas, or any. Empty: "
+                "every status below 400 passes."
+            )
         )
         status.on("blur", lambda: keep("status", (status.value or "").strip()))
     with ui.row().classes("w-full items-start gap-3 no-wrap"):
         query = ui.textarea(
-            "Query values, one per line: name = value",
+            t("Query values, one per line: name = value"),
             value=format_pairs(step.options.get("query"), " = "),
             placeholder="genre = Jazz",
         ).props("dense outlined autogrow input-class='s-mono'")
         query.classes("w-1/2").tooltip(
-            "Added to the address after the question mark, with spaces and "
-            "other signs written the way an address needs them."
+            t(
+                "Added to the address after the question mark, with spaces and "
+                "other signs written the way an address needs them."
+            )
         )
         query.on("blur", lambda: keep_pairs("query", query.value or "", "="))
         headers = ui.textarea(
-            "Headers, one per line",
+            t("Headers, one per line"),
             value=format_pairs(step.options.get("headers"), ": "),
             placeholder="Authorization: Bearer {{token}}",
         ).props("dense outlined autogrow input-class='s-mono'")
         headers.classes("w-1/2")
         headers.on("blur", lambda: keep_pairs("headers", headers.value or "", ":"))
     body = ui.textarea(
-        "Body: JSON, or text sent as written",
+        t("Body: JSON, or text sent as written"),
         value=body_text(step.options.get("body")),
         placeholder='{"email": "{{email}}", "password": "{{password}}"}',
     ).props("dense outlined autogrow input-class='s-mono'")
     body.classes("w-full")
     body.on("blur", lambda: keep("body", parse_body(body.value or "")))
     save = ui.textarea(
-        "Keep from the answer, one per line: name = place",
+        t("Keep from the answer, one per line: name = place"),
         value=format_pairs(step.options.get("save"), " = "),
         placeholder="token = body.token",
     ).props("dense outlined autogrow input-class='s-mono'")
     save.classes("w-full")
     save.on("blur", lambda: keep_pairs("save", save.value or "", "="))
     ui.label(
-        f"{PLACES_HINT} A later step uses a kept value as {{{{name}}}}; one whose "
-        "name says it is a secret, such as token, is shown as dots in reports."
+        t(
+            "{places_hint} A later step uses a kept value as {{{{name}}}}; "
+            "one whose name says it is a secret, such as token, is shown "
+            "as dots in reports.",
+            places_hint=t(PLACES_HINT),
+        )
     ).classes("text-xs")
 
 
@@ -220,37 +234,39 @@ def _answer_form(step: Step, on_change: Callable[[], None]) -> None:
     check = step.options.get("check")
     with ui.row().classes("w-full items-start gap-3 no-wrap"):
         ui.select(
-            CHECK_LABELS,
+            {key: t(label) for key, label in CHECK_LABELS.items()},
             value=check if check in ANSWER_CHECKS else None,
-            label="Look at",
+            label=t("Look at"),
             on_change=lambda event: keep("check", event.value),
         ).props("dense outlined options-dense").style("width: 210px")
         name = ui.input(
-            "Header, or field of the body",
+            t("Header, or field of the body"),
             value=str(step.options.get("name") or ""),
             placeholder="user.name",
         ).props("dense outlined")
         name.classes("grow").tooltip(
-            "For a header its name. For the body the place of a field, such as "
-            "user.name, items[0].id or items.length; empty for the whole body."
+            t(
+                "For a header its name. For the body the place of a field, such as "
+                "user.name, items[0].id or items.length; empty for the whole body."
+            )
         )
         name.on("blur", lambda: keep("name", (name.value or "").strip()))
         name.set_visibility(check in NAMED_CHECKS)
         compare = ui.select(
-            _MATCH_LABELS,
+            {key: t(label) for key, label in _MATCH_LABELS.items()},
             value=step.options.get("match"),
-            label="Compare",
+            label=t("Compare"),
             on_change=lambda event: keep("match", event.value),
         ).props("dense outlined options-dense clearable")
         compare.style("width: 190px")
         expected = ui.input(
-            "Expected",
+            t("Expected"),
             value=(
                 ""
                 if step.options.get("expected") is None
                 else str(step.options["expected"])
             ),
-            placeholder="only has to be there",
+            placeholder=t("only has to be there"),
         ).props("dense outlined")
         expected.classes("grow")
         expected.on("blur", lambda: keep("expected", (expected.value or "").strip()))
@@ -259,8 +275,10 @@ def _answer_form(step: Step, on_change: Callable[[], None]) -> None:
     if check == "schema":
         _schema_box(step, keep)
     ui.label(
-        "The check looks at the answer of the request before it. Values are "
-        "compared exactly, capital letters included."
+        t(
+            "The check looks at the answer of the request before it. Values are "
+            "compared exactly, capital letters included."
+        )
     ).classes("text-xs")
 
 
@@ -276,7 +294,7 @@ def _schema_box(step: Step, keep: Callable[[str, Any], None]) -> None:
         keep("schema", parsed)
 
     box = ui.textarea(
-        "JSON Schema the body, or the field named above, must fit",
+        t("JSON Schema the body, or the field named above, must fit"),
         value=body_text(step.options.get("schema")),
         placeholder=SCHEMA_SAMPLE,
     ).props("dense outlined autogrow input-class='s-mono'")
@@ -299,7 +317,7 @@ def api_step_form(step: Step, card: Card, on_change: Callable[[], None]) -> None
 
         if card.platform is Platform.WEB:
             ui.switch(
-                "Check the answer of the request before it, not the page",
+                t("Check the answer of the request before it, not the page"),
                 value=step.checks_answer(),
                 on_change=choose,
             )
@@ -314,9 +332,11 @@ def api_step_form(step: Step, card: Card, on_change: Callable[[], None]) -> None
         ui.select(
             platform_choices(card),
             value=step.platform.value if step.platform else OWN,
-            label="Runs on",
+            label=t("Runs on"),
             on_change=move,
         ).props("dense outlined options-dense").style("width: 260px").tooltip(
-            "A step in a browser inside an API card names the web platform. "
-            "A request, and a check on its answer, always run on the API."
+            t(
+                "A step in a browser inside an API card names the web platform. "
+                "A request, and a check on its answer, always run on the API."
+            )
         )
