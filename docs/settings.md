@@ -30,6 +30,23 @@ against what they stand on, the AA level of WCAG, light and dark. That is why
 the gold of the logo fills buttons, with dark words on it, and a darker gold
 is used for words on a light page.
 
+**Colours for colour-blind people** changes the colours of results. By habit
+passed is green and failed is red, and about one man in twelve cannot tell
+that green from that red. With the switch on:
+
+| Result | By habit | For colour-blind people |
+|---|---|---|
+| Passed, ready | Green | Blue |
+| Failed, missing | Red | Orange |
+| Could not run, needs a look | Amber | Purple on a light page, yellow on a dark one |
+
+These stay apart for the three kinds of colour blindness (no cones for red,
+for green or for blue), which a test checks by working out how each kind sees
+them. It reaches every page: the pills of a result, the edge of a step, the
+health check, the devices, a changed locator. A result is never told by
+colour alone: each has an icon and a word as well. The charts of the
+dashboard already use colours that stay apart, and do not change.
+
 ## Cost
 
 Measured on the demo card with the Claude CLI's default model at the time

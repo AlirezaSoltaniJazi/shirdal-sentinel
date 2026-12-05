@@ -5,6 +5,7 @@ from typing import Any
 
 from sentinel.localization import LEVEL_LABELS
 from sentinel.models import IMPACT_ORDER, LocalizationLevel
+from sentinel.ui.colour_vision import IDLE, tint
 from sentinel.ui.components.pills import IMPACT_HEX, LEVEL_HEX
 
 # Severities from worst to mildest, as they are listed and counted.
@@ -50,7 +51,7 @@ def _count_chip(label: str, count: int, colour: str) -> None:
     with (
         ui.element("span")
         .classes("s-pill")
-        .style(f"color: {colour}; background: {colour}1a")
+        .style(f"color: {colour}; background: {tint(colour)}")
     ):
         ui.label(str(count)).classes("font-bold")
         ui.label(label)
@@ -71,7 +72,7 @@ def _problem_row(item: dict[str, Any], open_at_start: bool) -> None:
     """One problem: a line to scan, which opens to show the elements it is about."""
     from nicegui import ui
 
-    colour = IMPACT_HEX.get(item.get("impact", "minor"), "#8b93a7")
+    colour = IMPACT_HEX.get(item.get("impact", "minor"), IDLE)
     count = int(item.get("nodes", 0))
     elements = elements_of(item)
     with (
@@ -84,7 +85,7 @@ def _problem_row(item: dict[str, Any], open_at_start: bool) -> None:
             with ui.row().classes("w-full items-center gap-3 no-wrap"):
                 ui.label(str(item.get("impact", "minor")).capitalize()).classes(
                     "s-pill shrink-0"
-                ).style(f"color: {colour}; background: {colour}1a")
+                ).style(f"color: {colour}; background: {tint(colour)}")
                 with ui.column().classes("gap-0 grow min-w-0"):
                     ui.label(item.get("help", "")).classes("text-sm font-medium s-wrap")
                     plural = "s" if count != 1 else ""
@@ -114,7 +115,7 @@ def accessibility_findings(details: list[dict[str, Any]]) -> None:
     with ui.column().classes("w-full gap-2"):
         with ui.row().classes("items-center gap-2"):
             for impact, count in severity_counts(details):
-                _count_chip(impact, count, IMPACT_HEX.get(impact, "#8b93a7"))
+                _count_chip(impact, count, IMPACT_HEX.get(impact, IDLE))
             elements = total_elements(details)
             ui.label(f"on {elements} element{'s' if elements != 1 else ''}").classes(
                 "text-xs s-muted"

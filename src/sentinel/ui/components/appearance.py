@@ -1,10 +1,19 @@
 """The Appearance card of the Settings page: how Sentinel looks in this browser."""
 
+from typing import Any
+
+from sentinel.ui.colour_vision import choose_safe, safe_chosen
 from sentinel.ui.themes import THEMES, Theme, choose, chosen
 
 ABOUT = (
     "How Sentinel looks in this browser. It is kept for this browser alone "
     "and used at once; the switch in the top bar turns each theme light or dark."
+)
+SAFE_LABEL = "Colours for colour-blind people"
+SAFE_ABOUT = (
+    "Passed is blue and failed is orange, where they are green and red by "
+    "habit: colours that stay apart for every kind of colour blindness. "
+    "Each result also has an icon and a word."
 )
 
 
@@ -47,3 +56,23 @@ def appearance_card() -> None:
             for theme in THEMES.values():
                 _theme_tile(theme, current)
         tiles.props('role="group" aria-labelledby="s-theme-label"')
+        _colour_vision()
+
+
+def _colour_vision() -> None:
+    """The switch to the colours of results for colour-blind people, with
+    the results as this browser shows them now."""
+    from nicegui import ui
+
+    from sentinel.ui.components.pills import status_pill
+
+    def switch(event: Any) -> None:
+        choose_safe(bool(event.value))
+        ui.navigate.reload()
+
+    ui.separator()
+    with ui.row().classes("w-full items-center gap-3"):
+        ui.switch(SAFE_LABEL, value=safe_chosen(), on_change=switch)
+        for status in ("passed", "failed", "error"):
+            status_pill(status)
+    ui.label(SAFE_ABOUT).classes("text-xs s-muted -mt-2")

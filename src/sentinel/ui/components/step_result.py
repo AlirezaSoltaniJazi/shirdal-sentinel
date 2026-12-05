@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from sentinel.ui.colour_vision import IDLE
 from sentinel.ui.components.exchange import exchange_view
 from sentinel.ui.components.findings import findings
 from sentinel.ui.components.pills import CHECK_TYPES, STATUS_HEX
@@ -84,9 +85,7 @@ def check_panel(scan: dict[str, Any], run_id: str | None) -> None:
 
     from sentinel.ui.components.pills import status_pill
 
-    label, colour, icon = CHECK_TYPES.get(
-        scan.get("type", ""), ("Check", "#8b93a7", "rule")
-    )
+    label, colour, icon = CHECK_TYPES.get(scan.get("type", ""), ("Check", IDLE, "rule"))
     status = scan.get("status", "passed")
     edge = STATUS_HEX.get(status, colour) if status != "passed" else colour
     with ui.column().classes("w-full gap-2 s-check").style(f"--s-accent: {edge}"):

@@ -4,14 +4,15 @@ import sys
 
 from sentinel import health
 from sentinel.health import ATTENTION, MISSING, OFF, READY, Item, Section
+from sentinel.ui.colour_vision import BAD, GOOD, IDLE, WARN
 from sentinel.ui.services import get_settings
 
 # state: (icon, colour)
 _LOOKS: dict[str, tuple[str, str]] = {
-    READY: ("check_circle", "#16a34a"),
-    ATTENTION: ("warning", "#d97706"),
-    MISSING: ("cancel", "#dc2626"),
-    OFF: ("remove_circle_outline", "#8b93a7"),
+    READY: ("check_circle", GOOD),
+    ATTENTION: ("warning", WARN),
+    MISSING: ("cancel", BAD),
+    OFF: ("remove_circle_outline", IDLE),
 }
 
 

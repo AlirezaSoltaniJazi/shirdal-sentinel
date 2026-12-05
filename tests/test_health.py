@@ -732,7 +732,7 @@ class TestCommand:
 
 class TestOnThePage:
     def test_the_look_of_an_item(self) -> None:
-        assert item_look(Item("A")) == ("check_circle", "#16a34a")
+        assert item_look(Item("A")) == ("check_circle", "var(--s-good)")
         assert item_look(Item("A", ATTENTION))[0] == "warning"
         assert item_look(Item("A", MISSING))[0] == "cancel"
         # An extra that is not there is grey, and no alarm.

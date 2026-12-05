@@ -10,6 +10,7 @@ from sentinel.config import BROWSERS
 from sentinel.device_logs import RUN_LOG
 from sentinel.network import RUN_FILE
 from sentinel.runs import RunPass, RunRecord, pass_to_show, run_passes
+from sentinel.ui.colour_vision import IDLE
 from sentinel.ui.components.board_filters import chip_row, chips_to_show
 from sentinel.ui.list_filters import (
     RUN_MARKS,
@@ -150,7 +151,7 @@ def page_runs() -> None:
 
 def _step_card(step: dict[str, Any], run_id: str) -> None:
     """One step of a run, or a check the run made by itself, with what it did."""
-    accent = STATUS_HEX.get(step["status"], "#8b93a7")
+    accent = STATUS_HEX.get(step["status"], IDLE)
     with ui.card().classes("s-step w-full p-3 gap-2").style(f"--s-accent: {accent}"):
         with ui.row().classes("w-full items-center gap-3 no-wrap"):
             if step.get("auto"):  # a scan the run made by itself
@@ -237,7 +238,7 @@ def _pass_heading(item: RunPass, total: int) -> None:
 
 def _pass_chip(item: RunPass, chosen: bool, choose: Callable[[], None]) -> None:
     """The chip of one run: its number, what it ran for, and how it ended."""
-    colour = STATUS_HEX.get(item.status, "#8b93a7")
+    colour = STATUS_HEX.get(item.status, IDLE)
     label = f"Run {item.number}" + (f" · {item.label}" if item.label else "")
     chip = ui.button(label, icon=STATUS_ICONS.get(item.status), on_click=choose)
     chip.props(
@@ -246,7 +247,7 @@ def _pass_chip(item: RunPass, chosen: bool, choose: Callable[[], None]) -> None:
         else "no-caps dense rounded outline"
     )
     chip.classes("s-run-chip px-3").style(
-        f"background: {colour} !important; color: #fff !important"
+        f"background: {colour} !important; color: var(--s-surface) !important"
         if chosen
         else f"color: {colour} !important"
     )

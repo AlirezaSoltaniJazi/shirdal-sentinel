@@ -11,6 +11,7 @@ from sentinel import devices
 from sentinel.config import save_settings
 from sentinel.devices import OFF, STARTING, Device, Done, Listing
 from sentinel.platforms import PLATFORMS, Platform
+from sentinel.ui.colour_vision import tint
 from sentinel.ui.components.device_connect import connect_panel, nearby_rows
 from sentinel.ui.devices_view import (
     DISCONNECT,
@@ -47,7 +48,7 @@ def _state_pill(state: str) -> None:
     with (
         ui.element("span")
         .classes("s-pill")
-        .style(f"color: {colour}; background: {colour}1a")
+        .style(f"color: {colour}; background: {tint(colour)}")
     ):
         if state == STARTING:
             ui.spinner(size="12px").style(f"color: {colour}")
