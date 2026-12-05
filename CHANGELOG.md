@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.27.0] - 2026-12-05
+
 ### Added
 
 - **The cards in thirteen languages.** What a card shows and asks for is
