@@ -8,6 +8,8 @@ from the API to the web and on to an app.
 from dataclasses import dataclass
 from enum import StrEnum
 
+from sentinel.i18n import later
+
 
 class Platform(StrEnum):
     """What a card, or one step of it, runs on."""
@@ -33,26 +35,28 @@ PLATFORMS: dict[Platform, PlatformInfo] = {
         "Web",
         "public",
         True,
-        "Pages in a browser: click, type and check what a person sees.",
+        later("Pages in a browser: click, type and check what a person sees."),
     ),
     Platform.API: PlatformInfo(
         "API",
         "dns",
         True,
-        "The server behind the app: send a request, check the answer, and "
-        "keep a value from it, such as a token, for the steps that follow.",
+        later(
+            "The server behind the app: send a request, check the answer, and "
+            "keep a value from it, such as a token, for the steps that follow."
+        ),
     ),
     Platform.ANDROID: PlatformInfo(
         "Android",
         "android",
         True,
-        "The Android app on a device or an emulator: tap, type and check.",
+        later("The Android app on a device or an emulator: tap, type and check."),
     ),
     Platform.IOS: PlatformInfo(
         "iOS",
         "phone_iphone",
         True,
-        "The iOS app on a device or a simulator: tap, type and check.",
+        later("The iOS app on a device or a simulator: tap, type and check."),
     ),
 }
 

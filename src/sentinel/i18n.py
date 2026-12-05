@@ -143,28 +143,34 @@ def t(text: str, **values: Any) -> str:
         return text.format(**values)
 
 
+def t_n(count: int, one: str, other: str, **values: Any) -> str:
+    """A text that counts: ``one`` for a single thing and ``other`` for any
+    other number. Both may name ``{count}``."""
+    return t(one if count == 1 else other, count=count, **values)
+
+
 def texts_in_code(package: Path | None = None) -> list[str]:
     """Every English text the code hands to ``t`` or marks with ``later``,
     in the order of the files: what a language has to have words for."""
     import ast
 
-    def marked(node: ast.AST) -> str | None:
-        """The text of a call to ``t`` or ``later`` that is written out."""
-        if not isinstance(node, ast.Call) or not node.args:
-            return None
-        if not isinstance(node.func, ast.Name) or node.func.id not in ("t", "later"):
-            return None
-        first = node.args[0]
-        if isinstance(first, ast.Constant) and isinstance(first.value, str):
-            return first.value
-        return None
+    def marked(node: ast.AST) -> list[str]:
+        """The texts of a call to ``t``, ``later`` or ``t_n`` that are
+        written out."""
+        if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
+            return []
+        places = {"t": node.args[:1], "later": node.args[:1], "t_n": node.args[1:3]}
+        return [
+            item.value
+            for item in places.get(node.func.id, [])
+            if isinstance(item, ast.Constant) and isinstance(item.value, str)
+        ]
 
     found: dict[str, None] = {}
     root = package or Path(__file__).resolve().parent
     for path in sorted(root.rglob("*.py")):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            text = marked(node)
-            if text is not None:
+            for text in marked(node):
                 found.setdefault(text)
     return list(found)
 

@@ -16,6 +16,7 @@ from sentinel.elements import (
     locator_line,
     parse_locators,
 )
+from sentinel.i18n import later, t, t_n
 from sentinel.models import Locator, Strategy
 from sentinel.platforms import Platform
 
@@ -29,10 +30,12 @@ _SHARED = (
     Strategy.TEXT,
     Strategy.PLACEHOLDER,
 )
-HOW = (
-    "One locator a line, as {strategy: test_id, value: search}. The first is "
-    "tried first, the others when it finds nothing."
+# Shown with ``sample``: a locator as a line of the form has it.
+HOW = later(
+    "One locator a line, as {sample}. The first is tried first, the others "
+    "when it finds nothing."
 )
+_SAMPLE = "{strategy: test_id, value: search}"
 
 
 def shown(
@@ -67,8 +70,8 @@ def used_by(loads: list[CardLoad]) -> Counter[str]:
 def usage(count: int) -> str:
     """How much an element is used, in words."""
     if not count:
-        return "No step uses it yet"
-    return f"Used by {count} step{'s' if count != 1 else ''}"
+        return t("No step uses it yet")
+    return t_n(count, "Used by {count} step", "Used by {count} steps")
 
 
 def shared(locators: list[Locator]) -> list[Locator]:
@@ -99,10 +102,12 @@ def picked_element(
     kept = shared(locators) if place == COMMON else list(locators)
     if not kept:
         return None, (
-            "Its locators are of this platform only, such as a path through "
-            "the screen. Save it for the platform."
+            t(
+                "Its locators are of this platform only, such as a path through "
+                "the screen. Save it for the platform."
+            )
             if locators
-            else "No locator finds this element alone."
+            else t("No locator finds this element alone.")
         )
     saved = library.get(name.strip())
     base = saved or Element(name.strip(), about.strip())
@@ -124,23 +129,30 @@ def save_picked_dialog(
         ui.dialog() as dialog,
         ui.card().classes("p-5 gap-3").style("width: 460px; max-width: 95vw"),
     ):
-        ui.label("Save as an element").classes("text-lg font-semibold")
+        ui.label(t("Save as an element")).classes("text-lg font-semibold")
         ui.label(
-            "A step then uses it by its name, and every card that names it "
-            "follows when it changes."
+            t(
+                "A step then uses it by its name, and every card that names it "
+                "follows when it changes."
+            )
         ).classes("text-sm s-muted")
-        named = ui.input("Name", value=suggested_name(kind, name))
+        named = ui.input(t("Name"), value=suggested_name(kind, name))
         named.props("outlined dense").classes("w-full")
-        about = ui.input("What it is (optional)", value=f"{kind} {name}".strip())
+        about = ui.input(t("What it is (optional)"), value=f"{kind} {name}".strip())
         about.props("outlined dense").classes("w-full")
         place = ui.toggle(
-            {own: f"{PLACE_LABELS[own]} only", COMMON: "Common: every platform"},
+            {
+                own: t("{platform} only", platform=t(PLACE_LABELS[own])),
+                COMMON: t("Common: every platform"),
+            },
             value=own,
         ).props("no-caps unelevated spread toggle-color=primary")
         place.classes("w-full")
         ui.label(
-            "Common keeps the locators that mean the same everywhere: an id, "
-            "a label, a role, a text. A platform's own locator goes before it."
+            t(
+                "Common keeps the locators that mean the same everywhere: an id, "
+                "a label, a role, a text. A platform's own locator goes before it."
+            )
         ).classes("text-xs s-muted")
 
         def save() -> None:
@@ -153,12 +165,13 @@ def save_picked_dialog(
                 return
             dialog.close()
             ui.notify(
-                f"Saved. A step uses it with element: {element.name}", type="positive"
+                t("Saved. A step uses it with element: {name}", name=element.name),
+                type="positive",
             )
 
         with ui.row().classes("w-full justify-end gap-2"):
-            ui.button("Cancel", on_click=dialog.close).props("flat no-caps")
-            ui.button("Save", on_click=save).props("unelevated no-caps")
+            ui.button(t("Cancel"), on_click=dialog.close).props("flat no-caps")
+            ui.button(t("Save"), on_click=save).props("unelevated no-caps")
     dialog.open()
 
 
@@ -192,29 +205,35 @@ def _edit_dialog(
         ui.dialog() as dialog,
         ui.card().classes("p-5 gap-3").style("width: 620px; max-width: 95vw"),
     ):
-        ui.label("Change the element" if element else "Add an element").classes(
+        ui.label(t("Change the element") if element else t("Add an element")).classes(
             "text-lg font-semibold"
         )
-        named = ui.input("Name", value=was, placeholder="search_button")
+        named = ui.input(t("Name"), value=was, placeholder="search_button")
         named.props("outlined dense").classes("w-full")
         if in_use:
             named.set_enabled(False)
-            named.tooltip(f"{usage(in_use)}: they name it, so the name stays.")
+            named.tooltip(
+                t_n(
+                    in_use,
+                    "Used by {count} step: they name it, so the name stays.",
+                    "Used by {count} steps: they name it, so the name stays.",
+                )
+            )
         about = ui.input(
-            "What it is (optional)", value=element.about if element else ""
+            t("What it is (optional)"), value=element.about if element else ""
         )
         about.props("outlined dense").classes("w-full")
-        ui.label(HOW).classes("text-xs s-muted")
+        ui.label(t(HOW, sample=_SAMPLE)).classes("text-xs s-muted")
         boxes: dict[str, Any] = {}
         for place in PLACES:
             held = element.locators.get(place, []) if element else []
             box = ui.textarea(
-                PLACE_LABELS[place],
+                t(PLACE_LABELS[place]),
                 value="\n".join(locator_line(item) for item in held),
             ).props("outlined dense autogrow input-class=s-mono")
             boxes[place] = box.classes("w-full")
         boxes[COMMON].tooltip(
-            "Used on a platform that has no locator of its own below."
+            t("Used on a platform that has no locator of its own below.")
         )
 
         def save() -> None:
@@ -232,8 +251,8 @@ def _edit_dialog(
             done()
 
         with ui.row().classes("w-full justify-end gap-2"):
-            ui.button("Cancel", on_click=dialog.close).props("flat no-caps")
-            ui.button("Save", on_click=save).props("unelevated no-caps")
+            ui.button(t("Cancel"), on_click=dialog.close).props("flat no-caps")
+            ui.button(t("Save"), on_click=save).props("unelevated no-caps")
     dialog.open()
 
 
@@ -243,20 +262,26 @@ def _row(
     from nicegui import ui
 
     from sentinel.ui.components.confirm import confirm
+    from sentinel.ui.layout import named
 
     async def remove() -> None:
         note = (
-            f"{usage(in_use)}: those steps will fail until they name another."
+            t_n(
+                in_use,
+                "Used by {count} step: those steps will fail until they name another.",
+                "Used by {count} steps: those steps will fail until they name "
+                "another.",
+            )
             if in_use
-            else "No step uses it."
+            else t("No step uses it.")
         )
-        if await confirm(f"Remove {element.name}?", note, "Remove"):
+        if await confirm(t("Remove {name}?", name=element.name), note, t("Remove")):
             library.remove(element.name)
             done()
 
     def copy() -> None:
         ui.clipboard.write(f"element: {element.name}")
-        ui.notify("Copied, for the options of a step", type="positive", timeout=1500)
+        ui.notify(t("Copied, for the options of a step"), type="positive", timeout=1500)
 
     with ui.column().classes("w-full gap-1 py-3 px-4 viz-row"):
         with ui.row().classes("w-full items-center gap-2 no-wrap"):
@@ -264,20 +289,20 @@ def _row(
             ui.label(element.about).classes("text-sm s-muted grow s-wrap")
             ui.label(usage(in_use)).classes("text-xs s-muted shrink-0")
             for icon, tip, action in (
-                ("content_copy", "Copy it as the option of a step", copy),
+                ("content_copy", t("Copy it as the option of a step"), copy),
                 (
                     "edit",
-                    "Change it",
+                    t("Change it"),
                     lambda: _edit_dialog(library, element, in_use, done),
                 ),
-                ("delete_outline", "Remove it", remove),
+                ("delete_outline", t("Remove it"), remove),
             ):
-                ui.button(icon=icon, on_click=action).props(
-                    f'flat dense round size=sm aria-label="{tip}"'
-                ).classes("s-muted").tooltip(tip)
+                button = ui.button(icon=icon, on_click=action)
+                button.props("flat dense round size=sm").classes("s-muted")
+                named(button, tip).tooltip(tip)
         with ui.grid(columns="90px 1fr").classes("w-full gap-x-3 gap-y-1"):
             for place in element.places:
-                ui.label(PLACE_LABELS[place]).classes("text-xs font-medium")
+                ui.label(t(PLACE_LABELS[place])).classes("text-xs font-medium")
                 with ui.column().classes("gap-0"):
                     for locator in element.locators[place]:
                         ui.label(locator_line(locator)).classes("s-mono s-wrap")
@@ -289,6 +314,8 @@ def saved_elements(
     """The library on a page: every element, those of one place, a search,
     and adding, changing and removing."""
     from nicegui import ui
+
+    from sentinel.ui.layout import named
 
     chosen: dict[str, str] = {"place": EVERY, "words": ""}
 
@@ -307,12 +334,16 @@ def saved_elements(
             with ui.card().classes("w-full p-8 items-center gap-2"):
                 ui.icon("bookmarks", size="36px").classes("s-muted")
                 ui.label(
-                    "Nothing saved matches." if every else "No element is saved yet"
+                    t("Nothing saved matches.")
+                    if every
+                    else t("No element is saved yet")
                 ).classes("font-medium")
                 ui.label(
-                    "Save an element under a name, with how each platform finds "
-                    "it, here or from an element picked on the Inspector. A "
-                    "step then uses it with element: its_name."
+                    t(
+                        "Save an element under a name, with how each platform finds "
+                        "it, here or from an element picked on the Inspector. A "
+                        "step then uses it with element: its_name."
+                    )
                 ).classes("text-sm s-muted text-center max-w-xl")
             return
         with ui.card().classes("w-full p-0 gap-0"):
@@ -320,18 +351,19 @@ def saved_elements(
                 _row(library, element, counted[element.name], listing.refresh)
 
     with ui.row().classes("w-full items-center gap-3"):
-        search = ui.input(placeholder="Search by name, what it is or locator")
+        search = ui.input(placeholder=t("Search by name, what it is or locator"))
         search.props("outlined dense clearable debounce=250").style("width: 320px")
-        search.props('aria-label="Search saved elements"')
+        named(search, t("Search saved elements"))
         search.on_value_change(lambda event: narrowed("words", event.value or ""))
         ui.toggle(
-            {EVERY: "All"} | PLACE_LABELS,
+            {EVERY: t("All")}
+            | {place: t(label) for place, label in PLACE_LABELS.items()},
             value=EVERY,
             on_change=lambda event: narrowed("place", event.value),
         ).props('no-caps unelevated toggle-color=primary padding="4px 12px"')
         ui.space()
         ui.button(
-            "Add an element",
+            t("Add an element"),
             icon="add",
             on_click=lambda: _edit_dialog(library, None, 0, listing.refresh),
         ).props("unelevated no-caps")

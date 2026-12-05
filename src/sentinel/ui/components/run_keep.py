@@ -5,11 +5,17 @@ from typing import Any
 
 from sentinel.browser_logs import CONSOLE, KEEPS, LOG, NETWORK, NOTHING, VIDEO
 from sentinel.config import CaptureSettings
+from sentinel.i18n import later, t
 
 STORED = "run_keep"  # where a person's own choice is remembered
 # What each thing is called on the button, where there is little room.
-SHORT = {VIDEO: "video", NETWORK: "network log", CONSOLE: "console", LOG: "app log"}
-AS_SETTINGS = "As the Settings and the card say"
+SHORT = {
+    VIDEO: later("video"),
+    NETWORK: later("network log"),
+    CONSOLE: later("console"),
+    LOG: later("app log"),
+}
+AS_SETTINGS = later("As the Settings and the card say")
 
 
 def from_settings(capture: CaptureSettings) -> list[str]:
@@ -44,9 +50,9 @@ def keep_label(chosen: Any, of: list[str] | None = None) -> str:
     """The choice in a few words, for the button that opens it: of the things
     ``of``, those a card can keep."""
     if not isinstance(chosen, list):
-        return "Keep: as set"
-    kept = [SHORT[name] for name in of or list(KEEPS) if name in chosen]
-    return f"Keep: {', '.join(kept)}" if kept else "Keep: nothing"
+        return t("Keep: as set")
+    kept = [t(SHORT[name]) for name in of or list(KEEPS) if name in chosen]
+    return t("Keep: {kept}", kept=", ".join(kept)) if kept else t("Keep: nothing")
 
 
 def keep_menu(
@@ -77,16 +83,16 @@ def keep_menu(
 
     with ui.button(keep_label(stored(), here), icon="inventory_2") as button:
         button.props("flat dense no-caps").classes("s-muted")
-        button.tooltip("What the next run keeps: video and logs")
+        button.tooltip(t("What the next run keeps: video and logs"))
         with ui.menu().props("auto-close=false"), ui.column().classes("p-3 gap-1"):
-            ui.label("What the next run keeps").classes("font-semibold text-sm")
+            ui.label(t("What the next run keeps")).classes("font-semibold text-sm")
 
             @ui.refreshable
             def boxes() -> None:
                 now = stored()
                 own = isinstance(now, list)
                 ui.switch(
-                    AS_SETTINGS,
+                    t(AS_SETTINGS),
                     value=not own,
                     on_change=lambda event: choose(
                         None if event.value else from_settings(capture)
@@ -95,7 +101,7 @@ def keep_menu(
                 shown = now if own else from_settings(capture)
                 for name in here:
                     box = ui.checkbox(
-                        KEEPS[name],
+                        t(KEEPS[name]),
                         value=name in shown,
                         on_change=lambda event, name=name: tick(name, event.value),
                     )

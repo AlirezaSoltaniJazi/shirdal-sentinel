@@ -32,6 +32,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 from xml.etree import ElementTree
 
+from sentinel.i18n import later
 from sentinel.devices import PHONE, Device, Run, Tools, run_program, size_text
 from sentinel.platforms import Platform
 
@@ -149,9 +150,9 @@ class Reach:
     def how(self) -> str:
         """How it is read, in words for a person."""
         return {
-            RUN_AS: "Read as the app itself: it was built for debugging.",
-            ROOT: "Read as root, which this device gives.",
-            FOLDER: "Read from the simulator's folder on this computer.",
+            RUN_AS: later("Read as the app itself: it was built for debugging."),
+            ROOT: later("Read as root, which this device gives."),
+            FOLDER: later("Read from the simulator's folder on this computer."),
         }[self.mode]
 
 

@@ -2,19 +2,21 @@
 
 import math
 
+from sentinel.i18n import later, t
 from sentinel.reports import DayStats
+from sentinel.ui.layout import named
 
 # Stack order, bottom to top. Passed and failed are never neighbours, which
 # keeps them apart for red-green colour-blind readers.
 SERIES: tuple[tuple[str, str, str], ...] = (
-    ("passed", "Passed", "var(--viz-passed)"),
-    ("error", "Could not run", "var(--viz-error)"),
-    ("failed", "Failed", "var(--viz-failed)"),
+    ("passed", later("Passed"), "var(--viz-passed)"),
+    ("error", later("Could not run"), "var(--viz-error)"),
+    ("failed", later("Failed"), "var(--viz-failed)"),
 )
 RESULT_ICONS: dict[str, tuple[str, str, str]] = {
-    "passed": ("check_circle", "var(--viz-passed)", "Passed"),
-    "error": ("error", "var(--viz-error)", "Could not run"),
-    "failed": ("cancel", "var(--viz-failed)", "Failed"),
+    "passed": ("check_circle", "var(--viz-passed)", later("Passed")),
+    "error": ("error", "var(--viz-error)", later("Could not run")),
+    "failed": ("cancel", "var(--viz-failed)", later("Failed")),
 }
 _MAX_TICKS = 4
 _MAX_X_LABELS = 8
@@ -50,9 +52,13 @@ def day_summary(day: DayStats) -> str:
     """One sentence for a day's column, used for keyboard and screen readers."""
     when = day.day.strftime("%a %d %b")
     if not day.total:
-        return f"{when}: no runs"
-    return (
-        f"{when}: {day.passed} passed, {day.error} could not run, {day.failed} failed"
+        return t("{when}: no runs", when=when)
+    return t(
+        "{when}: {passed} passed, {error} could not run, {failed} failed",
+        when=when,
+        passed=day.passed,
+        error=day.error,
+        failed=day.failed,
     )
 
 
@@ -70,7 +76,9 @@ def stat_tile(
             colour = "var(--viz-up)" if up else "var(--viz-failed)"
             with ui.row().classes("items-center gap-1").style(f"color: {colour}"):
                 ui.icon("arrow_upward" if up else "arrow_downward", size="14px")
-                ui.label(f"{abs(change):.1f} pts").classes("text-xs font-medium")
+                ui.label(t("{points} pts", points=f"{abs(change):.1f}")).classes(
+                    "text-xs font-medium"
+                )
         if note:
             ui.label(note).classes("text-xs s-muted")
 
@@ -83,14 +91,14 @@ def legend() -> None:
         for _, label, colour in SERIES:
             with ui.row().classes("items-center gap-2"):
                 ui.element("span").classes("viz-swatch").style(f"background: {colour}")
-                ui.label(label).classes("text-xs s-muted")
+                ui.label(t(label)).classes("text-xs s-muted")
 
 
 def _column(day: DayStats, top: int) -> None:
     from nicegui import ui
 
     column = ui.element("div").classes("viz-col")
-    column.props(f'tabindex=0 role=img aria-label="{day_summary(day)}"')
+    named(column.props("tabindex=0 role=img"), day_summary(day))
     with column:
         present = [item for item in SERIES if getattr(day, item[0])]
         for key, _, colour in present:
@@ -102,12 +110,12 @@ def _column(day: DayStats, top: int) -> None:
         with ui.tooltip().classes("text-xs"):
             ui.label(day.day.strftime("%A %d %B")).classes("font-medium")
             if not day.total:
-                ui.label("No runs")
+                ui.label(t("No runs"))
             for key, label, colour in reversed(SERIES):
                 with ui.row().classes("items-center gap-2 no-wrap"):
                     ui.element("span").classes("viz-key").style(f"background: {colour}")
                     ui.label(str(getattr(day, key))).classes("font-semibold viz-num")
-                    ui.label(label)
+                    ui.label(t(label))
 
 
 def daily_results_chart(daily: list[DayStats]) -> None:
@@ -149,11 +157,11 @@ def daily_results_table(daily: list[DayStats]) -> None:
         if day.total
     ]
     columns = [
-        {"name": "day", "label": "Day", "field": "day", "align": "left"},
-        {"name": "passed", "label": "Passed", "field": "passed"},
-        {"name": "error", "label": "Could not run", "field": "error"},
-        {"name": "failed", "label": "Failed", "field": "failed"},
-        {"name": "total", "label": "Total", "field": "total"},
+        {"name": "day", "label": t("Day"), "field": "day", "align": "left"},
+        {"name": "passed", "label": t("Passed"), "field": "passed"},
+        {"name": "error", "label": t("Could not run"), "field": "error"},
+        {"name": "failed", "label": t("Failed"), "field": "failed"},
+        {"name": "total", "label": t("Total"), "field": "total"},
     ]
     ui.table(columns=columns, rows=rows, row_key="day").props("flat dense").classes(
         "w-full viz-num"
@@ -175,7 +183,7 @@ def result_strip(statuses: list[str]) -> None:
     with ui.row().classes("items-center gap-0 no-wrap"):
         for status in statuses:
             icon, colour, label = RESULT_ICONS.get(status, RESULT_ICONS["error"])
-            ui.icon(icon, size="15px").style(f"color: {colour}").tooltip(label)
+            ui.icon(icon, size="15px").style(f"color: {colour}").tooltip(t(label))
 
 
 def ranked_bar(value: int, highest: int) -> None:

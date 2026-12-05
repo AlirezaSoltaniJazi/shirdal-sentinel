@@ -6,6 +6,7 @@ from typing import Any
 import yaml
 
 from sentinel.models import CHECK_STEPS, Step, StepType
+from sentinel.i18n import later, t
 
 
 def options_text(step: Step) -> str:
@@ -24,60 +25,68 @@ def soft_switch(step: Step, on_change: Callable[[], None]) -> None:
         on_change()
 
     switch = ui.switch(
-        "Soft check: go on with the next step when this one fails",
+        t("Soft check: go on with the next step when this one fails"),
         value=step.soft,
         on_change=choose,
     )
     switch.tooltip(
-        "Off, a hard check: when it fails, the steps after it are skipped. "
-        "On, a soft check: the failure is recorded and the run goes on, so "
-        "every check gets its say. The card fails either way."
+        t(
+            "Off, a hard check: when it fails, the steps after it are skipped. "
+            "On, a soft check: the failure is recorded and the run goes on, so "
+            "every check gets its say. The card fails either way."
+        )
     )
 
 
 # Actions that need no element and no Claude: what the list shows, and the
 # options each one writes on the step.
 READY_ACTIONS: dict[str, tuple[str, dict[str, str]]] = {
-    "reload": ("Refresh the page (soft refresh)", {"verb": "reload"}),
+    "reload": (later("Refresh the page (soft refresh)"), {"verb": "reload"}),
     "hard_reload": (
-        "Refresh without the cache (hard refresh)",
+        later("Refresh without the cache (hard refresh)"),
         {"verb": "hard_reload"},
     ),
-    "clear_cookies": ("Clear every cookie", {"verb": "clear_cookies"}),
-    "offline": ("Connection: offline", {"verb": "network", "value": "offline"}),
-    "weak": ("Connection: weak", {"verb": "network", "value": "weak"}),
-    "medium": ("Connection: medium", {"verb": "network", "value": "medium"}),
-    "strong": ("Connection: strong", {"verb": "network", "value": "strong"}),
-    "top": ("Scroll to the top of the page", {"verb": "scroll_to", "value": "top"}),
+    "clear_cookies": (later("Clear every cookie"), {"verb": "clear_cookies"}),
+    "offline": (later("Connection: offline"), {"verb": "network", "value": "offline"}),
+    "weak": (later("Connection: weak"), {"verb": "network", "value": "weak"}),
+    "medium": (later("Connection: medium"), {"verb": "network", "value": "medium"}),
+    "strong": (later("Connection: strong"), {"verb": "network", "value": "strong"}),
+    "top": (
+        later("Scroll to the top of the page"),
+        {"verb": "scroll_to", "value": "top"},
+    ),
     "bottom": (
-        "Scroll to the bottom of the page",
+        later("Scroll to the bottom of the page"),
         {"verb": "scroll_to", "value": "bottom"},
     ),
-    "wait": ("Wait 5 seconds", {"verb": "wait", "value": "5"}),
-    "back": ("Press the Back key (in an app)", {"verb": "press", "value": "back"}),
+    "wait": (later("Wait 5 seconds"), {"verb": "wait", "value": "5"}),
+    "back": (
+        later("Press the Back key (in an app)"),
+        {"verb": "press", "value": "back"},
+    ),
     "swipe_up": (
-        "Swipe up: show what is further down (in an app)",
+        later("Swipe up: show what is further down (in an app)"),
         {"verb": "swipe", "value": "up"},
     ),
     "swipe_down": (
-        "Swipe down: show what is further up (in an app)",
+        later("Swipe down: show what is further up (in an app)"),
         {"verb": "swipe", "value": "down"},
     ),
     # Each hands the browser a value an earlier step kept, such as a token.
     "cookie": (
-        "Give the site a cookie",
+        later("Give the site a cookie"),
         {"verb": "set_cookie", "value": "session={{token}}"},
     ),
     "storage": (
-        "Put an entry into the site's local storage",
+        later("Put an entry into the site's local storage"),
         {"verb": "set_storage", "value": "token={{token}}"},
     ),
     "session_storage": (
-        "Put an entry into the site's session storage",
+        later("Put an entry into the site's session storage"),
         {"verb": "set_session_storage", "value": "token={{token}}"},
     ),
     "header": (
-        "Send a header with every request of the browser",
+        later("Send a header with every request of the browser"),
         {"verb": "set_header", "value": "Authorization=Bearer {{token}}"},
     ),
 }
@@ -116,18 +125,20 @@ def ready_actions(step: Step, on_change: Callable[[], None]) -> None:
             on_change()
 
     picker = ui.select(
-        {key: label for key, (label, _) in READY_ACTIONS.items()},
+        {key: t(label) for key, (label, _) in READY_ACTIONS.items()},
         value=ready_action_of(step),
-        label="Ready-made action (no AI)",
+        label=t("Ready-made action (no AI)"),
         on_change=choose,
     ).props("dense outlined options-dense clearable")
     picker.style("width: 330px").tooltip(
-        "Things done to the browser and not to an element: refreshing, cookies, "
-        "the connection, scrolling the page, and handing it a value an API "
-        "step kept, such as a token (change the name and the value in the "
-        "options below). Choosing one fills in those options. To wait until "
-        "an element shows, write the step in words, such as 'wait until the "
-        "spinner is gone'."
+        t(
+            "Things done to the browser and not to an element: refreshing, cookies, "
+            "the connection, scrolling the page, and handing it a value an API "
+            "step kept, such as a token (change the name and the value in the "
+            "options below). Choosing one fills in those options. To wait until "
+            "an element shows, write the step in words, such as 'wait until the "
+            "spinner is gone'."
+        )
     )
 
 
@@ -143,32 +154,40 @@ def step_timeout(step: Step) -> None:
         step.timeout = seconds if 0 < seconds <= 3600 else None
 
     wait = ui.number(
-        "Explicit wait: this step waits up to",
+        t("Explicit wait: this step waits up to"),
         value=step.timeout,
         min=0.5,
         max=3600,
         suffix="s",
-        placeholder="As the card says",
+        placeholder=t("As the card says"),
         on_change=keep,
     ).props("dense outlined clearable")
     wait.style("width: 330px").tooltip(
-        "How long this step looks for its element, or waits for its check to "
-        "hold, before it fails. Empty: the card's implicit wait, or the "
-        "project's. Use it for the one step that is slow, such as a report "
-        "that takes a minute to load."
+        t(
+            "How long this step looks for its element, or waits for its check to "
+            "hold, before it fails. Empty: the card's implicit wait, or the "
+            "project's. Use it for the one step that is slow, such as a report "
+            "that takes a minute to load."
+        )
     )
 
 
-LOCATOR_HINT = (
+LOCATOR_HINT = later(
     "Options (YAML). Give a locator here to skip Claude entirely, e.g. "
-    "check: visible / locator: {strategy: css, value: '#logo'}, or name a "
-    "saved element: element: search_button"
+    "{locator}, or name a saved element: {element}"
 )
-API_HINT = (
+API_HINT = later(
     "Options (YAML): everything the form above writes, and what it has no "
-    "field for, such as form: {name: value}, redirects: false or "
-    "ignore_case: true"
+    "field for, such as {form}, {redirects} or {ignore_case}"
 )
+# The examples the hints name: YAML, which reads the same in every language.
+HINT_SAMPLES: dict[str, str] = {
+    "locator": "check: visible / locator: {strategy: css, value: '#logo'}",
+    "element": "element: search_button",
+    "form": "form: {name: value}",
+    "redirects": "redirects: false",
+    "ignore_case": "ignore_case: true",
+}
 
 
 def options_editor(
@@ -198,7 +217,7 @@ def options_editor(
             apply(step, text or "")
 
     with ui.column().classes("w-full gap-1"):
-        ui.label(hint).classes("text-xs")
+        ui.label(t(hint, **HINT_SAMPLES)).classes("text-xs")
         box = ui.textarea(value=options_text(step))
         box.props("outlined dense autogrow input-class='s-mono'").classes("w-full")
         box.on("blur", lambda _: leave(box.value))

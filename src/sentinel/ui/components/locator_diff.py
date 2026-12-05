@@ -1,9 +1,11 @@
 """Shows how an element's locators changed: added, kept and removed lines."""
 
+from sentinel.i18n import later, t
 from sentinel.locator_store import DiffLine
+from sentinel.ui.layout import named
 
 _CLASSES = {"+": "s-diff-add", "-": "s-diff-del", " ": "s-muted"}
-_LABELS = {"+": "added", "-": "removed", " ": "unchanged"}
+_LABELS = {"+": later("added"), "-": later("removed"), " ": later("unchanged")}
 
 
 def locator_diff_view(lines: list[DiffLine]) -> None:
@@ -19,10 +21,11 @@ def locator_diff_view(lines: list[DiffLine]) -> None:
         for line in lines:
             with ui.row().classes(f"w-full gap-2 no-wrap {_CLASSES[line.sign]}"):
                 sign = "−" if line.sign == "-" else line.sign or " "
-                ui.label(sign).classes("w-3 shrink-0 font-bold").props(
-                    f'aria-label="{_LABELS[line.sign]}"'
+                named(
+                    ui.label(sign).classes("w-3 shrink-0 font-bold"),
+                    t(_LABELS[line.sign]),
                 )
                 ui.label(line.text).classes("break-all grow")
                 if first and line.sign != "-":
-                    ui.label("used first").classes("shrink-0 font-sans text-xs")
+                    ui.label(t("used first")).classes("shrink-0 font-sans text-xs")
                     first = False

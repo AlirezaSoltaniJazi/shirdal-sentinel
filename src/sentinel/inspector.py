@@ -17,6 +17,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from sentinel.i18n import later
 from sentinel.config import Settings
 from sentinel.engine.app import DIRECTIONS, AppDriver, Node, Screen
 from sentinel.engine.device import DeviceSessions
@@ -30,10 +31,10 @@ TYPE = "type"
 VISIBLE = "visible"
 TEXT = "text"
 USES: dict[str, str] = {
-    TAP: "Tap it",
-    TYPE: "Type into it",
-    VISIBLE: "Check that it is visible",
-    TEXT: "Check what it reads",
+    TAP: later("Tap it"),
+    TYPE: later("Type into it"),
+    VISIBLE: later("Check that it is visible"),
+    TEXT: later("Check what it reads"),
 }
 # The yes-or-no things a device says about a view, in the order they are shown.
 FLAGS = (
@@ -186,15 +187,15 @@ def facts_of(node: Node) -> list[tuple[str, str]]:
     # An empty field reads its hint, which is not its text.
     only_hint = bool(node.hint) and node.text == node.hint and not node.value
     rows = [
-        ("Kind", node.cls),
-        ("Role", node.role),
-        ("Id", node.short_id),
-        ("Text", "" if only_hint else node.text),
-        ("Label", node.label),
-        ("Hint", node.hint),
-        ("Value", node.value if node.value != node.text else ""),
-        ("Is", ", ".join(flag for flag in FLAGS if node.on(flag))),
-        ("Place", f"{left}, {top} · {right - left} × {bottom - top}"),
+        (later("Kind"), node.cls),
+        (later("Role"), node.role),
+        (later("Id"), node.short_id),
+        (later("Text"), "" if only_hint else node.text),
+        (later("Label"), node.label),
+        (later("Hint"), node.hint),
+        (later("Value"), node.value if node.value != node.text else ""),
+        (later("Is"), ", ".join(flag for flag in FLAGS if node.on(flag))),
+        (later("Place"), f"{left}, {top} · {right - left} × {bottom - top}"),
     ]
     return [(name, value) for name, value in rows if value]
 

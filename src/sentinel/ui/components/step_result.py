@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from sentinel.i18n import later, t
 from sentinel.ui.colour_vision import IDLE
 from sentinel.ui.components.exchange import exchange_view
 from sentinel.ui.components.findings import findings
@@ -23,7 +24,12 @@ def format_cost(result: dict[str, Any]) -> str:
     if not tokens_in and not tokens_out:
         return ""
     cost = result.get("cost_usd", 0)
-    return f"{tokens_in:,} in / {tokens_out:,} out tokens · ${cost:.4f}"
+    return t(
+        "{tokens_in} in / {tokens_out} out tokens · ${cost}",
+        tokens_in=f"{tokens_in:,}",
+        tokens_out=f"{tokens_out:,}",
+        cost=f"{cost:.4f}",
+    )
 
 
 def step_result(result: dict[str, Any], run_id: str | None) -> None:
@@ -50,7 +56,9 @@ def step_result(result: dict[str, Any], run_id: str | None) -> None:
         if cost:
             with ui.row().classes("items-center gap-1 s-muted"):
                 ui.icon("auto_awesome", size="14px")
-                ui.label(f"Compiled by Claude in this run: {cost}").classes("text-xs")
+                ui.label(
+                    t("Compiled by Claude in this run: {cost}", cost=cost)
+                ).classes("text-xs")
         if details:
             findings(result)
         if exchange:
@@ -60,7 +68,9 @@ def step_result(result: dict[str, Any], run_id: str | None) -> None:
             with ui.row().classes("items-center gap-1"):
                 ui.icon("description", size="16px").classes("s-muted")
                 ui.link(
-                    f"Open {artifact}", f"/artifacts/{run_id}/{artifact}", new_tab=True
+                    t("Open {artifact}", artifact=artifact),
+                    f"/artifacts/{run_id}/{artifact}",
+                    new_tab=True,
                 ).classes("text-sm")
         if screenshot and run_id:
             source = f"/artifacts/{run_id}/{screenshot}"
@@ -70,14 +80,26 @@ def step_result(result: dict[str, Any], run_id: str | None) -> None:
             ):
                 ui.image(source).style("width: 88vw; max-width: 1280px")
             with ui.column().classes("gap-1"):
-                caption = {
-                    "passed": "Screenshot after this step",
-                    "skipped": "Screenshot of what was already there",
-                }.get(status, "Screenshot at the moment it failed")
+                caption, larger = {
+                    "passed": (
+                        t("Screenshot after this step"),
+                        t("Screenshot after this step: show it larger"),
+                    ),
+                    "skipped": (
+                        t("Screenshot of what was already there"),
+                        t("Screenshot of what was already there: show it larger"),
+                    ),
+                }.get(
+                    status,
+                    (
+                        t("Screenshot at the moment it failed"),
+                        t("Screenshot at the moment it failed: show it larger"),
+                    ),
+                )
                 ui.label(caption).classes("text-xs s-muted")
                 small = ui.image(source).classes("rounded cursor-pointer")
                 small.style("width: 280px; border: 1px solid var(--s-border)")
-                pressable(small, f"{caption}: show it larger", dialog.open)
+                pressable(small, larger, dialog.open)
 
 
 def check_panel(scan: dict[str, Any], run_id: str | None) -> None:
@@ -86,17 +108,20 @@ def check_panel(scan: dict[str, Any], run_id: str | None) -> None:
 
     from sentinel.ui.components.pills import status_pill
 
-    label, colour, icon = CHECK_TYPES.get(scan.get("type", ""), ("Check", IDLE, "rule"))
+    label, colour, icon = CHECK_TYPES.get(
+        scan.get("type", ""), (later("Check"), IDLE, "rule")
+    )
     status = scan.get("status", "passed")
     edge = STATUS_HEX.get(status, colour) if status != "passed" else colour
     with ui.column().classes("w-full gap-2 s-check").style(f"--s-accent: {edge}"):
         with ui.row().classes("w-full items-center gap-3 no-wrap"):
             ui.icon(icon, size="20px").style(f"color: {colour}")
             with ui.column().classes("gap-0 grow min-w-0"):
-                ui.label(label).classes("text-xs font-semibold").style(
+                ui.label(t(label)).classes("text-xs font-semibold").style(
                     f"color: {colour}"
                 )
-                title = str(scan.get("text") or label).removeprefix(f"{label} of ")
+                # The run wrote the text down in English, under the English name.
+                title = str(scan.get("text") or t(label)).removeprefix(f"{label} of ")
                 ui.label(title).classes("text-sm font-medium s-wrap")
             status_pill(status)
             if scan.get("duration_ms"):

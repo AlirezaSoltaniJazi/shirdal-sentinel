@@ -11,16 +11,18 @@ from dataclasses import dataclass
 from importlib import metadata
 from pathlib import Path
 
+from sentinel.i18n import later
+
 PACKAGE = "shirdal-sentinel"
 # The libraries a run depends on most, in the order they are shown: the name
 # on the package index, and what it does here.
 LIBRARIES: dict[str, str] = {
-    "playwright": "Drives the browsers",
-    "pytest": "Runs the cards",
-    "nicegui": "This web app",
-    "axe-playwright-python": "Carries axe-core, the accessibility scanner",
-    "pydantic": "Reads and checks card files",
-    "faker": "Makes up test data",
+    "playwright": later("Drives the browsers"),
+    "pytest": later("Runs the cards"),
+    "nicegui": later("This web app"),
+    "axe-playwright-python": later("Carries axe-core, the accessibility scanner"),
+    "pydantic": later("Reads and checks card files"),
+    "faker": later("Makes up test data"),
 }
 _INDEX = "https://pypi.org/pypi/{name}/json"
 
@@ -52,7 +54,7 @@ def _installed(name: str) -> str:
 def libraries() -> list[Part]:
     """The libraries Sentinel is built on, with the version that is installed."""
     return [
-        Part(name, _installed(name) or "not installed", note)
+        Part(name, _installed(name) or later("not installed"), note)
         for name, note in LIBRARIES.items()
     ]
 
@@ -94,16 +96,24 @@ def environment() -> list[Part]:
     return [
         Part("Python", platform.python_version()),
         Part(
-            "Operating system",
+            later("Operating system"),
             f"{platform.system()} {platform.release()}",
             platform.machine(),
         ),
         Part(
-            "Claude command",
-            claude or "not found",
-            "Compiles new steps" if claude else "Needed only to compile steps with AI",
+            later("Claude command"),
+            claude or later("not found"),
+            (
+                later("Compiles new steps")
+                if claude
+                else later("Needed only to compile steps with AI")
+            ),
         ),
-        Part("axe-core", axe_version() or "unknown", "The accessibility rules"),
+        Part(
+            "axe-core",
+            axe_version() or later("unknown"),
+            later("The accessibility rules"),
+        ),
     ]
 
 

@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from sentinel.i18n import later
 from sentinel.devices import (
     PHONE,
     Device,
@@ -33,12 +34,12 @@ from sentinel.platforms import Platform
 
 # How serious a line is, from chatter to a crash, as logcat names it.
 LEVELS: dict[str, str] = {
-    "V": "Verbose",
-    "D": "Debug",
-    "I": "Info",
-    "W": "Warning",
-    "E": "Error",
-    "F": "Fatal",
+    "V": later("Verbose"),
+    "D": later("Debug"),
+    "I": later("Info"),
+    "W": later("Warning"),
+    "E": later("Error"),
+    "F": later("Fatal"),
 }
 _ORDER = list(LEVELS)
 # How many lines one stream remembers. A simulator writes hundreds of lines a

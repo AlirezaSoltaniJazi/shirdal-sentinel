@@ -16,6 +16,7 @@ from typing import Any, TypeVar
 
 from playwright.sync_api import Error as PlaywrightError
 
+from sentinel.i18n import later
 from sentinel.config import BROWSERS, Settings
 from sentinel.engine.app import DIRECTIONS
 from sentinel.engine.driver import ElementFacts, PlaywrightDriver
@@ -53,20 +54,23 @@ def facts_of(
     value = str(seen.get("value") or "")
     text = facts.text if len(facts.text) <= _TEXT_SHOWN else facts.text[:199] + "…"
     rows = [
-        ("Kind", f"{facts.tag} type={facts.type}" if facts.type else facts.tag),
-        ("Role", implicit_role(facts)),
-        ("Id", facts.id),
-        ("Test id", f"{facts.test_attr}={facts.test_id}" if facts.test_id else ""),
-        ("Text", text),
-        ("Label", facts.aria_label or facts.label_text),
-        ("Hint", facts.placeholder),
-        ("Alt", facts.alt),
-        ("Title", facts.title),
-        ("Link", facts.href),
-        ("Value", _HIDDEN if secret and value else value),
-        ("Classes", " ".join(facts.classes)),
-        ("Is", ", ".join(flags)),
-        ("Place", f"{left}, {top} · {right - left} × {bottom - top}"),
+        (later("Kind"), f"{facts.tag} type={facts.type}" if facts.type else facts.tag),
+        (later("Role"), implicit_role(facts)),
+        (later("Id"), facts.id),
+        (
+            later("Test id"),
+            f"{facts.test_attr}={facts.test_id}" if facts.test_id else "",
+        ),
+        (later("Text"), text),
+        (later("Label"), facts.aria_label or facts.label_text),
+        (later("Hint"), facts.placeholder),
+        (later("Alt"), facts.alt),
+        (later("Title"), facts.title),
+        (later("Link"), facts.href),
+        (later("Value"), _HIDDEN if secret and value else value),
+        (later("Classes"), " ".join(facts.classes)),
+        (later("Is"), ", ".join(flags)),
+        (later("Place"), f"{left}, {top} · {right - left} × {bottom - top}"),
     ]
     return [(name, value) for name, value in rows if value]
 
