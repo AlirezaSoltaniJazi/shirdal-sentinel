@@ -7,6 +7,9 @@ emulator and iOS simulator of this computer, and the Android phones that are
 plugged in. Each one shows its system version and whether it is running, the
 running ones first.
 
+Android and iOS each have a tab, and the page opens the one that was open
+last.
+
 - **Start** switches a device on, with its window; the arrow next to it starts
   it without one. **Stop** switches it off. The page follows a device while it
   starts.
@@ -29,7 +32,7 @@ uv run sentinel devices stop Pixel_9
 
 ## Several devices at once
 
-One run can use several devices, or several browsers, at the same time. The **Run cards on several devices** panel at the foot of the page takes the devices and browsers, the cards (none picked: all of them), and a way to run them:
+One run can use several devices, or several browsers, at the same time. The **Test distribution** page, under **Run** in the menu, takes the devices and browsers, the cards (none picked: all of them), and a way to run them:
 
 | Way | What it does |
 |---|---|
@@ -40,6 +43,8 @@ One run can use several devices, or several browsers, at the same time. The **Ru
 **Spread** gives the longest card to whichever device is free first, then the next longest, until no card is left. How long a card takes comes from **Weigh cards by**: its **Last run times** (the median of its last five runs; a card that never ran is weighed by its steps), its **Steps**, or **One each**. Five cards of 10, 10, 10, 9 and 9 minutes take 28 minutes on two devices instead of 48 on one. **Show the plan** says which device would run which card and how long the run should take, and runs nothing.
 
 A card runs only on the devices or browsers of its platform. The cards of a platform with none picked are left out, and the plan names them. API cards need no device: pick **API**, or give `--on api`, to run them once. Each device keeps its own Appium ports, and runs the cards itself even when a card names another device.
+
+A card's own page runs that one card the same way. The arrow next to **Run** offers **On several devices or browsers…**: pick the devices or browsers of the card's platform, then **Sequential** or **Parallel**. It runs the card as it is saved, so compile it first.
 
 The same from the command line, with `--on` once for each device or browser:
 

@@ -7,6 +7,9 @@ e iOS: cada emulador de Android y simulador de iOS de este ordenador, y los
 teléfonos Android conectados. Cada uno muestra su versión del sistema y si está
 en marcha, primero los que lo están.
 
+Android e iOS tienen cada uno su pestaña, y la página abre la que estaba
+abierta por última vez.
+
 - **Arrancar** enciende un dispositivo, con su ventana; la flecha de al lado lo
   arranca sin ella. **Detener** lo apaga. La página sigue a un dispositivo
   mientras arranca.
@@ -30,7 +33,7 @@ uv run sentinel devices stop Pixel_9
 
 ## Varios dispositivos a la vez
 
-Una ejecución puede usar varios dispositivos, o varios navegadores, al mismo tiempo. El panel **Ejecutar tarjetas en varios dispositivos** al pie de la página toma los dispositivos y navegadores, las tarjetas (ninguna elegida: todas) y una forma de ejecutarlas:
+Una ejecución puede usar varios dispositivos, o varios navegadores, al mismo tiempo. La página **Distribución de pruebas**, en **Ejecutar** del menú, toma los dispositivos y navegadores, las tarjetas (ninguna elegida: todas) y una forma de ejecutarlas:
 
 | Forma | Qué hace |
 |---|---|
@@ -41,6 +44,8 @@ Una ejecución puede usar varios dispositivos, o varios navegadores, al mismo ti
 **Repartido** da la tarjeta más larga al dispositivo que quede libre primero, luego la siguiente, hasta que no queda ninguna. Lo que tarda una tarjeta sale de **Pesar las tarjetas por**: sus **Últimas duraciones** (la mediana de sus cinco últimas ejecuciones; una tarjeta que nunca se ejecutó se pesa por sus pasos), sus **Pasos**, o **Una cada una**. Cinco tarjetas de 10, 10, 10, 9 y 9 minutos tardan 28 minutos en dos dispositivos en lugar de 48 en uno. **Mostrar el plan** dice qué dispositivo ejecutaría cada tarjeta y cuánto debería tardar la ejecución, sin ejecutar nada.
 
 Una tarjeta se ejecuta solo en los dispositivos o navegadores de su plataforma. Las tarjetas de una plataforma de la que no se elige nada se quedan fuera, y el plan las nombra. Las tarjetas API no necesitan dispositivo: elige **API**, o pasa `--on api`, para ejecutarlas una vez. Cada dispositivo mantiene sus propios puertos de Appium y ejecuta él mismo las tarjetas aunque una tarjeta nombre otro dispositivo.
+
+La página de una tarjeta ejecuta esa tarjeta de la misma forma. La flecha junto a **Ejecutar** ofrece **En varios dispositivos o navegadores…**: elige los dispositivos o navegadores de la plataforma de la tarjeta, y luego **Secuencial** o **Paralelo**. Ejecuta la tarjeta tal como está guardada, así que compílala primero.
 
 Lo mismo desde la línea de comandos, con `--on` una vez por cada dispositivo o navegador:
 

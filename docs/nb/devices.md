@@ -6,6 +6,8 @@ Siden **Enheter** viser hva Android- og iOS-kort kan kjøre på: hver
 Android-emulator og iOS-simulator på denne datamaskinen, og Android-telefonene som
 er koblet til. Hver viser systemversjonen og om den kjører, de som kjører først.
 
+Android og iOS har hver sin fane, og siden åpner den som var åpen sist.
+
 - **Start** slår på en enhet, med vinduet; pilen ved siden av starter den uten.
   **Stopp** slår den av. Siden følger en enhet mens den starter.
 - **Bruk for kjøringer** lar kjøringene på den plattformen bruke enheten. Det
@@ -27,7 +29,7 @@ uv run sentinel devices stop Pixel_9
 
 ## Flere enheter samtidig
 
-Én kjøring kan bruke flere enheter, eller flere nettlesere, samtidig. Panelet **Kjør kort på flere enheter** nederst på siden tar enhetene og nettleserne, kortene (ingen valgt: alle) og en måte å kjøre dem på:
+Én kjøring kan bruke flere enheter, eller flere nettlesere, samtidig. Siden **Testfordeling**, under **Kjør** i menyen, tar enhetene og nettleserne, kortene (ingen valgt: alle) og en måte å kjøre dem på:
 
 | Måte | Hva den gjør |
 |---|---|
@@ -38,6 +40,8 @@ uv run sentinel devices stop Pixel_9
 **Fordelt** gir det lengste kortet til den enheten som først er ledig, så det nest lengste, til ingen kort er igjen. Hvor lenge et kort tar, kommer fra **Vekt kortene etter**: kortets **Siste kjøretider** (medianen av de fem siste kjøringene; et kort som aldri har kjørt, vektes etter trinnene), kortets **Trinn**, eller **Like mye**. Fem kort på 10, 10, 10, 9 og 9 minutter tar 28 minutter på to enheter i stedet for 48 på én. **Vis planen** sier hvilken enhet som ville kjøre hvilket kort og hvor lenge kjøringen bør ta, og kjører ingenting.
 
 Et kort kjører bare på enhetene eller nettleserne til sin plattform. Kortene for en plattform der ingenting er valgt, blir utelatt, og planen nevner dem. API-kort trenger ingen enhet: velg **API**, eller gi `--on api`, for å kjøre dem én gang. Hver enhet beholder sine egne Appium-porter, og kjører kortene selv også når et kort nevner en annen enhet.
+
+Siden til et kort kjører det ene kortet på samme måte. Pilen ved siden av **Kjør** tilbyr **På flere enheter eller nettlesere…**: velg enhetene eller nettleserne for kortets plattform, så **Etter hverandre** eller **Parallelt**. Den kjører kortet slik det er lagret, så kompiler det først.
 
 Det samme fra kommandolinjen, med `--on` én gang for hver enhet eller nettleser:
 

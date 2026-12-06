@@ -28,7 +28,13 @@ NAV_GROUPS: tuple[tuple[str, tuple[NavItem, ...]], ...] = (
             (later("Profiles"), "/profiles", "account_circle"),
         ),
     ),
-    (later("Run"), ((later("Devices"), "/devices", "devices"),)),
+    (
+        later("Run"),
+        (
+            (later("Devices"), "/devices", "devices"),
+            (later("Test distribution"), "/distribution", "hub"),
+        ),
+    ),
     (
         later("Results"),
         (

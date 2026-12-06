@@ -1,5 +1,6 @@
-"""The panel of the Devices page that runs cards on several devices or
-browsers: one after another, all at once, or spread between them."""
+"""Running cards on several devices or browsers, one after another, all at
+once, or spread between them: the form of the Test distribution page, and of
+a card's own page for that card alone."""
 
 import asyncio
 import os
@@ -10,8 +11,9 @@ from pathlib import Path
 from sentinel.config import BROWSERS
 from sentinel.devices import EMULATOR, OFF, SIMULATOR, Device
 from sentinel.i18n import later, t
+from sentinel.models import Card
 from sentinel.platforms import PLATFORMS, Platform
-from sentinel.spread import API, BALANCES, MODES, PARALLEL, SPREAD
+from sentinel.spread import API, BALANCES, BY_TIME, MODES, PARALLEL, SEQUENTIAL, SPREAD
 
 MODE_LABELS = {
     "sequential": later("Sequential"),
@@ -31,17 +33,30 @@ ABOUT = later(
 )
 
 
-def target_options(listed: list[Device]) -> dict[str, str]:
+ONE_CARD_ABOUT = later(
+    "Run this card on several devices or browsers of its platform: one after "
+    "another, or all at once."
+)
+# One card is not shared out: it runs on every target, or the form is not for it.
+ONE_CARD_MODES = (SEQUENTIAL, PARALLEL)
+
+
+def target_options(
+    listed: list[Device], platform: Platform | None = None
+) -> dict[str, str]:
     """What the run can go on: the devices that run or can be started, the
     browsers, and API for the API cards, as ``--on`` values with what the list
-    shows for them."""
+    shows for them. With a ``platform``, only what runs the cards of it."""
     options = {
         f"{device.platform.value}:{device.id}": f"{device.name} · {device.system}"
         for device in listed
-        if device.state != OFF or device.kind in (EMULATOR, SIMULATOR)
+        if (platform is None or device.platform is platform)
+        and (device.state != OFF or device.kind in (EMULATOR, SIMULATOR))
     }
-    options.update({name: info.label for name, info in BROWSERS.items()})
-    options[API.label] = PLATFORMS[Platform.API].label
+    if platform in (None, Platform.WEB):
+        options.update({name: info.label for name, info in BROWSERS.items()})
+    if platform is None:
+        options[API.label] = PLATFORMS[Platform.API].label
     return options
 
 
@@ -62,33 +77,43 @@ def command(
 
 
 class RunSeveral:
-    """Choose targets, cards and a way to run them; follow the run's lines."""
+    """Choose targets, cards and a way to run them; follow the run's lines.
 
-    def __init__(self, root: Path, cards: dict[str, str]) -> None:
+    With a ``platform``, the form is a card's own: it runs the one card it is
+    given on targets of that platform, one after another or all at once.
+    """
+
+    def __init__(
+        self, root: Path, cards: dict[str, str], platform: Platform | None = None
+    ) -> None:
         self.root = root
         self.cards = cards  # card id: name
+        self.platform = platform
         self.process: asyncio.subprocess.Process | None = None
         self.targets_box = None
         self.log = None
         self.run_button = None
 
+    @property
+    def modes(self) -> tuple[str, ...]:
+        """The ways to run that the form offers."""
+        return ONE_CARD_MODES if self.platform else MODES
+
     def set_devices(self, listed: list[Device]) -> None:
         """Offer the devices the page found; what was picked stays picked."""
         if self.targets_box is None:
             return
-        options = target_options(listed)
+        options = target_options(listed, self.platform)
         picked = [value for value in self.targets_box.value or [] if value in options]
         self.targets_box.set_options(options, value=picked)
 
     def build(self) -> None:
-        """Lay the panel out."""
+        """Lay the form out."""
         from nicegui import ui
 
-        ui.label(t("Run cards on several devices")).classes("text-base font-medium")
-        ui.label(t(ABOUT)).classes("text-sm s-muted")
         self.targets_box = (
             ui.select(
-                target_options([]),
+                target_options([], self.platform),
                 multiple=True,
                 label=t("Devices and browsers"),
                 value=[],
@@ -96,41 +121,48 @@ class RunSeveral:
             .props("outlined dense use-chips")
             .classes("w-full")
         )
-        cards_box = (
-            ui.select(
-                self.cards,
-                multiple=True,
-                label=t("Cards (none: all of them)"),
-                value=[],
+        cards_box = None
+        if self.platform is None:
+            cards_box = (
+                ui.select(
+                    self.cards,
+                    multiple=True,
+                    label=t("Cards (none: all of them)"),
+                    value=[],
+                )
+                .props("outlined dense use-chips")
+                .classes("w-full")
             )
-            .props("outlined dense use-chips")
-            .classes("w-full")
-        )
         with ui.row().classes("items-center gap-4"):
             mode = ui.toggle(
-                {key: t(label) for key, label in MODE_LABELS.items()}, value=PARALLEL
+                {key: t(MODE_LABELS[key]) for key in self.modes}, value=PARALLEL
             ).props("no-caps dense")
-            balance = (
-                ui.select(
-                    {key: t(label) for key, label in BALANCE_LABELS.items()},
-                    label=t("Weigh cards by"),
-                    value="time",
+            balance = None
+            if SPREAD in self.modes:
+                balance = (
+                    ui.select(
+                        {key: t(label) for key, label in BALANCE_LABELS.items()},
+                        label=t("Weigh cards by"),
+                        value=BY_TIME,
+                    )
+                    .props("outlined dense")
+                    .classes("min-w-40")
+                    .bind_visibility_from(mode, "value", lambda value: value == SPREAD)
                 )
-                .props("outlined dense")
-                .classes("min-w-40")
-                .bind_visibility_from(mode, "value", lambda value: value == SPREAD)
-            )
 
         async def go(only_plan: bool) -> None:
             targets = list(self.targets_box.value or [])
             if not targets:
                 ui.notify(t("Pick at least one device or browser"), type="warning")
                 return
+            cards = (
+                list(self.cards) if cards_box is None else list(cards_box.value or [])
+            )
             line = command(
                 targets,
-                list(cards_box.value or []),
+                cards,
                 mode.value,
-                balance.value,
+                balance.value if balance is not None else BY_TIME,
                 only_plan,
             )
             await self.follow(line)
@@ -186,3 +218,43 @@ class RunSeveral:
                 os.killpg(self.process.pid, signal.SIGTERM)
             except ProcessLookupError:
                 pass
+
+
+async def run_card_on_several(root: Path, card: Card) -> None:
+    """A dialog that runs one card, as it is saved, on several devices or
+    browsers of its platform. Closing it stops the run."""
+    from nicegui import run, ui
+
+    from sentinel import devices
+    from sentinel.ui.layout import named
+
+    if card.plan_stale() or card.ai_steps_pending():
+        ui.notify(
+            t(
+                "Compile the card first: a run on several devices replays its "
+                "compiled steps."
+            ),
+            type="warning",
+        )
+        return
+    card_id, name, platform = card.id, card.name, card.platform
+    form = RunSeveral(root, {card_id: name}, platform)
+    heading = t("Run on several devices or browsers")
+    with (
+        ui.dialog().props(f'aria-label="{heading}"') as dialog,
+        ui.card().classes("p-4 gap-2").style("width: 720px; max-width: 94vw"),
+    ):
+        with ui.row().classes("w-full items-center no-wrap"):
+            title = ui.label(heading)
+            title.classes("text-base font-medium grow")
+            title.props('role="heading" aria-level="2"')
+            close = ui.button(icon="close", on_click=dialog.close)
+            named(close.props("flat round dense"), t("Close"))
+        ui.label(t(ONE_CARD_ABOUT)).classes("text-sm s-muted")
+        ui.label(name).classes("text-sm font-medium")
+        form.build()
+    dialog.on("hide", form.stop)
+    dialog.open()
+    if platform is not Platform.WEB:
+        found = await run.io_bound(devices.list_devices, devices.find_tools())
+        form.set_devices([d for listing in found.values() for d in listing.devices])

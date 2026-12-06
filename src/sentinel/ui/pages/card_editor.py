@@ -44,6 +44,7 @@ from sentinel.ui.components.pills import (
 )
 from sentinel.ui.components.row_picker import pick_row
 from sentinel.ui.components.run_keep import keep_menu
+from sentinel.ui.components.run_several import run_card_on_several
 from sentinel.ui.components.api_step import api_step_form
 from sentinel.ui.components.step_options import (
     API_HINT,
@@ -149,6 +150,11 @@ class CardEditor:
             self.card.generated_from = loaded.card.generated_from
 
     # ── running ──────────────────────────────────────────────────────────
+
+    async def _run_on_several(self) -> None:
+        """Run the card, as it is saved, on several devices or browsers."""
+        if not self.running and self.save(notify=False):
+            await run_card_on_several(get_settings().root, self.card)
 
     async def run(
         self,
@@ -392,12 +398,22 @@ class CardEditor:
                 # A card that only calls an API has nothing of these to keep.
                 self.keep = keep_menu(get_settings().capture, browser, device)
             save = ui.button(t("Save"), on_click=self.save).props("flat")
-            # A lambda, so NiceGUI does not pass its click event as ``allow_ai``.
-            run = ui.button(
-                t("Run"),
-                icon="play_arrow",
-                on_click=lambda: self.run(),  # pylint: disable=unnecessary-lambda
-            )
+
+            async def here() -> None:  # NiceGUI's click event is no ``allow_ai``
+                await self.run()
+
+            if browser or device:
+                # Here, or on several devices or browsers of the card's platform.
+                run = ui.dropdown_button(
+                    t("Run"), icon="play_arrow", split=True, on_click=here
+                ).props(f'auto-close toggle-aria-label="{t("Other ways to run")}"')
+                with run:
+                    ui.item(
+                        t("On several devices or browsers…"),
+                        on_click=self._run_on_several,
+                    )
+            else:
+                run = ui.button(t("Run"), icon="play_arrow", on_click=here)
             run.props("outline").tooltip(t("Replay the compiled steps. Uses no AI."))
             compile_run = ui.button(
                 t("Compile & run"),

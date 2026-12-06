@@ -1322,7 +1322,6 @@
  "Spread": "Repartido",
  "Last run times": "Últimas duraciones",
  "One each": "Una cada una",
- "Run cards on several devices": "Ejecutar tarjetas en varios dispositivos",
  "Pick at least one device or browser": "Elige al menos un dispositivo o navegador",
  "The run ended: every card passed": "La ejecución terminó: todas las tarjetas pasaron",
  "The run ended: some cards did not pass": "La ejecución terminó: algunas tarjetas no pasaron",
@@ -1332,5 +1331,12 @@
  "Weigh cards by": "Pesar las tarjetas por",
  "Menu": "Menú",
  "Build": "Crear",
- "Results": "Resultados"
+ "Results": "Resultados",
+ "Test distribution": "Distribución de pruebas",
+ "Run cards on several devices or browsers": "Ejecutar tarjetas en varios dispositivos o navegadores",
+ "Compile the card first: a run on several devices replays its compiled steps.": "Compila primero la tarjeta: una ejecución en varios dispositivos reproduce sus pasos compilados.",
+ "Other ways to run": "Otras formas de ejecutar",
+ "On several devices or browsers…": "En varios dispositivos o navegadores…",
+ "Run on several devices or browsers": "Ejecutar en varios dispositivos o navegadores",
+ "Run this card on several devices or browsers of its platform: one after another, or all at once.": "Ejecuta esta tarjeta en varios dispositivos o navegadores de su plataforma: uno tras otro, o todos a la vez."
 }

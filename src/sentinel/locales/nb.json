@@ -1322,7 +1322,6 @@
  "Spread": "Fordelt",
  "Last run times": "Siste kjøretider",
  "One each": "Like mye",
- "Run cards on several devices": "Kjør kort på flere enheter",
  "Pick at least one device or browser": "Velg minst én enhet eller nettleser",
  "The run ended: every card passed": "Kjøringen er ferdig: alle kortene besto",
  "The run ended: some cards did not pass": "Kjøringen er ferdig: noen kort besto ikke",
@@ -1332,5 +1331,12 @@
  "Weigh cards by": "Vekt kortene etter",
  "Menu": "Meny",
  "Build": "Bygg",
- "Results": "Resultater"
+ "Results": "Resultater",
+ "Test distribution": "Testfordeling",
+ "Run cards on several devices or browsers": "Kjør kort på flere enheter eller nettlesere",
+ "Compile the card first: a run on several devices replays its compiled steps.": "Kompiler kortet først: en kjøring på flere enheter spiller av de kompilerte trinnene.",
+ "Other ways to run": "Andre måter å kjøre på",
+ "On several devices or browsers…": "På flere enheter eller nettlesere…",
+ "Run on several devices or browsers": "Kjør på flere enheter eller nettlesere",
+ "Run this card on several devices or browsers of its platform: one after another, or all at once.": "Kjør dette kortet på flere enheter eller nettlesere for plattformen: etter hverandre, eller alle samtidig."
 }

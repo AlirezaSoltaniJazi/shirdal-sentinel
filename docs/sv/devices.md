@@ -7,6 +7,8 @@ Android-emulator och iOS-simulator på den här datorn, och de Android-telefoner
 är anslutna. Var och en visar sin systemversion och om den är igång, de som är
 igång först.
 
+Android och iOS har var sin flik, och sidan öppnar den som var öppen senast.
+
 - **Starta** slår på en enhet, med dess fönster; pilen bredvid startar den utan.
   **Stoppa** stänger av den. Sidan följer en enhet medan den startar.
 - **Använd för körningar** låter körningarna på den plattformen använda enheten.
@@ -28,7 +30,7 @@ uv run sentinel devices stop Pixel_9
 
 ## Flera enheter samtidigt
 
-En körning kan använda flera enheter, eller flera webbläsare, samtidigt. Panelen **Kör kort på flera enheter** längst ner på sidan tar enheterna och webbläsarna, korten (inga valda: alla) och ett sätt att köra dem:
+En körning kan använda flera enheter, eller flera webbläsare, samtidigt. Sidan **Testfördelning**, under **Kör** i menyn, tar enheterna och webbläsarna, korten (inga valda: alla) och ett sätt att köra dem:
 
 | Sätt | Vad det gör |
 |---|---|
@@ -39,6 +41,8 @@ En körning kan använda flera enheter, eller flera webbläsare, samtidigt. Pane
 **Fördelat** ger det längsta kortet till den enhet som blir ledig först, sedan det näst längsta, tills inga kort är kvar. Hur länge ett kort tar kommer från **Vikta korten efter**: kortets **Senaste körtider** (medianen av dess fem senaste körningar; ett kort som aldrig körts vägs efter sina steg), dess **Steg**, eller **Lika mycket**. Fem kort på 10, 10, 10, 9 och 9 minuter tar 28 minuter på två enheter i stället för 48 på en. **Visa planen** visar vilken enhet som skulle köra vilket kort och hur lång tid körningen borde ta, och kör ingenting.
 
 Ett kort körs bara på enheterna eller webbläsarna för sin plattform. Korten för en plattform där inget är valt lämnas utanför, och planen nämner dem. API-kort behöver ingen enhet: välj **API**, eller ange `--on api`, för att köra dem en gång. Varje enhet behåller sina egna Appium-portar och kör korten själv även när ett kort anger en annan enhet.
+
+Sidan för ett kort kör just det kortet på samma sätt. Pilen bredvid **Kör** erbjuder **På flera enheter eller webbläsare…**: välj enheterna eller webbläsarna för kortets plattform, sedan **I tur och ordning** eller **Parallellt**. Den kör kortet som det är sparat, så kompilera det först.
 
 Samma sak från kommandoraden, med `--on` en gång för varje enhet eller webbläsare:
 

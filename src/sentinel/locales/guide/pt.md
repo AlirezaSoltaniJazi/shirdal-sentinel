@@ -219,6 +219,9 @@ que está rodando e executa os mesmos passos do exemplo Android.
 A página **Dispositivos** lista cada emulador Android e simulador iOS deste
 computador, e os telefones Android conectados, os que estão rodando primeiro.
 
+Android e iOS têm cada um a sua aba, e a página abre a que estava aberta por
+último.
+
 - **Iniciar** liga um dispositivo. A seta ao lado o inicia sem a janela dele.
   **Parar** o desliga.
   Até desligar, ele aparece como **Parando**.
@@ -227,13 +230,15 @@ computador, e os telefones Android conectados, os que estão rodando primeiro.
   desligado, e o deixa rodando.
 - Sem nenhum dispositivo escolhido, uma execução usa o que está rodando.
 
-**Executar cartões em vários dispositivos**, no pé da página, executa cartões
-nos dispositivos e navegadores que você escolher, ao mesmo tempo. **Sequencial**
-executa cada cartão em cada um, um depois do outro; **Paralelo** executa cada
-cartão em cada um, todos de uma vez; **Distribuído** reparte os cartões entre
-eles, para que cada cartão rode uma vez e a execução termine antes. **Mostrar o
-plano** diz qual dispositivo executaria qual cartão. Só rodam os cartões das
-plataformas escolhidas; escolha **API** para os cartões de API.
+**Distribuição de testes**, no menu, executa cartões nos dispositivos e
+navegadores que você escolher, ao mesmo tempo. **Sequencial** executa cada
+cartão em cada um, um depois do outro; **Paralelo** executa cada cartão em
+cada um, todos de uma vez; **Distribuído** reparte os cartões entre eles, para
+que cada cartão rode uma vez e a execução termine antes. **Mostrar o plano**
+diz qual dispositivo executaria qual cartão. Só rodam os cartões das
+plataformas escolhidas; escolha **API** para os cartões de API. A página de um
+cartão faz o mesmo para esse cartão: a seta ao lado de **Executar** oferece
+**Em vários dispositivos ou navegadores…**.
 
 Pela linha de comando: `sentinel devices`, `sentinel devices start <name>` e
 `sentinel devices stop <name>`.
@@ -822,10 +827,10 @@ instala o app de demonstração que vem com o Sentinel e roda nele.
 ## Ferramentas {#tools}
 
 - **Menu**, ao lado de cada página, reúne as páginas em grupos: **Criar** para
-  os cartões e o que eles usam, **Executar** para os dispositivos e
-  **Resultados** para as execuções e o painel. **Guia**, **Configurações** e
-  **Sistema** ficam no pé dele. Numa janela estreita ele se recolhe, e o botão
-  de menu na barra de cima o abre.
+  os cartões e o que eles usam, **Executar** para os dispositivos e a
+  **Distribuição de testes** e **Resultados** para as execuções e o painel.
+  **Guia**, **Configurações** e **Sistema** ficam no pé dele. Numa janela
+  estreita ele se recolhe, e o botão de menu na barra de cima o abre.
 - **Dados de teste** tem duas abas. **Variáveis** guarda valores por ambiente,
   com os segredos criptografados: veja **Segredos**. **Pessoa inventada** inventa
   uma pessoa para preencher formulários: nome, telefone, endereço, CEP ou código

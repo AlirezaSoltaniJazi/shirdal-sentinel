@@ -224,6 +224,9 @@ simulador en marcha y ejecuta los mismos pasos que el ejemplo Android.
 La página **Dispositivos** muestra cada emulador Android y simulador iOS de este
 ordenador, y los teléfonos Android conectados, primero los que están en marcha.
 
+Android e iOS tienen cada uno su pestaña, y la página abre la que estaba
+abierta por última vez.
+
 - **Arrancar** enciende un dispositivo. La flecha de al lado lo arranca sin su
   ventana. **Detener** lo apaga.
   Hasta que se apaga, aparece como **Apagando**.
@@ -232,14 +235,15 @@ ordenador, y los teléfonos Android conectados, primero los que están en marcha
   apagado, y lo deja encendido.
 - Si no hay ningún dispositivo elegido, una ejecución usa el que está en marcha.
 
-**Ejecutar tarjetas en varios dispositivos**, al pie de la página, ejecuta
-tarjetas en los dispositivos y navegadores que elijas, a la vez. **Secuencial**
-ejecuta cada tarjeta en cada uno, uno tras otro; **Paralelo** ejecuta cada
-tarjeta en cada uno, todos a la vez; **Repartido** reparte las tarjetas entre
-ellos, de modo que cada tarjeta se ejecuta una vez y la ejecución acaba antes.
-**Mostrar el plan** dice qué dispositivo ejecutaría cada tarjeta. Solo se
-ejecutan las tarjetas de las plataformas elegidas; elige **API** para las
-tarjetas API.
+**Distribución de pruebas**, en el menú, ejecuta tarjetas en los dispositivos
+y navegadores que elijas, a la vez. **Secuencial** ejecuta cada tarjeta en
+cada uno, uno tras otro; **Paralelo** ejecuta cada tarjeta en cada uno, todos
+a la vez; **Repartido** reparte las tarjetas entre ellos, de modo que cada
+tarjeta se ejecuta una vez y la ejecución acaba antes. **Mostrar el plan**
+dice qué dispositivo ejecutaría cada tarjeta. Solo se ejecutan las tarjetas de
+las plataformas elegidas; elige **API** para las tarjetas API. La página de
+una tarjeta hace lo mismo para esa tarjeta: la flecha junto a **Ejecutar**
+ofrece **En varios dispositivos o navegadores…**.
 
 Desde la línea de comandos: `sentinel devices`, `sentinel devices start <name>`
 y `sentinel devices stop <name>`.
@@ -840,10 +844,11 @@ instala la app de demostración que viene con Sentinel y se ejecuta contra ella.
 ## Herramientas {#tools}
 
 - **Menú**, al costado de cada página, agrupa las páginas: **Crear** para las
-  tarjetas y lo que usan, **Ejecutar** para los dispositivos y **Resultados**
-  para las ejecuciones y el panel. **Guía**, **Configuración** y **Sistema**
-  están al pie. En una ventana estrecha se pliega, y el botón del menú en la
-  barra superior lo abre.
+  tarjetas y lo que usan, **Ejecutar** para los dispositivos y la
+  **Distribución de pruebas** y **Resultados** para las ejecuciones y el
+  panel. **Guía**, **Configuración** y **Sistema** están al pie. En una
+  ventana estrecha se pliega, y el botón del menú en la barra superior lo
+  abre.
 - **Datos de prueba** tiene dos pestañas. **Variables** guarda valores por
   entorno, con los secretos cifrados: consulta **Secretos**. **Persona
   inventada** inventa una persona para rellenar formularios: nombre, teléfono,

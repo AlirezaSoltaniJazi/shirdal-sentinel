@@ -205,6 +205,9 @@ simulator and runs the same steps as the Android example.
 The **Devices** page lists every Android emulator and iOS simulator of this
 computer, and the Android phones that are plugged in, the running ones first.
 
+Android and iOS each have a tab, and the page opens the one that was open
+last.
+
 - **Start** switches a device on. The arrow next to it starts it without its
   window. **Stop** switches it off.
   It shows as **Stopping** until it is off.
@@ -212,12 +215,14 @@ computer, and the Android phones that are plugged in, the running ones first.
   starts the device it names when it is off, and leaves it running.
 - With no device chosen, a run uses the one that is running.
 
-**Run cards on several devices**, at the foot of the page, runs cards on the
-devices and browsers you pick, at the same time. **Sequential** runs every card
-on each one, one after another; **Parallel** runs every card on each one, all at
-once; **Spread** shares the cards out, so each card runs once and the run ends
-sooner. **Show the plan** says which device would run which card. Only the cards
-of the platforms picked run; pick **API** for the API cards.
+**Test distribution**, in the menu, runs cards on the devices and browsers you
+pick, at the same time. **Sequential** runs every card on each one, one after
+another; **Parallel** runs every card on each one, all at once; **Spread**
+shares the cards out, so each card runs once and the run ends sooner.
+**Show the plan** says which device would run which card. Only the cards of
+the platforms picked run; pick **API** for the API cards. A card's page does
+the same for that card: the arrow next to **Run** offers
+**On several devices or browsers…**.
 
 From the command line: `sentinel devices`, `sentinel devices start <name>` and
 `sentinel devices stop <name>`.
@@ -786,10 +791,10 @@ demo app that comes with Sentinel and runs against it.
 ## Tools
 
 - **Menu**, down the side of every page, holds the pages in groups: **Build**
-  for the cards and what they use, **Run** for the devices, and **Results**
-  for the runs and the dashboard. **Guide**, **Settings** and **System** stand
-  at its foot. In a narrow window it folds away, and the menu button in the
-  top bar opens it.
+  for the cards and what they use, **Run** for the devices and
+  **Test distribution**, and **Results** for the runs and the dashboard.
+  **Guide**, **Settings** and **System** stand at its foot. In a narrow window
+  it folds away, and the menu button in the top bar opens it.
 - **Test data** has two tabs. **Variables** keeps values per environment,
   with secrets encrypted: see **Secrets**. **Made-up person** makes up a
   person for filling in forms: name, phone, address, postal code, e-mail, date

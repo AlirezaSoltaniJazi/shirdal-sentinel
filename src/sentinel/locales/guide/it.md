@@ -223,6 +223,9 @@ esecuzione ed esegue gli stessi passi dell'esempio Android.
 La pagina **Dispositivi** elenca ogni emulatore Android e simulatore iOS di
 questo computer, e i telefoni Android collegati, prima quelli in esecuzione.
 
+Android e iOS hanno ciascuno il proprio tab, e la pagina apre quello aperto
+per ultimo.
+
 - **Avvia** accende un dispositivo. La freccia accanto lo avvia senza la sua
   finestra. **Ferma** lo spegne.
   Finché non è spento, appare come **Arresto in corso**.
@@ -231,13 +234,15 @@ questo computer, e i telefoni Android collegati, prima quelli in esecuzione.
   lo lascia acceso.
 - Se non è scelto alcun dispositivo, un'esecuzione usa quello in esecuzione.
 
-**Esegui le schede su più dispositivi**, in fondo alla pagina, esegue le schede
-sui dispositivi e i browser che scegli, nello stesso momento. **Sequenziale**
-esegue ogni scheda su ciascuno, uno dopo l'altro; **Parallelo** esegue ogni
-scheda su ciascuno, tutti insieme; **Distribuito** divide le schede tra loro,
-così ogni scheda gira una volta e l'esecuzione finisce prima. **Mostra il
-piano** dice quale dispositivo eseguirebbe quale scheda. Girano solo le schede
-delle piattaforme scelte; scegli **API** per le schede API.
+**Distribuzione dei test**, nel menu, esegue le schede sui dispositivi e i
+browser che scegli, nello stesso momento. **Sequenziale** esegue ogni scheda
+su ciascuno, uno dopo l'altro; **Parallelo** esegue ogni scheda su ciascuno,
+tutti insieme; **Distribuito** divide le schede tra loro, così ogni scheda
+gira una volta e l'esecuzione finisce prima. **Mostra il piano** dice quale
+dispositivo eseguirebbe quale scheda. Girano solo le schede delle piattaforme
+scelte; scegli **API** per le schede API. La pagina di una scheda fa lo stesso
+per quella scheda: la freccia accanto a **Esegui** offre
+**Su più dispositivi o browser…**.
 
 Dalla riga di comando: `sentinel devices`, `sentinel devices start <name>` e
 `sentinel devices stop <name>`.
@@ -834,10 +839,10 @@ installa l'app demo fornita con Sentinel e la esegue.
 ## Strumenti {#tools}
 
 - **Menu**, a lato di ogni pagina, raccoglie le pagine in gruppi: **Crea** per
-  le schede e ciò che usano, **Esegui** per i dispositivi e **Risultati** per
-  le esecuzioni e la dashboard. **Guida**, **Impostazioni** e **Sistema**
-  stanno in fondo. In una finestra stretta si ripiega, e il pulsante del menu
-  nella barra in alto lo apre.
+  le schede e ciò che usano, **Esegui** per i dispositivi e la
+  **Distribuzione dei test** e **Risultati** per le esecuzioni e la dashboard.
+  **Guida**, **Impostazioni** e **Sistema** stanno in fondo. In una finestra
+  stretta si ripiega, e il pulsante del menu nella barra in alto lo apre.
 - **Dati di test** ha due schede. **Variabili** conserva i valori per ambiente,
   con i segreti cifrati: vedi **Segreti**. **Persona inventata** inventa una
   persona per compilare moduli: nome, telefono, indirizzo, codice postale,

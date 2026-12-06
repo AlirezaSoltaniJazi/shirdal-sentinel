@@ -230,6 +230,9 @@ La page **Appareils** liste chaque émulateur Android et simulateur iOS de cet
 ordinateur, et les téléphones Android branchés, ceux en cours d'exécution en
 premier.
 
+Android et iOS ont chacun leur onglet, et la page ouvre celui qui était ouvert
+en dernier.
+
 - **Démarrer** allume un appareil. La flèche à côté le démarre sans sa fenêtre.
   **Arrêter** l'éteint.
   Tant qu'il n'est pas éteint, il s'affiche comme **Arrêt en cours**.
@@ -238,14 +241,15 @@ premier.
   éteint, et le laisse allumé.
 - Si aucun appareil n'est choisi, une exécution utilise celui qui tourne.
 
-**Exécuter des fiches sur plusieurs appareils**, en bas de la page, exécute des
-fiches sur les appareils et navigateurs que vous choisissez, en même temps.
-**Séquentiel** exécute chaque fiche sur chacun, l'un après l'autre ;
-**Parallèle** exécute chaque fiche sur chacun, tous à la fois ; **Réparti**
-partage les fiches entre eux, pour que chaque fiche s'exécute une fois et que
-l'exécution finisse plus tôt. **Afficher le plan** indique quel appareil
-exécuterait quelle fiche. Seules les fiches des plateformes choisies
-s'exécutent ; choisissez **API** pour les fiches API.
+**Répartition des tests**, dans le menu, exécute des fiches sur les appareils
+et navigateurs que vous choisissez, en même temps. **Séquentiel** exécute
+chaque fiche sur chacun, l'un après l'autre ; **Parallèle** exécute chaque
+fiche sur chacun, tous à la fois ; **Réparti** partage les fiches entre eux,
+pour que chaque fiche s'exécute une fois et que l'exécution finisse plus tôt.
+**Afficher le plan** indique quel appareil exécuterait quelle fiche. Seules
+les fiches des plateformes choisies s'exécutent ; choisissez **API** pour les
+fiches API. La page d'une fiche fait de même pour cette fiche : la flèche à
+côté de **Exécuter** propose **Sur plusieurs appareils ou navigateurs…**.
 
 En ligne de commande : `sentinel devices`, `sentinel devices start <name>` et
 `sentinel devices stop <name>`.
@@ -862,10 +866,11 @@ installe l'app de démonstration fournie avec Sentinel et s'exécute dessus.
 ## Outils {#tools}
 
 - **Menu**, sur le côté de chaque page, range les pages en groupes : **Créer**
-  pour les fiches et ce qu'elles utilisent, **Exécuter** pour les appareils,
-  et **Résultats** pour les exécutions et le tableau de bord. **Guide**,
-  **Paramètres** et **Système** se trouvent en bas. Dans une fenêtre étroite,
-  il se replie, et le bouton du menu dans la barre du haut l'ouvre.
+  pour les fiches et ce qu'elles utilisent, **Exécuter** pour les appareils et
+  la **Répartition des tests**, et **Résultats** pour les exécutions et le
+  tableau de bord. **Guide**, **Paramètres** et **Système** se trouvent en
+  bas. Dans une fenêtre étroite, il se replie, et le bouton du menu dans la
+  barre du haut l'ouvre.
 - **Données de test** a deux onglets. **Variables** garde des valeurs par
   environnement, avec les secrets chiffrés : voir **Secrets**. **Personne
   inventée** invente une personne pour remplir des formulaires : nom, téléphone,

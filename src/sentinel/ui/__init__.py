@@ -88,6 +88,10 @@ body.body--light, body.body--dark {
     box-shadow: none !important;
 }
 .s-muted { color: var(--s-muted); }
+/* A dialog's shade is drawn first, under the dialog, by the order of the page
+   rather than on a layer below it: the same to see, and a contrast check then
+   measures a dialog's text against the dialog and not against the shade. */
+.q-dialog__backdrop { z-index: auto; }
 /* Lets a long word, such as a web address, break instead of pushing its box wider. */
 .s-wrap { overflow-wrap: anywhere; min-width: 0; }
 .s-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
@@ -255,6 +259,7 @@ def run_ui(host: str = "127.0.0.1", port: int = 8080, show: bool = True) -> None
         dashboard,
         device_log,
         devices,
+        distribution,
         guide,
         inspector,
         locators,
@@ -267,6 +272,7 @@ def run_ui(host: str = "127.0.0.1", port: int = 8080, show: bool = True) -> None
     )
 
     del app_data, board, card_editor, dashboard, device_log, devices, guide, locators
+    del distribution
     app.on_shutdown(inspector.close_all)
     del profiles, runs
     del settings_page

@@ -1322,7 +1322,6 @@
  "Spread": "Verdeeld",
  "Last run times": "Laatste looptijden",
  "One each": "Elk even zwaar",
- "Run cards on several devices": "Kaarten op meerdere apparaten uitvoeren",
  "Pick at least one device or browser": "Kies minstens één apparaat of browser",
  "The run ended: every card passed": "De run is klaar: alle kaarten zijn geslaagd",
  "The run ended: some cards did not pass": "De run is klaar: sommige kaarten zijn niet geslaagd",
@@ -1332,5 +1331,12 @@
  "Weigh cards by": "Kaarten wegen op",
  "Menu": "Menu",
  "Build": "Bouwen",
- "Results": "Resultaten"
+ "Results": "Resultaten",
+ "Test distribution": "Testverdeling",
+ "Run cards on several devices or browsers": "Kaarten op meerdere apparaten of browsers uitvoeren",
+ "Compile the card first: a run on several devices replays its compiled steps.": "Compileer de kaart eerst: een run op meerdere apparaten speelt de gecompileerde stappen opnieuw af.",
+ "Other ways to run": "Andere manieren om uit te voeren",
+ "On several devices or browsers…": "Op meerdere apparaten of browsers…",
+ "Run on several devices or browsers": "Op meerdere apparaten of browsers uitvoeren",
+ "Run this card on several devices or browsers of its platform: one after another, or all at once.": "Voer deze kaart uit op meerdere apparaten of browsers van haar platform: na elkaar, of allemaal tegelijk."
 }

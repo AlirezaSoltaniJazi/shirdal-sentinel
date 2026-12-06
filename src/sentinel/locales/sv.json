@@ -1322,7 +1322,6 @@
  "Spread": "Fördelat",
  "Last run times": "Senaste körtider",
  "One each": "Lika mycket",
- "Run cards on several devices": "Kör kort på flera enheter",
  "Pick at least one device or browser": "Välj minst en enhet eller webbläsare",
  "The run ended: every card passed": "Körningen är klar: alla kort gick igenom",
  "The run ended: some cards did not pass": "Körningen är klar: några kort gick inte igenom",
@@ -1332,5 +1331,12 @@
  "Weigh cards by": "Vikta korten efter",
  "Menu": "Meny",
  "Build": "Bygg",
- "Results": "Resultat"
+ "Results": "Resultat",
+ "Test distribution": "Testfördelning",
+ "Run cards on several devices or browsers": "Kör kort på flera enheter eller webbläsare",
+ "Compile the card first: a run on several devices replays its compiled steps.": "Kompilera kortet först: en körning på flera enheter spelar upp dess kompilerade steg.",
+ "Other ways to run": "Andra sätt att köra",
+ "On several devices or browsers…": "På flera enheter eller webbläsare…",
+ "Run on several devices or browsers": "Kör på flera enheter eller webbläsare",
+ "Run this card on several devices or browsers of its platform: one after another, or all at once.": "Kör det här kortet på flera enheter eller webbläsare för dess plattform: i tur och ordning, eller alla samtidigt."
 }

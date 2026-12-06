@@ -7,6 +7,9 @@ ogni emulatore Android e simulatore iOS di questo computer, e i telefoni Android
 collegati. Ciascuno mostra la versione del sistema e se è acceso, prima quelli
 accesi.
 
+Android e iOS hanno ciascuno il proprio tab, e la pagina apre quello aperto
+per ultimo.
+
 - **Avvia** accende un dispositivo, con la sua finestra; la freccia accanto lo
   avvia senza. **Ferma** lo spegne. La pagina segue un dispositivo mentre si
   avvia.
@@ -30,7 +33,7 @@ uv run sentinel devices stop Pixel_9
 
 ## Più dispositivi insieme
 
-Un'esecuzione può usare più dispositivi, o più browser, nello stesso momento. Il pannello **Esegui le schede su più dispositivi** in fondo alla pagina prende i dispositivi e i browser, le schede (nessuna scelta: tutte) e un modo di eseguirle:
+Un'esecuzione può usare più dispositivi, o più browser, nello stesso momento. La pagina **Distribuzione dei test**, sotto **Esegui** nel menu, prende i dispositivi e i browser, le schede (nessuna scelta: tutte) e un modo di eseguirle:
 
 | Modo | Che cosa fa |
 |---|---|
@@ -41,6 +44,8 @@ Un'esecuzione può usare più dispositivi, o più browser, nello stesso momento.
 **Distribuito** dà la scheda più lunga al dispositivo che si libera per primo, poi la successiva, finché non resta nessuna scheda. Quanto dura una scheda lo dice **Pesa le schede per**: le sue **Ultime durate** (la mediana delle sue ultime cinque esecuzioni; una scheda mai eseguita è pesata dai suoi passi), i suoi **Passi**, oppure **Una ciascuna**. Cinque schede da 10, 10, 10, 9 e 9 minuti richiedono 28 minuti su due dispositivi invece di 48 su uno. **Mostra il piano** dice quale dispositivo eseguirebbe quale scheda e quanto dovrebbe durare l'esecuzione, senza eseguire nulla.
 
 Una scheda gira solo sui dispositivi o sui browser della sua piattaforma. Le schede di una piattaforma di cui non hai scelto nulla restano fuori, e il piano le nomina. Le schede API non hanno bisogno di un dispositivo: scegli **API**, o dai `--on api`, per eseguirle una volta. Ogni dispositivo tiene le sue porte di Appium, ed esegue lui stesso le schede anche quando una scheda nomina un altro dispositivo.
+
+La pagina di una scheda esegue quella scheda allo stesso modo. La freccia accanto a **Esegui** offre **Su più dispositivi o browser…**: scegli i dispositivi o i browser della piattaforma della scheda, poi **Sequenziale** o **Parallelo**. Esegue la scheda come è salvata, quindi compilala prima.
 
 Lo stesso dalla riga di comando, con `--on` una volta per ogni dispositivo o browser:
 

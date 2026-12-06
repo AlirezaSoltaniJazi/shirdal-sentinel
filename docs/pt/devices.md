@@ -7,6 +7,9 @@ emulador Android e simulador iOS deste computador, e os telefones Android
 conectados. Cada um mostra a versão do sistema e se está ligado, os ligados
 primeiro.
 
+Android e iOS têm cada um a sua aba, e a página abre a que estava aberta por
+último.
+
 - **Iniciar** liga um dispositivo, com a janela dele; a seta ao lado o liga sem
   janela. **Parar** o desliga. A página acompanha um dispositivo enquanto ele
   inicia.
@@ -30,7 +33,7 @@ uv run sentinel devices stop Pixel_9
 
 ## Vários dispositivos ao mesmo tempo
 
-Uma execução pode usar vários dispositivos, ou vários navegadores, ao mesmo tempo. O painel **Executar cartões em vários dispositivos** no fim da página recebe os dispositivos e navegadores, os cartões (nenhum escolhido: todos) e uma forma de executá-los:
+Uma execução pode usar vários dispositivos, ou vários navegadores, ao mesmo tempo. A página **Distribuição de testes**, em **Executar** no menu, recebe os dispositivos e navegadores, os cartões (nenhum escolhido: todos) e uma forma de executá-los:
 
 | Forma | O que faz |
 |---|---|
@@ -41,6 +44,8 @@ Uma execução pode usar vários dispositivos, ou vários navegadores, ao mesmo 
 **Distribuído** dá o cartão mais longo ao dispositivo que ficar livre primeiro, depois o seguinte, até não restar nenhum. Quanto um cartão demora vem de **Pesar os cartões por**: seus **Últimas durações** (a mediana das cinco últimas execuções; um cartão que nunca rodou é pesado pelos passos), seus **Passos**, ou **Um cada**. Cinco cartões de 10, 10, 10, 9 e 9 minutos levam 28 minutos em dois dispositivos em vez de 48 em um. **Mostrar o plano** diz qual dispositivo executaria qual cartão e quanto a execução deve levar, sem executar nada.
 
 Um cartão roda só nos dispositivos ou navegadores da sua plataforma. Os cartões de uma plataforma sem nenhum escolhido ficam de fora, e o plano os nomeia. Os cartões de API não precisam de dispositivo: escolha **API**, ou passe `--on api`, para rodá-los uma vez. Cada dispositivo mantém suas próprias portas do Appium e executa ele mesmo os cartões, mesmo quando um cartão nomeia outro dispositivo.
+
+A página de um cartão executa esse cartão do mesmo jeito. A seta ao lado de **Executar** oferece **Em vários dispositivos ou navegadores…**: escolha os dispositivos ou navegadores da plataforma do cartão, depois **Sequencial** ou **Paralelo**. Ela executa o cartão como está salvo, então compile-o antes.
 
 O mesmo pela linha de comando, com `--on` uma vez para cada dispositivo ou navegador:
 

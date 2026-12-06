@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Test distribution has a page of its own, and a card runs on several
+  devices from its own page.** The form that runs cards on several devices or
+  browsers sat at the foot of the Devices page, where it was easy to miss. It
+  is now the **Test distribution** page, under **Run** in the menu. The
+  Devices page has a tab for Android and one for iOS, and opens on the one
+  used last. On a card's page, the arrow beside **Run** offers **On several
+  devices or browsers…**: it runs that card on the devices or browsers of its
+  platform, one after another or all at once.
+
 ## [1.33.0] - 2026-12-06
 
 ### Changed

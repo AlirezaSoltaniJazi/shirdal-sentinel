@@ -7,6 +7,9 @@ jeden Android-Emulator und iOS-Simulator dieses Rechners und die angeschlossenen
 Android-Smartphones. Jedes zeigt seine Systemversion und ob es läuft, die
 laufenden zuerst.
 
+Android und iOS haben je einen eigenen Tab, und die Seite öffnet den, der
+zuletzt offen war.
+
 - **Starten** schaltet ein Gerät ein, mit seinem Fenster; der Pfeil daneben
   startet es ohne. **Stopp** schaltet es aus. Die Seite verfolgt ein Gerät,
   während es startet.
@@ -30,7 +33,7 @@ uv run sentinel devices stop Pixel_9
 
 ## Mehrere Geräte gleichzeitig
 
-Ein Lauf kann mehrere Geräte oder mehrere Browser gleichzeitig nutzen. Das Feld **Karten auf mehreren Geräten ausführen** unten auf der Seite nimmt die Geräte und Browser, die Karten (keine gewählt: alle) und eine Art, sie auszuführen:
+Ein Lauf kann mehrere Geräte oder mehrere Browser gleichzeitig nutzen. Die Seite **Testverteilung**, unter **Ausführen** im Menü, nimmt die Geräte und Browser, die Karten (keine gewählt: alle) und eine Art, sie auszuführen:
 
 | Art | Was sie tut |
 |---|---|
@@ -41,6 +44,8 @@ Ein Lauf kann mehrere Geräte oder mehrere Browser gleichzeitig nutzen. Das Feld
 **Verteilt** gibt die längste Karte dem Gerät, das zuerst frei ist, dann die nächstlängste, bis keine Karte übrig ist. Wie lange eine Karte dauert, sagt **Karten gewichten nach**: ihre **Letzte Laufzeiten** (der Median ihrer letzten fünf Läufe; eine Karte, die nie lief, wird nach ihren Schritten gewichtet), ihre **Schritte**, oder **Gleich viel**. Fünf Karten von 10, 10, 10, 9 und 9 Minuten brauchen auf zwei Geräten 28 Minuten statt 48 auf einem. **Plan anzeigen** sagt, welches Gerät welche Karte ausführen würde und wie lange der Lauf dauern sollte, und führt nichts aus.
 
 Eine Karte läuft nur auf den Geräten oder Browsern ihrer Plattform. Die Karten einer Plattform, von der nichts gewählt ist, bleiben außen vor, und der Plan nennt sie. API-Karten brauchen kein Gerät: Wählen Sie **API** oder geben Sie `--on api` an, um sie einmal auszuführen. Jedes Gerät behält seine eigenen Appium-Ports und führt die Karten selbst aus, auch wenn eine Karte ein anderes Gerät nennt.
+
+Die eigene Seite einer Karte führt diese eine Karte genauso aus. Der Pfeil neben **Ausführen** bietet **Auf mehreren Geräten oder Browsern…**: Wählen Sie die Geräte oder Browser der Plattform der Karte, dann **Nacheinander** oder **Parallel**. Ausgeführt wird die Karte, wie sie gespeichert ist; kompilieren Sie sie also zuerst.
 
 Dasselbe über die Kommandozeile, mit `--on` einmal für jedes Gerät oder jeden Browser:
 
