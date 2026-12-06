@@ -30,6 +30,31 @@ uv run sentinel devices stop Pixel_9
 
 <a id="real-devices"></a>
 
+## Meerdere apparaten tegelijk
+
+Eén run kan meerdere apparaten, of meerdere browsers, tegelijk gebruiken. Het paneel **Kaarten op meerdere apparaten uitvoeren** onderaan de pagina neemt de apparaten en browsers, de kaarten (geen gekozen: allemaal) en een manier om ze uit te voeren:
+
+| Manier | Wat het doet |
+|---|---|
+| **Na elkaar** | Elke kaart op elk apparaat, het ene apparaat na het andere |
+| **Parallel** | Elke kaart op elk apparaat, alle apparaten tegelijk |
+| **Verdeeld** | De kaarten verdeeld over de apparaten, zodat elke kaart één keer draait |
+
+**Verdeeld** geeft de langste kaart aan het apparaat dat het eerst vrij is, dan de volgende, tot er geen kaart over is. Hoe lang een kaart duurt, komt uit **Kaarten wegen op**: haar **Laatste looptijden** (de mediaan van haar laatste vijf runs; een kaart die nooit draaide, weegt naar haar stappen), haar **Stappen**, of **Elk even zwaar**. Vijf kaarten van 10, 10, 10, 9 en 9 minuten duren 28 minuten op twee apparaten in plaats van 48 op één. **Plan tonen** zegt welk apparaat welke kaart zou uitvoeren en hoe lang de run zou duren, en voert niets uit.
+
+Een kaart draait alleen op de apparaten van haar platform. Een kaart van een ander platform, zoals een API-kaart, draait één keer, op wat de instellingen noemen. Elk apparaat houdt zijn eigen Appium-poorten en voert de kaarten zelf uit, ook als een kaart een ander apparaat noemt.
+
+Hetzelfde vanaf de opdrachtregel, met `--on` één keer voor elk apparaat of elke browser:
+
+```bash
+uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread
+uv run sentinel run --on chromium --on firefox --on webkit
+uv run sentinel run --on "iPhone 17" --on "iPhone 16" --mode sequential
+uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread --balance steps --plan
+```
+
+`--mode parallel` is de standaard.
+
 ## Echte apparaten
 
 Echte telefoons staan ook op de pagina Apparaten, vóór de emulators en simulators,

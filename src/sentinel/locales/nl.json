@@ -1315,5 +1315,19 @@
  "Row {row} of {rows}: {doing}": "Rij {row} van {rows}: {doing}",
  "Open this page": "Deze pagina openen",
  "Step {number}: {words}": "Stap {number}: {words}",
- "Guide section": "Onderdeel van de gids"
+ "Guide section": "Onderdeel van de gids",
+ "Pick the devices or browsers, and the cards. Sequential and parallel run every card on each one, one after another or all at once; spread shares the cards out between them, longest first, so the run ends sooner.": "Kies de apparaten of browsers, en de kaarten. Na elkaar en Parallel voeren elke kaart op elk ervan uit, de een na de ander of allemaal tegelijk; Verdeeld verdeelt de kaarten over ze, de langste eerst, zodat de run eerder klaar is.",
+ "Sequential": "Na elkaar",
+ "Parallel": "Parallel",
+ "Spread": "Verdeeld",
+ "Last run times": "Laatste looptijden",
+ "One each": "Elk even zwaar",
+ "Run cards on several devices": "Kaarten op meerdere apparaten uitvoeren",
+ "Pick at least one device or browser": "Kies minstens één apparaat of browser",
+ "The run ended: every card passed": "De run is klaar: alle kaarten zijn geslaagd",
+ "The run ended: some cards did not pass": "De run is klaar: sommige kaarten zijn niet geslaagd",
+ "Show the plan": "Plan tonen",
+ "Devices and browsers": "Apparaten en browsers",
+ "Cards (none: all of them)": "Kaarten (geen: allemaal)",
+ "Weigh cards by": "Kaarten wegen op"
 }

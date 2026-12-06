@@ -1315,5 +1315,19 @@
  "Row {row} of {rows}: {doing}": "الصف {row} من {rows}: {doing}",
  "Open this page": "فتح هذه الصفحة",
  "Step {number}: {words}": "الخطوة {number}: {words}",
- "Guide section": "قسم الدليل"
+ "Guide section": "قسم الدليل",
+ "Pick the devices or browsers, and the cards. Sequential and parallel run every card on each one, one after another or all at once; spread shares the cards out between them, longest first, so the run ends sooner.": "اختر الأجهزة أو المتصفحات والبطاقات. التسلسلي والمتوازي يشغّلان كل بطاقة على كل واحد منها، واحدًا بعد الآخر أو كلها معًا؛ والتوزيع يقسم البطاقات بينها، الأطول أولًا، فينتهي التشغيل أسرع.",
+ "Sequential": "تسلسلي",
+ "Parallel": "متوازٍ",
+ "Spread": "توزيع",
+ "Last run times": "أزمنة التشغيل الأخيرة",
+ "One each": "بالتساوي",
+ "Run cards on several devices": "تشغيل البطاقات على عدة أجهزة",
+ "Pick at least one device or browser": "اختر جهازًا أو متصفحًا واحدًا على الأقل",
+ "The run ended: every card passed": "انتهى التشغيل: نجحت كل البطاقات",
+ "The run ended: some cards did not pass": "انتهى التشغيل: لم تنجح بعض البطاقات",
+ "Show the plan": "عرض الخطة",
+ "Devices and browsers": "الأجهزة والمتصفحات",
+ "Cards (none: all of them)": "البطاقات (لا شيء: كلها)",
+ "Weigh cards by": "وزن البطاقات حسب"
 }

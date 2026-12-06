@@ -1,0 +1,208 @@
+"""Running cards on several devices or browsers: plans, weights and runs."""
+
+import threading
+from pathlib import Path
+
+import pytest
+
+from sentinel import spread
+from sentinel.config import load_settings
+from sentinel.engine.device import lane_ports
+from sentinel.models import Card, Step, StepType
+from sentinel.platforms import Platform
+from sentinel.pytest_plugin import on_target
+from sentinel.spread import (
+    BY_COUNT,
+    BY_STEPS,
+    BY_TIME,
+    PARALLEL,
+    SEQUENTIAL,
+    SPREAD,
+    Job,
+    Target,
+)
+
+PIXEL = Target(Platform.ANDROID, "Pixel_9")
+TABLET = Target(Platform.ANDROID, "Tablet")
+IPHONE = Target(Platform.IOS, "SIM-1")
+
+
+def _card(card_id: str, steps: int = 1, platform: Platform = Platform.ANDROID) -> Card:
+    return Card(
+        id=card_id,
+        name=card_id,
+        platform=platform,
+        steps=[Step(type=StepType.NAVIGATE, text="Go") for _ in range(steps)],
+    )
+
+
+def _job(card_id: str, weight: float, platform: Platform = Platform.ANDROID) -> Job:
+    return Job(Path(f"{card_id}.card.yaml"), card_id, platform, weight)
+
+
+class TestTargets:
+    def test_a_target_is_a_browser_a_written_out_device_or_a_device_found(
+        self,
+    ) -> None:
+        def find(text: str) -> Target | None:
+            return PIXEL if text == "Pixel 9" else None
+
+        assert spread.parse_target("firefox", find) == Target(Platform.WEB, "firefox")
+        assert spread.parse_target("ios:SIM-1", find) == IPHONE
+        assert spread.parse_target(" Pixel 9 ", find) == PIXEL
+        with pytest.raises(ValueError, match="'Nokia'"):
+            spread.parse_target("Nokia", find)
+        assert PIXEL.label == "android:Pixel_9"
+
+    def test_a_lane_is_told_its_device_or_browser(self, tmp_path: Path) -> None:
+        settings = load_settings(tmp_path)
+        lane, browser = on_target(settings, "android:Pixel_9", 2)
+        assert (lane.mobile.device, lane.mobile.lane, browser) == ("Pixel_9", 2, "")
+        lane, _ = on_target(settings, "ios:SIM-1", 1)
+        assert lane.mobile.ios_device == "SIM-1"
+        lane, browser = on_target(settings, "web:firefox", 1)
+        assert lane.browser.name == browser == "firefox"
+        assert on_target(settings, None, 0)[0] == settings
+        with pytest.raises(pytest.UsageError):
+            on_target(settings, "phone", 1)
+
+    def test_lanes_on_one_computer_keep_their_ports_apart(self) -> None:
+        assert lane_ports(0, ios=False) == {} and lane_ports(0, ios=True) == {}
+        first, second = lane_ports(1, ios=False), lane_ports(2, ios=False)
+        assert first["appium:systemPort"] != second["appium:systemPort"]
+        assert set(first.values()).isdisjoint(second.values())
+        assert lane_ports(1, ios=True)["appium:wdaLocalPort"] == 8101
+
+
+class TestWeights:
+    def test_by_time_a_card_weighs_its_median_and_a_new_one_its_steps(self) -> None:
+        cards = [
+            (Path("a"), _card("a", steps=2)),
+            (Path("b"), _card("b", steps=4)),
+            (Path("new"), _card("new", steps=3)),
+        ]
+        # a: median of its last five runs, the sixth is too old to count.
+        durations = {"a": [10.0, 12.0, 11.0, 50.0, 9.0, 1000.0], "b": [20.0]}
+        jobs = {job.card_id: job.weight for job in spread.weights(cards, durations)}
+        assert jobs["a"] == 11.0 and jobs["b"] == 20.0
+        # The pace of the cards that ran: 31 s over 6 steps.
+        assert jobs["new"] == pytest.approx(3 * 31 / 6)
+
+    def test_with_no_runs_at_all_a_step_takes_a_few_seconds(self) -> None:
+        jobs = spread.weights([(Path("a"), _card("a", steps=3))], {}, BY_TIME)
+        assert jobs[0].weight == 3 * spread.SECONDS_PER_STEP
+
+    def test_by_steps_rows_count_and_by_count_every_card_is_the_same(self) -> None:
+        rows = _card("rows", steps=2).model_copy(update={"data": [{"x": "1"}] * 3})
+        cards = [(Path("rows"), rows), (Path("one"), _card("one"))]
+        assert [j.weight for j in spread.weights(cards, {}, BY_STEPS)] == [6.0, 1.0]
+        assert [j.weight for j in spread.weights(cards, {}, BY_COUNT)] == [1.0, 1.0]
+        with pytest.raises(ValueError):
+            spread.weights(cards, {}, "luck")
+
+
+class TestPlans:
+    # Cards 1 to 3 take ten minutes, cards 4 and 5 nine.
+    JOBS = [_job(f"card-{n}", 600 if n <= 3 else 540) for n in range(1, 6)]
+
+    def test_spread_puts_the_longest_first_where_there_is_least(self) -> None:
+        lanes = spread.plan(self.JOBS, [PIXEL, TABLET], SPREAD)
+        assert [[job.card_id for job in lane.jobs] for lane in lanes] == [
+            ["card-1", "card-3"],
+            ["card-2", "card-4", "card-5"],
+        ]
+        # 28 minutes, the best two devices can do, instead of 48 on one.
+        assert spread.expected(lanes, SPREAD) == 1680
+
+    def test_parallel_and_sequential_run_every_card_on_every_target(self) -> None:
+        for mode in (PARALLEL, SEQUENTIAL):
+            lanes = spread.plan(self.JOBS, [PIXEL, TABLET], mode)
+            assert [lane.target for lane in lanes] == [PIXEL, TABLET]
+            assert all(len(lane.jobs) == 5 for lane in lanes)
+        assert spread.expected(lanes, SEQUENTIAL) == 2 * 2880
+        assert (
+            spread.expected(spread.plan(self.JOBS, [PIXEL], PARALLEL), PARALLEL) == 2880
+        )
+
+    def test_a_card_runs_only_on_targets_of_its_platform(self) -> None:
+        jobs = [
+            _job("app", 10),
+            _job("ios", 10, Platform.IOS),
+            _job("api", 1, Platform.API),
+        ]
+        lanes = spread.plan(jobs, [PIXEL, TABLET, IPHONE], SPREAD)
+        assert [(lane.number, lane.label) for lane in lanes] == [
+            (1, "android:Pixel_9"),
+            (3, "ios:SIM-1"),
+            (4, "default"),
+        ]
+        assert spread.describe(lanes, SPREAD).startswith(
+            "spread: 3 lane(s), about 10 s"
+        )
+        with pytest.raises(ValueError):
+            spread.plan(jobs, [PIXEL], "random")
+
+    def test_the_cards_of_files_and_folders_each_once(self, tmp_path: Path) -> None:
+        (tmp_path / "more").mkdir()
+        for name in ("a", "more/b"):
+            (tmp_path / f"{name}.card.yaml").write_text(
+                "name: X\nsteps:\n- type: navigate\n  text: open x.com\n",
+                encoding="utf-8",
+            )
+        (tmp_path / "broken.card.yaml").write_text("name: [", encoding="utf-8")
+        (tmp_path / "notes.txt").write_text("", encoding="utf-8")
+        found = spread.cards_in([tmp_path, tmp_path / "a.card.yaml"])
+        assert sorted(card.id for _, card in found) == ["a", "b"]
+
+
+class TestRuns:
+    def _launch(self, codes: dict[str, int] | None = None):  # type: ignore[no-untyped-def]
+        ran: list[tuple[str, list[str]]] = []
+        lock = threading.Lock()
+
+        def launch(command, root, label, say):  # type: ignore[no-untyped-def]
+            cards = [part for part in command if part.endswith(".card.yaml")]
+            with lock:
+                ran.append((label, cards))
+            say(f"[{label}] ran {len(cards)}")
+            return max((codes or {}).get(card, 0) for card in cards)
+
+        return ran, launch
+
+    def test_sequential_runs_one_lane_after_another(self, tmp_path: Path) -> None:
+        lanes = spread.plan(TestPlans.JOBS, [PIXEL, TABLET], SEQUENTIAL)
+        ran, launch = self._launch()
+        said: list[str] = []
+        code = spread.execute(lanes, SEQUENTIAL, ["-q"], tmp_path, said.append, launch)
+        assert code == 0 and [label for label, _ in ran] == [PIXEL.label, TABLET.label]
+        assert [len(cards) for _, cards in ran] == [5, 5]
+        assert said == ["[android:Pixel_9] ran 5", "[android:Tablet] ran 5"]
+
+    def test_spread_runs_every_card_once_and_says_a_failure(
+        self, tmp_path: Path
+    ) -> None:
+        lanes = spread.plan(TestPlans.JOBS, [PIXEL, TABLET], SPREAD)
+        ran, launch = self._launch({"card-4.card.yaml": 1})
+        code = spread.execute(lanes, SPREAD, [], tmp_path, lambda _: None, launch)
+        assert code == 1
+        cards = sorted(card for _, done in ran for card in done)
+        assert cards == sorted(job.path.name for job in TestPlans.JOBS)
+        assert all(len(done) == 1 for _, done in ran)
+
+    def test_parallel_gives_each_lane_its_cards_in_one_go(self, tmp_path: Path) -> None:
+        lanes = spread.plan(TestPlans.JOBS, [PIXEL, TABLET], PARALLEL)
+        ran, launch = self._launch()
+        assert (
+            spread.execute(lanes, PARALLEL, [], tmp_path, lambda _: None, launch) == 0
+        )
+        assert sorted(label for label, _ in ran) == [PIXEL.label, TABLET.label]
+
+    def test_a_lane_is_told_its_number_and_target(self) -> None:
+        lane = spread.Lane(2, PIXEL)
+        assert spread.lane_flags(lane) == [
+            "--sentinel-lane",
+            "2",
+            "--sentinel-on",
+            "android:Pixel_9",
+        ]
+        assert spread.lane_flags(spread.Lane(1, None)) == ["--sentinel-lane", "1"]

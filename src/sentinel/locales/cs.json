@@ -1315,5 +1315,19 @@
  "Row {row} of {rows}: {doing}": "Řádek {row} z {rows}: {doing}",
  "Open this page": "Otevřít tuto stránku",
  "Step {number}: {words}": "Krok {number}: {words}",
- "Guide section": "Oddíl průvodce"
+ "Guide section": "Oddíl průvodce",
+ "Pick the devices or browsers, and the cards. Sequential and parallel run every card on each one, one after another or all at once; spread shares the cards out between them, longest first, so the run ends sooner.": "Vyberte zařízení nebo prohlížeče a karty. Postupně a Souběžně spustí každou kartu na každém z nich, jedno po druhém nebo všechna najednou; Rozdělit rozdělí karty mezi ně, nejdelší první, aby běh skončil dřív.",
+ "Sequential": "Postupně",
+ "Parallel": "Souběžně",
+ "Spread": "Rozdělit",
+ "Last run times": "Poslední doby běhu",
+ "One each": "Každá stejně",
+ "Run cards on several devices": "Spustit karty na více zařízeních",
+ "Pick at least one device or browser": "Vyberte alespoň jedno zařízení nebo prohlížeč",
+ "The run ended: every card passed": "Běh skončil: všechny karty prošly",
+ "The run ended: some cards did not pass": "Běh skončil: některé karty neprošly",
+ "Show the plan": "Ukázat plán",
+ "Devices and browsers": "Zařízení a prohlížeče",
+ "Cards (none: all of them)": "Karty (žádná: všechny)",
+ "Weigh cards by": "Vážit karty podle"
 }

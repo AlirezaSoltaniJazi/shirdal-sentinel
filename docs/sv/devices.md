@@ -28,6 +28,31 @@ uv run sentinel devices stop Pixel_9
 
 <a id="real-devices"></a>
 
+## Flera enheter samtidigt
+
+En körning kan använda flera enheter, eller flera webbläsare, samtidigt. Panelen **Kör kort på flera enheter** längst ner på sidan tar enheterna och webbläsarna, korten (inga valda: alla) och ett sätt att köra dem:
+
+| Sätt | Vad det gör |
+|---|---|
+| **I tur och ordning** | Varje kort på varje enhet, en enhet i taget |
+| **Parallellt** | Varje kort på varje enhet, alla enheter samtidigt |
+| **Fördelat** | Korten fördelade mellan enheterna, så att varje kort körs en gång |
+
+**Fördelat** ger det längsta kortet till den enhet som blir ledig först, sedan det näst längsta, tills inga kort är kvar. Hur länge ett kort tar kommer från **Vikta korten efter**: kortets **Senaste körtider** (medianen av dess fem senaste körningar; ett kort som aldrig körts vägs efter sina steg), dess **Steg**, eller **Lika mycket**. Fem kort på 10, 10, 10, 9 och 9 minuter tar 28 minuter på två enheter i stället för 48 på en. **Visa planen** visar vilken enhet som skulle köra vilket kort och hur lång tid körningen borde ta, och kör ingenting.
+
+Ett kort körs bara på enheterna för sin plattform. Ett kort för en annan plattform, till exempel ett API-kort, körs en gång, på det som inställningarna anger. Varje enhet behåller sina egna Appium-portar och kör korten själv även när ett kort anger en annan enhet.
+
+Samma sak från kommandoraden, med `--on` en gång för varje enhet eller webbläsare:
+
+```bash
+uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread
+uv run sentinel run --on chromium --on firefox --on webkit
+uv run sentinel run --on "iPhone 17" --on "iPhone 16" --mode sequential
+uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread --balance steps --plan
+```
+
+`--mode parallel` är standard.
+
 ## Riktiga enheter
 
 Riktiga telefoner finns också på sidan Enheter, före emulatorerna och

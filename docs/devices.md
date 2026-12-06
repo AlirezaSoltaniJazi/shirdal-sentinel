@@ -27,6 +27,31 @@ uv run sentinel devices start "iPhone 17" --no-window
 uv run sentinel devices stop Pixel_9
 ```
 
+## Several devices at once
+
+One run can use several devices, or several browsers, at the same time. The **Run cards on several devices** panel at the foot of the page takes the devices and browsers, the cards (none picked: all of them), and a way to run them:
+
+| Way | What it does |
+|---|---|
+| **Sequential** | Every card on each device, one device after another |
+| **Parallel** | Every card on each device, all devices at once |
+| **Spread** | The cards shared out between the devices, so each card runs once |
+
+**Spread** gives the longest card to whichever device is free first, then the next longest, until no card is left. How long a card takes comes from **Weigh cards by**: its **Last run times** (the median of its last five runs; a card that never ran is weighed by its steps), its **Steps**, or **One each**. Five cards of 10, 10, 10, 9 and 9 minutes take 28 minutes on two devices instead of 48 on one. **Show the plan** says which device would run which card and how long the run should take, and runs nothing.
+
+A card runs only on the devices of its platform. A card of another platform, such as an API card, runs once, on what the settings name. Each device keeps its own Appium ports, and runs the cards itself even when a card names another device.
+
+The same from the command line, with `--on` once for each device or browser:
+
+```bash
+uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread
+uv run sentinel run --on chromium --on firefox --on webkit
+uv run sentinel run --on "iPhone 17" --on "iPhone 16" --mode sequential
+uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread --balance steps --plan
+```
+
+`--mode parallel` is the default.
+
 ## Real devices
 
 Real phones are on the Devices page too, before the emulators and simulators,

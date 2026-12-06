@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Run cards on several devices or browsers.** `sentinel run --on Pixel_9
+  --on Pixel_8` runs the cards on both, and so does the new panel of the
+  Devices page. `--mode sequential` runs every card on each device, one device
+  after another. `--mode parallel` (the default) does the same on all of them
+  at once. `--mode spread` shares the cards out, so each one runs once: the
+  longest card goes first, to whichever device is free first. A card's length
+  comes from its last run times (`--balance time`), its steps, or one each.
+  `--plan` shows which device would run which card. Each device runs with its
+  own Appium ports, and its own device even when a card names one.
 - **The documentation in thirteen languages, first pages.** Settings, the
   browser and sessions, saved elements, iOS cards and recording a flow are
   translated, each language under `docs/<code>/` with an index of every page.

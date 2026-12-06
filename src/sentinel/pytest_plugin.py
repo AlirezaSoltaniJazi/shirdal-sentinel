@@ -103,6 +103,22 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         help="Device to emulate for this session instead of the one in the settings.",
     )
     group.addoption(
+        "--sentinel-on",
+        default=None,
+        metavar="TARGET",
+        help="Run on this target instead of the one in the settings: "
+        "android:DEVICE, ios:DEVICE or web:BROWSER (used by runs on several "
+        "devices).",
+    )
+    group.addoption(
+        "--sentinel-lane",
+        type=int,
+        default=0,
+        metavar="N",
+        help="The lane of a run on several devices, from 1 (set by 'sentinel run "
+        "--on').",
+    )
+    group.addoption(
         "--sentinel-accessibility",
         default=None,
         choices=sorted(STANDARDS),
@@ -158,6 +174,33 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     )
 
 
+def on_target(
+    settings: Settings, target: str | None, lane: int
+) -> tuple[Settings, str]:
+    """The settings of one lane of a run on several targets, and the browser
+    it was told to use, if any.
+
+    ``target`` is ``android:DEVICE``, ``ios:DEVICE`` or ``web:BROWSER``.
+    """
+    platform, _, name = (target or "").partition(":")
+    mobile = replace(settings.mobile, lane=lane)
+    browser = ""
+    if platform == Platform.ANDROID.value and name:
+        mobile = replace(mobile, device=name)
+    elif platform == Platform.IOS.value and name:
+        mobile = replace(mobile, ios_device=name)
+    elif platform == Platform.WEB.value and name:
+        if name not in BROWSERS:
+            raise pytest.UsageError(f"--sentinel-on: no browser called {name}")
+        browser = name
+        settings = replace(settings, browser=replace(settings.browser, name=name))
+    elif target:
+        raise pytest.UsageError(
+            f"--sentinel-on is android:DEVICE, ios:DEVICE or web:BROWSER, not {target}"
+        )
+    return replace(settings, mobile=mobile), browser
+
+
 def pytest_configure(config: pytest.Config) -> None:
     """Load settings once per session."""
     settings = load_settings(config.rootpath)
@@ -167,6 +210,12 @@ def pytest_configure(config: pytest.Config) -> None:
     device = config.getoption("sentinel_device", None)
     if device:
         settings = replace(settings, browser=replace(settings.browser, device=device))
+    settings, aimed = on_target(
+        settings,
+        config.getoption("sentinel_on", None),
+        config.getoption("sentinel_lane", 0),
+    )
+    browser = browser or aimed
     config.stash[_SETTINGS_KEY] = settings
     for platform, info in PLATFORMS.items():
         config.addinivalue_line("markers", f"{platform.value}: {info.label} cards")

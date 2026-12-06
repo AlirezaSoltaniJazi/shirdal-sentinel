@@ -29,6 +29,31 @@ uv run sentinel devices stop Pixel_9
 
 <a id="real-devices"></a>
 
+## Useita laitteita yhtä aikaa
+
+Yksi ajo voi käyttää useita laitteita tai useita selaimia samaan aikaan. Sivun alalaidan paneeli **Aja kortit usealla laitteella** ottaa laitteet ja selaimet, kortit (ei valintaa: kaikki) ja tavan ajaa ne:
+
+| Tapa | Mitä se tekee |
+|---|---|
+| **Peräkkäin** | Jokainen kortti jokaisella laitteella, laite kerrallaan |
+| **Rinnakkain** | Jokainen kortti jokaisella laitteella, kaikki laitteet yhtä aikaa |
+| **Jaa** | Kortit jaetaan laitteiden kesken, joten jokainen kortti ajetaan kerran |
+
+**Jaa** antaa pisimmän kortin sille laitteelle, joka vapautuu ensin, sitten seuraavaksi pisimmän, kunnes kortteja ei ole jäljellä. Kortin kesto tulee asetuksesta **Painota kortit**: sen **Viimeisimmät ajoajat** (viiden viimeisen ajon mediaani; koskaan ajamaton kortti painotetaan vaiheidensa mukaan), sen **Vaiheet**, tai **Yhtä paljon**. Viisi korttia, jotka kestävät 10, 10, 10, 9 ja 9 minuuttia, vievät kahdella laitteella 28 minuuttia yhden laitteen 48 minuutin sijaan. **Näytä suunnitelma** kertoo, mikä laite ajaisi minkäkin kortin ja kauanko ajo kestäisi, eikä aja mitään.
+
+Kortti ajetaan vain oman alustansa laitteilla. Toisen alustan kortti, kuten API-kortti, ajetaan kerran sillä, minkä asetukset nimeävät. Jokainen laite pitää omat Appium-porttinsa ja ajaa kortit itse, vaikka kortti nimeäisi toisen laitteen.
+
+Sama komentoriviltä, kun `--on` annetaan kerran kullekin laitteelle tai selaimelle:
+
+```bash
+uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread
+uv run sentinel run --on chromium --on firefox --on webkit
+uv run sentinel run --on "iPhone 17" --on "iPhone 16" --mode sequential
+uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread --balance steps --plan
+```
+
+`--mode parallel` on oletus.
+
 ## Oikeat laitteet
 
 Oikeat puhelimet ovat myös Laitteet-sivulla ennen emulaattoreita ja simulaattoreita,

@@ -31,7 +31,8 @@ from sentinel.ui.devices_view import (
     summary,
 )
 from sentinel.ui.layout import header, named, page_body, page_title
-from sentinel.ui.services import get_settings
+from sentinel.ui.components.run_several import RunSeveral
+from sentinel.ui.services import get_cards, get_settings
 from sentinel.i18n import later, t
 
 REAL_IPHONE = later(
@@ -71,12 +72,21 @@ class DevicesPage:
         self.started: dict[str, float] = {}  # device id: when it was started
         self.stopped: dict[str, float] = {}  # device id: when it was stopped
         self.words = ""
+        cards = {
+            loaded.card.id: loaded.card.name
+            for loaded in get_cards().list()
+            if loaded.card is not None
+        }
+        self.several = RunSeveral(get_settings().root, cards)
 
     async def load(self) -> None:
         """Ask the system's tools which devices there are, and redraw."""
         self.found = await run.io_bound(devices.list_devices, self.tools)
         self.nearby = await run.io_bound(devices.nearby, self.tools)
         self.found_nearby.refresh()
+        self.several.set_devices(
+            [item for listing in self.found.values() for item in listing.devices]
+        )
         now = time.monotonic()
         running = {
             item.id
@@ -367,6 +377,8 @@ class DevicesPage:
             # types here stays, and the card stays open.
             with ui.card().classes("w-full p-4 gap-1"):
                 connect_panel(self.tools, self.found_nearby, self.act)
+            with ui.card().classes("w-full p-4 gap-2"):
+                self.several.build()
         ui.timer(0.1, self.load, once=True)
         ui.timer(3.0, self.follow)
 

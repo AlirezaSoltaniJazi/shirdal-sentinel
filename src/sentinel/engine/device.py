@@ -152,6 +152,27 @@ def capabilities(app: AppConfig, device: str) -> dict[str, Any]:
     return wanted
 
 
+def lane_ports(lane: int, ios: bool) -> dict[str, Any]:
+    """The ports of one lane of a run on several devices; none outside one.
+
+    Two sessions open at once on one computer each need ports of their own
+    for the helper that drives the device, or the second one takes the
+    first one's (Appium's advice for parallel tests).
+    """
+    if lane <= 0:
+        return {}
+    if ios:
+        return {
+            "appium:wdaLocalPort": 8100 + lane,
+            "appium:mjpegServerPort": 9100 + lane,
+        }
+    return {
+        "appium:systemPort": 8200 + lane,
+        "appium:mjpegServerPort": 9200 + lane,
+        "appium:chromedriverPort": 9500 + lane,
+    }
+
+
 def why_not(error: AppiumError) -> str:
     """An Appium refusal, with a plain reason in front when it is a known one."""
     text = str(error)
@@ -275,8 +296,9 @@ class DeviceSessions:
                 return None, DeviceOpen(error=problem)
             self._stack.callback(stop_server, running)
         asked, name = capabilities(app, mobile.device), ""
-        usual = mobile.ios_device if self._ios else mobile.device
-        device = (app.device or usual).strip()
+        usual = (mobile.ios_device if self._ios else mobile.device).strip()
+        # In a run on several devices, the lane's device wins over the card's.
+        device = (usual if mobile.lane and usual else app.device or usual).strip()
         fresh, real = False, False
         if device:
             # A device that is named is started when it is off, and found by
@@ -305,6 +327,7 @@ class DeviceSessions:
             if real and not mobile.ios_team.strip():
                 return None, DeviceOpen(error=NO_TEAM, device=name)
             asked = ios_capabilities(device, mobile.ios_team.strip() if real else "")
+        asked.update(lane_ports(mobile.lane, self._ios))
         try:
             session = self._session(server, asked, fresh)
         except AppiumError as error:
