@@ -193,3 +193,26 @@ def test_a_language_is_chosen_under_settings_and_kept(page: Page, app_url: str) 
         page.get_by_role("heading", name=persian["Settings"], exact=True).count() == 1
     )
     assert _found(page) == []
+
+
+def test_a_card_page_fits_a_narrow_window(browser: Browser, app_url: str) -> None:
+    """A long name is read whole, and every button stays in the window, when
+    the page is zoomed in: 600 wide is a window of 1200 at 200 %."""
+    context = browser.new_context(viewport={"width": 600, "height": 900})
+    try:
+        page = context.new_page()
+        _open(page, app_url + "/card/record-shop-demo")
+        name = page.get_by_placeholder("Card name")
+        name.fill("A card whose name is far too long for one line of a narrow window")
+        page.wait_for_timeout(300)
+        assert name.evaluate(
+            "(field) => field.scrollWidth <= field.clientWidth + 1"
+            " && field.scrollHeight <= field.clientHeight + 1"
+        )
+        outside = page.evaluate(f"""() => [...document.querySelectorAll(
+                '#{MAIN_ID} button')].filter(
+                (button) => button.getBoundingClientRect().right > innerWidth + 1
+            ).map((button) => button.innerText || button.getAttribute('aria-label'))""")
+        assert outside == []
+    finally:
+        context.close()

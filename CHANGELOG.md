@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A card's page shows its whole name and every button.** The name now has a
+  line of its own and wraps when it is long, and the buttons go under it and
+  wrap in a narrow or zoomed-in window. Before, a long name was cut off, and
+  the buttons could run past the edge of the window.
+
 ## [1.32.2] - 2026-12-06
 
 ### Fixed
