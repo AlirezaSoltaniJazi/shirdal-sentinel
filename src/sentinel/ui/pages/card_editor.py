@@ -67,8 +67,14 @@ _STATUS_ICONS = {
     "skipped": "remove_circle_outline",
 }
 _AUTO = "auto"
+_NO_LINE_BREAK = "(event) => { if (event.key === 'Enter') event.preventDefault(); }"
 # The step types whose element Claude finds, so a locator strategy can be pinned.
 _LOCATED = (StepType.ACTION, StepType.ASSERT, StepType.EXTRACT)
+
+
+def one_line(text: str | None) -> str:
+    """A card's name as typed, on one line: a break pasted in is a space."""
+    return " ".join((text or "").splitlines())
 
 
 def _compiled_by(meta: StepMeta) -> str:
@@ -355,17 +361,24 @@ class CardEditor:
         # The name is a field to type in, so the page's heading is said apart.
         heading = ui.label(self.card.name or t("Card")).classes("sr-only")
         heading.props('role="heading" aria-level="1"')
-        with ui.row().classes("w-full items-center gap-3 no-wrap"):
-            name = ui.input(value=self.card.name, placeholder=t("Card name"))
-            name.props("borderless dense input-class='text-2xl font-bold'").classes(
-                "grow"
-            )
-            named(name, t("Card name"))
-            name.on_value_change(lambda event: setattr(self.card, "name", event.value))
+        # The name has a line of its own and wraps, so a long one is read
+        # whole; the buttons go under it, and wrap on a narrow window.
+        name = ui.textarea(value=self.card.name, placeholder=t("Card name"))
+        name.props(
+            "borderless dense autogrow rows=1 input-class='text-2xl font-bold'"
+        ).classes("w-full")
+        named(name, t("Card name"))
+        # A name is one line: Enter adds no break to it.
+        name.on("keydown", js_handler=_NO_LINE_BREAK)
+        name.on_value_change(
+            lambda event: setattr(self.card, "name", one_line(event.value))
+        )
+        with ui.row().classes("w-full items-center gap-2"):
             info = PLATFORMS[self.card.platform]
             ui.label(t("{label} card", label=info.label)).classes(
                 "s-pill s-muted shrink-0"
             ).tooltip(t(info.about))
+            ui.space()
             self.toolbar()
 
     @ui.refreshable_method
@@ -373,7 +386,7 @@ class CardEditor:
         """Save and run buttons."""
         pending = self.card.ai_steps_pending()
         busy = self.running
-        with ui.row().classes("items-center gap-2 no-wrap"):
+        with ui.row().classes("items-center gap-2"):
             browser, device = self.card.uses_browser(), self.card.uses_device()
             if browser or device:
                 # A card that only calls an API has nothing of these to keep.
