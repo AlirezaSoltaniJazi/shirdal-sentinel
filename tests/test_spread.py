@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from sentinel import spread
+from sentinel.cli import main
 from sentinel.config import load_settings
 from sentinel.engine.device import lane_ports
 from sentinel.models import Card, Step, StepType
@@ -151,8 +152,14 @@ class TestPlans:
             )
         (tmp_path / "broken.card.yaml").write_text("name: [", encoding="utf-8")
         (tmp_path / "notes.txt").write_text("", encoding="utf-8")
-        found = spread.cards_in([tmp_path, tmp_path / "a.card.yaml"])
+        missing = tmp_path / "typo.card.yaml"
+        found, unloaded = spread.cards_in([tmp_path, tmp_path / "a.card.yaml", missing])
         assert sorted(card.id for _, card in found) == ["a", "b"]
+        # Not left out: pytest says what is wrong with them, and the run fails.
+        assert sorted(path.name for path in unloaded) == [
+            "broken.card.yaml",
+            "typo.card.yaml",
+        ]
 
 
 class TestRuns:
@@ -189,6 +196,22 @@ class TestRuns:
         assert cards == sorted(job.path.name for job in TestPlans.JOBS)
         assert all(len(done) == 1 for _, done in ran)
 
+    @pytest.mark.parametrize("mode", [SEQUENTIAL, PARALLEL, SPREAD])
+    def test_a_file_that_does_not_load_fails_the_run(
+        self, tmp_path: Path, mode: str
+    ) -> None:
+        lanes = spread.plan(TestPlans.JOBS, [PIXEL, TABLET], mode)
+        ran, launch = self._launch({"broken.card.yaml": 1})
+        broken = [Path("broken.card.yaml")]
+        code = spread.execute(
+            lanes, mode, [], tmp_path, lambda _: None, launch, unloaded=broken
+        )
+        assert code == 1
+        assert ran[0] == (spread.NOT_LOADED, ["broken.card.yaml"])
+        assert sum(1 for label, _ in ran if label == spread.NOT_LOADED) == 1
+        assert "not loaded" in spread.describe(lanes, mode, broken)
+        assert "broken.card.yaml" in spread.describe(lanes, mode, broken)
+
     def test_parallel_gives_each_lane_its_cards_in_one_go(self, tmp_path: Path) -> None:
         lanes = spread.plan(TestPlans.JOBS, [PIXEL, TABLET], PARALLEL)
         ran, launch = self._launch()
@@ -206,3 +229,41 @@ class TestRuns:
             "android:Pixel_9",
         ]
         assert spread.lane_flags(spread.Lane(1, None)) == ["--sentinel-lane", "1"]
+
+
+class TestTheCommand:
+    def _project(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+        monkeypatch.chdir(tmp_path)
+        (tmp_path / "pyproject.toml").write_text(
+            '[tool.sentinel]\ncards_dir = "cards"\n', encoding="utf-8"
+        )
+        cards = tmp_path / "cards"
+        cards.mkdir()
+        return cards
+
+    def test_the_plan_names_a_card_file_that_does_not_load(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        cards = self._project(tmp_path, monkeypatch)
+        (cards / "good.card.yaml").write_text(
+            "name: Good\nsteps:\n- type: navigate\n  text: open x.com\n",
+            encoding="utf-8",
+        )
+        (cards / "broken.card.yaml").write_text("name: [", encoding="utf-8")
+        assert main(["run", "--on", "chromium", "--plan"]) == 0
+        said = capsys.readouterr().out
+        assert "web:chromium" in said and "good" in said
+        assert "not loaded" in said and "broken.card.yaml" in said
+
+    def test_with_no_cards_it_says_so_and_fails_as_pytest_does(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        self._project(tmp_path, monkeypatch)
+        assert main(["run", "--on", "chromium"]) == pytest.ExitCode.NO_TESTS_COLLECTED
+        assert "No cards to run." in capsys.readouterr().out

@@ -125,6 +125,8 @@ def _run_on_several(
     once, or spread between them."""
     from pathlib import Path
 
+    import pytest
+
     from sentinel import devices, spread
     from sentinel.runs import RunStore
 
@@ -142,17 +144,22 @@ def _run_on_several(
     except ValueError as error:
         sys.stderr.write(f"{error}\n")
         return 2
-    cards = spread.cards_in([Path(path) for path in paths])
+    cards, unloaded = spread.cards_in([Path(path) for path in paths])
     durations: dict[str, list[float]] = {}
     for record in RunStore(settings.db_path).recent(limit=2000):
         durations.setdefault(record.card_id, []).append(record.duration_ms / 1000)
     jobs = spread.weights(cards, durations, args.balance)
     lanes = spread.plan(jobs, targets, args.mode)
-    sys.stdout.write(spread.describe(lanes, args.mode) + "\n")
-    if args.plan or not lanes:
+    sys.stdout.write(spread.describe(lanes, args.mode, unloaded) + "\n")
+    if args.plan:
         return 0
+    if not lanes and not unloaded:
+        sys.stdout.write("No cards to run.\n")
+        return int(pytest.ExitCode.NO_TESTS_COLLECTED)  # as pytest says it
     with spread.appium_for(lanes, settings, args.mode):
-        return spread.execute(lanes, args.mode, flags, settings.root, _line)
+        return spread.execute(
+            lanes, args.mode, flags, settings.root, _line, unloaded=unloaded
+        )
 
 
 def _line(line: str) -> None:

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A run on several devices no longer passes when a card file is broken.**
+  `sentinel run --on`, and the panel of the Devices page, left out a card file
+  that did not load, or a path that was not there, and could end with every
+  card passed. Those now go to pytest, which says what is wrong with them,
+  and the run fails, as a run without `--on` does. `--plan` lists them too, and
+  a run with no cards at all says so and fails, as pytest does.
+
 ## [1.31.1] - 2026-12-06
 
 ### Fixed
