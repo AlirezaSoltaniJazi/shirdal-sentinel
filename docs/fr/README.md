@@ -19,6 +19,7 @@ Chaque partie de Sentinel a sa propre page. Les pages pas encore traduites s'ouv
 | [Localisation](localization.md) |
 | [Navigateur, fenêtre et sessions](browsers.md) |
 | [Preuves : captures d'écran, vidéo et journaux](evidence.md) |
+| [Exécuter les fiches en CI](ci.md) |
 | [Paramètres, coût et limites](settings.md) |
 | [Travailler sur Sentinel](../development.md) (en anglais) |
 

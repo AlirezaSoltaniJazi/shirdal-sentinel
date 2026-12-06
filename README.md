@@ -148,6 +148,7 @@ Each part of Sentinel has a page of its own under [`docs/`][docs].
 | [Localization][localization] | Checking a site in several languages |
 | [Browser, window and sessions][browsers] | Which browser, which device, saved profiles |
 | [Evidence: screenshots, video and logs][evidence] | What a run keeps, and choosing it for one run |
+| [Running the cards in CI][ci] | Workflows for GitHub Actions, one for each platform, and the action they use |
 | [Settings, cost and limits][settings] | Where settings live, what a compiled step costs, what Sentinel cannot do |
 | [Working on Sentinel][development] | Versions and releases, the layout of the code, checks before commit and push |
 
@@ -186,5 +187,6 @@ In other languages: [فارسی][docs-fa] · [العربية][docs-ar] · [Portu
 [localization]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/localization.md
 [browsers]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/browsers.md
 [evidence]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/evidence.md
+[ci]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/ci.md
 [settings]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/settings.md
 [development]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/development.md

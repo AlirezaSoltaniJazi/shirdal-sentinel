@@ -1,0 +1,153 @@
+name: Run Sentinel cards
+description: >-
+  Install Sentinel and what one platform needs (a browser, or Appium and its
+  driver), then run the cards of that platform: web, api, android or ios.
+  Android cards also need a running emulator, such as one started by
+  reactivecircus/android-emulator-runner; iOS cards need a macOS runner,
+  where the action boots a simulator itself.
+author: Alireza Soltani
+branding:
+  icon: check-square
+  color: green
+
+inputs:
+  platform:
+    description: "The cards to run, by their platform: web, api, android, ios, or all."
+    default: web
+  cards:
+    description: "The card files or folders to run."
+    default: cards
+  browser:
+    description: "For web cards: the browser (chromium, chrome, firefox, webkit, msedge)."
+    default: chromium
+  simulator:
+    description: "For iOS cards: the simulator to boot, by its name or id. Empty: the newest iPhone."
+    default: ""
+  markers:
+    description: "Only the cards with these tags, as a pytest marker expression such as smoke and not slow."
+    default: ""
+  environment:
+    description: "The environment under Test data whose variables the cards read, such as Staging."
+    default: ""
+  args:
+    description: "More arguments for pytest, such as --sentinel-keep video or -m smoke."
+    default: ""
+  sentinel:
+    description: >-
+      Where Sentinel comes from: empty for the version in the project's uv.lock
+      (or the action's own version when there is none), or a pip requirement
+      such as shirdal-sentinel==1.30.0, or . for the folder checked out.
+    default: ""
+  run:
+    description: "false: only install, and run the cards in a later step (inside an emulator runner, say)."
+    default: "true"
+  python-version:
+    description: "The Python of the environment Sentinel is installed in."
+    default: "3.14"
+
+outputs:
+  bin:
+    description: "The folder of the sentinel and pytest commands."
+    value: ${{ steps.install.outputs.bin }}
+
+runs:
+  using: composite
+  steps:
+    # setup-uv publishes exact tags only, no moving major tag.
+    - uses: astral-sh/setup-uv@v10.4.2
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - id: install
+      name: Install Sentinel
+      shell: bash
+      env:
+        WANTED: ${{ inputs.sentinel }}
+        ACTION_REF: ${{ github.action_ref }}
+      run: |
+        if [ -z "$WANTED" ] && [ -f uv.lock ] && grep -q '^name = "shirdal-sentinel"' uv.lock; then
+          # The project pins Sentinel itself: its own versions, exactly.
+          uv sync --frozen
+          bin="$PWD/.venv/bin"
+        else
+          if [ -z "$WANTED" ]; then
+            # The version of the action, when it is used by a tag such as v1.30.0.
+            case "$ACTION_REF" in
+              v[0-9]*) WANTED="shirdal-sentinel==${ACTION_REF#v}" ;;
+              *) WANTED="shirdal-sentinel" ;;
+            esac
+          fi
+          # The action may run twice in one job (install, then run): the
+          # environment of the first time is used again.
+          uv venv --allow-existing "$RUNNER_TEMP/sentinel"
+          uv pip install --python "$RUNNER_TEMP/sentinel/bin/python" "$WANTED"
+          bin="$RUNNER_TEMP/sentinel/bin"
+        fi
+        echo "$bin" >> "$GITHUB_PATH"
+        echo "bin=$bin" >> "$GITHUB_OUTPUT"
+        "$bin/sentinel" --version
+
+    - name: Install the browser
+      if: inputs.platform == 'web' || inputs.platform == 'all'
+      shell: bash
+      env:
+        BROWSER: ${{ inputs.browser }}
+      run: playwright install --with-deps "$BROWSER"
+
+    - name: Install Appium and its driver
+      if: inputs.platform == 'android' || inputs.platform == 'ios'
+      shell: bash
+      env:
+        PLATFORM: ${{ inputs.platform }}
+      run: |
+        npm install --global appium
+        if [ "$PLATFORM" = ios ]; then
+          appium driver install xcuitest
+        else
+          appium driver install uiautomator2
+        fi
+
+    - name: Boot the simulator
+      if: inputs.platform == 'ios'
+      shell: bash
+      env:
+        SIMULATOR: ${{ inputs.simulator }}
+      run: |
+        if [ -z "$SIMULATOR" ]; then
+          # The newest iPhone of the newest iOS this runner has.
+          SIMULATOR=$(python - <<'PY'
+        from sentinel import devices
+        listing = devices.ios_devices(devices.find_tools())
+        phones = [d for d in listing.devices if d.kind == devices.SIMULATOR and "iPhone" in d.name]
+        print(phones[0].id if phones else "")
+        PY
+          )
+        fi
+        # Started headless: Sentinel finds the simulator that is running.
+        sentinel devices start "$SIMULATOR" --no-window
+        sentinel devices
+
+    - name: Run the cards
+      if: inputs.run == 'true'
+      shell: bash
+      env:
+        PLATFORM: ${{ inputs.platform }}
+        CARDS: ${{ inputs.cards }}
+        BROWSER: ${{ inputs.browser }}
+        SENTINEL_ENV: ${{ inputs.environment }}
+        ARGS: ${{ inputs.args }}
+        MARKERS: ${{ inputs.markers }}
+      run: |
+        wanted="$PLATFORM"
+        [ "$PLATFORM" = all ] && wanted=""
+        if [ -n "$MARKERS" ]; then
+          wanted="${wanted:+$wanted and }($MARKERS)"
+        fi
+        marker=()
+        [ -n "$wanted" ] && marker=(-m "$wanted")
+        browser=()
+        if [ "$PLATFORM" = web ] || [ "$PLATFORM" = all ]; then
+          browser=(--sentinel-browser "$BROWSER")
+        fi
+        # shellcheck disable=SC2086 # ARGS is a list of arguments on purpose
+        pytest $CARDS "${marker[@]}" "${browser[@]}" --sentinel-headless $ARGS

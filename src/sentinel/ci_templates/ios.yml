@@ -1,0 +1,31 @@
+# Runs the iOS cards on a simulator, on pull requests and by hand.
+# Written by 'sentinel ci ios'. Change it as you like: Sentinel does not
+# write over it again.
+#
+# A simulator needs a Mac: the macOS runners have Xcode and its simulators.
+# The runner is named by its version, not macos-latest, so a new image does
+# not change the simulators under the cards by surprise.
+name: Sentinel iOS cards
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: {action}
+        with:
+          platform: ios
+          # The newest iPhone when empty; or a name such as iPhone 16.
+          simulator: ""
+      - name: Keep the runs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sentinel-ios
+          path: .sentinel/runs
+          include-hidden-files: true

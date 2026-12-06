@@ -1,0 +1,31 @@
+# Runs the API cards, on every push and pull request. They need no browser.
+# Written by 'sentinel ci api'. Change it as you like: Sentinel does not
+# write over it again.
+name: Sentinel API cards
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: {action}
+        with:
+          platform: api
+          # environment: Staging
+        # The secrets the cards read, by the names under Test data:
+        # env:
+        #   API_TOKEN: ${{ secrets.API_TOKEN }}
+      - name: Keep the runs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sentinel-api
+          path: .sentinel/runs
+          include-hidden-files: true

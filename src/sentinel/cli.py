@@ -734,6 +734,46 @@ def _add_health(commands: Any) -> None:
     parser.set_defaults(handler=_health)
 
 
+def _ci(args: argparse.Namespace) -> int:
+    from sentinel.ci import action_ref, write_workflows
+
+    settings = load_settings()
+    done = write_workflows(settings.root, args.platform or None, args.force)
+    say = sys.stdout.write
+    for path in done.written:
+        say(f"Written: {path.relative_to(settings.root)}\n")
+    for path in done.kept:
+        say(
+            f"Already there, left as it is: {path.relative_to(settings.root)} "
+            "(--force writes over it)\n"
+        )
+    say(
+        f"They run the cards with the action {action_ref()}. Commit them, and "
+        "add the secrets the cards read under the repository's Settings, "
+        "Secrets and variables, Actions.\n"
+    )
+    return 0
+
+
+def _add_ci(commands: Any) -> None:
+    """The ``ci`` command: workflows that run the cards on GitHub Actions."""
+    parser = commands.add_parser(
+        "ci",
+        help="Write GitHub Actions workflows that run the cards: web, api, "
+        "android, ios",
+    )
+    parser.add_argument(
+        "platform",
+        nargs="*",
+        choices=("web", "api", "android", "ios"),
+        help="Only these (default: all four)",
+    )
+    parser.add_argument(
+        "--force", action="store_true", help="Write over workflows already there"
+    )
+    parser.set_defaults(handler=_ci)
+
+
 def _add_devices(commands: Any) -> None:
     """The ``devices`` command: list, start and stop emulators and simulators."""
     parser = commands.add_parser(
@@ -880,6 +920,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     _add_init(commands)
     _add_devices(commands)
+    _add_ci(commands)
     ui = commands.add_parser("ui", help="Start the web app")
     ui.add_argument("--host", default="127.0.0.1")
     ui.add_argument("--port", type=int, default=8080)

@@ -19,6 +19,7 @@ Každá část Sentinelu má vlastní stránku. Stránky, které ještě nejsou 
 | [Lokalizace](localization.md) |
 | [Prohlížeč, okno a relace](browsers.md) |
 | [Důkazy: snímky obrazovky, video a logy](evidence.md) |
+| [Spouštění karet v CI](ci.md) |
 | [Nastavení, náklady a omezení](settings.md) |
 | [Práce na Sentinelu](../development.md) (anglicky) |
 
