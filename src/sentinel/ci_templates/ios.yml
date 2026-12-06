@@ -20,6 +20,7 @@ jobs:
       - uses: {action}
         with:
           platform: ios
+          cards: {cards}
           # The newest iPhone when empty; or a name such as iPhone 16.
           simulator: ""
       - name: Keep the runs

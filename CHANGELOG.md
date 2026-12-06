@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`sentinel ci` runs the project's own cards folder.** The workflows it wrote
+  always ran `cards`, so a project whose settings name another folder, such as
+  `cards_dir = "tests/e2e"`, got workflows that failed. They now run the folder
+  the settings name.
+
 ## [1.32.0] - 2026-12-06
 
 ### Changed

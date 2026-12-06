@@ -23,6 +23,7 @@ jobs:
       - uses: {action}
         with:
           platform: web
+          cards: {cards}
           browser: ${{ matrix.browser }}
           # environment: Staging
         # The secrets the cards read, by the names under Test data:

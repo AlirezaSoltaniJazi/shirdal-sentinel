@@ -98,6 +98,31 @@ def test_the_command(
     assert "left as it is" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize("platform", ci.PLATFORMS)
+def test_a_workflow_runs_the_cards_folder_it_is_given(platform: str) -> None:
+    text = ci.workflow(platform, "1.31.0", "e2e/cards")
+    assert "{cards}" not in text
+    if platform == "android":
+        # Inside the emulator's step: pytest itself, on that folder.
+        assert "script: pytest e2e/cards -m android --sentinel-headless" in text
+    else:
+        assert _steps_of_the_action(text)[0]["with"]["cards"] == "e2e/cards"
+
+
+def test_the_command_writes_the_cards_folder_of_the_settings(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "pyproject.toml").write_text(
+        '[tool.sentinel]\ncards_dir = "e2e/cards"\n', encoding="utf-8"
+    )
+    monkeypatch.chdir(tmp_path)
+    assert main(["ci"]) == 0
+    folder = tmp_path / ".github" / "workflows"
+    for platform in ci.PLATFORMS:
+        text = (folder / f"sentinel-{platform}.yml").read_text(encoding="utf-8")
+        assert "e2e/cards" in text and " cards -m" not in text, platform
+
+
 def test_the_docs_use_the_action_at_a_version_that_has_it() -> None:
     # A version from before the action, or one not released yet, is a tag
     # GitHub cannot find the action in: a workflow copied from the docs fails.

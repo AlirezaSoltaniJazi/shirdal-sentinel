@@ -36,7 +36,7 @@ inputs:
     description: >-
       Where Sentinel comes from: empty for the version in the project's uv.lock
       (or the action's own version when there is none), or a pip requirement
-      such as shirdal-sentinel==1.30.0, or . for the folder checked out.
+      such as shirdal-sentinel==1.31.0, or . for the folder checked out.
     default: ""
   run:
     description: "false: only install, and run the cards in a later step (inside an emulator runner, say)."
@@ -71,7 +71,7 @@ runs:
           bin="$PWD/.venv/bin"
         else
           if [ -z "$WANTED" ]; then
-            # The version of the action, when it is used by a tag such as v1.30.0.
+            # The version of the action, when it is used by a tag such as v1.31.0.
             case "$ACTION_REF" in
               v[0-9]*) WANTED="shirdal-sentinel==${ACTION_REF#v}" ;;
               *) WANTED="shirdal-sentinel" ;;
