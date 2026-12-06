@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.32.3] - 2026-12-06
+
 ### Fixed
 
 - **A card's page shows its whole name and every button.** The name now has a
