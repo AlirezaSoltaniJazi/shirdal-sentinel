@@ -1357,5 +1357,6 @@
  "Target languages": "Målspråk",
  "The language the page was written in. A text that reads the same in a target language counts as not translated.": "Språket siden ble skrevet på. En tekst som lyder likt på et målspråk, regnes som ikke oversatt.",
  "The languages the page is translated into. Search the list, or type a code that is not on it and press Enter.": "Språkene siden er oversatt til. Søk i listen, eller skriv en kode som ikke står der, og trykk Enter.",
- "Type the address of a web page, such as https://example.com.": "Skriv adressen til en nettside, for eksempel https://example.com."
+ "Type the address of a web page, such as https://example.com.": "Skriv adressen til en nettside, for eksempel https://example.com.",
+ "The browser did not open.": "Nettleseren ble ikke åpnet."
 }

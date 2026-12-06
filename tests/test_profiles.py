@@ -1,6 +1,8 @@
 """Saved profiles: a fixed id on disk, a name and start page that can change."""
 
+import asyncio
 import json
+import sys
 from pathlib import Path
 
 from sentinel.config import Settings
@@ -14,6 +16,7 @@ from sentinel.profiles import (
     profile_dir,
     update_profile,
 )
+from sentinel.ui.pages.profiles import launch_problem, start_browser
 
 
 class TestCreate:
@@ -144,3 +147,45 @@ class TestDelete:
         assert not delete_profile(settings, "missing")
         assert delete_profile(settings, profile.id)
         assert list_profiles(settings) == [] and outside.is_file()
+
+
+def _started(script: str, within: float) -> tuple[int | None, str | None]:
+    """How a browser that runs ``script`` is reported after ``within`` seconds."""
+
+    async def start() -> tuple[int | None, str | None]:
+        command = [sys.executable, "-c", script]
+        process, problem = await start_browser(command, Path.cwd(), within)
+        code = process.returncode
+        if code is None:
+            process.kill()
+            await process.wait()
+        return code, problem
+
+    return asyncio.run(start())
+
+
+class TestOpeningABrowser:
+    def test_a_browser_that_is_not_installed_says_why(self) -> None:
+        script = (
+            "import sys; print('starting', file=sys.stderr); "
+            "print('Google Chrome is not installed. Run: uv run playwright "
+            "install chrome', file=sys.stderr); sys.exit(1)"
+        )
+        code, problem = _started(script, 10.0)
+        assert code == 1
+        assert problem == (
+            "Google Chrome is not installed. Run: uv run playwright install chrome"
+        )
+
+    def test_a_browser_still_open_is_not_a_problem(self) -> None:
+        code, problem = _started("import time; time.sleep(30)", 0.5)
+        assert code is None and problem is None
+
+    def test_a_window_closed_at_once_is_not_a_problem(self) -> None:
+        assert _started("pass", 10.0) == (0, None)
+
+    def test_a_failure_without_a_message_is_still_a_failure(self) -> None:
+        assert launch_problem(2, ["", "  "]) == ""
+        assert launch_problem(1, ["first", "last  "]) == "last"
+        assert launch_problem(0, ["noise"]) is None
+        assert launch_problem(None, []) is None

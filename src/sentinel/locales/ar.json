@@ -1357,5 +1357,6 @@
  "Target languages": "اللغات الهدف",
  "The language the page was written in. A text that reads the same in a target language counts as not translated.": "اللغة التي كُتبت بها الصفحة. النص الذي يُقرأ كما هو في لغة هدف يُعدّ غير مترجم.",
  "The languages the page is translated into. Search the list, or type a code that is not on it and press Enter.": "اللغات المترجمة إليها الصفحة. ابحث في القائمة، أو اكتب رمزًا غير موجود فيها واضغط Enter.",
- "Type the address of a web page, such as https://example.com.": "اكتب عنوان صفحة ويب، مثل https://example.com."
+ "Type the address of a web page, such as https://example.com.": "اكتب عنوان صفحة ويب، مثل https://example.com.",
+ "The browser did not open.": "لم يُفتح المتصفح."
 }

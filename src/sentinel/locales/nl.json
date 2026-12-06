@@ -1357,5 +1357,6 @@
  "Target languages": "Doeltalen",
  "The language the page was written in. A text that reads the same in a target language counts as not translated.": "De taal waarin de pagina geschreven is. Een tekst die in een doeltaal hetzelfde leest, telt als niet vertaald.",
  "The languages the page is translated into. Search the list, or type a code that is not on it and press Enter.": "De talen waarin de pagina vertaald is. Doorzoek de lijst, of typ een code die er niet in staat en druk op Enter.",
- "Type the address of a web page, such as https://example.com.": "Typ het adres van een webpagina, zoals https://example.com."
+ "Type the address of a web page, such as https://example.com.": "Typ het adres van een webpagina, zoals https://example.com.",
+ "The browser did not open.": "De browser is niet geopend."
 }

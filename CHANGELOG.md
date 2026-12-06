@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Open browser on the Profiles page now says when the browser could not
+  open.** It used to say "Browser opened" every time, even when the browser
+  chosen in Settings, such as Google Chrome, was not installed, and then
+  nothing opened. The page now waits a few seconds for the browser. If it
+  fails, a red notice says why and how to fix it, for example the command
+  that installs the browser, and stays until you close it. "Browser opened"
+  shows only when the browser is really open.
+- The **Close** button of a notice is now in the notice's text colour, so it
+  can be read on a red or yellow notice.
+
 ## [1.35.0] - 2026-12-06
 
 ### Added

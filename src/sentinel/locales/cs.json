@@ -1357,5 +1357,6 @@
  "Target languages": "Cílové jazyky",
  "The language the page was written in. A text that reads the same in a target language counts as not translated.": "Jazyk, ve kterém byla stránka napsána. Text, který v cílovém jazyce zní stejně, se počítá jako nepřeložený.",
  "The languages the page is translated into. Search the list, or type a code that is not on it and press Enter.": "Jazyky, do kterých je stránka přeložená. Prohledejte seznam, nebo napište kód, který v něm není, a stiskněte Enter.",
- "Type the address of a web page, such as https://example.com.": "Napište adresu webové stránky, například https://example.com."
+ "Type the address of a web page, such as https://example.com.": "Napište adresu webové stránky, například https://example.com.",
+ "The browser did not open.": "Prohlížeč se neotevřel."
 }
