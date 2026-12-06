@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.34.0] - 2026-12-06
+
 ### Changed
 
 - **Test distribution has a page of its own, and a card runs on several
