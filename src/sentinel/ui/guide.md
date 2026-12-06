@@ -207,9 +207,16 @@ computer, and the Android phones that are plugged in, the running ones first.
 
 - **Start** switches a device on. The arrow next to it starts it without its
   window. **Stop** switches it off.
+  It shows as **Stopping** until it is off.
 - **Use for runs** makes the runs of that platform use the device. A run
   starts the device it names when it is off, and leaves it running.
 - With no device chosen, a run uses the one that is running.
+
+**Run cards on several devices**, at the foot of the page, runs cards on the
+devices and browsers you pick, at the same time. **Sequential** runs every card
+on each one, one after another; **Parallel** runs every card on each one, all at
+once; **Spread** shares the cards out, so each card runs once and the run ends
+sooner. **Show the plan** says which device would run which card.
 
 From the command line: `sentinel devices`, `sentinel devices start <name>` and
 `sentinel devices stop <name>`.
@@ -814,6 +821,8 @@ demo app that comes with Sentinel and runs against it.
 | `uv run sentinel run my-card --accessibility wcag21aa` | Runs with accessibility scans |
 | `uv run sentinel run --env UAT` | Runs with the variables of the UAT environment |
 | `uv run sentinel run my-card --keep video,network,console` | Runs and keeps a video, the network log and the console |
+| `uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread` | Runs the cards on two devices at once, each card once |
+| `uv run sentinel ci` | Writes GitHub Actions workflows that run the cards in CI |
 | `uv run sentinel record "Name" --url example.com` | Records a flow as a new card |
 | `uv run sentinel check` | Checks card files without running them |
 | `uv run sentinel health` | Says what each platform needs on this computer, and what is missing |

@@ -233,10 +233,19 @@ Computers und die angeschlossenen Android-Smartphones auf, die laufenden zuerst.
 
 - **Starten** schaltet ein Gerät ein. Der Pfeil daneben startet es ohne sein
   Fenster. **Stopp** schaltet es aus.
+  Bis es aus ist, zeigt es **Wird beendet**.
 - **Für Läufe verwenden** lässt die Läufe dieser Plattform das Gerät
   verwenden. Ein Lauf startet das genannte Gerät, wenn es aus ist, und lässt es
   laufen.
 - Ist kein Gerät gewählt, nutzt ein Lauf das laufende.
+
+**Karten auf mehreren Geräten ausführen**, unten auf der Seite, führt Karten
+gleichzeitig auf den Geräten und Browsern aus, die Sie wählen. **Nacheinander**
+führt jede Karte auf jedem Gerät aus, ein Gerät nach dem anderen; **Parallel**
+führt jede Karte auf jedem Gerät aus, auf allen zugleich; **Verteilt** teilt die
+Karten zwischen den Geräten auf, sodass jede Karte einmal läuft und der Lauf
+früher endet. **Plan anzeigen** sagt, welches Gerät welche Karte ausführen
+würde.
 
 Über die Kommandozeile: `sentinel devices`, `sentinel devices start <name>` und
 `sentinel devices stop <name>`.
@@ -907,6 +916,8 @@ Sie installiert die Demo-App, die mit Sentinel kommt, und läuft gegen sie.
 | `uv run sentinel run my-card --accessibility wcag21aa` | Läuft mit Barrierefreiheitsprüfungen |
 | `uv run sentinel run --env UAT` | Läuft mit den Variablen der Umgebung UAT |
 | `uv run sentinel run my-card --keep video,network,console` | Läuft und behält ein Video, das Netzwerkprotokoll und die Konsole |
+| `uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread` | Führt die Karten auf zwei Geräten zugleich aus, jede Karte einmal |
+| `uv run sentinel ci` | Schreibt GitHub-Actions-Workflows, die die Karten in der CI ausführen |
 | `uv run sentinel record "Name" --url example.com` | Nimmt einen Ablauf als neue Karte auf |
 | `uv run sentinel check` | Prüft Kartendateien, ohne sie auszuführen |
 | `uv run sentinel health` | Sagt, was jede Plattform auf diesem Computer braucht und was fehlt |

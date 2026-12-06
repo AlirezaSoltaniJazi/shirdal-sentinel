@@ -208,9 +208,17 @@ počítači a připojené telefony s Androidem, běžící nahoře.
 
 - **Spustit** zapne zařízení. Šipka vedle něj ho spustí bez okna. **Zastavit**
   ho vypne.
+  Dokud se nevypne, ukazuje se jako **Vypíná se**.
 - **Používat pro běhy** nechá běhy dané platformy používat toto zařízení. Běh
   spustí zařízení, které jmenuje, když je vypnuté, a nechá ho zapnuté.
 - Když není vybráno žádné zařízení, běh použije to, které běží.
+
+**Spustit karty na více zařízeních**, dole na stránce, spustí karty na
+zařízeních a prohlížečích, které vyberete, najednou. **Postupně** spustí každou
+kartu na každém z nich, jedno po druhém; **Souběžně** spustí každou kartu na
+každém z nich, na všech naráz; **Rozdělit** rozdělí karty mezi ně, takže každá
+karta běží jednou a běh skončí dřív. **Ukázat plán** řekne, které zařízení by
+spustilo kterou kartu.
 
 Z příkazové řádky: `sentinel devices`, `sentinel devices start <name>` a
 `sentinel devices stop <name>`.
@@ -820,6 +828,8 @@ nainstaluje ukázkovou aplikaci dodávanou se Sentinelem a běží proti ní.
 | `uv run sentinel run my-card --accessibility wcag21aa` | Spustí s kontrolami přístupnosti |
 | `uv run sentinel run --env UAT` | Spustí s proměnnými prostředí UAT |
 | `uv run sentinel run my-card --keep video,network,console` | Spustí a ponechá video, síťový protokol a konzoli |
+| `uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread` | Spustí karty na dvou zařízeních naráz, každou kartu jednou |
+| `uv run sentinel ci` | Zapíše workflow GitHub Actions, které spouštějí karty v CI |
 | `uv run sentinel record "Name" --url example.com` | Nahraje postup jako novou kartu |
 | `uv run sentinel check` | Zkontroluje soubory karet bez jejich spuštění |
 | `uv run sentinel health` | Řekne, co každá platforma potřebuje na tomto počítači a co chybí |

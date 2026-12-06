@@ -25,7 +25,7 @@ Jokainen työnkulku käyttää Sentinelin repositorion toimintoa siinä versioss
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
+- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.31.0
   with:
     platform: web            # web, api, android, ios or all
     browser: firefox
@@ -42,7 +42,7 @@ Jokainen työnkulku käyttää Sentinelin repositorion toimintoa siinä versioss
 | `markers` | ei mitään | Vain kortit, joilla on nämä tunnisteet, kuten `smoke and not slow` |
 | `environment` | oletusympäristö | Ympäristö, jonka muuttujia kortit lukevat |
 | `args` | ei mitään | Lisää pytestille, kuten `--sentinel-keep video` |
-| `sentinel` | projektin oma | Mistä Sentinel tulee: versio projektin tiedostossa `uv.lock`, muuten toiminnon oma; tai vaatimus kuten `shirdal-sentinel==1.30.0` |
+| `sentinel` | projektin oma | Mistä Sentinel tulee: versio projektin tiedostossa `uv.lock`, muuten toiminnon oma; tai vaatimus kuten `shirdal-sentinel==1.31.0` |
 | `run` | `true` | `false` vain asentaa, kortteja varten, jotka ajetaan myöhemmässä vaiheessa |
 
 Android-kortit ajetaan emulaattorin vaiheen sisällä. Siksi Android-työnkulku kutsuu toimintoa asetuksella `run: "false"` ja ajaa sitten pytestin toiminnossa
@@ -53,7 +53,7 @@ Android-kortit ajetaan emulaattorin vaiheen sisällä. Siksi Android-työnkulku 
 Salaisuus, jota kortit lukevat, tulee työlle samannimisenä ympäristömuuttujana. Lisää se repositoriossa kohdassa **Settings**, **Secrets and variables**, **Actions** ja anna se vaiheelle:
 
 ```yaml
-- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
+- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.31.0
   with:
     platform: api
   env:

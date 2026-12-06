@@ -226,10 +226,18 @@ ordenador, y los teléfonos Android conectados, primero los que están en marcha
 
 - **Arrancar** enciende un dispositivo. La flecha de al lado lo arranca sin su
   ventana. **Detener** lo apaga.
+  Hasta que se apaga, aparece como **Apagando**.
 - **Usar para ejecuciones** hace que las ejecuciones de esa plataforma usen el
   dispositivo. Una ejecución arranca el dispositivo que indica cuando está
   apagado, y lo deja encendido.
 - Si no hay ningún dispositivo elegido, una ejecución usa el que está en marcha.
+
+**Ejecutar tarjetas en varios dispositivos**, al pie de la página, ejecuta
+tarjetas en los dispositivos y navegadores que elijas, a la vez. **Secuencial**
+ejecuta cada tarjeta en cada uno, uno tras otro; **Paralelo** ejecuta cada
+tarjeta en cada uno, todos a la vez; **Repartido** reparte las tarjetas entre
+ellos, de modo que cada tarjeta se ejecuta una vez y la ejecución acaba antes.
+**Mostrar el plan** dice qué dispositivo ejecutaría cada tarjeta.
 
 Desde la línea de comandos: `sentinel devices`, `sentinel devices start <name>`
 y `sentinel devices stop <name>`.
@@ -868,6 +876,8 @@ instala la app de demostración que viene con Sentinel y se ejecuta contra ella.
 | `uv run sentinel run my-card --accessibility wcag21aa` | Ejecuta con análisis de accesibilidad |
 | `uv run sentinel run --env UAT` | Ejecuta con las variables del entorno UAT |
 | `uv run sentinel run my-card --keep video,network,console` | Ejecuta y guarda un vídeo, el registro de red y la consola |
+| `uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread` | Ejecuta las tarjetas en dos dispositivos a la vez, cada tarjeta una vez |
+| `uv run sentinel ci` | Escribe flujos de trabajo de GitHub Actions que ejecutan las tarjetas en la CI |
 | `uv run sentinel record "Name" --url example.com` | Graba un flujo como una tarjeta nueva |
 | `uv run sentinel check` | Comprueba los archivos de tarjetas sin ejecutarlos |
 | `uv run sentinel health` | Dice qué necesita cada plataforma en este ordenador, y qué falta |

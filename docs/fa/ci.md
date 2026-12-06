@@ -25,7 +25,7 @@ uv run sentinel ci android --force  # write over the one that is there
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
+- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.31.0
   with:
     platform: web            # web, api, android, ios or all
     browser: firefox
@@ -42,7 +42,7 @@ uv run sentinel ci android --force  # write over the one that is there
 | `markers` | هیچ | فقط کارت‌هایی با این برچسب‌ها، مانند `smoke and not slow` |
 | `environment` | محیط پیش‌فرض | محیطی که کارت‌ها متغیرهایش را می‌خوانند |
 | `args` | هیچ | آرگومان‌های بیشتر برای pytest، مانند `--sentinel-keep video` |
-| `sentinel` | مال پروژه | Sentinel از کجا می‌آید: نسخهٔ فایل `uv.lock` پروژه، وگرنه نسخهٔ خود اکشن؛ یا یک نیازمندی مانند `shirdal-sentinel==1.30.0` |
+| `sentinel` | مال پروژه | Sentinel از کجا می‌آید: نسخهٔ فایل `uv.lock` پروژه، وگرنه نسخهٔ خود اکشن؛ یا یک نیازمندی مانند `shirdal-sentinel==1.31.0` |
 | `run` | `true` | `false` فقط نصب می‌کند، برای کارت‌هایی که در گامی بعدی اجرا می‌شوند |
 
 کارت‌های Android درون گام شبیه‌ساز اجرا می‌شوند. برای همین گردش‌کار Android اکشن را با `run: "false"` فرا می‌خواند و سپس pytest را اجرا می‌کند در
@@ -53,7 +53,7 @@ uv run sentinel ci android --force  # write over the one that is there
 رازی که کارت‌ها می‌خوانند به‌صورت یک متغیر محیطی با همان نام به job می‌رسد. آن را در مخزن زیر **Settings**، **Secrets and variables**، **Actions** اضافه کنید و به گام بدهید:
 
 ```yaml
-- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
+- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.31.0
   with:
     platform: api
   env:

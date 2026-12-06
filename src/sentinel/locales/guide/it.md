@@ -225,10 +225,18 @@ questo computer, e i telefoni Android collegati, prima quelli in esecuzione.
 
 - **Avvia** accende un dispositivo. La freccia accanto lo avvia senza la sua
   finestra. **Ferma** lo spegne.
+  Finché non è spento, appare come **Arresto in corso**.
 - **Usa per le esecuzioni** fa usare il dispositivo alle esecuzioni di quella
   piattaforma. Un'esecuzione avvia il dispositivo che indica quando è spento, e
   lo lascia acceso.
 - Se non è scelto alcun dispositivo, un'esecuzione usa quello in esecuzione.
+
+**Esegui le schede su più dispositivi**, in fondo alla pagina, esegue le schede
+sui dispositivi e i browser che scegli, nello stesso momento. **Sequenziale**
+esegue ogni scheda su ciascuno, uno dopo l'altro; **Parallelo** esegue ogni
+scheda su ciascuno, tutti insieme; **Distribuito** divide le schede tra loro,
+così ogni scheda gira una volta e l'esecuzione finisce prima. **Mostra il
+piano** dice quale dispositivo eseguirebbe quale scheda.
 
 Dalla riga di comando: `sentinel devices`, `sentinel devices start <name>` e
 `sentinel devices stop <name>`.
@@ -863,6 +871,8 @@ installa l'app demo fornita con Sentinel e la esegue.
 | `uv run sentinel run my-card --accessibility wcag21aa` | Esegue con le analisi di accessibilità |
 | `uv run sentinel run --env UAT` | Esegue con le variabili dell'ambiente UAT |
 | `uv run sentinel run my-card --keep video,network,console` | Esegue e conserva un video, il log di rete e la console |
+| `uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread` | Esegue le schede su due dispositivi insieme, ogni scheda una volta |
+| `uv run sentinel ci` | Scrive i workflow di GitHub Actions che eseguono le schede nella CI |
 | `uv run sentinel record "Name" --url example.com` | Registra un flusso come nuova scheda |
 | `uv run sentinel check` | Controlla i file delle schede senza eseguirli |
 | `uv run sentinel health` | Dice di cosa ha bisogno ogni piattaforma su questo computer, e cosa manca |

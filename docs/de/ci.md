@@ -25,7 +25,7 @@ Jeder Workflow nutzt die Action aus dem Repository von Sentinel, in der Version,
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
+- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.31.0
   with:
     platform: web            # web, api, android, ios or all
     browser: firefox
@@ -42,7 +42,7 @@ Jeder Workflow nutzt die Action aus dem Repository von Sentinel, in der Version,
 | `markers` | keine | Nur die Karten mit diesen Tags, etwa `smoke and not slow` |
 | `environment` | die Standardumgebung | Die Umgebung, deren Variablen die Karten lesen |
 | `args` | keine | Mehr für pytest, etwa `--sentinel-keep video` |
-| `sentinel` | die des Projekts | Woher Sentinel kommt: die Version in der Datei `uv.lock` des Projekts, sonst die der Action; oder eine Anforderung wie `shirdal-sentinel==1.30.0` |
+| `sentinel` | die des Projekts | Woher Sentinel kommt: die Version in der Datei `uv.lock` des Projekts, sonst die der Action; oder eine Anforderung wie `shirdal-sentinel==1.31.0` |
 | `run` | `true` | `false` installiert nur, für Karten, die in einem späteren Schritt laufen |
 
 Android-Karten laufen im Schritt des Emulators. Deshalb ruft der Android-Workflow die Action mit `run: "false"` auf und führt dann pytest aus in
@@ -53,7 +53,7 @@ Android-Karten laufen im Schritt des Emulators. Deshalb ruft der Android-Workflo
 Ein Geheimnis, das die Karten lesen, erreicht den Job als Umgebungsvariable mit demselben Namen. Legen Sie es im Repository unter **Settings**, **Secrets and variables**, **Actions** an und geben Sie es an den Schritt weiter:
 
 ```yaml
-- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
+- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.31.0
   with:
     platform: api
   env:

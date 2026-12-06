@@ -25,7 +25,7 @@ Varje arbetsflöde använder åtgärden från Sentinels repository, i den versio
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
+- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.31.0
   with:
     platform: web            # web, api, android, ios or all
     browser: firefox
@@ -42,7 +42,7 @@ Varje arbetsflöde använder åtgärden från Sentinels repository, i den versio
 | `markers` | inga | Bara korten med de här taggarna, till exempel `smoke and not slow` |
 | `environment` | standardmiljön | Miljön vars variabler korten läser |
 | `args` | inga | Mer till pytest, till exempel `--sentinel-keep video` |
-| `sentinel` | projektets | Var Sentinel kommer ifrån: versionen i projektets `uv.lock`, annars åtgärdens egen; eller ett krav som `shirdal-sentinel==1.30.0` |
+| `sentinel` | projektets | Var Sentinel kommer ifrån: versionen i projektets `uv.lock`, annars åtgärdens egen; eller ett krav som `shirdal-sentinel==1.31.0` |
 | `run` | `true` | `false` installerar bara, för kort som körs i ett senare steg |
 
 Android-kort körs inuti emulatorns steg. Därför anropar Android-arbetsflödet åtgärden med `run: "false"`, och kör sedan pytest i
@@ -53,7 +53,7 @@ Android-kort körs inuti emulatorns steg. Därför anropar Android-arbetsflödet
 En hemlighet som korten läser når jobbet som en miljövariabel med samma namn. Lägg till den i repositoryt under **Settings**, **Secrets and variables**, **Actions**, och ge den till steget:
 
 ```yaml
-- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
+- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.31.0
   with:
     platform: api
   env:

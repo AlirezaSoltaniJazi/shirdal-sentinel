@@ -232,10 +232,19 @@ premier.
 
 - **Démarrer** allume un appareil. La flèche à côté le démarre sans sa fenêtre.
   **Arrêter** l'éteint.
+  Tant qu'il n'est pas éteint, il s'affiche comme **Arrêt en cours**.
 - **Utiliser pour les exécutions** fait utiliser l'appareil par les exécutions
   de cette plateforme. Une exécution démarre l'appareil qu'elle nomme s'il est
   éteint, et le laisse allumé.
 - Si aucun appareil n'est choisi, une exécution utilise celui qui tourne.
+
+**Exécuter des cartes sur plusieurs appareils**, en bas de la page, exécute des
+cartes sur les appareils et navigateurs que vous choisissez, en même temps.
+**Séquentiel** exécute chaque carte sur chacun, l'un après l'autre ;
+**Parallèle** exécute chaque carte sur chacun, tous à la fois ; **Réparti**
+partage les cartes entre eux, pour que chaque carte s'exécute une fois et que
+l'exécution finisse plus tôt. **Afficher le plan** indique quel appareil
+exécuterait quelle carte.
 
 En ligne de commande : `sentinel devices`, `sentinel devices start <name>` et
 `sentinel devices stop <name>`.
@@ -890,6 +899,8 @@ installe l'app de démonstration fournie avec Sentinel et s'exécute dessus.
 | `uv run sentinel run my-card --accessibility wcag21aa` | Exécute avec des analyses d'accessibilité |
 | `uv run sentinel run --env UAT` | Exécute avec les variables de l'environnement UAT |
 | `uv run sentinel run my-card --keep video,network,console` | Exécute et garde une vidéo, le journal réseau et la console |
+| `uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread` | Exécute les cartes sur deux appareils à la fois, chaque carte une fois |
+| `uv run sentinel ci` | Écrit les workflows GitHub Actions qui exécutent les cartes en CI |
 | `uv run sentinel record "Name" --url example.com` | Enregistre un parcours comme nouvelle fiche |
 | `uv run sentinel check` | Vérifie les fichiers de fiches sans les exécuter |
 | `uv run sentinel health` | Dit ce dont chaque plateforme a besoin sur cet ordinateur, et ce qui manque |

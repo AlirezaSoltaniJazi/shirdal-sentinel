@@ -1,5 +1,6 @@
 """The workflows 'sentinel ci' writes, and the action they use."""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -7,9 +8,12 @@ import yaml
 
 from sentinel import ci
 from sentinel.cli import main
+from sentinel.system_info import sentinel_version
 
 ROOT = Path(__file__).resolve().parents[1]
 ACTION = yaml.safe_load((ROOT / "action.yml").read_text(encoding="utf-8"))
+# The first release whose tag has action.yml: an older tag has no action.
+FIRST_WITH_THE_ACTION = (1, 31, 0)
 
 
 def _steps_of_the_action(text: str) -> list[dict]:  # type: ignore[type-arg]
@@ -92,3 +96,27 @@ def test_the_command(
     assert ci.action_ref() in said
     assert main(["ci", "api"]) == 0
     assert "left as it is" in capsys.readouterr().out
+
+
+def test_the_docs_use_the_action_at_a_version_that_has_it() -> None:
+    # A version from before the action, or one not released yet, is a tag
+    # GitHub cannot find the action in: a workflow copied from the docs fails.
+    pages = [ROOT / "README.md", *sorted((ROOT / "docs").rglob("*.md"))]
+    cited = {
+        (page.relative_to(ROOT).as_posix(), version)
+        for page in pages
+        for version in re.findall(
+            r"uses: *" + re.escape(ci.REPOSITORY) + r"@v(\d+\.\d+\.\d+)",
+            page.read_text(encoding="utf-8"),
+        )
+    }
+    assert cited, "the docs show how to use the action"
+    this = tuple(int(part) for part in sentinel_version().split(".")[:3])
+    wrong = [
+        (page, version)
+        for page, version in cited
+        if not FIRST_WITH_THE_ACTION
+        <= tuple(int(part) for part in version.split("."))
+        <= this
+    ]
+    assert not wrong, wrong
