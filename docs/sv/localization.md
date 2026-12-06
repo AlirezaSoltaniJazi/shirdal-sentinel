@@ -110,3 +110,13 @@ Unicode CLDR-data), och hålls inte här i en tabell.
 
 `cards/localization-demo.card.yaml` körs på en demosida vars tyska version har
 ett fel av varje sort.
+
+## En sida, utan kort
+
+**Lokalisering**, under **Kontroller** i menyn, kontrollerar en webbsida utan
+kort. Välj **Huvudspråk**, språket sidan skrevs på, och ett eller flera
+**Målspråk**. **Var appen förvarar sitt språk** och **Värdeformat** fungerar
+som i ett korts inställningar. **Kontrollera sidan** öppnar sidan på
+huvudspråket och sedan på varje målspråk, vart och ett i en ny webbläsare, och
+listar problemen språk för språk. **Behåll som kort** sparar kontrollen som
+ett kort med dessa språk, för att köra den igen eller i CI.

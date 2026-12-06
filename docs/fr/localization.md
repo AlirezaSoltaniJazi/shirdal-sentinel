@@ -117,3 +117,15 @@ dans un tableau.
 
 `cards/localization-demo.card.yaml` s'exécute sur une page de démonstration
 dont la version allemande a un défaut de chaque sorte.
+
+## Une page, sans fiche
+
+**Localisation**, sous **Vérifications** dans le menu, vérifie une page web
+sans fiche. Choisissez sa **Langue principale**, celle dans laquelle la page a
+été écrite, et une ou plusieurs **Langues cibles**.
+**Où l'app garde sa langue** et **Format de la valeur** fonctionnent comme
+dans les réglages d'une fiche. **Vérifier la page** ouvre la page dans la
+langue principale puis dans chaque langue cible, chacune dans un navigateur
+neuf, et liste les problèmes langue par langue. **Garder comme fiche**
+enregistre la vérification comme fiche avec ces langues, pour l'exécuter à
+nouveau ou en CI.

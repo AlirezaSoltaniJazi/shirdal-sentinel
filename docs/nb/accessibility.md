@@ -82,6 +82,16 @@ uv run pytest cards --sentinel-accessibility wcag21aaa
 Hvert brudd rapporteres med alvorlighetsgrad, elementene det gjelder og en
 lenke til rettelsen.
 
+## Én side, uten kort
+
+**Tilgjengelighet**, under **Sjekker** i menyen, skanner én nettside uten
+kort. Skriv adressen, velg **Nettleserøkt** (en ren økt, eller en lagret
+profil for å nå en side bak en innlogging) og **Standard og nivå**, og trykk
+**Sjekk siden**. Siden åpnes i nettleseren et kort kjører i, ute av syne med
+mindre **Vis vinduet** er på, og problemene listes som i rapporten fra en
+kjøring. **Behold som kort** lagrer sjekken som et kort med ett Naviger-steg
+og skanningen slått på, for å kjøre den igjen eller i CI.
+
 ## Selve nettappen
 
 Sentinels sider holdes til det den sjekker på andre nettsteder. En test

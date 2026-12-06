@@ -115,3 +115,14 @@ bijgehouden.
 
 `cards/localization-demo.card.yaml` draait op een demopagina waarvan de Duitse
 versie van elke soort één fout heeft.
+
+## Eén pagina, zonder kaart
+
+**Lokalisatie**, onder **Controles** in het menu, controleert één webpagina
+zonder kaart. Kies de **Hoofdtaal**, de taal waarin de pagina geschreven is,
+en een of meer **Doeltalen**. **Waar de app zijn taal bewaart** en
+**Opmaak van de waarde** werken zoals in de instellingen van een kaart.
+**Pagina controleren** opent de pagina in de hoofdtaal en daarna in elke
+doeltaal, elk in een nieuwe browser, en zet de problemen taal voor taal op een
+rij. **Bewaren als kaart** bewaart de controle als kaart met deze talen, om
+hem opnieuw of in CI te draaien.

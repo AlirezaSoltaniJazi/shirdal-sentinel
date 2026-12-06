@@ -192,6 +192,8 @@ body.body--light, body.body--dark {
 }
 .s-finding .q-item { padding: 6px 10px; min-height: 0; }
 .s-finding .q-expansion-item__content { padding: 0 12px 0 44px; }
+/* At least 24 pixels high, as WCAG 2.2 asks of something to press. */
+.s-fix-link { display: inline-flex; align-items: center; min-height: 24px; align-self: flex-start; }
 /* The chips of a run's page, one per time the card ran. They stay in view while
    the steps scroll, so another run is always one click away. */
 .s-run-chips {
@@ -264,6 +266,7 @@ def run_ui(host: str = "127.0.0.1", port: int = 8080, show: bool = True) -> None
         inspector,
         locators,
         network as network_page,
+        page_checks,
         profiles,
         runs,
         settings as settings_page,
@@ -272,7 +275,7 @@ def run_ui(host: str = "127.0.0.1", port: int = 8080, show: bool = True) -> None
     )
 
     del app_data, board, card_editor, dashboard, device_log, devices, guide, locators
-    del distribution
+    del distribution, page_checks
     app.on_shutdown(inspector.close_all)
     del profiles, runs
     del settings_page

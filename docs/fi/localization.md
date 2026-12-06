@@ -116,3 +116,14 @@ taulukossa.
 
 `cards/localization-demo.card.yaml` ajetaan esittelysivulla, jonka
 saksankielisessä versiossa on yksi virhe kutakin lajia.
+
+## Yksi sivu ilman korttia
+
+**Lokalisointi**, valikon kohdassa **Tarkistukset**, tarkistaa yhden
+verkkosivun ilman korttia. Valitse **Pääkieli**, jolla sivu on kirjoitettu, ja
+yksi tai useampi kieli kohdasta **Kohdekielet**.
+**Missä sovellus säilyttää kielensä** ja **Arvon muoto** toimivat kuten kortin
+asetuksissa. **Tarkista sivu** avaa sivun pääkielellä ja sitten jokaisella
+kohdekielellä, kunkin uudessa selaimessa, ja luettelee ongelmat kieli
+kerrallaan. **Säilytä korttina** tallentaa tarkistuksen korttina näillä
+kielillä, jotta voit ajaa sen uudelleen tai CI:ssä.

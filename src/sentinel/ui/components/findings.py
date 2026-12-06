@@ -6,7 +6,7 @@ from typing import Any
 from sentinel.i18n import later, t, t_n
 from sentinel.localization import LEVEL_LABELS
 from sentinel.models import IMPACT_ORDER, LocalizationLevel
-from sentinel.ui.colour_vision import IDLE, tint
+from sentinel.ui.colour_vision import IDLE, on_tint
 from sentinel.ui.components.pills import IMPACT_HEX, IMPACT_LABELS, LEVEL_HEX
 
 # Severities from worst to mildest, as they are listed and counted.
@@ -59,11 +59,7 @@ def total_elements(details: list[dict[str, Any]]) -> int:
 def _count_chip(label: str, count: int, colour: str) -> None:
     from nicegui import ui
 
-    with (
-        ui.element("span")
-        .classes("s-pill")
-        .style(f"color: {colour}; background: {tint(colour)}")
-    ):
+    with ui.element("span").classes("s-pill").style(on_tint(colour)):
         ui.label(str(count)).classes("font-bold")
         ui.label(label)
 
@@ -97,7 +93,7 @@ def _problem_row(item: dict[str, Any], open_at_start: bool) -> None:
             with ui.row().classes("w-full items-center gap-3 no-wrap"):
                 ui.label(t(IMPACT_LABELS.get(impact, impact.capitalize()))).classes(
                     "s-pill shrink-0"
-                ).style(f"color: {colour}; background: {tint(colour)}")
+                ).style(on_tint(colour))
                 with ui.column().classes("gap-0 grow min-w-0"):
                     ui.label(item.get("help", "")).classes("text-sm font-medium s-wrap")
                     ui.label(
@@ -108,10 +104,13 @@ def _problem_row(item: dict[str, Any], open_at_start: bool) -> None:
                             rule=item.get("id", ""),
                         )
                     ).classes("text-xs s-muted")
-                if item.get("help_url"):
-                    link = ui.link(t("How to fix"), item["help_url"], new_tab=True)
-                    link.classes("text-xs shrink-0").on("click.stop", lambda: None)
         with ui.column().classes("w-full gap-2 pb-2"):
+            # In the part that opens, not on the line that opens it: a link
+            # inside that line would be one control inside another.
+            if item.get("help_url"):
+                ui.link(t("How to fix"), item["help_url"], new_tab=True).classes(
+                    "text-sm s-fix-link"
+                )
             for element in elements:
                 _element_block(element)
             if count > len(elements):

@@ -116,3 +116,14 @@ das die Daten von Unicode CLDR trägt), nicht hier in einer Tabelle gehalten.
 
 `cards/localization-demo.card.yaml` läuft gegen eine Demo-Seite, deren deutsche
 Fassung einen Fehler jeder Art hat.
+
+## Eine Seite, ohne Karte
+
+**Lokalisierung**, unter **Prüfungen** im Menü, prüft eine Webseite ohne
+Karte. Wählen Sie ihre **Hauptsprache**, in der die Seite geschrieben wurde,
+und eine oder mehrere **Zielsprachen**. **Wo die App ihre Sprache ablegt** und
+**Format des Werts** wirken wie in den Einstellungen einer Karte.
+**Seite prüfen** öffnet die Seite in der Hauptsprache und dann in jeder
+Zielsprache, jede in einem frischen Browser, und listet die Probleme Sprache
+für Sprache auf. **Als Karte behalten** speichert die Prüfung als Karte mit
+diesen Sprachen, um sie erneut oder in der CI auszuführen.

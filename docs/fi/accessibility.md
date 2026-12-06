@@ -83,6 +83,17 @@ uv run pytest cards --sentinel-accessibility wcag21aaa
 Jokainen rike raportoidaan vakavuuden, asianomaisten elementtien ja korjauksen
 linkin kera.
 
+## Yksi sivu ilman korttia
+
+**Saavutettavuus**, valikon kohdassa **Tarkistukset**, skannaa yhden
+verkkosivun ilman korttia. Kirjoita sen osoite, valitse **Selainistunto**
+(puhdas istunto tai tallennettu profiili, jolla pääsee kirjautumisen takana
+olevalle sivulle) ja **Standardi ja taso** ja paina **Tarkista sivu**. Sivu
+avautuu selaimeen, jossa kortti ajetaan, piilossa, ellei **Näytä sen ikkuna**
+ole päällä, ja sen ongelmat luetellaan kuten ajon raportissa.
+**Säilytä korttina** tallentaa tarkistuksen korttina, jossa on yksi
+Siirry-vaihe ja skannaus päällä, jotta voit ajaa sen uudelleen tai CI:ssä.
+
 ## Itse verkkosovellus
 
 Sentinelin sivuilta vaaditaan sama, minkä se tarkistaa muilta sivustoilta.

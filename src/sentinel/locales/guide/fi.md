@@ -518,6 +518,15 @@ merkitty plusmerkillä.
 Skannataksesi minkä tahansa kortin kanssa muuttamatta sitä, komentoriviltä:
 `uv run sentinel run my-card --accessibility wcag22aa`.
 
+### Yhden sivun skannaus
+
+Kun haluat tarkistaa yhden sivun kirjoittamatta korttia, avaa valikosta
+**Saavutettavuus** kohdasta **Tarkistukset**. Kirjoita sivun osoite, valitse
+**Selainistunto** ja **Standardi ja taso** ja paina **Tarkista sivu**.
+Tallennettu profiili pääsee sivulle, joka on kirjautumisen takana. Ongelmat
+luetellaan kuten ajon raportissa, ja **Säilytä korttina** tallentaa
+tarkistuksen korttina, jotta voit ajaa sen uudelleen tai CI:ssä.
+
 ### Vakavuus
 
 Jokaisella ongelmalla on vakavuus: vähäinen, kohtalainen, vakava tai kriittinen.
@@ -581,6 +590,16 @@ Avaa **Kortin asetukset** ja kytke päälle **Tarkista lokalisointi**. Anna sitt
 
 Jokainen kieli ajetaan uudessa selaimessa, joten edellisestä kielestä ei jää
 mitään, kuten kirjautumista.
+
+### Yhden sivun tarkistus
+
+Kun haluat tarkistaa yhden sivun kirjoittamatta korttia, avaa valikosta
+**Lokalisointi** kohdasta **Tarkistukset**. Kirjoita sivun osoite, valitse
+**Pääkieli**, jolla sivu on kirjoitettu, ja yksi tai useampi
+**Kohdekielet**-kohdasta, ja kerro kuten yllä,
+**Missä sovellus säilyttää kielensä**. **Tarkista sivu** avaa sivun jokaisella
+kielellä, joka kerta uudessa selaimessa, ja luettelee ongelmat kieli
+kerrallaan. **Säilytä korttina** tallentaa tarkistuksen korttina.
 
 ### Kolme tasoa
 
@@ -825,7 +844,8 @@ asentaa Sentinelin mukana tulevan esittelysovelluksen ja ajetaan sitä vasten.
 
 - **Valikko**, jokaisen sivun reunassa, ryhmittelee sivut: **Rakenna**
   korteille ja sille, mitä ne käyttävät, **Aja** laitteille ja sivulle
-  **Testien jakaminen** ja **Tulokset** ajoille ja koontinäytölle. **Opas**,
+  **Testien jakaminen**, **Tarkistukset** yhden sivun saavutettavuudelle ja
+  lokalisoinnille ja **Tulokset** ajoille ja koontinäytölle. **Opas**,
   **Asetukset** ja **Järjestelmä** ovat sen alaosassa. Kapeassa ikkunassa se
   taittuu pois, ja ylimmän palkin valikkopainike avaa sen.
 - **Testidata** sisältää kaksi välilehteä. **Muuttujat** säilyttää arvot

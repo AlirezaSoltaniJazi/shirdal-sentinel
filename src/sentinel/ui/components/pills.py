@@ -1,7 +1,7 @@
 """Small coloured labels: run status, step type and step state."""
 
 from sentinel.i18n import later, t
-from sentinel.ui.colour_vision import BAD, BUSY, GOOD, IDLE, WARN, mark, tint
+from sentinel.ui.colour_vision import BAD, BUSY, GOOD, IDLE, WARN, mark, on_tint
 
 _STATUS: dict[str, tuple[str, str, str]] = {
     # key: (label, text colour, icon)
@@ -94,11 +94,7 @@ IMPACT_LABELS: dict[str, str] = {
 def _pill(label: str, colour: str, icon: str | None = None, tooltip: str = "") -> None:
     from nicegui import ui
 
-    with (
-        ui.element("span")
-        .classes("s-pill")
-        .style(f"color: {colour}; background: {tint(colour)}") as pill
-    ):
+    with ui.element("span").classes("s-pill").style(on_tint(colour)) as pill:
         if icon:
             ui.icon(icon, size="14px")
         ui.label(label)

@@ -558,6 +558,16 @@ Prüfungen mit einem Pluszeichen markiert.
 Um mit einer beliebigen Karte zu prüfen, ohne sie zu ändern, über die
 Kommandozeile: `uv run sentinel run my-card --accessibility wcag22aa`.
 
+### Eine Seite scannen
+
+Um eine Seite zu prüfen, ohne eine Karte zu schreiben, öffnen Sie
+**Barrierefreiheit** unter **Prüfungen** im Menü. Tippen Sie die Adresse der
+Seite ein, wählen Sie eine **Browsersitzung** und einen **Standard und Stufe**
+und drücken Sie **Seite prüfen**. Ein gespeichertes Profil erreicht eine Seite
+hinter einer Anmeldung. Die Probleme werden wie im Bericht eines Laufs
+aufgelistet, und **Als Karte behalten** speichert die Prüfung als Karte, um
+sie erneut oder in der CI auszuführen.
+
 ### Schwere
 
 Jedes Problem hat eine Schwere: gering, mittel, ernst oder kritisch. Die Stufe
@@ -626,6 +636,16 @@ ein. Dann geben Sie an:
 
 Jede Sprache läuft in einem frischen Browser, sodass nichts von der Sprache
 davor übrig bleibt, etwa eine Anmeldung.
+
+### Eine Seite prüfen
+
+Um eine Seite zu prüfen, ohne eine Karte zu schreiben, öffnen Sie
+**Lokalisierung** unter **Prüfungen** im Menü. Tippen Sie die Adresse der
+Seite ein, wählen Sie die **Hauptsprache**, in der die Seite geschrieben
+wurde, und eine oder mehrere **Zielsprachen**, und geben Sie wie oben an,
+**Wo die App ihre Sprache ablegt**. **Seite prüfen** öffnet die Seite in jeder
+Sprache, jedes Mal in einem frischen Browser, und listet die Probleme Sprache
+für Sprache auf. **Als Karte behalten** speichert die Prüfung als Karte.
 
 ### Die drei Stufen
 
@@ -884,7 +904,8 @@ Sie installiert die Demo-App, die mit Sentinel kommt, und läuft gegen sie.
 
 - **Menü**, am Rand jeder Seite, ordnet die Seiten in Gruppen: **Erstellen**
   für die Karten und was sie verwenden, **Ausführen** für die Geräte und die
-  **Testverteilung** und **Ergebnisse** für die Läufe und das Dashboard.
+  **Testverteilung**, **Prüfungen** für die Barrierefreiheit und Lokalisierung
+  einer Seite und **Ergebnisse** für die Läufe und das Dashboard.
   **Anleitung**, **Einstellungen** und **System** stehen an seinem Fuß. In
   einem schmalen Fenster klappt es weg, und die Menü-Schaltfläche in der
   oberen Leiste öffnet es.

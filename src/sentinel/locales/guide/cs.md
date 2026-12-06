@@ -498,6 +498,15 @@ pro každý datový řádek. Ve zprávě jsou tyto kontroly označeny znaménkem
 Chcete-li prohledat s jakoukoli kartou, aniž ji měníte, z příkazové řádky:
 `uv run sentinel run my-card --accessibility wcag22aa`.
 
+### Kontrola jedné stránky
+
+Chcete-li zkontrolovat jednu stránku bez psaní karty, otevřete v nabídce
+**Přístupnost** pod **Kontroly**. Napište adresu stránky, vyberte
+**Relace prohlížeče** a **Standard a úroveň** a stiskněte
+**Zkontrolovat stránku**. Uložený profil se dostane na stránku za přihlášením.
+Problémy se vypíšou jako ve zprávě o běhu a **Ponechat jako kartu** uloží
+kontrolu jako kartu, abyste ji mohli spustit znovu nebo v CI.
+
 ### Závažnost
 
 Každý problém má závažnost: drobná, střední, vážná nebo kritická. Úroveň říká,
@@ -561,6 +570,16 @@ uveďte:
 
 Každý jazyk běží v novém prohlížeči, takže z předchozího jazyka nic nezůstane,
 třeba přihlášení.
+
+### Kontrola jedné stránky v jazycích
+
+Chcete-li zkontrolovat jednu stránku bez psaní karty, otevřete v nabídce
+**Lokalizace** pod **Kontroly**. Napište adresu stránky, vyberte
+**Hlavní jazyk**, ve kterém byla stránka napsána, a jeden nebo více jazyků v
+poli **Cílové jazyky** a jako výše uveďte,
+**Kde aplikace uchovává svůj jazyk**. **Zkontrolovat stránku** otevře stránku
+v každém jazyce, pokaždé v novém prohlížeči, a vypíše problémy jazyk po
+jazyku. **Ponechat jako kartu** uloží kontrolu jako kartu.
 
 ### Tři úrovně
 
@@ -797,10 +816,10 @@ nainstaluje ukázkovou aplikaci dodávanou se Sentinelem a běží proti ní.
 ## Nástroje {#tools}
 
 - **Nabídka** u okraje každé stránky řadí stránky do skupin: **Vytvořit** pro
-  karty a to, co používají, **Spustit** pro zařízení a **Rozdělení testů** a
-  **Výsledky** pro běhy a přehled. **Příručka**, **Nastavení** a **Systém**
-  jsou v její spodní části. V úzkém okně se schová a tlačítko nabídky v horní
-  liště ji otevře.
+  karty a to, co používají, **Spustit** pro zařízení a **Rozdělení testů**,
+  **Kontroly** pro přístupnost a lokalizaci jedné stránky a **Výsledky** pro
+  běhy a přehled. **Příručka**, **Nastavení** a **Systém** jsou v její spodní
+  části. V úzkém okně se schová a tlačítko nabídky v horní liště ji otevře.
 - **Testovací data** mají dvě karty. **Proměnné** drží hodnoty pro jednotlivá
   prostředí, s tajemstvími šifrovanými: viz **Tajemství**. **Smyšlená osoba**
   vymyslí osobu pro vyplňování formulářů: jméno, telefon, adresu, PSČ, e-mail,

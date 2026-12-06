@@ -36,6 +36,13 @@ NAV_GROUPS: tuple[tuple[str, tuple[NavItem, ...]], ...] = (
         ),
     ),
     (
+        later("Checks"),
+        (
+            (later("Accessibility"), "/accessibility", "accessibility_new"),
+            (later("Localization"), "/localization", "translate"),
+        ),
+    ),
+    (
         later("Results"),
         (
             (later("Runs"), "/runs", "history"),

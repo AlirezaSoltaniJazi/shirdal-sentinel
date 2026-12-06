@@ -181,12 +181,28 @@ def marks_css() -> str:
     """The style sheet of the colours that mark a kind."""
     light = " ".join(f"--s-mark-{name}: {pair[0]};" for name, pair in MARKS.items())
     dark = " ".join(f"--s-mark-{name}: {pair[1]};" for name, pair in MARKS.items())
-    return f"body {{ {light} }}\nbody.body--dark {{ {dark} }}\n"
+    # What the words of a pill are mixed with: black on a light page, white
+    # on a dark one.
+    return (
+        f"body {{ {light} --s-ink: #000; }}\n"
+        f"body.body--dark {{ {dark} --s-ink: #fff; }}\n"
+    )
 
 
 def tint(colour: str) -> str:
     """A pale wash of a colour, to stand behind words of that colour."""
     return f"color-mix(in srgb, {colour} 11%, transparent)"
+
+
+def on_tint(colour: str) -> str:
+    """The style of words of a colour on a pale wash of it, as in a pill.
+
+    The words are a little darker than the colour on a light page and a
+    little lighter on a dark one, so they stand out from the wash by at least
+    4.5 to 1, as WCAG AA asks of small text.
+    """
+    ink = f"color-mix(in srgb, {colour} 85%, var(--s-ink))"
+    return f"color: {ink}; background: {tint(colour)}"
 
 
 def safe_chosen() -> bool:

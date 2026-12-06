@@ -524,6 +524,16 @@ scans gemarkeerd met een plusteken.
 Om met een willekeurige kaart te scannen zonder hem te wijzigen, vanaf de
 opdrachtregel: `uv run sentinel run my-card --accessibility wcag22aa`.
 
+### Eén pagina scannen
+
+Om één pagina te controleren zonder een kaart te schrijven, open je
+**Toegankelijkheid** onder **Controles** in het menu. Typ het adres van de
+pagina, kies een **Browsersessie** en een **Norm en niveau**, en druk op
+**Pagina controleren**. Een bewaard profiel bereikt een pagina achter een
+aanmelding. De problemen staan er zoals in het rapport van een run, en
+**Bewaren als kaart** bewaart de controle als kaart, om hem opnieuw of in CI
+te draaien.
+
 ### Ernst
 
 Elk probleem heeft een ernst: klein, matig, ernstig of kritiek. Het niveau zegt
@@ -590,6 +600,16 @@ Open **Kaartinstellingen** en zet **Lokalisatie controleren** aan. Geef dan op:
 
 Elke taal draait in een verse browser, zodat er niets van de vorige taal
 overblijft, zoals een inlog.
+
+### Eén pagina controleren
+
+Om één pagina te controleren zonder een kaart te schrijven, open je
+**Lokalisatie** onder **Controles** in het menu. Typ het adres van de pagina,
+kies de **Hoofdtaal**, de taal waarin de pagina geschreven is, en een of meer
+**Doeltalen**, en geef zoals hierboven aan **Waar de app zijn taal bewaart**.
+**Pagina controleren** opent de pagina in elke taal, telkens in een nieuwe
+browser, en zet de problemen taal voor taal op een rij. **Bewaren als kaart**
+bewaart de controle als kaart.
 
 ### De drie niveaus
 
@@ -837,10 +857,10 @@ installeert de demo-app die bij Sentinel hoort en draait ertegen.
 
 - **Menu**, aan de zijkant van elke pagina, zet de pagina's in groepen:
   **Bouwen** voor de kaarten en wat ze gebruiken, **Draaien** voor de
-  apparaten en de **Testverdeling**, en **Resultaten** voor de runs en het
-  dashboard. **Handleiding**, **Instellingen** en **Systeem** staan onderaan.
-  In een smal venster klapt het weg, en de menuknop in de bovenste balk opent
-  het.
+  apparaten en de **Testverdeling**, **Controles** voor de toegankelijkheid en
+  lokalisatie van één pagina, en **Resultaten** voor de runs en het dashboard.
+  **Handleiding**, **Instellingen** en **Systeem** staan onderaan. In een smal
+  venster klapt het weg, en de menuknop in de bovenste balk opent het.
 - **Testgegevens** heeft twee tabbladen. **Variabelen** bewaart waarden per
   omgeving, met versleutelde geheimen: zie **Geheimen**. **Verzonnen persoon**
   verzint een persoon om formulieren in te vullen: naam, telefoon, adres,

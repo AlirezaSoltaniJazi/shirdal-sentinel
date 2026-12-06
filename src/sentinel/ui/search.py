@@ -55,6 +55,18 @@ PAGES: tuple[tuple[str, str, str], ...] = (
         "distribute plan lanes at once one after another",
     ),
     (
+        later("Accessibility"),
+        "/accessibility",
+        "a11y wcag axe scan one page contrast screen reader label alt text level "
+        "aa aaa audit check",
+    ),
+    (
+        later("Localization"),
+        "/localization",
+        "l10n i18n translation translated language languages main target locale "
+        "date number format untranslated one page check",
+    ),
+    (
         later("Test data"),
         "/data",
         "variables environments staging uat production secrets password encrypted "

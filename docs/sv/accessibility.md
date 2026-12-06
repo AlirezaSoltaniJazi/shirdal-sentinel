@@ -83,6 +83,17 @@ uv run pytest cards --sentinel-accessibility wcag21aaa
 Varje överträdelse rapporteras med sin allvarlighetsgrad, de berörda
 elementen och en länk till åtgärden.
 
+## En sida, utan kort
+
+**Tillgänglighet**, under **Kontroller** i menyn, skannar en webbsida utan
+kort. Skriv dess adress, välj **Webbläsarsession** (en ren, eller en sparad
+profil för att nå en sida bakom en inloggning) och **Standard och nivå**, och
+tryck på **Kontrollera sidan**. Sidan öppnas i webbläsaren som ett kort körs
+i, utom synhåll om inte **Visa dess fönster** är på, och dess problem listas
+som i rapporten från en körning. **Behåll som kort** sparar kontrollen som ett
+kort med ett Navigera-steg och skanningen påslagen, för att köra den igen
+eller i CI.
+
 ## Själva webbappen
 
 Sentinels sidor hålls till det den kontrollerar på andra webbplatser. Ett test

@@ -80,6 +80,17 @@ uv run pytest cards --sentinel-accessibility wcag21aaa
 Každé porušení se hlásí se závažností, dotčenými prvky a odkazem na
 opravu.
 
+## Jedna stránka bez karty
+
+**Přístupnost** pod **Kontroly** v nabídce prohledá jednu webovou stránku bez
+karty. Napište její adresu, vyberte **Relace prohlížeče** (čistou, nebo
+uložený profil, abyste se dostali na stránku za přihlášením) a
+**Standard a úroveň** a stiskněte **Zkontrolovat stránku**. Stránka se otevře
+v prohlížeči, ve kterém běží karta, skrytá, pokud není zapnuté
+**Zobrazit jeho okno**, a její problémy se vypíšou jako ve zprávě o běhu.
+**Ponechat jako kartu** uloží kontrolu jako kartu s jedním krokem Přejít a
+zapnutou kontrolou, abyste ji mohli spustit znovu nebo v CI.
+
 ## Samotná webová aplikace
 
 Stránky Sentinelu musí splňovat to, co on kontroluje na jiných webech. Test

@@ -84,6 +84,18 @@ uv run pytest cards --sentinel-accessibility wcag21aaa
 Cada incumplimiento se informa con su gravedad, los elementos implicados y un
 enlace a la corrección.
 
+## Una página, sin tarjeta
+
+**Accesibilidad**, en **Comprobaciones** en el menú, analiza una página web
+sin tarjeta. Escribe su dirección, elige la **Sesión del navegador** (una
+limpia, o un perfil guardado para llegar a una página detrás de un inicio de
+sesión) y la **Norma y nivel**, y pulsa **Comprobar la página**. La página se
+abre en el navegador en el que se ejecuta una tarjeta, fuera de la vista salvo
+que **Mostrar su ventana** esté activado, y sus problemas se listan como en el
+informe de una ejecución. **Guardar como tarjeta** guarda la comprobación como
+tarjeta con un paso Navegar y el análisis activado, para ejecutarla otra vez o
+en la CI.
+
 ## La propia app web
 
 Las páginas de Sentinel se someten a lo que él comprueba en otros sitios. Una

@@ -86,6 +86,18 @@ uv run pytest cards --sentinel-accessibility wcag21aaa
 Jeder Verstoß wird mit seiner Schwere, den betroffenen Elementen und einem Link
 zur Behebung gemeldet.
 
+## Eine Seite, ohne Karte
+
+**Barrierefreiheit**, unter **Prüfungen** im Menü, scannt eine Webseite ohne
+Karte. Tippen Sie ihre Adresse ein, wählen Sie die **Browsersitzung** (eine
+saubere oder ein gespeichertes Profil, um eine Seite hinter einer Anmeldung zu
+erreichen) und den **Standard und Stufe** und drücken Sie **Seite prüfen**.
+Die Seite öffnet sich in dem Browser, in dem eine Karte läuft, unsichtbar,
+außer wenn **Sein Fenster zeigen** an ist, und ihre Probleme werden wie im
+Bericht eines Laufs aufgelistet. **Als Karte behalten** speichert die Prüfung
+als Karte mit einem Navigieren-Schritt und eingeschaltetem Scan, um sie erneut
+oder in der CI auszuführen.
+
 ## Die Web-App selbst
 
 Die eigenen Seiten von Sentinel werden an dem gemessen, was es bei anderen

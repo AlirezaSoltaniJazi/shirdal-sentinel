@@ -502,6 +502,15 @@ plusstegn.
 For å skanne med et hvilket som helst kort uten å endre det, fra
 kommandolinjen: `uv run sentinel run my-card --accessibility wcag22aa`.
 
+### Skanne én side
+
+For å sjekke én side uten å skrive et kort, åpne **Tilgjengelighet** under
+**Sjekker** i menyen. Skriv adressen til siden, velg en **Nettleserøkt** og en
+**Standard og nivå**, og trykk **Sjekk siden**. En lagret profil når en side
+bak en innlogging. Problemene listes som i rapporten fra en kjøring, og
+**Behold som kort** lagrer sjekken som et kort, for å kjøre den igjen eller i
+CI.
+
 ### Alvorlighet
 
 Hvert problem har en alvorlighet: mindre, moderat, alvorlig eller kritisk.
@@ -565,6 +574,15 @@ tilgjengelighetsskanninger trenger det ingen egne trinn og ingen KI.
 
 Hvert språk kjører i en ny nettleser, så ingenting fra det forrige språket blir
 igjen, som en innlogging.
+
+### Sjekke én side
+
+For å sjekke én side uten å skrive et kort, åpne **Lokalisering** under
+**Sjekker** i menyen. Skriv adressen til siden, velg **Hovedspråk**, språket
+siden ble skrevet på, og ett eller flere **Målspråk**, og si
+**Hvor appen oppbevarer språket sitt** som over. **Sjekk siden** åpner siden
+på hvert språk, hver gang i en ny nettleser, og lister problemene språk for
+språk. **Behold som kort** lagrer sjekken som et kort.
 
 ### De tre nivåene
 
@@ -803,7 +821,8 @@ demo-appen som følger med Sentinel og kjører mot den.
 ## Verktøy {#tools}
 
 - **Meny**, ved kanten av hver side, samler sidene i grupper: **Bygg** for
-  kortene og det de bruker, **Kjør** for enhetene og **Testfordeling**, og
+  kortene og det de bruker, **Kjør** for enhetene og **Testfordeling**,
+  **Sjekker** for tilgjengelighet og lokalisering av én side, og
   **Resultater** for kjøringene og dashbordet. **Veiledning**,
   **Innstillinger** og **System** står nederst. I et smalt vindu legger den
   seg bort, og menyknappen i den øverste linjen åpner den.

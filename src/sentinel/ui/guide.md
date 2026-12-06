@@ -492,6 +492,14 @@ every data row. In the report these scans are marked with a plus sign.
 To scan with any card without changing it, from the command line:
 `uv run sentinel run my-card --accessibility wcag22aa`.
 
+### Scanning one page
+
+To check one page without writing a card, open **Accessibility** under
+**Checks** in the menu. Type the page's address, choose a **Browser session**
+and a **Standard and level**, and press **Check the page**. A saved profile
+reaches a page behind a sign-in. The problems are listed as in a run's report,
+and **Keep as a card** saves the check as a card, to run it again or in CI.
+
 ### Severity
 
 Every problem has a severity: minor, moderate, serious or critical. The level
@@ -554,6 +562,15 @@ Open **Card settings** and switch on **Check localization**. Then say:
 
 Each language runs in a fresh browser, so nothing from the language before is
 left, such as a sign-in.
+
+### Checking one page
+
+To check one page without writing a card, open **Localization** under
+**Checks** in the menu. Type the page's address, choose the **Main language**,
+the one the page was written in, and one or more **Target languages**, and say
+**Where the app keeps its language** as above. **Check the page** opens the
+page in each language, each time in a fresh browser, and lists the problems
+language by language. **Keep as a card** saves the check as a card.
 
 ### The three levels
 
@@ -792,9 +809,10 @@ demo app that comes with Sentinel and runs against it.
 
 - **Menu**, down the side of every page, holds the pages in groups: **Build**
   for the cards and what they use, **Run** for the devices and
-  **Test distribution**, and **Results** for the runs and the dashboard.
-  **Guide**, **Settings** and **System** stand at its foot. In a narrow window
-  it folds away, and the menu button in the top bar opens it.
+  **Test distribution**, **Checks** for one page's accessibility and
+  localization, and **Results** for the runs and the dashboard. **Guide**,
+  **Settings** and **System** stand at its foot. In a narrow window it folds
+  away, and the menu button in the top bar opens it.
 - **Test data** has two tabs. **Variables** keeps values per environment,
   with secrets encrypted: see **Secrets**. **Made-up person** makes up a
   person for filling in forms: name, phone, address, postal code, e-mail, date

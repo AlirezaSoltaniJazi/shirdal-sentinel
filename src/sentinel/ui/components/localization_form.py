@@ -232,8 +232,13 @@ def _language_rows(rows: Rows, changed: Callable[[], None]) -> None:
         listed()
 
 
-def _switch_fields(values: dict[str, Any], change: Callable[[str, Any], None]) -> None:
-    """Where the app keeps its language: storage, a cookie or the address."""
+def switch_fields(
+    values: dict[str, Any], change: Callable[[str, Any], None], explained: bool = True
+) -> None:
+    """Where the app keeps its language: storage, a cookie or the address.
+
+    ``explained`` adds what the choice is for, as it is said for a card.
+    """
     from nicegui import ui
 
     def name_label(switch: str) -> str:
@@ -246,17 +251,20 @@ def _switch_fields(values: dict[str, Any], change: Callable[[str, Any], None]) -
         quoted.set_visibility(event.value == "storage")
         change("switch", event.value)
 
-    ui.select(
+    where = ui.select(
         {key: t(label) for key, label in SWITCH_CHOICES.items()},
         value=values["switch"],
         label=t("Where the app keeps its language"),
         on_change=choose,
-    ).props("outlined dense options-dense").classes("w-full").tooltip(
-        t(
-            "The value of each language is written there before the card's first "
-            "page opens."
+    ).props("outlined dense options-dense")
+    where.classes("w-full")
+    if explained:
+        where.tooltip(
+            t(
+                "The value of each language is written there before the card's "
+                "first page opens."
+            )
         )
-    )
     name = ui.input(
         name_label(values["switch"]),
         value=values["name"],
@@ -335,7 +343,7 @@ def localization_form(card: Callable[[], Card]) -> None:
             with ui.grid().classes("w-full gap-x-6 gap-y-4 grid-cols-1 md:grid-cols-2"):
                 _language_rows(values["languages"], apply)
                 with ui.column().classes("w-full gap-4"):
-                    _switch_fields(values, change)
+                    switch_fields(values, change)
                     ui.textarea(
                         t("Texts that need no translation, one per line"),
                         value=values["ignore"],
