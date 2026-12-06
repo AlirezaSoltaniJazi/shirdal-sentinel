@@ -19,7 +19,7 @@ jobs:
         # One job per browser, at the same time. Add firefox, webkit, msedge.
         browser: [chromium]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: {action}
         with:
           platform: web
@@ -30,7 +30,7 @@ jobs:
         #   SHOP_PASSWORD: ${{ secrets.SHOP_PASSWORD }}
       - name: Keep the runs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sentinel-web-${{ matrix.browser }}
           path: .sentinel/runs

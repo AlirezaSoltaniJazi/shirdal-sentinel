@@ -24,7 +24,7 @@ Um workflow que já existe fica como está. Os workflows são um começo: mude c
 Cada workflow usa a action do repositório do Sentinel, na versão que o escreveu. A action instala o Sentinel e o que a plataforma precisa: o navegador, ou o Appium e seu driver. No macOS ela também inicia um simulador. Depois executa os cartões dessa plataforma:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
 - uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
   with:
     platform: web            # web, api, android, ios or all

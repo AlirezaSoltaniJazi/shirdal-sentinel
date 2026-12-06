@@ -24,7 +24,7 @@ En arbeidsflyt som allerede finnes, blir latt være. Arbeidsflytene er en start:
 Hver arbeidsflyt bruker handlingen fra Sentinels repository, i versjonen som skrev den. Handlingen installerer Sentinel og det plattformen trenger: nettleseren, eller Appium og driveren. På macOS starter den også en simulator. Så kjører den kortene for den plattformen:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
 - uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
   with:
     platform: web            # web, api, android, ios or all

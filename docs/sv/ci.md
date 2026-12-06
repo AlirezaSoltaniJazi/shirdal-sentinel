@@ -24,7 +24,7 @@ Ett arbetsflöde som redan finns lämnas som det är. Arbetsflödena är en bör
 Varje arbetsflöde använder åtgärden från Sentinels repository, i den version som skrev det. Åtgärden installerar Sentinel och det plattformen behöver: webbläsaren, eller Appium och dess drivrutin. På macOS startar den också en simulator. Sedan kör den plattformens kort:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
 - uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
   with:
     platform: web            # web, api, android, ios or all

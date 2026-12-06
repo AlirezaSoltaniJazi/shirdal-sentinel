@@ -24,7 +24,7 @@ uv run sentinel ci android --force  # write over the one that is there
 يستخدم كل مسار عمل الإجراء الموجود في مستودع Sentinel، بالإصدار الذي كتبه. يثبّت الإجراء Sentinel وما تحتاجه المنصة: المتصفح، أو Appium ومشغّله. وعلى macOS يشغّل محاكيًا أيضًا. ثم يشغّل بطاقات تلك المنصة:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
 - uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
   with:
     platform: web            # web, api, android, ios or all

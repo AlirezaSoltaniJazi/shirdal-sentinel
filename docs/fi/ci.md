@@ -24,7 +24,7 @@ Valmiiksi olemassa oleva työnkulku jätetään ennalleen. Työnkulut ovat alku:
 Jokainen työnkulku käyttää Sentinelin repositorion toimintoa siinä versiossa, joka sen kirjoitti. Toiminto asentaa Sentinelin ja sen, mitä alusta tarvitsee: selaimen tai Appiumin ja sen ajurin. macOS:ssä se myös käynnistää simulaattorin. Sitten se ajaa alustan kortit:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
 - uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
   with:
     platform: web            # web, api, android, ios or all

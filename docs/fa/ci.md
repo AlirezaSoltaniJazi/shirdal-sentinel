@@ -24,7 +24,7 @@ uv run sentinel ci android --force  # write over the one that is there
 هر گردش‌کار از اکشن مخزن Sentinel استفاده می‌کند، در همان نسخه‌ای که آن را نوشته است. اکشن، Sentinel و آنچه پلتفرم لازم دارد را نصب می‌کند: مرورگر، یا Appium و درایورش. روی macOS یک شبیه‌ساز هم روشن می‌کند. سپس کارت‌های آن پلتفرم را اجرا می‌کند:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
 - uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
   with:
     platform: web            # web, api, android, ios or all

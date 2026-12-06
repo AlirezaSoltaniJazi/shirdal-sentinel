@@ -24,7 +24,7 @@ Een workflow die er al is, blijft zoals hij is. De workflows zijn een begin: ver
 Elke workflow gebruikt de action uit de repository van Sentinel, in de versie die hem schreef. De action installeert Sentinel en wat het platform nodig heeft: de browser, of Appium en zijn driver. Op macOS start hij ook een simulator. Daarna voert hij de kaarten van dat platform uit:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
 - uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
   with:
     platform: web            # web, api, android, ios or all

@@ -30,7 +30,7 @@ browser, or Appium and its driver. On macOS it also boots a simulator. Then
 it runs the cards of that platform:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
 - uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
   with:
     platform: web            # web, api, android, ios or all

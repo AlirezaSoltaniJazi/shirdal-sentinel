@@ -24,7 +24,7 @@ Workflow, který už existuje, zůstane, jak je. Workflowy jsou začátek: měň
 Každý workflow používá akci z repozitáře Sentinelu ve verzi, která ho zapsala. Akce nainstaluje Sentinel a to, co platforma potřebuje: prohlížeč, nebo Appium a jeho ovladač. Na macOS navíc spustí simulátor. Potom spustí karty dané platformy:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
 - uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
   with:
     platform: web            # web, api, android, ios or all

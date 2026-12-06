@@ -24,7 +24,7 @@ Ein Workflow, der schon da ist, bleibt, wie er ist. Die Workflows sind ein Anfan
 Jeder Workflow nutzt die Action aus dem Repository von Sentinel, in der Version, die ihn geschrieben hat. Die Action installiert Sentinel und was die Plattform braucht: den Browser, oder Appium und seinen Treiber. Unter macOS startet sie außerdem einen Simulator. Dann führt sie die Karten dieser Plattform aus:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
 - uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
   with:
     platform: web            # web, api, android, ios or all

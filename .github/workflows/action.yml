@@ -22,7 +22,7 @@ jobs:
       matrix:
         platform: [web, api]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./
         with:
           platform: ${{ matrix.platform }}
@@ -40,7 +40,7 @@ jobs:
           markers: not external
       - name: Keep the runs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: action-${{ matrix.platform }}
           path: .sentinel/runs
@@ -50,7 +50,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Let the emulator use KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
@@ -73,7 +73,7 @@ jobs:
           script: pytest cards -m android --sentinel-headless
       - name: Keep the runs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: action-android
           path: .sentinel/runs
@@ -83,14 +83,14 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./
         with:
           platform: ios
           sentinel: .
       - name: Keep the runs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: action-ios
           path: .sentinel/runs

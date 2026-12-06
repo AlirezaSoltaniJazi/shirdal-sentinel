@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: {action}
         with:
           platform: api
@@ -24,7 +24,7 @@ jobs:
         #   API_TOKEN: ${{ secrets.API_TOKEN }}
       - name: Keep the runs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sentinel-api
           path: .sentinel/runs
