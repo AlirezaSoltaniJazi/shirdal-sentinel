@@ -732,6 +732,11 @@ schermo e li conserva in una libreria.
   computer per lo schermo: `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.
 - **Libreria** mostra ogni cattura, la più recente per prima, da aprire,
   scaricare o eliminare.
+- **Modifica**, su un'immagine della libreria, ci disegna sopra frecce,
+  riquadri, cerchi, tratti di penna, evidenziatore, note, passi numerati e
+  icone, e riquadri neri sui dati privati. **Salva** conserva una nuova
+  immagine con `-edited` nel nome; l'originale resta com'era, e le forme si
+  possono spostare di nuovo più tardi.
 - **Impostazioni › Catture dello schermo** sceglie la cartella,
   `.sentinel/captures` all'inizio, e i formati: PNG, JPEG o WebP per le
   immagini, e MP4, WebM o GIF per i video.

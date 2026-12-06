@@ -692,6 +692,10 @@ obrazovky a uchovávají je v knihovně.
   počítače: `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.
 - **Knihovna** ukazuje každý záznam, nejnovější první, k otevření, stažení
   nebo smazání.
+- **Upravit**, u obrázku v knihovně, do něj nakreslí šipky, rámečky, kruhy,
+  čáry perem, zvýraznění, poznámky, očíslované kroky a ikony a černé obdélníky
+  přes soukromé údaje. **Uložit** uchová nový obrázek s `-edited` v názvu;
+  původní zůstane, jak byl, a tvary lze později znovu přesunout.
 - **Nastavení › Záznamy obrazovky** volí složku, na začátku
   `.sentinel/captures`, a formáty: PNG, JPEG nebo WebP pro obrázky a MP4, WebM
   nebo GIF pro videa.

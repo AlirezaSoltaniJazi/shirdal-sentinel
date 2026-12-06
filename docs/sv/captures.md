@@ -94,3 +94,31 @@ Under panelen visar **Bibliotek** varje klipp i mappen, det senaste först.
 dess namn. Tryck på ett klipp för att se det stort eller spela upp en video;
 där kan det laddas ned eller tas bort. Innan något tas bort kommer en fråga.
 En fil som du själv lägger i mappen syns också.
+
+<a id="drawing-on-a-picture"></a>
+
+## Rita på en bild
+
+Tryck på **Redigera** vid en bild i biblioteket för att rita på den. Verktygen
+finns överst:
+
+| Verktyg | Vad det ritar |
+|---|---|
+| **Pil**, **Ram**, **Cirkel** | Dras ut på bilden |
+| **Penna** | En linje där musen går |
+| **Överstrykningspenna** | Ett genomskinligt färgband över det som är viktigt |
+| **Anteckning** | Text som skrivs där du klickar, på ett band som håller den läsbar |
+| **Dölj en privat uppgift** | En svart ruta över ett lösenord, ett namn eller en adress |
+| **Numrerat steg**, **Bock**, **Kryss**, **Utropstecken**, **Frågetecken** | En ikon där du klickar; stegen räknas upp av sig själva |
+
+**Välj och flytta** tar en form för att flytta den, ändra dess storlek eller
+vrida den, och en färg eller linjebredd som du sedan väljer ändrar den.
+Delete-tangenten tar bort de valda formerna, `Ctrl+Z` ångrar och
+`Ctrl+Shift+Z` gör om (`Cmd` på en Mac).
+
+**Spara** sparar bilden som ett nytt klipp bredvid originalet, med `-edited`
+tillagt i namnet, i det format som inställningarna anger. Formerna sparas
+också, i `.edits` i mappen: när den redigerade bilden öppnas igen syns de,
+fortfarande flyttbara, och att spara ersätter den. Originalet ändras aldrig.
+Redigeraren bygger på [Fabric.js](https://fabricjs.com/), som följer med
+Sentinel.

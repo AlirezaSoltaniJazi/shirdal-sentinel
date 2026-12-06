@@ -19,6 +19,7 @@ from sentinel.project import set_up
 from sentinel.i18n import DEFAULT as LANGUAGE
 from sentinel.i18n import LANGUAGES, catalog
 from sentinel.ui.layout import MAIN_ID, SKIP
+from sentinel.ui.pages.capture_editor import STAGE_ID
 
 # WCAG 2.2 at levels A and AA, and what axe calls best practice.
 _RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
@@ -408,3 +409,45 @@ def test_the_screen_is_captured_kept_opened_and_deleted(
     sure.get_by_role("button", name="Delete").click()
     page.get_by_text(re.compile(r"^Deleted video-")).wait_for()
     assert tiles.count() == 1
+
+
+def test_a_picture_is_drawn_on_and_kept_beside_the_original(
+    page: Page, app_url: str
+) -> None:
+    page.add_init_script(script=_SCREEN)
+    _open(page, app_url + "/captures")
+    page.get_by_role("button", name="Screen", exact=True).click()
+    page.get_by_role("button", name="Take a screenshot").click()
+    saved = page.get_by_text(re.compile(r"^Saved image-.*\.png$"))
+    saved.wait_for(timeout=30_000)
+    name = saved.inner_text().removeprefix("Saved ")
+    page.get_by_role("button", name=f"Open {name}").click()
+    page.get_by_role("dialog").get_by_role("button", name="Edit").click()
+    drawing = page.locator(f"#{STAGE_ID} canvas.upper-canvas")
+    drawing.wait_for()
+    for dark in (False, True):
+        if dark:
+            page.get_by_role("button", name=_DARK).click()
+        _rest(page)
+        assert _found(page) == []
+    # A box dragged out, and a numbered step put down with a click.
+    page.get_by_role("button", name="Box", exact=True).click()
+    corner = drawing.bounding_box()
+    assert corner is not None
+    left, top = corner["x"], corner["y"]
+    page.mouse.move(left + 20, top + 20)
+    page.mouse.down()
+    page.mouse.move(left + 120, top + 90, steps=6)
+    page.mouse.up()
+    page.get_by_role("button", name="Numbered step").click()
+    page.mouse.click(left + 160, top + 120)
+    assert page.evaluate("sentinelEditor.count()") == 2
+    page.get_by_role("button", name="Save", exact=True).click()
+    edited = name.replace(".png", "-edited.png")
+    page.get_by_text(f"Saved {edited}").wait_for(timeout=30_000)
+    # Opened again, the shapes are there to move, on the original picture.
+    _open(page, f"{app_url}/captures/edit/{edited}")
+    page.wait_for_function("window.sentinelEditor && sentinelEditor.count() === 2")
+    _open(page, app_url + "/captures")
+    page.get_by_role("button", name=f"Open {edited}").wait_for()
+    page.get_by_role("button", name=f"Open {name}").wait_for()

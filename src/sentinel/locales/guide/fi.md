@@ -717,6 +717,11 @@ näytön tallenteita ja säilyttää ne kirjastossa.
   tietokoneen järjestelmä: `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.
 - **Kirjasto** näyttää jokaisen kaappauksen, uusimman ensin, avattavaksi,
   ladattavaksi tai poistettavaksi.
+- **Muokkaa**, kirjaston kuvan kohdalla, piirtää kuvaan nuolia, laatikoita,
+  ympyröitä, kynänvetoja, korostuksia, muistiinpanoja, numeroituja vaiheita ja
+  kuvakkeita sekä mustia laatikoita yksityisten tietojen päälle. **Tallenna**
+  säilyttää uuden kuvan, jonka nimessä on `-edited`; alkuperäinen jää
+  ennalleen, ja muotoja voi siirtää myöhemmin uudelleen.
 - **Asetukset › Kaappaukset** valitsee kansion, aluksi `.sentinel/captures`,
   ja muodot: kuville PNG, JPEG tai WebP ja videoille MP4, WebM tai GIF.
 

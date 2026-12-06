@@ -40,9 +40,10 @@ def file_address(name: str, download: bool = False) -> str:
 
 
 def thumb_address(capture: Capture) -> str:
-    """The small picture shown for a capture in the library."""
+    """The small picture shown for a capture in the library. The time it was
+    written is part of it, so a picture saved again is not shown as it was."""
     if capture.kind == IMAGE:
-        return file_address(capture.name)
+        return f"{file_address(capture.name)}?v={int(capture.taken)}"
     return f"/captures/thumb/{quote(capture.name)}?v={int(capture.taken)}"
 
 
@@ -95,7 +96,7 @@ class Library:
                 'role="heading" aria-level="2"'
             )
             if capture.kind == IMAGE:
-                picture = ui.image(file_address(capture.name)).classes("w-full")
+                picture = ui.image(thumb_address(capture)).classes("w-full")
                 picture.props(f'alt="{capture.name}" fit=contain').style(
                     "max-height: 70vh"
                 )
@@ -105,6 +106,14 @@ class Library:
                 )
             ui.label(_facts(capture)).classes("text-sm s-muted")
             with ui.row().classes("w-full justify-end gap-2"):
+                if capture.kind == IMAGE:
+                    ui.button(
+                        t("Edit"),
+                        icon="edit",
+                        on_click=lambda: ui.navigate.to(
+                            f"/captures/edit/{quote(capture.name)}"
+                        ),
+                    ).props("flat no-caps")
                 ui.button(
                     t("Download"),
                     icon="download",

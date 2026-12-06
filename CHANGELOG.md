@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Draw on a screenshot.** **Edit**, on a picture in the Captures library,
+  opens an editor to draw arrows, boxes, circles, pen lines, a marker, notes,
+  numbered steps, a tick, a cross and other icons on it, and black boxes over
+  private details. A shape can be moved, resized, turned and recoloured
+  afterwards; the Delete key removes it, and `Ctrl+Z` undoes. **Save** keeps a
+  new picture with `-edited` in its name, in the format Settings names, and the
+  original stays as it was. The shapes are kept in the captures folder, so
+  opening the edited picture again lets you change them. The editor is built
+  on Fabric.js, which comes with Sentinel.
+
 ## [1.36.0] - 2026-12-06
 
 ### Added

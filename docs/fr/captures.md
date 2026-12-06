@@ -97,3 +97,31 @@ champ de recherche trouve une capture par son nom. Appuyez sur une capture
 pour la voir en grand, ou pour lire une vidéo ; là, elle peut être téléchargée
 ou supprimée. La suppression demande d'abord confirmation. Un fichier que vous
 mettez vous-même dans le dossier apparaît aussi.
+
+<a id="drawing-on-a-picture"></a>
+
+## Dessiner sur une image
+
+Appuyez sur **Modifier** sur une image de la bibliothèque pour dessiner
+dessus. Les outils sont en haut :
+
+| Outil | Ce qu'il dessine |
+|---|---|
+| **Flèche**, **Cadre**, **Cercle** | Tiré sur l'image à la souris |
+| **Stylo** | Un trait là où passe la souris |
+| **Surligneur** | Une bande de couleur transparente sur ce qui compte |
+| **Note** | Du texte tapé là où vous cliquez, sur une bande qui le garde lisible |
+| **Masquer une donnée privée** | Une boîte noire sur un mot de passe, un nom ou une adresse |
+| **Étape numérotée**, **Coche**, **Croix**, **Point d'exclamation**, **Point d'interrogation** | Une icône là où vous cliquez ; les étapes se numérotent toutes seules |
+
+**Choisir et déplacer** prend une forme pour la déplacer, la redimensionner ou
+la faire pivoter, et une couleur ou une épaisseur choisie ensuite la change.
+La touche Suppr enlève les formes choisies, `Ctrl+Z` annule et `Ctrl+Shift+Z`
+rétablit (`Cmd` sur un Mac).
+
+**Enregistrer** garde l'image comme nouvelle capture à côté de l'originale,
+avec `-edited` ajouté à son nom, dans le format que nomment les paramètres.
+Les formes sont gardées aussi, dans `.edits` dans le dossier : rouvrir l'image
+modifiée les montre, toujours déplaçables, et l'enregistrer la remplace.
+L'originale n'est jamais changée. L'éditeur repose sur
+[Fabric.js](https://fabricjs.com/), fourni avec Sentinel.

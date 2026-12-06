@@ -1,5 +1,6 @@
 """The addresses behind the Captures page: a capture's file, the small picture
-of a video, and the upload of a capture the browser took of the screen.
+of a video, the upload of a capture the browser took of the screen, and the
+shapes drawn on a picture in the editor.
 
 They read the folder Settings › Screen captures names each time, so a new
 folder counts at once. A name is looked up only among the captures in that
@@ -7,13 +8,16 @@ folder: no other file can be reached through them.
 """
 
 import asyncio
+import json
 import tempfile
 from pathlib import Path
 
 from fastapi import Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from nicegui import app
+from starlette.datastructures import UploadFile
 
+from sentinel.capture_edits import is_picture, read_edit, save_edit
 from sentinel.captures import (
     IMAGE,
     VIDEO,
@@ -29,6 +33,8 @@ from sentinel.ui.services import get_settings
 
 # The most one recording sent from the browser may hold.
 MOST_BYTES = 4 * 1024**3
+# The most an edited picture and its shapes may hold together.
+MOST_EDIT_BYTES = 512 * 1024**2
 _ENDINGS = {"video/mp4": ".mp4", "video/webm": ".webm", "image/png": ".png"}
 
 
@@ -92,8 +98,52 @@ async def capture_upload(request: Request, kind: str) -> JSONResponse:
     return JSONResponse({"name": name, "error": saved.error})
 
 
+async def capture_edits(name: str) -> Response:
+    """What the editor opens for a picture: the picture to draw on and, for an
+    edit made before, the shapes drawn on it."""
+    folder = get_settings().captures_dir
+    if not is_picture(folder, name):
+        return _missing()
+    earlier = read_edit(folder, name)
+    source = earlier.source if earlier else name
+    version = int((folder / source).stat().st_mtime)
+    shapes = earlier.shapes if earlier else None
+    return JSONResponse({"source": source, "version": version, "shapes": shapes})
+
+
+async def capture_edit_save(request: Request, name: str) -> JSONResponse:
+    """Keep a picture drawn on in the editor: the picture as PNG and the
+    shapes as JSON, sent as the form fields ``picture`` and ``shapes``."""
+    if int(request.headers.get("content-length") or 0) > MOST_EDIT_BYTES:
+        return JSONResponse({"name": "", "error": "The picture is too large."}, 413)
+    async with request.form(max_files=2, max_fields=2) as form:
+        picture, shapes = form.get("picture"), form.get("shapes")
+        if not isinstance(picture, UploadFile) or not isinstance(shapes, UploadFile):
+            return JSONResponse({"name": "", "error": "Nothing was sent."}, 400)
+        drawn = await picture.read()
+        try:
+            drawing = json.loads(await shapes.read())
+        except ValueError:
+            drawing = None
+    if not isinstance(drawing, dict):
+        return JSONResponse({"name": "", "error": "The shapes could not be read."}, 400)
+    settings = get_settings()
+    saved = await asyncio.to_thread(
+        save_edit,
+        settings.screen_captures,
+        settings.captures_dir,
+        name,
+        drawn,
+        drawing,
+    )
+    kept = saved.path.name if saved.path else ""
+    return JSONResponse({"name": kept, "error": saved.error})
+
+
 def add_capture_routes() -> None:
     """Make the addresses known to the web app."""
     app.add_api_route("/captures/file/{name}", capture_file, methods=["GET"])
     app.add_api_route("/captures/thumb/{name}", capture_thumb, methods=["GET"])
     app.add_api_route("/captures/upload", capture_upload, methods=["POST"])
+    app.add_api_route("/captures/edits/{name}", capture_edits, methods=["GET"])
+    app.add_api_route("/captures/edits/{name}", capture_edit_save, methods=["POST"])

@@ -96,3 +96,31 @@ casella di ricerca trova una cattura dal nome. Premi una cattura per vederla
 in grande o per riprodurre un video; lì si può scaricare o eliminare. Prima di
 eliminare viene chiesta conferma. Anche un file che metti tu nella cartella
 compare.
+
+<a id="drawing-on-a-picture"></a>
+
+## Disegnare su un'immagine
+
+Premi **Modifica** su un'immagine della libreria per disegnarci sopra. Gli
+strumenti sono in alto:
+
+| Strumento | Cosa disegna |
+|---|---|
+| **Freccia**, **Riquadro**, **Cerchio** | Si trascina sull'immagine |
+| **Penna** | Una linea dove passa il mouse |
+| **Evidenziatore** | Una fascia di colore trasparente su ciò che conta |
+| **Nota** | Testo scritto dove fai clic, su una fascia che lo tiene leggibile |
+| **Nascondi un dato privato** | Un riquadro nero su una password, un nome o un indirizzo |
+| **Passo numerato**, **Spunta**, **Croce**, **Punto esclamativo**, **Punto interrogativo** | Un'icona dove fai clic; i passi si numerano da soli |
+
+**Scegli e sposta** prende una forma per spostarla, ridimensionarla o
+ruotarla, e un colore o uno spessore scelto poi la cambia. Il tasto Canc
+rimuove le forme scelte, `Ctrl+Z` annulla e `Ctrl+Shift+Z` ripete (`Cmd` su un
+Mac).
+
+**Salva** conserva l'immagine come nuova cattura accanto all'originale, con
+`-edited` aggiunto al nome, nel formato indicato dalle impostazioni. Anche le
+forme sono conservate, in `.edits` nella cartella: riaprendo l'immagine
+modificata ricompaiono, ancora spostabili, e salvare la sostituisce.
+L'originale non viene mai cambiato. L'editor è basato su
+[Fabric.js](https://fabricjs.com/), che arriva con Sentinel.

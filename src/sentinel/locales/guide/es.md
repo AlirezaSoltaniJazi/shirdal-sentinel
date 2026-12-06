@@ -737,6 +737,11 @@ grabaciones de la pantalla y las guarda en una biblioteca.
   `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.
 - **Biblioteca** muestra cada captura, la más reciente primero, para abrirla,
   descargarla o eliminarla.
+- **Editar**, en una imagen de la biblioteca, dibuja sobre ella flechas,
+  recuadros, círculos, trazos de lápiz, marcador, notas, pasos numerados e
+  iconos, y recuadros negros sobre los datos privados. **Guardar** guarda una
+  imagen nueva con `-edited` en el nombre; la original queda como estaba, y
+  las formas se pueden volver a mover más tarde.
 - **Configuración › Capturas de pantalla** elige la carpeta,
   `.sentinel/captures` al principio, y los formatos: PNG, JPEG o WebP para las
   imágenes, y MP4, WebM o GIF para los vídeos.

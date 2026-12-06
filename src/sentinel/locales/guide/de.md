@@ -772,6 +772,11 @@ Bildschirmaufnahmen auf und bewahrt sie in einer Bibliothek auf.
   `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.
 - **Bibliothek** zeigt jede Aufnahme, die neueste zuerst, zum Öffnen,
   Herunterladen oder Löschen.
+- **Bearbeiten**, bei einem Bild in der Bibliothek, zeichnet Pfeile, Rahmen,
+  Kreise, Stiftlinien, Markierungen, Notizen, nummerierte Schritte und Symbole
+  darauf und schwarze Kästen über private Angaben. **Speichern** bewahrt ein
+  neues Bild mit `-edited` im Namen auf; das Original bleibt, wie es war, und
+  die Formen lassen sich später wieder verschieben.
 - **Einstellungen › Bildschirmaufnahmen** wählt den Ordner, zu Beginn
   `.sentinel/captures`, und die Formate: PNG, JPEG oder WebP für Bilder und
   MP4, WebM oder GIF für Videos.

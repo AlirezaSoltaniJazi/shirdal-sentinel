@@ -99,3 +99,32 @@ eine Aufnahme über ihren Namen. Drücken Sie auf eine Aufnahme, um sie groß zu
 sehen oder ein Video abzuspielen; dort lässt sie sich herunterladen oder
 löschen. Vor dem Löschen wird nachgefragt. Eine Datei, die Sie selbst in den
 Ordner legen, erscheint ebenfalls.
+
+<a id="drawing-on-a-picture"></a>
+
+## Auf einem Bild zeichnen
+
+Drücken Sie in der Bibliothek bei einem Bild auf **Bearbeiten**, um darauf zu
+zeichnen. Die Werkzeuge stehen oben:
+
+| Werkzeug | Was es zeichnet |
+|---|---|
+| **Pfeil**, **Rahmen**, **Kreis** | Wird auf dem Bild aufgezogen |
+| **Stift** | Eine Linie, wo die Maus entlangfährt |
+| **Textmarker** | Ein durchscheinendes Farbband über dem, was zählt |
+| **Notiz** | Text, getippt, wo Sie klicken, auf einem Band, das ihn lesbar hält |
+| **Private Angabe verdecken** | Ein schwarzer Kasten über einem Passwort, einem Namen oder einer Adresse |
+| **Nummerierter Schritt**, **Häkchen**, **Kreuz**, **Ausrufezeichen**, **Fragezeichen** | Ein Symbol, wo Sie klicken; die Schritte zählen von selbst hoch |
+
+**Auswählen und verschieben** greift eine Form, um sie zu verschieben, ihre
+Größe zu ändern oder sie zu drehen, und eine Farbe oder Linienstärke, die Sie
+dann wählen, ändert sie. Die Entf-Taste entfernt die ausgewählten Formen,
+`Ctrl+Z` macht rückgängig und `Ctrl+Shift+Z` stellt wieder her (`Cmd` auf
+einem Mac).
+
+**Speichern** bewahrt das Bild als neue Aufnahme neben dem Original auf, mit
+`-edited` im Namen, in dem Format, das die Einstellungen nennen. Die Formen
+werden ebenfalls aufbewahrt, in `.edits` im Ordner: Öffnen Sie das bearbeitete
+Bild wieder, sind sie noch da und lassen sich verschieben, und Speichern
+ersetzt es. Das Original wird nie verändert. Der Editor baut auf
+[Fabric.js](https://fabricjs.com/) auf, das mit Sentinel mitkommt.

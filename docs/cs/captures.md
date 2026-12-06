@@ -93,3 +93,31 @@ Pod panelem **Knihovna** ukazuje každý záznam ve složce, nejnovější prvn�
 podle názvu. Stisknutím záznamu ho uvidíte zvětšený nebo přehrajete video; tam
 ho lze stáhnout nebo smazat. Před smazáním se Sentinel zeptá. Zobrazí se i
 soubor, který do složky vložíte sami.
+
+<a id="drawing-on-a-picture"></a>
+
+## Kreslení do obrázku
+
+Stiskněte u obrázku v knihovně **Upravit** a můžete do něj kreslit. Nástroje
+jsou nahoře:
+
+| Nástroj | Co kreslí |
+|---|---|
+| **Šipka**, **Rámeček**, **Kruh** | Natáhne se myší na obrázku |
+| **Pero** | Čáru tam, kudy jde myš |
+| **Zvýrazňovač** | Průhledný barevný pruh přes to, na čem záleží |
+| **Poznámka** | Text napsaný tam, kam kliknete, na pruhu, který ho udrží čitelný |
+| **Skrýt soukromý údaj** | Černý obdélník přes heslo, jméno nebo adresu |
+| **Očíslovaný krok**, **Fajfka**, **Křížek**, **Vykřičník**, **Otazník** | Ikonu tam, kam kliknete; kroky se číslují samy |
+
+**Vybrat a přesunout** uchopí tvar, abyste ho přesunuli, změnili jeho velikost
+nebo ho otočili, a barva nebo tloušťka čáry zvolená potom ho změní. Klávesa
+Delete odstraní vybrané tvary, `Ctrl+Z` vrátí změnu zpět a `Ctrl+Shift+Z` ji
+provede znovu (na Macu `Cmd`).
+
+**Uložit** uchová obrázek jako nový záznam vedle původního, s `-edited`
+přidaným k názvu, ve formátu, který určuje nastavení. Uchovají se i tvary, v
+`.edits` ve složce: když upravený obrázek znovu otevřete, jsou tam a pořád se
+dají přesouvat, a uložení ho nahradí. Původní obrázek se nikdy nemění. Editor
+je postavený na [Fabric.js](https://fabricjs.com/), který přichází se
+Sentinelem.

@@ -94,3 +94,30 @@ primeiro. **Imagens** e **Vídeos** mostram só um tipo, e a caixa de busca
 encontra uma captura pelo nome. Pressione uma captura para vê-la grande ou
 para tocar um vídeo; ali ela pode ser baixada ou excluída. Antes de excluir,
 há uma pergunta. Um arquivo que você mesmo coloca na pasta também aparece.
+
+<a id="drawing-on-a-picture"></a>
+
+## Desenhar em uma imagem
+
+Pressione **Editar** em uma imagem da biblioteca para desenhar nela. As
+ferramentas ficam no alto:
+
+| Ferramenta | O que desenha |
+|---|---|
+| **Seta**, **Caixa**, **Círculo** | Arrastado sobre a imagem |
+| **Caneta** | Uma linha por onde o mouse passa |
+| **Marca-texto** | Uma faixa de cor transparente sobre o que importa |
+| **Nota** | Texto digitado onde você clica, sobre uma faixa que o mantém legível |
+| **Ocultar um dado privado** | Uma caixa preta sobre uma senha, um nome ou um endereço |
+| **Passo numerado**, **Marca de verificação**, **Cruz**, **Ponto de exclamação**, **Ponto de interrogação** | Um ícone onde você clica; os passos se numeram sozinhos |
+
+**Escolher e mover** pega uma forma para movê-la, redimensioná-la ou girá-la,
+e uma cor ou espessura escolhida em seguida a muda. A tecla Delete remove as
+formas escolhidas, `Ctrl+Z` desfaz e `Ctrl+Shift+Z` refaz (`Cmd` em um Mac).
+
+**Salvar** guarda a imagem como uma nova captura ao lado da original, com
+`-edited` acrescentado ao nome, no formato que as configurações indicam. As
+formas também são guardadas, em `.edits` na pasta: abrir de novo a imagem
+editada as mostra, ainda móveis, e salvar a substitui. A original nunca é
+alterada. O editor é feito com o [Fabric.js](https://fabricjs.com/), que vem
+com o Sentinel.
