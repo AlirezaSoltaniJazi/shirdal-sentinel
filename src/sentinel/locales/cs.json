@@ -1316,7 +1316,7 @@
  "Open this page": "Otevřít tuto stránku",
  "Step {number}: {words}": "Krok {number}: {words}",
  "Guide section": "Oddíl průvodce",
- "Pick the devices or browsers, and the cards. Sequential and parallel run every card on each one, one after another or all at once; spread shares the cards out between them, longest first, so the run ends sooner.": "Vyberte zařízení nebo prohlížeče a karty. Postupně a Souběžně spustí každou kartu na každém z nich, jedno po druhém nebo všechna najednou; Rozdělit rozdělí karty mezi ně, nejdelší první, aby běh skončil dřív.",
+ "Pick the devices or browsers, and the cards. Only the cards of their platforms run; pick API for the API cards. Sequential and parallel run every card on each one, one after another or all at once; spread shares the cards out between them, longest first, so the run ends sooner.": "Vyberte zařízení nebo prohlížeče a karty. Běží jen karty jejich platforem; pro karty API vyberte API. Postupně a Souběžně spustí každou kartu na každém z nich, jedno po druhém nebo všechna najednou; Rozdělit rozdělí karty mezi ně, nejdelší první, aby běh skončil dřív.",
  "Sequential": "Postupně",
  "Parallel": "Souběžně",
  "Spread": "Rozdělit",

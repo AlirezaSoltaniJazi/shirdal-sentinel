@@ -1316,7 +1316,7 @@
  "Open this page": "فتح هذه الصفحة",
  "Step {number}: {words}": "الخطوة {number}: {words}",
  "Guide section": "قسم الدليل",
- "Pick the devices or browsers, and the cards. Sequential and parallel run every card on each one, one after another or all at once; spread shares the cards out between them, longest first, so the run ends sooner.": "اختر الأجهزة أو المتصفحات والبطاقات. التسلسلي والمتوازي يشغّلان كل بطاقة على كل واحد منها، واحدًا بعد الآخر أو كلها معًا؛ والتوزيع يقسم البطاقات بينها، الأطول أولًا، فينتهي التشغيل أسرع.",
+ "Pick the devices or browsers, and the cards. Only the cards of their platforms run; pick API for the API cards. Sequential and parallel run every card on each one, one after another or all at once; spread shares the cards out between them, longest first, so the run ends sooner.": "اختر الأجهزة أو المتصفحات والبطاقات. لا تعمل إلا بطاقات منصاتها؛ اختر API لبطاقات API. التسلسلي والمتوازي يشغّلان كل بطاقة على كل واحد منها، واحدًا بعد الآخر أو كلها معًا؛ والتوزيع يقسم البطاقات بينها، الأطول أولًا، فينتهي التشغيل أسرع.",
  "Sequential": "تسلسلي",
  "Parallel": "متوازٍ",
  "Spread": "توزيع",

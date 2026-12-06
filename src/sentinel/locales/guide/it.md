@@ -236,7 +236,8 @@ sui dispositivi e i browser che scegli, nello stesso momento. **Sequenziale**
 esegue ogni scheda su ciascuno, uno dopo l'altro; **Parallelo** esegue ogni
 scheda su ciascuno, tutti insieme; **Distribuito** divide le schede tra loro,
 così ogni scheda gira una volta e l'esecuzione finisce prima. **Mostra il
-piano** dice quale dispositivo eseguirebbe quale scheda.
+piano** dice quale dispositivo eseguirebbe quale scheda. Girano solo le schede
+delle piattaforme scelte; scegli **API** per le schede API.
 
 Dalla riga di comando: `sentinel devices`, `sentinel devices start <name>` e
 `sentinel devices stop <name>`.

@@ -39,13 +39,14 @@ One run can use several devices, or several browsers, at the same time. The **Ru
 
 **Spread** gives the longest card to whichever device is free first, then the next longest, until no card is left. How long a card takes comes from **Weigh cards by**: its **Last run times** (the median of its last five runs; a card that never ran is weighed by its steps), its **Steps**, or **One each**. Five cards of 10, 10, 10, 9 and 9 minutes take 28 minutes on two devices instead of 48 on one. **Show the plan** says which device would run which card and how long the run should take, and runs nothing.
 
-A card runs only on the devices of its platform. A card of another platform, such as an API card, runs once, on what the settings name. Each device keeps its own Appium ports, and runs the cards itself even when a card names another device.
+A card runs only on the devices or browsers of its platform. The cards of a platform with none picked are left out, and the plan names them. API cards need no device: pick **API**, or give `--on api`, to run them once. Each device keeps its own Appium ports, and runs the cards itself even when a card names another device.
 
 The same from the command line, with `--on` once for each device or browser:
 
 ```bash
 uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread
 uv run sentinel run --on chromium --on firefox --on webkit
+uv run sentinel run --on chromium --on api
 uv run sentinel run --on "iPhone 17" --on "iPhone 16" --mode sequential
 uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread --balance steps --plan
 ```

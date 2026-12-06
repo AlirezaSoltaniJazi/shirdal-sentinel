@@ -135,13 +135,33 @@ class TestPlans:
         assert [(lane.number, lane.label) for lane in lanes] == [
             (1, "android:Pixel_9"),
             (3, "ios:SIM-1"),
-            (4, "default"),
         ]
-        assert spread.describe(lanes, SPREAD).startswith(
-            "spread: 3 lane(s), about 10 s"
-        )
+        # The API card has no target: it is left out, and the plan says so.
+        left = spread.left_out(jobs, [PIXEL, TABLET, IPHONE])
+        assert [job.card_id for job in left] == ["api"]
+        said = spread.describe(lanes, SPREAD, left=left)
+        assert said.startswith("spread: 2 lane(s), about 10 s")
+        assert "left out" in said and "--on api" in said and said.endswith(": api")
         with pytest.raises(ValueError):
             spread.plan(jobs, [PIXEL], "random")
+
+    def test_only_the_platforms_picked_run_and_api_runs_once(self) -> None:
+        jobs = [
+            _job("app", 10),
+            _job("ios", 10, Platform.IOS),
+            _job("api-1", 1, Platform.API),
+            _job("api-2", 2, Platform.API),
+        ]
+        lanes = spread.plan(jobs, [PIXEL, spread.API], PARALLEL)
+        assert [(lane.label, [j.card_id for j in lane.jobs]) for lane in lanes] == [
+            ("android:Pixel_9", ["app"]),
+            ("api", ["api-1", "api-2"]),
+        ]
+        left = spread.left_out(jobs, [PIXEL, spread.API])
+        assert [job.card_id for job in left] == ["ios"]
+        # Nothing to aim an API card at: its lane is only told its number.
+        assert spread.lane_flags(lanes[1]) == ["--sentinel-lane", "2"]
+        assert "--on api" not in spread.describe(lanes, PARALLEL, left=left)
 
     def test_the_cards_of_files_and_folders_each_once(self, tmp_path: Path) -> None:
         (tmp_path / "more").mkdir()
@@ -152,8 +172,9 @@ class TestPlans:
             )
         (tmp_path / "broken.card.yaml").write_text("name: [", encoding="utf-8")
         (tmp_path / "notes.txt").write_text("", encoding="utf-8")
-        missing = tmp_path / "typo.card.yaml"
+        missing = Path("typo.card.yaml")  # as typed: pytest runs elsewhere
         found, unloaded = spread.cards_in([tmp_path, tmp_path / "a.card.yaml", missing])
+        assert missing.absolute() in unloaded
         assert sorted(card.id for _, card in found) == ["a", "b"]
         # Not left out: pytest says what is wrong with them, and the run fails.
         assert sorted(path.name for path in unloaded) == [
@@ -221,6 +242,7 @@ class TestRuns:
         assert sorted(label for label, _ in ran) == [PIXEL.label, TABLET.label]
 
     def test_a_lane_is_told_its_number_and_target(self) -> None:
+        assert spread.parse_target("api", lambda _: None) == spread.API
         lane = spread.Lane(2, PIXEL)
         assert spread.lane_flags(lane) == [
             "--sentinel-lane",
@@ -258,6 +280,44 @@ class TestTheCommand:
         assert "web:chromium" in said and "good" in said
         assert "not loaded" in said and "broken.card.yaml" in said
 
+    @pytest.mark.parametrize(
+        "given", [["--plan"], ["--mode", "spread"], ["--balance", "steps"]]
+    )
+    def test_the_options_of_several_targets_need_on(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        given: list[str],
+    ) -> None:
+        # Without --on they would be ignored, and every card would run.
+        self._project(tmp_path, monkeypatch)
+        assert main(["run", *given]) == 2
+        assert "go with --on" in capsys.readouterr().err
+
+    def test_a_target_named_twice_runs_once_and_other_platforms_are_left_out(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        cards = self._project(tmp_path, monkeypatch)
+        (cards / "web.card.yaml").write_text(
+            "name: Web\nsteps:\n- type: navigate\n  text: open x.com\n",
+            encoding="utf-8",
+        )
+        (cards / "api.card.yaml").write_text(
+            "name: Api\nplatform: api\nsteps:\n- type: navigate\n  text: GET /\n",
+            encoding="utf-8",
+        )
+        assert main(["run", "--on", "chromium", "--on", "chromium", "--plan"]) == 0
+        said = capsys.readouterr().out
+        assert said.count("web:chromium") == 1
+        assert "left out" in said and "--on api" in said
+        assert main(["run", "--on", "chromium", "--on", "api", "--plan"]) == 0
+        said = capsys.readouterr().out
+        assert "  api (" in said and "left out" not in said
+
     def test_with_no_cards_it_says_so_and_fails_as_pytest_does(
         self,
         tmp_path: Path,
@@ -267,3 +327,21 @@ class TestTheCommand:
         self._project(tmp_path, monkeypatch)
         assert main(["run", "--on", "chromium"]) == pytest.ExitCode.NO_TESTS_COLLECTED
         assert "No cards to run." in capsys.readouterr().out
+
+
+def test_the_panel_offers_api_and_runs_the_command_it_shows() -> None:
+    from sentinel.ui.components.run_several import command, target_options
+
+    assert target_options([])["api"] == "API"
+    line = command(["api", "firefox"], [], SPREAD, BY_TIME, only_plan=True)
+    assert line[-9:] == [
+        "--on",
+        "api",
+        "--on",
+        "firefox",
+        "--mode",
+        "spread",
+        "--balance",
+        "time",
+        "--plan",
+    ]

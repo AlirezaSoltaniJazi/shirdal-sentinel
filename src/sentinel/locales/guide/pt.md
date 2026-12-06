@@ -232,7 +232,8 @@ nos dispositivos e navegadores que você escolher, ao mesmo tempo. **Sequencial*
 executa cada cartão em cada um, um depois do outro; **Paralelo** executa cada
 cartão em cada um, todos de uma vez; **Distribuído** reparte os cartões entre
 eles, para que cada cartão rode uma vez e a execução termine antes. **Mostrar o
-plano** diz qual dispositivo executaria qual cartão.
+plano** diz qual dispositivo executaria qual cartão. Só rodam os cartões das
+plataformas escolhidas; escolha **API** para os cartões de API.
 
 Pela linha de comando: `sentinel devices`, `sentinel devices start <name>` e
 `sentinel devices stop <name>`.

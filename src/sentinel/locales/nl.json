@@ -1316,7 +1316,7 @@
  "Open this page": "Deze pagina openen",
  "Step {number}: {words}": "Stap {number}: {words}",
  "Guide section": "Onderdeel van de gids",
- "Pick the devices or browsers, and the cards. Sequential and parallel run every card on each one, one after another or all at once; spread shares the cards out between them, longest first, so the run ends sooner.": "Kies de apparaten of browsers, en de kaarten. Na elkaar en Parallel voeren elke kaart op elk ervan uit, de een na de ander of allemaal tegelijk; Verdeeld verdeelt de kaarten over ze, de langste eerst, zodat de run eerder klaar is.",
+ "Pick the devices or browsers, and the cards. Only the cards of their platforms run; pick API for the API cards. Sequential and parallel run every card on each one, one after another or all at once; spread shares the cards out between them, longest first, so the run ends sooner.": "Kies de apparaten of browsers, en de kaarten. Alleen de kaarten van hun platforms draaien; kies API voor de API-kaarten. Na elkaar en Parallel voeren elke kaart op elk ervan uit, de een na de ander of allemaal tegelijk; Verdeeld verdeelt de kaarten over ze, de langste eerst, zodat de run eerder klaar is.",
  "Sequential": "Na elkaar",
  "Parallel": "Parallel",
  "Spread": "Verdeeld",

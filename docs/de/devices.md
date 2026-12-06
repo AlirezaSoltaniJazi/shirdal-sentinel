@@ -28,8 +28,6 @@ uv run sentinel devices start "iPhone 17" --no-window
 uv run sentinel devices stop Pixel_9
 ```
 
-<a id="real-devices"></a>
-
 ## Mehrere Geräte gleichzeitig
 
 Ein Lauf kann mehrere Geräte oder mehrere Browser gleichzeitig nutzen. Das Feld **Karten auf mehreren Geräten ausführen** unten auf der Seite nimmt die Geräte und Browser, die Karten (keine gewählt: alle) und eine Art, sie auszuführen:
@@ -42,18 +40,21 @@ Ein Lauf kann mehrere Geräte oder mehrere Browser gleichzeitig nutzen. Das Feld
 
 **Verteilt** gibt die längste Karte dem Gerät, das zuerst frei ist, dann die nächstlängste, bis keine Karte übrig ist. Wie lange eine Karte dauert, sagt **Karten gewichten nach**: ihre **Letzte Laufzeiten** (der Median ihrer letzten fünf Läufe; eine Karte, die nie lief, wird nach ihren Schritten gewichtet), ihre **Schritte**, oder **Gleich viel**. Fünf Karten von 10, 10, 10, 9 und 9 Minuten brauchen auf zwei Geräten 28 Minuten statt 48 auf einem. **Plan anzeigen** sagt, welches Gerät welche Karte ausführen würde und wie lange der Lauf dauern sollte, und führt nichts aus.
 
-Eine Karte läuft nur auf den Geräten ihrer Plattform. Eine Karte einer anderen Plattform, etwa eine API-Karte, läuft einmal, auf dem, was die Einstellungen nennen. Jedes Gerät behält seine eigenen Appium-Ports und führt die Karten selbst aus, auch wenn eine Karte ein anderes Gerät nennt.
+Eine Karte läuft nur auf den Geräten oder Browsern ihrer Plattform. Die Karten einer Plattform, von der nichts gewählt ist, bleiben außen vor, und der Plan nennt sie. API-Karten brauchen kein Gerät: Wählen Sie **API** oder geben Sie `--on api` an, um sie einmal auszuführen. Jedes Gerät behält seine eigenen Appium-Ports und führt die Karten selbst aus, auch wenn eine Karte ein anderes Gerät nennt.
 
 Dasselbe über die Kommandozeile, mit `--on` einmal für jedes Gerät oder jeden Browser:
 
 ```bash
 uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread
 uv run sentinel run --on chromium --on firefox --on webkit
+uv run sentinel run --on chromium --on api
 uv run sentinel run --on "iPhone 17" --on "iPhone 16" --mode sequential
 uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread --balance steps --plan
 ```
 
 `--mode parallel` ist der Standard.
+
+<a id="real-devices"></a>
 
 ## Echte Geräte
 

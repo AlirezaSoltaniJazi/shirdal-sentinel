@@ -224,7 +224,8 @@ nettleserne du velger, samtidig. **Etter hverandre** kjører hvert kort på hver
 enhet, den ene etter den andre; **Parallelt** kjører hvert kort på hver enhet,
 alle samtidig; **Fordelt** deler kortene mellom enhetene, så hvert kort kjøres
 én gang og kjøringen blir ferdig før. **Vis planen** sier hvilken enhet som
-ville kjørt hvilket kort.
+ville kjørt hvilket kort. Bare kortene for de valgte plattformene kjører; velg
+**API** for API-kortene.
 
 Fra kommandolinjen: `sentinel devices`, `sentinel devices start <name>` og
 `sentinel devices stop <name>`.

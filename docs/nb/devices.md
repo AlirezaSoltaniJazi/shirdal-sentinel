@@ -25,8 +25,6 @@ uv run sentinel devices start "iPhone 17" --no-window
 uv run sentinel devices stop Pixel_9
 ```
 
-<a id="real-devices"></a>
-
 ## Flere enheter samtidig
 
 Én kjøring kan bruke flere enheter, eller flere nettlesere, samtidig. Panelet **Kjør kort på flere enheter** nederst på siden tar enhetene og nettleserne, kortene (ingen valgt: alle) og en måte å kjøre dem på:
@@ -39,18 +37,21 @@ uv run sentinel devices stop Pixel_9
 
 **Fordelt** gir det lengste kortet til den enheten som først er ledig, så det nest lengste, til ingen kort er igjen. Hvor lenge et kort tar, kommer fra **Vekt kortene etter**: kortets **Siste kjøretider** (medianen av de fem siste kjøringene; et kort som aldri har kjørt, vektes etter trinnene), kortets **Trinn**, eller **Like mye**. Fem kort på 10, 10, 10, 9 og 9 minutter tar 28 minutter på to enheter i stedet for 48 på én. **Vis planen** sier hvilken enhet som ville kjøre hvilket kort og hvor lenge kjøringen bør ta, og kjører ingenting.
 
-Et kort kjører bare på enhetene til sin plattform. Et kort for en annen plattform, som et API-kort, kjører én gang, på det innstillingene nevner. Hver enhet beholder sine egne Appium-porter, og kjører kortene selv også når et kort nevner en annen enhet.
+Et kort kjører bare på enhetene eller nettleserne til sin plattform. Kortene for en plattform der ingenting er valgt, blir utelatt, og planen nevner dem. API-kort trenger ingen enhet: velg **API**, eller gi `--on api`, for å kjøre dem én gang. Hver enhet beholder sine egne Appium-porter, og kjører kortene selv også når et kort nevner en annen enhet.
 
 Det samme fra kommandolinjen, med `--on` én gang for hver enhet eller nettleser:
 
 ```bash
 uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread
 uv run sentinel run --on chromium --on firefox --on webkit
+uv run sentinel run --on chromium --on api
 uv run sentinel run --on "iPhone 17" --on "iPhone 16" --mode sequential
 uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread --balance steps --plan
 ```
 
 `--mode parallel` er standard.
+
+<a id="real-devices"></a>
 
 ## Ekte enheter
 

@@ -1316,7 +1316,7 @@
  "Open this page": "Öppna den här sidan",
  "Step {number}: {words}": "Steg {number}: {words}",
  "Guide section": "Avsnitt i guiden",
- "Pick the devices or browsers, and the cards. Sequential and parallel run every card on each one, one after another or all at once; spread shares the cards out between them, longest first, so the run ends sooner.": "Välj enheterna eller webbläsarna, och korten. I tur och ordning och Parallellt kör varje kort på var och en, en efter en eller alla samtidigt; Fördelat delar upp korten mellan dem, det längsta först, så att körningen blir klar tidigare.",
+ "Pick the devices or browsers, and the cards. Only the cards of their platforms run; pick API for the API cards. Sequential and parallel run every card on each one, one after another or all at once; spread shares the cards out between them, longest first, so the run ends sooner.": "Välj enheterna eller webbläsarna, och korten. Bara korten för deras plattformar körs; välj API för API-korten. I tur och ordning och Parallellt kör varje kort på var och en, en efter en eller alla samtidigt; Fördelat delar upp korten mellan dem, det längsta först, så att körningen blir klar tidigare.",
  "Sequential": "I tur och ordning",
  "Parallel": "Parallellt",
  "Spread": "Fördelat",
