@@ -122,21 +122,40 @@ def as_starting(devices: list[Device], started: set[str]) -> list[Device]:
     ]
 
 
-def as_stopping(devices: list[Device], stopped: set[str]) -> list[Device]:
+def as_stopping(devices: list[Device], stopped: dict[str, str]) -> list[Device]:
     """The devices just asked to switch off shown as stopping.
 
-    An emulator or a simulator takes a few seconds to go once it is told to:
-    until the system's tools stop listing it, the page says it is stopping,
-    not running, and offers no Stop button.
+    ``stopped`` holds the id of each one and the serial it had, such as
+    ``emulator-5554`` (empty when it had none). An emulator or a simulator
+    takes a few seconds to go once it is told to: until the system's tools
+    stop listing it, the page says it is stopping, not running, and offers no
+    Stop button.
+
+    While an emulator shuts down, adb can still list its serial but no longer
+    say which emulator it is, so the listing has it as a device of its own,
+    named by its serial. That row is the stopped emulator on its way down: it
+    is left out, and the emulator's own row shows as stopping.
     """
-    return [
-        (
-            replace(device, state=STOPPING)
-            if device.id in stopped and device.state != OFF
-            else device
-        )
-        for device in devices
-    ]
+    named = {serial: key for key, serial in stopped.items() if serial and serial != key}
+    ids = {device.id for device in devices}
+    going = {named[d.id] for d in devices if d.id in named and d.state != OFF}
+    shown = []
+    for device in devices:
+        if device.id in named and named[device.id] in ids:
+            continue  # the emulator's own row stands for it
+        if (device.id in stopped or device.id in named) and (
+            device.state != OFF or device.id in going
+        ):
+            device = replace(device, state=STOPPING)
+        shown.append(device)
+    return shown
+
+
+def still_going(stopped: dict[str, str], devices: list[Device]) -> set[str]:
+    """The ids of the stopped devices the system's tools still list: by their
+    id, or by their serial for an emulator that no longer says its name."""
+    listed = {device.id for device in devices if device.state != OFF}
+    return {key for key, serial in stopped.items() if key in listed or serial in listed}
 
 
 def groups(
