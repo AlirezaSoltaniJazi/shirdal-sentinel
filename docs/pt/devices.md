@@ -30,6 +30,31 @@ uv run sentinel devices stop Pixel_9
 
 <a id="real-devices"></a>
 
+## Vários dispositivos ao mesmo tempo
+
+Uma execução pode usar vários dispositivos, ou vários navegadores, ao mesmo tempo. O painel **Executar cartões em vários dispositivos** no fim da página recebe os dispositivos e navegadores, os cartões (nenhum escolhido: todos) e uma forma de executá-los:
+
+| Forma | O que faz |
+|---|---|
+| **Sequencial** | Cada cartão em cada dispositivo, um dispositivo após o outro |
+| **Paralelo** | Cada cartão em cada dispositivo, todos os dispositivos ao mesmo tempo |
+| **Distribuído** | Os cartões divididos entre os dispositivos, para que cada cartão rode uma vez |
+
+**Distribuído** dá o cartão mais longo ao dispositivo que ficar livre primeiro, depois o seguinte, até não restar nenhum. Quanto um cartão demora vem de **Pesar os cartões por**: seus **Últimas durações** (a mediana das cinco últimas execuções; um cartão que nunca rodou é pesado pelos passos), seus **Passos**, ou **Um cada**. Cinco cartões de 10, 10, 10, 9 e 9 minutos levam 28 minutos em dois dispositivos em vez de 48 em um. **Mostrar o plano** diz qual dispositivo executaria qual cartão e quanto a execução deve levar, sem executar nada.
+
+Um cartão roda só nos dispositivos da sua plataforma. Um cartão de outra plataforma, como um cartão de API, roda uma vez, no que as configurações indicam. Cada dispositivo mantém suas próprias portas do Appium e executa ele mesmo os cartões, mesmo quando um cartão nomeia outro dispositivo.
+
+O mesmo pela linha de comando, com `--on` uma vez para cada dispositivo ou navegador:
+
+```bash
+uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread
+uv run sentinel run --on chromium --on firefox --on webkit
+uv run sentinel run --on "iPhone 17" --on "iPhone 16" --mode sequential
+uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread --balance steps --plan
+```
+
+`--mode parallel` é o padrão.
+
 ## Dispositivos reais
 
 Telefones reais também ficam na página Dispositivos, antes dos emuladores e
