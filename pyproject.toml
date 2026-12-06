@@ -110,6 +110,12 @@ include = [
     "/pyproject.toml",
 ]
 
+[tool.uv]
+# mitmproxy 12.3.1 pins tornado<=6.5.10, which has known flaws fixed in 6.6.1.
+# Only mitmproxy's web and console interfaces use tornado; Sentinel runs
+# mitmdump, which does not. Drop this once mitmproxy allows 6.6.1.
+override-dependencies = ["tornado>=6.6.1"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
