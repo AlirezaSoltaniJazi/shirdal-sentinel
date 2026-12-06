@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.33.0] - 2026-12-06
+
 ### Changed
 
 - **The pages are in a menu down the side, in groups.** The bar at the top
