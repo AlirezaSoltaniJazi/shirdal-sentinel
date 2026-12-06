@@ -549,6 +549,16 @@ sont marquées d'un signe plus.
 Pour analyser avec n'importe quelle fiche sans la modifier, en ligne de
 commande : `uv run sentinel run my-card --accessibility wcag22aa`.
 
+### Analyser une page
+
+Pour vérifier une page sans écrire de fiche, ouvrez **Accessibilité** sous
+**Vérifications** dans le menu. Saisissez l'adresse de la page, choisissez une
+**Session du navigateur** et une **Norme et niveau**, puis appuyez sur
+**Vérifier la page**. Un profil enregistré atteint une page derrière une
+connexion. Les problèmes sont listés comme dans le rapport d'une exécution, et
+**Garder comme fiche** enregistre la vérification comme fiche, pour l'exécuter
+à nouveau ou en CI.
+
 ### Gravité
 
 Chaque problème a une gravité : mineure, modérée, sérieuse ou critique. Le niveau
@@ -616,6 +626,16 @@ indiquez :
 
 Chaque langue s'exécute dans un navigateur neuf, donc rien de la langue
 précédente ne reste, comme une connexion.
+
+### Vérifier une page
+
+Pour vérifier une page sans écrire de fiche, ouvrez **Localisation** sous
+**Vérifications** dans le menu. Saisissez l'adresse de la page, choisissez la
+**Langue principale**, celle dans laquelle la page a été écrite, et une ou
+plusieurs **Langues cibles**, et indiquez **Où l'app garde sa langue** comme
+plus haut. **Vérifier la page** ouvre la page dans chaque langue, chaque fois
+dans un navigateur neuf, et liste les problèmes langue par langue.
+**Garder comme fiche** enregistre la vérification comme fiche.
 
 ### Les trois niveaux
 
@@ -867,10 +887,11 @@ installe l'app de démonstration fournie avec Sentinel et s'exécute dessus.
 
 - **Menu**, sur le côté de chaque page, range les pages en groupes : **Créer**
   pour les fiches et ce qu'elles utilisent, **Exécuter** pour les appareils et
-  la **Répartition des tests**, et **Résultats** pour les exécutions et le
-  tableau de bord. **Guide**, **Paramètres** et **Système** se trouvent en
-  bas. Dans une fenêtre étroite, il se replie, et le bouton du menu dans la
-  barre du haut l'ouvre.
+  la **Répartition des tests**, **Vérifications** pour l'accessibilité et la
+  localisation d'une page, et **Résultats** pour les exécutions et le tableau
+  de bord. **Guide**, **Paramètres** et **Système** se trouvent en bas. Dans
+  une fenêtre étroite, il se replie, et le bouton du menu dans la barre du
+  haut l'ouvre.
 - **Données de test** a deux onglets. **Variables** garde des valeurs par
   environnement, avec les secrets chiffrés : voir **Secrets**. **Personne
   inventée** invente une personne pour remplir des formulaires : nom, téléphone,

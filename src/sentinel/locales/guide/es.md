@@ -532,6 +532,16 @@ con un signo más.
 Para analizar con cualquier tarjeta sin cambiarla, desde la línea de comandos:
 `uv run sentinel run my-card --accessibility wcag22aa`.
 
+### Analizar una página
+
+Para comprobar una página sin escribir una tarjeta, abre **Accesibilidad** en
+**Comprobaciones** en el menú. Escribe la dirección de la página, elige una
+**Sesión del navegador** y una **Norma y nivel**, y pulsa
+**Comprobar la página**. Un perfil guardado llega a una página detrás de un
+inicio de sesión. Los problemas se listan como en el informe de una ejecución,
+y **Guardar como tarjeta** guarda la comprobación como tarjeta, para
+ejecutarla otra vez o en la CI.
+
 ### Gravedad
 
 Cada problema tiene una gravedad: menor, moderada, grave o crítica. El nivel dice
@@ -597,6 +607,16 @@ indica:
 
 Cada idioma se ejecuta en un navegador nuevo, así que no queda nada del idioma
 anterior, como un inicio de sesión.
+
+### Comprobar una página
+
+Para comprobar una página sin escribir una tarjeta, abre **Localización** en
+**Comprobaciones** en el menú. Escribe la dirección de la página, elige el
+**Idioma principal**, en el que se escribió la página, y uno o más
+**Idiomas de destino**, e indica **Dónde guarda la app su idioma** como
+arriba. **Comprobar la página** abre la página en cada idioma, cada vez en un
+navegador nuevo, y lista los problemas idioma por idioma.
+**Guardar como tarjeta** guarda la comprobación como tarjeta.
 
 ### Los tres niveles
 
@@ -845,10 +865,10 @@ instala la app de demostración que viene con Sentinel y se ejecuta contra ella.
 
 - **Menú**, al costado de cada página, agrupa las páginas: **Crear** para las
   tarjetas y lo que usan, **Ejecutar** para los dispositivos y la
-  **Distribución de pruebas** y **Resultados** para las ejecuciones y el
-  panel. **Guía**, **Configuración** y **Sistema** están al pie. En una
-  ventana estrecha se pliega, y el botón del menú en la barra superior lo
-  abre.
+  **Distribución de pruebas**, **Comprobaciones** para la accesibilidad y la
+  localización de una página y **Resultados** para las ejecuciones y el panel.
+  **Guía**, **Configuración** y **Sistema** están al pie. En una ventana
+  estrecha se pliega, y el botón del menú en la barra superior lo abre.
 - **Datos de prueba** tiene dos pestañas. **Variables** guarda valores por
   entorno, con los secretos cifrados: consulta **Secretos**. **Persona
   inventada** inventa una persona para rellenar formularios: nombre, teléfono,

@@ -84,6 +84,18 @@ uv run pytest cards --sentinel-accessibility wcag21aaa
 Cada violação é relatada com a sua gravidade, os elementos envolvidos e um link
 para a correção.
 
+## Uma página, sem cartão
+
+**Acessibilidade**, em **Verificações** no menu, examina uma página da web sem
+cartão. Digite o endereço dela, escolha a **Sessão do navegador** (uma limpa,
+ou um perfil salvo para alcançar uma página atrás de um login) e a
+**Norma e nível**, e pressione **Verificar a página**. A página abre no
+navegador em que um cartão é executado, fora de vista a menos que
+**Mostrar a janela** esteja ligado, e os problemas dela aparecem como no
+relatório de uma execução. **Manter como cartão** salva a verificação como um
+cartão com um passo Navegar e o exame ligado, para executá-la de novo ou na
+CI.
+
 ## O próprio app web
 
 As páginas do Sentinel seguem o que ele verifica nos outros sites. Um teste

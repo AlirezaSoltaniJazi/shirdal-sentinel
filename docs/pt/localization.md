@@ -113,3 +113,15 @@ traz os dados Unicode CLDR), e não guardado aqui numa tabela.
 
 `cards/localization-demo.card.yaml` roda numa página de demonstração cuja
 versão alemã tem uma falha de cada tipo.
+
+## Uma página, sem cartão
+
+**Localização**, em **Verificações** no menu, verifica uma página da web sem
+cartão. Escolha o **Idioma principal** dela, aquele em que a página foi
+escrita, e um ou mais **Idiomas de destino**.
+**Onde o app guarda o idioma dele** e **Formato do valor** funcionam como nas
+configurações de um cartão. **Verificar a página** abre a página no idioma
+principal e depois em cada idioma de destino, cada um em um navegador novo, e
+lista os problemas idioma por idioma. **Manter como cartão** salva a
+verificação como um cartão com esses idiomas, para executá-la de novo ou na
+CI.

@@ -83,6 +83,17 @@ uv run pytest cards --sentinel-accessibility wcag21aaa
 Elke overtreding wordt gemeld met de ernst, de betrokken elementen en een link
 naar de oplossing.
 
+## Eén pagina, zonder kaart
+
+**Toegankelijkheid**, onder **Controles** in het menu, scant één webpagina
+zonder kaart. Typ het adres, kies de **Browsersessie** (een schone, of een
+bewaard profiel om een pagina achter een aanmelding te bereiken) en de
+**Norm en niveau**, en druk op **Pagina controleren**. De pagina opent in de
+browser waarin een kaart draait, uit het zicht tenzij **Zijn venster tonen**
+aan staat, en de problemen staan er zoals in het rapport van een run.
+**Bewaren als kaart** bewaart de controle als kaart met één Navigeren-stap en
+de scan aan, om hem opnieuw of in CI te draaien.
+
 ## De webapp zelf
 
 De pagina's van Sentinel worden gehouden aan wat het op andere sites

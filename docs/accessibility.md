@@ -80,6 +80,17 @@ uv run pytest cards --sentinel-accessibility wcag21aaa
 Each violation is reported with its severity, the affected elements and a link
 to the fix.
 
+## One page, without a card
+
+**Accessibility**, under **Checks** in the menu, scans one web page without a
+card. Type its address, choose the **Browser session** (a clean one, or a
+saved profile to reach a page behind a sign-in) and the
+**Standard and level**, and press **Check the page**. The page opens in the
+browser a card runs in, out of sight unless **Show its window** is on, and its
+problems are listed as in a run's report. **Keep as a card** saves the check
+as a card with one Navigate step and the scan switched on, to run it again or
+in CI.
+
 ## The web app itself
 
 Sentinel's own pages are held to what it checks in other sites. A test scans

@@ -520,6 +520,16 @@ marcadas com um sinal de mais.
 Para analisar com qualquer cartão sem mudá-lo, pela linha de comando:
 `uv run sentinel run my-card --accessibility wcag22aa`.
 
+### Examinar uma página
+
+Para verificar uma página sem escrever um cartão, abra **Acessibilidade** em
+**Verificações** no menu. Digite o endereço da página, escolha uma
+**Sessão do navegador** e uma **Norma e nível** e pressione
+**Verificar a página**. Um perfil salvo alcança uma página atrás de um login.
+Os problemas aparecem como no relatório de uma execução, e
+**Manter como cartão** salva a verificação como um cartão, para executá-la de
+novo ou na CI.
+
 ### Gravidade
 
 Todo problema tem uma gravidade: menor, moderada, séria ou crítica. O nível diz
@@ -585,6 +595,16 @@ informe:
 
 Cada idioma roda num navegador novo, então nada do idioma anterior fica, como um
 login.
+
+### Verificar uma página
+
+Para verificar uma página sem escrever um cartão, abra **Localização** em
+**Verificações** no menu. Digite o endereço da página, escolha o
+**Idioma principal**, aquele em que a página foi escrita, e um ou mais
+**Idiomas de destino**, e diga **Onde o app guarda o idioma dele** como acima.
+**Verificar a página** abre a página em cada idioma, cada vez em um navegador
+novo, e lista os problemas idioma por idioma. **Manter como cartão** salva a
+verificação como um cartão.
 
 ### Os três níveis
 
@@ -828,7 +848,8 @@ instala o app de demonstração que vem com o Sentinel e roda nele.
 
 - **Menu**, ao lado de cada página, reúne as páginas em grupos: **Criar** para
   os cartões e o que eles usam, **Executar** para os dispositivos e a
-  **Distribuição de testes** e **Resultados** para as execuções e o painel.
+  **Distribuição de testes**, **Verificações** para a acessibilidade e a
+  localização de uma página e **Resultados** para as execuções e o painel.
   **Guia**, **Configurações** e **Sistema** ficam no pé dele. Numa janela
   estreita ele se recolhe, e o botão de menu na barra de cima o abre.
 - **Dados de teste** tem duas abas. **Variáveis** guarda valores por ambiente,

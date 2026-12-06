@@ -505,6 +505,15 @@ plustecken.
 För att skanna med vilket kort som helst utan att ändra det, från
 kommandoraden: `uv run sentinel run my-card --accessibility wcag22aa`.
 
+### Skanna en sida
+
+För att kontrollera en sida utan att skriva ett kort öppnar du
+**Tillgänglighet** under **Kontroller** i menyn. Skriv sidans adress, välj en
+**Webbläsarsession** och en **Standard och nivå**, och tryck på
+**Kontrollera sidan**. En sparad profil når en sida bakom en inloggning.
+Problemen listas som i rapporten från en körning, och **Behåll som kort**
+sparar kontrollen som ett kort, för att köra den igen eller i CI.
+
 ### Allvarlighet
 
 Varje problem har en allvarlighet: mindre, måttlig, allvarlig eller kritisk.
@@ -569,6 +578,15 @@ sedan:
 
 Varje språk körs i en ny webbläsare, så inget från det föregående språket finns
 kvar, som en inloggning.
+
+### Kontrollera en sida
+
+För att kontrollera en sida utan att skriva ett kort öppnar du
+**Lokalisering** under **Kontroller** i menyn. Skriv sidans adress, välj
+**Huvudspråk**, språket sidan skrevs på, och ett eller flera **Målspråk**, och
+ange **Var appen förvarar sitt språk** som ovan. **Kontrollera sidan** öppnar
+sidan på varje språk, varje gång i en ny webbläsare, och listar problemen
+språk för språk. **Behåll som kort** sparar kontrollen som ett kort.
 
 ### De tre nivåerna
 
@@ -810,10 +828,11 @@ som följer med Sentinel och körs mot den.
 ## Verktyg {#tools}
 
 - **Meny**, vid kanten av varje sida, samlar sidorna i grupper: **Bygg** för
-  korten och det de använder, **Kör** för enheterna och **Testfördelning** och
-  **Resultat** för körningarna och dashboarden. **Guide**, **Inställningar**
-  och **System** står längst ned. I ett smalt fönster fälls den undan, och
-  menyknappen i det översta fältet öppnar den.
+  korten och det de använder, **Kör** för enheterna och **Testfördelning**,
+  **Kontroller** för en sidas tillgänglighet och lokalisering och **Resultat**
+  för körningarna och dashboarden. **Guide**, **Inställningar** och **System**
+  står längst ned. I ett smalt fönster fälls den undan, och menyknappen i det
+  översta fältet öppnar den.
 - **Testdata** har två flikar. **Variabler** håller värden per miljö, med
   hemligheterna krypterade: se **Hemligheter**. **Påhittad person** hittar på en
   person för att fylla i formulär: namn, telefon, adress, postnummer, e-post,

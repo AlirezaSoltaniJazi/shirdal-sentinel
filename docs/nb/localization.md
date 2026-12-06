@@ -108,3 +108,13 @@ har Unicode CLDR-dataene), og holdes ikke her i en tabell.
 
 `cards/localization-demo.card.yaml` kjører på en demoside der den tyske
 versjonen har én feil av hver sort.
+
+## Én side, uten kort
+
+**Lokalisering**, under **Sjekker** i menyen, sjekker én nettside uten kort.
+Velg **Hovedspråk**, språket siden ble skrevet på, og ett eller flere
+**Målspråk**. **Hvor appen oppbevarer språket sitt** og **Verdiformat** virker
+som i innstillingene til et kort. **Sjekk siden** åpner siden på hovedspråket
+og så på hvert målspråk, hvert i en ny nettleser, og lister problemene språk
+for språk. **Behold som kort** lagrer sjekken som et kort med disse språkene,
+for å kjøre den igjen eller i CI.

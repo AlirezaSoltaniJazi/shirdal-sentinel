@@ -85,6 +85,18 @@ uv run pytest cards --sentinel-accessibility wcag21aaa
 Chaque violation est signalée avec sa gravité, les éléments concernés et un
 lien vers la correction.
 
+## Une page, sans fiche
+
+**Accessibilité**, sous **Vérifications** dans le menu, analyse une page web
+sans fiche. Saisissez son adresse, choisissez la **Session du navigateur**
+(une vierge, ou un profil enregistré pour atteindre une page derrière une
+connexion) et la **Norme et niveau**, puis appuyez sur **Vérifier la page**.
+La page s'ouvre dans le navigateur où une fiche s'exécute, hors de vue sauf si
+**Afficher sa fenêtre** est activé, et ses problèmes sont listés comme dans le
+rapport d'une exécution. **Garder comme fiche** enregistre la vérification
+comme fiche avec une étape Naviguer et l'analyse activée, pour l'exécuter à
+nouveau ou en CI.
+
 ## L'application web elle-même
 
 Les pages de Sentinel sont tenues à ce qu'il vérifie sur les autres sites. Un

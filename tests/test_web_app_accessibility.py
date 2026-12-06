@@ -29,6 +29,8 @@ _PAGES = (
     "/profiles",
     "/devices",
     "/distribution",
+    "/accessibility",
+    "/localization",
     "/data",
     "/settings",
     "/system",
@@ -96,6 +98,13 @@ def _open(page: Page, url: str) -> None:
     page.goto(url)
     page.locator(f"#{MAIN_ID}").wait_for()
     page.wait_for_timeout(700)  # the page fades in, and its lists are filled
+
+
+def _rest(page: Page) -> None:
+    """Put the mouse where it points at nothing, and wait for any tooltip to go."""
+    page.mouse.move(1270, 890)
+    page.wait_for_function("!document.querySelector('[id^=\"q-portal--tooltip\"]')")
+    page.wait_for_timeout(300)
 
 
 def _found(page: Page) -> list[str]:
@@ -294,3 +303,51 @@ def test_a_card_runs_on_several_browsers_from_its_own_page(
     page.evaluate("document.activeElement.blur()")
     page.wait_for_timeout(300)
     assert _found(page) == []
+
+
+def test_one_page_is_scanned_for_accessibility_without_a_card(
+    page: Page, app_url: str, site_url: str
+) -> None:
+    _open(page, app_url + "/accessibility")
+    page.get_by_label("Address").fill(site_url.split("://")[1] + "/a11y-bad.html")
+    page.get_by_role("button", name="Check the page").click()
+    page.get_by_text("Buttons must have discernible text").wait_for(timeout=60_000)
+    _rest(page)
+    # What was found is shown as a card's run shows it, and the page with it
+    # still passes its own scan.
+    assert _found(page) == []
+    # The check is kept as a card, to run again.
+    page.get_by_role("button", name="Keep as a card").click()
+    page.wait_for_url("**/card/**")
+    assert (
+        page.get_by_placeholder("Card name")
+        .input_value()
+        .startswith("Accessibility of 127.0.0.1:")
+    )
+
+
+def test_one_page_is_checked_in_a_main_and_a_target_language(
+    page: Page, app_url: str, site_url: str
+) -> None:
+    _open(page, app_url + "/localization")
+    page.get_by_label("Address").fill(f"{site_url}/l10n.html")
+    page.get_by_role("button", name="Check the page").click()
+    # Without a target language there is nothing to compare.
+    page.get_by_text("Choose at least one target language.").wait_for()
+    page.get_by_label("Target languages").click()
+    page.get_by_role("option", name="German (Germany) · de-DE").click()
+    page.keyboard.press("Escape")
+    page.get_by_label("Where the app keeps its language").click()
+    page.get_by_role("option", name="A parameter in the address").click()
+    page.get_by_label("Parameter name, for example lang").fill("lang")
+    page.get_by_role("button", name="Check the page").click()
+    german = page.get_by_role("heading", name="German (Germany) · de-DE")
+    german.wait_for(timeout=90_000)
+    assert page.get_by_role("heading", name="English (United Kingdom) · en-GB").count()
+    assert page.get_by_text("order.state.label").count() == 1
+    _rest(page)
+    assert _found(page) == []
+    # The choices are there again on the next visit.
+    _open(page, app_url + "/localization")
+    assert page.get_by_label("Address").input_value() == f"{site_url}/l10n.html"
+    assert page.get_by_text("German (Germany) · de-DE").count() == 1

@@ -106,3 +106,13 @@ which carries the Unicode CLDR data), not kept in a table here.
 
 `cards/localization-demo.card.yaml` runs against a demo page whose German
 version has one defect of every kind.
+
+## One page, without a card
+
+**Localization**, under **Checks** in the menu, checks one web page without a
+card. Choose its **Main language**, the one the page was written in, and one
+or more **Target languages**. **Where the app keeps its language** and
+**Value format** work as in a card's settings. **Check the page** opens the
+page in the main language and then in each target language, each in a fresh
+browser, and lists the problems language by language. **Keep as a card** saves
+the check as a card with these languages, to run it again or in CI.

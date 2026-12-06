@@ -527,6 +527,16 @@ queste analisi sono contrassegnate da un segno più.
 Per analizzare con qualsiasi scheda senza modificarla, dalla riga di comando:
 `uv run sentinel run my-card --accessibility wcag22aa`.
 
+### Analizzare una pagina
+
+Per controllare una pagina senza scrivere una scheda, apri **Accessibilità**
+sotto **Controlli** nel menu. Scrivi l'indirizzo della pagina, scegli una
+**Sessione del browser** e uno **Standard e livello** e premi
+**Controlla la pagina**. Un profilo salvato raggiunge una pagina dietro un
+accesso. I problemi sono elencati come nel report di un'esecuzione, e
+**Tieni come scheda** salva il controllo come scheda, per eseguirlo di nuovo o
+nella CI.
+
 ### Gravità
 
 Ogni problema ha una gravità: minore, moderata, seria o critica. Il livello dice
@@ -593,6 +603,16 @@ indica:
 
 Ogni lingua gira in un browser nuovo, così non resta nulla della lingua
 precedente, come un accesso.
+
+### Controllare una pagina
+
+Per controllare una pagina senza scrivere una scheda, apri **Localizzazione**
+sotto **Controlli** nel menu. Scrivi l'indirizzo della pagina, scegli la
+**Lingua principale**, quella in cui è stata scritta la pagina, e una o più
+**Lingue di destinazione**, e indica **Dove l'app tiene la sua lingua** come
+sopra. **Controlla la pagina** apre la pagina in ogni lingua, ogni volta in un
+browser nuovo, ed elenca i problemi lingua per lingua. **Tieni come scheda**
+salva il controllo come scheda.
 
 ### I tre livelli
 
@@ -840,9 +860,11 @@ installa l'app demo fornita con Sentinel e la esegue.
 
 - **Menu**, a lato di ogni pagina, raccoglie le pagine in gruppi: **Crea** per
   le schede e ciò che usano, **Esegui** per i dispositivi e la
-  **Distribuzione dei test** e **Risultati** per le esecuzioni e la dashboard.
-  **Guida**, **Impostazioni** e **Sistema** stanno in fondo. In una finestra
-  stretta si ripiega, e il pulsante del menu nella barra in alto lo apre.
+  **Distribuzione dei test**, **Controlli** per l'accessibilità e la
+  localizzazione di una pagina e **Risultati** per le esecuzioni e la
+  dashboard. **Guida**, **Impostazioni** e **Sistema** stanno in fondo. In una
+  finestra stretta si ripiega, e il pulsante del menu nella barra in alto lo
+  apre.
 - **Dati di test** ha due schede. **Variabili** conserva i valori per ambiente,
   con i segreti cifrati: vedi **Segreti**. **Persona inventata** inventa una
   persona per compilare moduli: nome, telefono, indirizzo, codice postale,

@@ -227,6 +227,9 @@ class TestGuide:
         # Several devices at once is run, beside the devices.
         run = dict(NAV_GROUPS)["Run"]
         assert [label for label, _, _ in run] == ["Devices", "Test distribution"]
+        # A check of one page, without a card, stands apart from the runs.
+        checks = dict(NAV_GROUPS)["Checks"]
+        assert [label for label, _, _ in checks] == ["Accessibility", "Localization"]
 
     def test_the_top_bar_shows_the_version_under_the_name(self) -> None:
         assert version_label() == f"v{sentinel_version()}"

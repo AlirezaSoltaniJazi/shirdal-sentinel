@@ -12,7 +12,7 @@ from sentinel import devices
 from sentinel.config import save_settings
 from sentinel.devices import OFF, STARTING, STOPPING, Device, Done, Listing
 from sentinel.platforms import PLATFORMS, Platform
-from sentinel.ui.colour_vision import tint
+from sentinel.ui.colour_vision import on_tint
 from sentinel.ui.components.device_connect import connect_panel, nearby_rows
 from sentinel.ui.devices_view import (
     DISCONNECT,
@@ -54,11 +54,7 @@ _STOPPING_FOR_S = 90.0
 
 def _state_pill(state: str) -> None:
     label, colour, icon = STATE_LABELS.get(state, STATE_LABELS[OFF])
-    with (
-        ui.element("span")
-        .classes("s-pill")
-        .style(f"color: {colour}; background: {tint(colour)}")
-    ):
+    with ui.element("span").classes("s-pill").style(on_tint(colour)):
         if state in (STARTING, STOPPING):
             ui.spinner(size="12px").style(f"color: {colour}")
         else:

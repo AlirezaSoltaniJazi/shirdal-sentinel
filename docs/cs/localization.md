@@ -109,3 +109,14 @@ data Unicode CLDR), a nedrží se to zde v tabulce.
 
 `cards/localization-demo.card.yaml` běží na ukázkové stránce, jejíž německá
 verze má od každého druhu jednu chybu.
+
+## Jedna stránka bez karty
+
+**Lokalizace** pod **Kontroly** v nabídce zkontroluje jednu webovou stránku
+bez karty. Vyberte její **Hlavní jazyk**, ve kterém byla stránka napsána, a
+jeden nebo více jazyků v poli **Cílové jazyky**.
+**Kde aplikace uchovává svůj jazyk** a **Formát hodnoty** fungují jako v
+nastavení karty. **Zkontrolovat stránku** otevře stránku v hlavním jazyce a
+pak v každém cílovém jazyce, pokaždé v novém prohlížeči, a vypíše problémy
+jazyk po jazyku. **Ponechat jako kartu** uloží kontrolu jako kartu s těmito
+jazyky, abyste ji mohli spustit znovu nebo v CI.

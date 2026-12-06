@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Check one page for accessibility or localization, without a card.** A
+  new group of the menu, **Checks**, has two pages. **Accessibility** scans
+  one web page against the standard and level you choose. **Localization**
+  opens one web page in its main language and in each target language, and
+  lists what is not translated, broken or in the wrong format, language by
+  language. Both open the page in the browser a card runs in, with a saved
+  profile for a page behind a sign-in, and show what they found as a run's
+  report does. **Keep as a card** saves the check as a card, to run it again
+  or in CI. Both work on web pages: their scans read a page's HTML, which an
+  app on a device does not have.
+
+### Fixed
+
+- **The coloured labels of a report can be read by everyone.** The words of a
+  coloured label, such as **Critical** or **not translated**, stood out from
+  their pale background by less than the 4.5 to 1 that WCAG AA asks for. They
+  are a little darker now on a light page, and a little lighter on a dark one.
+  **How to fix** of an accessibility problem moved from the line that opens
+  the problem into the part that opens: a link inside that line was one
+  control inside another, and too small to press easily.
+
 ## [1.34.0] - 2026-12-06
 
 ### Changed

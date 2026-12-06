@@ -116,3 +116,14 @@ dati Unicode CLDR), non lo si tiene qui in una tabella.
 
 `cards/localization-demo.card.yaml` gira su una pagina dimostrativa la cui
 versione tedesca ha un difetto di ogni tipo.
+
+## Una pagina, senza scheda
+
+**Localizzazione**, sotto **Controlli** nel menu, controlla una pagina web
+senza scheda. Scegli la sua **Lingua principale**, quella in cui è stata
+scritta la pagina, e una o più **Lingue di destinazione**.
+**Dove l'app tiene la sua lingua** e **Formato del valore** funzionano come
+nelle impostazioni di una scheda. **Controlla la pagina** apre la pagina nella
+lingua principale e poi in ogni lingua di destinazione, ognuna in un browser
+nuovo, ed elenca i problemi lingua per lingua. **Tieni come scheda** salva il
+controllo come scheda con queste lingue, per eseguirlo di nuovo o nella CI.

@@ -115,3 +115,14 @@ Cómo escribe un idioma las fechas y los números se pregunta al navegador
 
 `cards/localization-demo.card.yaml` se ejecuta sobre una página de
 demostración cuya versión alemana tiene un fallo de cada tipo.
+
+## Una página, sin tarjeta
+
+**Localización**, en **Comprobaciones** en el menú, comprueba una página web
+sin tarjeta. Elige su **Idioma principal**, en el que se escribió la página, y
+uno o más **Idiomas de destino**. **Dónde guarda la app su idioma** y
+**Formato del valor** funcionan como en los ajustes de una tarjeta.
+**Comprobar la página** abre la página en el idioma principal y luego en cada
+idioma de destino, cada uno en un navegador nuevo, y lista los problemas
+idioma por idioma. **Guardar como tarjeta** guarda la comprobación como
+tarjeta con estos idiomas, para ejecutarla otra vez o en la CI.

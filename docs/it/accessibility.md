@@ -85,6 +85,18 @@ uv run pytest cards --sentinel-accessibility wcag21aaa
 Ogni violazione è segnalata con la sua gravità, gli elementi coinvolti e un
 link alla correzione.
 
+## Una pagina, senza scheda
+
+**Accessibilità**, sotto **Controlli** nel menu, analizza una pagina web senza
+scheda. Scrivi il suo indirizzo, scegli la **Sessione del browser** (una
+pulita, o un profilo salvato per raggiungere una pagina dietro un accesso) e
+lo **Standard e livello**, e premi **Controlla la pagina**. La pagina si apre
+nel browser in cui viene eseguita una scheda, nascosta a meno che
+**Mostra la sua finestra** sia attivo, e i suoi problemi sono elencati come
+nel report di un'esecuzione. **Tieni come scheda** salva il controllo come
+scheda con un passo Naviga e l'analisi attiva, per eseguirlo di nuovo o nella
+CI.
+
 ## L'app web stessa
 
 Le pagine di Sentinel sono tenute a ciò che esso verifica sugli altri siti. Un
