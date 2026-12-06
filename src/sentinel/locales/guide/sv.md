@@ -806,6 +806,11 @@ som följer med Sentinel och körs mot den.
 
 ## Verktyg {#tools}
 
+- **Meny**, vid kanten av varje sida, samlar sidorna i grupper: **Bygg** för
+  korten och det de använder, **Kör** för enheterna och **Resultat** för
+  körningarna och dashboarden. **Guide**, **Inställningar** och **System**
+  står längst ned. I ett smalt fönster fälls den undan, och menyknappen i det
+  översta fältet öppnar den.
 - **Testdata** har två flikar. **Variabler** håller värden per miljö, med
   hemligheterna krypterade: se **Hemligheter**. **Påhittad person** hittar på en
   person för att fylla i formulär: namn, telefon, adress, postnummer, e-post,

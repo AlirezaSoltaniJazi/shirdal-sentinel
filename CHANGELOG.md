@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The pages are in a menu down the side, in groups.** The bar at the top
+  had grown too long for the pages and wrapped onto a second line. Now a menu
+  down the side holds them in groups: **Build** (Cards, Locators, Test data,
+  Profiles), **Run** (Devices) and **Results** (Runs, Dashboard), with Guide,
+  Settings and System at its foot. The bar at the top keeps what serves every
+  page: the search, the environment and the light and dark switch. In a
+  window narrower than 1024 pixels the menu folds away, and the menu button
+  opens it. In Persian and Arabic it stands on the right.
+
 ## [1.32.3] - 2026-12-06
 
 ### Fixed

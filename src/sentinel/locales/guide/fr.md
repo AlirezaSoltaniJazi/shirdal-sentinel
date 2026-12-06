@@ -861,6 +861,11 @@ installe l'app de démonstration fournie avec Sentinel et s'exécute dessus.
 
 ## Outils {#tools}
 
+- **Menu**, sur le côté de chaque page, range les pages en groupes : **Créer**
+  pour les fiches et ce qu'elles utilisent, **Exécuter** pour les appareils,
+  et **Résultats** pour les exécutions et le tableau de bord. **Guide**,
+  **Paramètres** et **Système** se trouvent en bas. Dans une fenêtre étroite,
+  il se replie, et le bouton du menu dans la barre du haut l'ouvre.
 - **Données de test** a deux onglets. **Variables** garde des valeurs par
   environnement, avec les secrets chiffrés : voir **Secrets**. **Personne
   inventée** invente une personne pour remplir des formulaires : nom, téléphone,

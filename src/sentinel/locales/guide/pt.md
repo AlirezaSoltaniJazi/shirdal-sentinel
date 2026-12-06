@@ -821,6 +821,11 @@ instala o app de demonstração que vem com o Sentinel e roda nele.
 
 ## Ferramentas {#tools}
 
+- **Menu**, ao lado de cada página, reúne as páginas em grupos: **Criar** para
+  os cartões e o que eles usam, **Executar** para os dispositivos e
+  **Resultados** para as execuções e o painel. **Guia**, **Configurações** e
+  **Sistema** ficam no pé dele. Numa janela estreita ele se recolhe, e o botão
+  de menu na barra de cima o abre.
 - **Dados de teste** tem duas abas. **Variáveis** guarda valores por ambiente,
   com os segredos criptografados: veja **Segredos**. **Pessoa inventada** inventa
   uma pessoa para preencher formulários: nome, telefone, endereço, CEP ou código

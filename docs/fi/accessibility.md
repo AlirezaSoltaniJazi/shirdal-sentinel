@@ -91,9 +91,9 @@ tasoille A ja AA sekä sille, mitä skannaus kutsuu hyviksi käytännöiksi,
 teeman vaalealla ja tummalla puolella, ja odottaa, ettei se löydä mitään.
 
 - **Näppäimistö.** Jokaista sivua voi käyttää ilman hiirtä. Ensimmäinen
-  Tab-painallus näyttää **Siirry sisältöön**, joka ohittaa ylimmän palkin.
-  Kohdistettu kohde saa ympärilleen renkaan. Kortti ja ajo avautuvat nimestä,
-  joka on linkki; verkkolokin rivi avautuu polustaan.
+  Tab-painallus näyttää **Siirry sisältöön**, joka ohittaa ylimmän palkin ja
+  valikon. Kohdistettu kohde saa ympärilleen renkaan. Kortti ja ajo avautuvat
+  nimestä, joka on linkki; verkkolokin rivi avautuu polustaan.
 - **Inspector.** Sivun tai näytön kuva vaatii osoittimen. **Kaikki elementit**
   sen alla luettelee samat elementit, ja jokaiseen riviin päästään Tabilla ja
   se valitaan Enterillä.

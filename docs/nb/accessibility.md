@@ -90,9 +90,9 @@ og for det skanningen kaller god praksis, med både den lyse og den mørke siden
 av temaet, og forventer at den ikke finner noe.
 
 - **Tastatur.** Hver side kan brukes uten mus. Første trykk på Tab viser
-  **Hopp til innholdet**, som hopper over den øverste linjen. Det som har
-  fokus, får en ring rundt seg. Et kort og en kjøring åpnes fra navnet, som er
-  en lenke; en rad i nettverksloggen åpnes fra stien.
+  **Hopp til innholdet**, som hopper over den øverste linjen og menyen. Det
+  som har fokus, får en ring rundt seg. Et kort og en kjøring åpnes fra
+  navnet, som er en lenke; en rad i nettverksloggen åpnes fra stien.
 - **Inspector.** Bildet av en side eller skjerm krever en peker. **Alle
   elementer** under det viser de samme elementene, og hver rad nås med Tab og
   velges med Enter.

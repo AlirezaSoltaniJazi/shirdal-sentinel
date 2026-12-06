@@ -91,9 +91,10 @@ AA och för det skanningen kallar god praxis, med både den ljusa och den mörka
 sidan av temat, och förväntar sig att den inte hittar något.
 
 - **Tangentbord.** Varje sida kan användas utan mus. Första trycket på Tab
-  visar **Hoppa till innehållet**, som hoppar över det översta fältet. Det som
-  har fokus får en ring runt sig. Ett kort och en körning öppnas från sitt
-  namn, som är en länk; en rad i nätverksloggen öppnas från sin sökväg.
+  visar **Hoppa till innehållet**, som hoppar över det översta fältet och
+  menyn. Det som har fokus får en ring runt sig. Ett kort och en körning
+  öppnas från sitt namn, som är en länk; en rad i nätverksloggen öppnas från
+  sin sökväg.
 - **Inspector.** Bilden av en sida eller skärm kräver en pekare. **Alla
   element** under den listar samma element, och varje rad nås med Tab och
   väljs med Enter.

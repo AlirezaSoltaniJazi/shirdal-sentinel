@@ -830,6 +830,11 @@ installeert de demo-app die bij Sentinel hoort en draait ertegen.
 
 ## Hulpmiddelen {#tools}
 
+- **Menu**, aan de zijkant van elke pagina, zet de pagina's in groepen:
+  **Bouwen** voor de kaarten en wat ze gebruiken, **Draaien** voor de
+  apparaten, en **Resultaten** voor de runs en het dashboard. **Handleiding**,
+  **Instellingen** en **Systeem** staan onderaan. In een smal venster klapt
+  het weg, en de menuknop in de bovenste balk opent het.
 - **Testgegevens** heeft twee tabbladen. **Variabelen** bewaart waarden per
   omgeving, met versleutelde geheimen: zie **Geheimen**. **Verzonnen persoon**
   verzint een persoon om formulieren in te vullen: naam, telefoon, adres,

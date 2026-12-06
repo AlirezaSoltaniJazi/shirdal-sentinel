@@ -93,10 +93,10 @@ niveaux A et AA et pour ce que l'analyse appelle les bonnes pratiques, avec le
 côté clair et le côté sombre du thème, et s'attend à ce qu'elle ne trouve rien.
 
 - **Clavier.** Chaque page s'utilise sans souris. Le premier appui sur Tab
-  affiche **Aller au contenu**, qui saute la barre du haut. Ce qui a le focus
-  est entouré d'un anneau. Une fiche et une exécution s'ouvrent depuis leur
-  nom, qui est un lien ; une ligne du journal réseau s'ouvre depuis son
-  chemin.
+  affiche **Aller au contenu**, qui saute la barre du haut et le menu. Ce qui
+  a le focus est entouré d'un anneau. Une fiche et une exécution s'ouvrent
+  depuis leur nom, qui est un lien ; une ligne du journal réseau s'ouvre
+  depuis son chemin.
 - **L'Inspector.** L'image d'une page ou d'un écran demande un pointeur.
   **Tous les éléments** en dessous liste les mêmes éléments, et chaque ligne
   s'atteint avec Tab et se choisit avec Entrée.

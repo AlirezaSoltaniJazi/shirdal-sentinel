@@ -785,6 +785,11 @@ demo app that comes with Sentinel and runs against it.
 
 ## Tools
 
+- **Menu**, down the side of every page, holds the pages in groups: **Build**
+  for the cards and what they use, **Run** for the devices, and **Results**
+  for the runs and the dashboard. **Guide**, **Settings** and **System** stand
+  at its foot. In a narrow window it folds away, and the menu button in the
+  top bar opens it.
 - **Test data** has two tabs. **Variables** keeps values per environment,
   with secrets encrypted: see **Secrets**. **Made-up person** makes up a
   person for filling in forms: name, phone, address, postal code, e-mail, date

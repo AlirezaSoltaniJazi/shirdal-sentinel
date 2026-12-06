@@ -39,7 +39,7 @@ from sentinel.ui.components.accessibility_form import (
 from sentinel.runs import pass_to_show, run_passes
 from sentinel.ui.formatting import local_time, time_ago
 from sentinel.ui.guide import anchor_of, guide_sections, split_sections
-from sentinel.ui.layout import NAV_ITEMS, version_label
+from sentinel.ui.layout import NAV_FOOT, NAV_GROUPS, NAV_ITEMS, version_label
 from sentinel.ui.run_control import ACTIVE, RunHandle, poll
 
 FIELD = Target(
@@ -215,6 +215,15 @@ class TestGuide:
 
     def test_the_guide_is_in_the_navigation(self) -> None:
         assert ("Guide", "/guide", "menu_book") in NAV_ITEMS
+
+    def test_every_page_has_one_place_in_the_menu(self) -> None:
+        links = [link for _, link, _ in NAV_ITEMS]
+        assert len(links) == len(set(links))
+        for group, items in NAV_GROUPS:
+            # A group short enough to take in at a glance.
+            assert 1 <= len(items) <= 7, group
+        # Help and setup stand at the foot, apart from the work.
+        assert [label for label, _, _ in NAV_FOOT] == ["Guide", "Settings", "System"]
 
     def test_the_top_bar_shows_the_version_under_the_name(self) -> None:
         assert version_label() == f"v{sentinel_version()}"

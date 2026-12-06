@@ -818,6 +818,11 @@ asentaa Sentinelin mukana tulevan esittelysovelluksen ja ajetaan sitä vasten.
 
 ## Työkalut {#tools}
 
+- **Valikko**, jokaisen sivun reunassa, ryhmittelee sivut: **Rakenna**
+  korteille ja sille, mitä ne käyttävät, **Aja** laitteille ja **Tulokset**
+  ajoille ja koontinäytölle. **Opas**, **Asetukset** ja **Järjestelmä** ovat
+  sen alaosassa. Kapeassa ikkunassa se taittuu pois, ja ylimmän palkin
+  valikkopainike avaa sen.
 - **Testidata** sisältää kaksi välilehteä. **Muuttujat** säilyttää arvot
   ympäristöittäin, salaisuudet salattuina: katso **Salaisuudet**. **Keksitty
   henkilö** keksii henkilön lomakkeiden täyttämiseen: nimi, puhelin, osoite,
