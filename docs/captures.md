@@ -110,3 +110,23 @@ too, in `.edits` in the folder: opening the edited picture again shows them,
 still movable, and saving replaces it. The original is never changed. The
 editor is built on [Fabric.js](https://fabricjs.com/), which comes with
 Sentinel.
+
+## Cutting a video
+
+Press **Cut** on a video in the library to trim its ends or take parts out of
+it. Pause the video where a part starts or ends; the button beside each time
+takes that moment, or type the time in seconds.
+
+| Part | What it does |
+|---|---|
+| **Keep** | **Start (seconds)** and **End (seconds)** trim the beginning and the end |
+| **Cut out a part** | **From (seconds)** and **To (seconds)** choose a part, and **Cut out** takes it away; the button beside it puts it back |
+| **Keep the sound** | Off, the video is saved without sound |
+
+The bar under the video shows the parts kept, and while the video plays the
+parts cut out are skipped, so it plays as it will be saved.
+
+**Save** keeps the cut video as a new capture beside the original, with
+`-edited` added to its name, in the format Settings names; FFmpeg cuts it to
+the tenth of a second. The cuts are kept too, in `.edits`: opening the cut
+video again shows the original with the same cuts, and saving cuts it again.

@@ -122,3 +122,27 @@ kansion kohdassa `.edits`: kun muokattu kuva avataan uudelleen, ne näkyvät yh�
 siirrettävinä, ja tallennus korvaa kuvan. Alkuperäistä ei koskaan muuteta.
 Muokkain perustuu [Fabric.js](https://fabricjs.com/)-kirjastoon, joka tulee
 Sentinelin mukana.
+
+<a id="cutting-a-video"></a>
+
+## Videon leikkaaminen
+
+Paina kirjaston videon kohdalla **Leikkaa**, niin voit lyhentää sen alkua ja
+loppua tai poistaa siitä osia. Pysäytä video kohtaan, jossa osa alkaa tai
+päättyy; kunkin ajan vieressä oleva painike ottaa sen hetken, tai kirjoita
+aika sekunteina.
+
+| Kohta | Mitä se tekee |
+|---|---|
+| **Säilytä** | **Alku (sekuntia)** ja **Loppu (sekuntia)** lyhentävät alkua ja loppua |
+| **Poista osa** | **Mistä (sekuntia)** ja **Mihin (sekuntia)** valitsevat osan, ja **Poista** poistaa sen; viereinen painike palauttaa sen |
+| **Säilytä ääni** | Pois päältä video tallennetaan ilman ääntä |
+
+Videon alla oleva palkki näyttää säilytettävät osat, ja toiston aikana
+poistetut osat ohitetaan, joten video toistuu sellaisena kuin se tallennetaan.
+
+**Tallenna** säilyttää leikatun videon uutena kaappauksena alkuperäisen
+viereen, nimeen lisättynä `-edited`, asetusten nimeämässä muodossa; FFmpeg
+leikkaa sen sekunnin kymmenyksen tarkkuudella. Myös leikkaukset säilytetään,
+kohdassa `.edits`: kun leikattu video avataan uudelleen, siinä näkyy
+alkuperäinen samoin leikkauksin, ja tallennus leikkaa sen uudelleen.

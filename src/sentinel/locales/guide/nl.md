@@ -736,6 +736,9 @@ en schermopnamen en bewaart ze in een bibliotheek.
   pictogrammen op, en zwarte vlakken over privégegevens. **Opslaan** bewaart
   een nieuwe afbeelding met `-edited` in de naam; het origineel blijft zoals
   het was, en de vormen zijn later weer te verplaatsen.
+- **Knippen**, bij een video in de bibliotheek, kort het begin en het einde in
+  en haalt er delen uit, met of zonder geluid. **Opslaan** bewaart een nieuwe
+  video met `-edited` in de naam; het origineel blijft zoals het was.
 - **Instellingen › Schermopnamen** kiest de map, in het begin
   `.sentinel/captures`, en de formaten: PNG, JPEG of WebP voor afbeeldingen,
   en MP4, WebM of GIF voor video's.

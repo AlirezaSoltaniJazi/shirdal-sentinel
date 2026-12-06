@@ -128,3 +128,28 @@ werden ebenfalls aufbewahrt, in `.edits` im Ordner: Öffnen Sie das bearbeitete
 Bild wieder, sind sie noch da und lassen sich verschieben, und Speichern
 ersetzt es. Das Original wird nie verändert. Der Editor baut auf
 [Fabric.js](https://fabricjs.com/) auf, das mit Sentinel mitkommt.
+
+<a id="cutting-a-video"></a>
+
+## Ein Video schneiden
+
+Drücken Sie in der Bibliothek bei einem Video auf **Schneiden**, um seine
+Enden zu kürzen oder Teile herauszunehmen. Halten Sie das Video an, wo ein
+Teil beginnt oder endet; die Schaltfläche neben jeder Zeit übernimmt diesen
+Moment, oder Sie tippen die Zeit in Sekunden ein.
+
+| Bereich | Was er tut |
+|---|---|
+| **Behalten** | **Anfang (Sekunden)** und **Ende (Sekunden)** kürzen Anfang und Ende |
+| **Einen Teil herausschneiden** | **Von (Sekunden)** und **Bis (Sekunden)** wählen einen Teil, und **Herausschneiden** nimmt ihn heraus; die Schaltfläche daneben fügt ihn wieder ein |
+| **Ton behalten** | Ausgeschaltet wird das Video ohne Ton gespeichert |
+
+Der Balken unter dem Video zeigt die behaltenen Teile, und beim Abspielen
+werden die herausgeschnittenen Teile übersprungen, sodass es läuft, wie es
+gespeichert wird.
+
+**Speichern** bewahrt das geschnittene Video als neue Aufnahme neben dem
+Original auf, mit `-edited` im Namen, in dem Format, das die Einstellungen
+nennen; FFmpeg schneidet es auf die Zehntelsekunde genau. Die Schnitte werden
+ebenfalls aufbewahrt, in `.edits`: Öffnen Sie das geschnittene Video wieder,
+zeigt es das Original mit denselben Schnitten, und Speichern schneidet es neu.

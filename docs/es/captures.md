@@ -122,3 +122,26 @@ formas también se guardan, en `.edits` dentro de la carpeta: al volver a abrir
 la imagen editada aparecen, todavía movibles, y guardar la reemplaza. La
 original nunca cambia. El editor se basa en
 [Fabric.js](https://fabricjs.com/), que viene con Sentinel.
+
+<a id="cutting-a-video"></a>
+
+## Recortar un vídeo
+
+Pulsa **Recortar** en un vídeo de la biblioteca para acortar sus extremos o
+quitarle partes. Pausa el vídeo donde empieza o termina una parte; el botón
+junto a cada tiempo toma ese momento, o escribe el tiempo en segundos.
+
+| Zona | Qué hace |
+|---|---|
+| **Conservar** | **Inicio (segundos)** y **Fin (segundos)** acortan el principio y el final |
+| **Quitar una parte** | **Desde (segundos)** y **Hasta (segundos)** eligen una parte, y **Quitar** la quita; el botón de al lado la devuelve |
+| **Conservar el sonido** | Desactivado, el vídeo se guarda sin sonido |
+
+La barra bajo el vídeo muestra las partes que se conservan, y mientras se
+reproduce se saltan las partes quitadas, así que se ve como se guardará.
+
+**Guardar** guarda el vídeo recortado como una captura nueva junto al
+original, con `-edited` añadido al nombre, en el formato que indica la
+configuración; FFmpeg lo corta con precisión de una décima de segundo. Los
+cortes también se guardan, en `.edits`: al volver a abrir el vídeo recortado
+aparece el original con los mismos cortes, y guardar lo vuelve a recortar.

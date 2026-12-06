@@ -19,6 +19,7 @@ from sentinel.project import set_up
 from sentinel.i18n import DEFAULT as LANGUAGE
 from sentinel.i18n import LANGUAGES, catalog
 from sentinel.ui.layout import MAIN_ID, SKIP
+from sentinel.ui.components.video_cutter import VIDEO_ID
 from sentinel.ui.pages.capture_editor import STAGE_ID
 
 # WCAG 2.2 at levels A and AA, and what axe calls best practice.
@@ -451,3 +452,33 @@ def test_a_picture_is_drawn_on_and_kept_beside_the_original(
     _open(page, app_url + "/captures")
     page.get_by_role("button", name=f"Open {edited}").wait_for()
     page.get_by_role("button", name=f"Open {name}").wait_for()
+
+
+def test_a_recording_is_cut_and_kept_beside_the_original(
+    page: Page, app_url: str
+) -> None:
+    page.add_init_script(script=_SCREEN)
+    _open(page, app_url + "/captures")
+    page.get_by_role("button", name="Screen", exact=True).click()
+    page.get_by_role("button", name="Start recording").click()
+    page.get_by_text("Recording 0:0").wait_for(timeout=10_000)
+    page.wait_for_timeout(2500)
+    page.get_by_role("button", name="Stop recording").click()
+    saved = page.get_by_text(re.compile(r"^Saved video-.*\.mp4$"))
+    saved.wait_for(timeout=60_000)
+    name = saved.inner_text().removeprefix("Saved ")
+    page.get_by_role("button", name=f"Open {name}").click()
+    page.get_by_role("dialog").get_by_role("button", name="Cut").click()
+    page.locator(f"#{VIDEO_ID}").wait_for()
+    page.get_by_text(" kept of ").wait_for()
+    for dark in (False, True):
+        if dark:
+            page.get_by_role("button", name=_DARK).click()
+        _rest(page)
+        assert _found(page) == []
+    page.get_by_label("End (seconds)").fill("1")
+    page.keyboard.press("Tab")
+    page.get_by_text("0:01.0 kept of").wait_for()
+    page.get_by_role("button", name="Save", exact=True).click()
+    edited = name.replace(".mp4", "-edited.mp4")
+    page.get_by_text(f"Saved {edited}").wait_for(timeout=60_000)

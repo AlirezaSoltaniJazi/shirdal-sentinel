@@ -122,3 +122,26 @@ också, i `.edits` i mappen: när den redigerade bilden öppnas igen syns de,
 fortfarande flyttbara, och att spara ersätter den. Originalet ändras aldrig.
 Redigeraren bygger på [Fabric.js](https://fabricjs.com/), som följer med
 Sentinel.
+
+<a id="cutting-a-video"></a>
+
+## Klippa en video
+
+Tryck på **Klipp** vid en video i biblioteket för att korta dess början och
+slut eller ta bort delar ur den. Pausa videon där en del börjar eller slutar;
+knappen bredvid varje tid tar det ögonblicket, eller skriv tiden i sekunder.
+
+| Del | Vad den gör |
+|---|---|
+| **Behåll** | **Början (sekunder)** och **Slut (sekunder)** kortar början och slutet |
+| **Klipp bort en del** | **Från (sekunder)** och **Till (sekunder)** väljer en del, och **Klipp bort** tar bort den; knappen bredvid lägger tillbaka den |
+| **Behåll ljudet** | Avstängd sparas videon utan ljud |
+
+Fältet under videon visar de delar som behålls, och medan den spelas hoppas de
+bortklippta delarna över, så den spelas som den kommer att sparas.
+
+**Spara** sparar den klippta videon som ett nytt klipp bredvid originalet, med
+`-edited` tillagt i namnet, i det format som inställningarna anger; FFmpeg
+klipper den på tiondelssekunden. Klippen sparas också, i `.edits`: när den
+klippta videon öppnas igen visas originalet med samma klipp, och att spara
+klipper den på nytt.

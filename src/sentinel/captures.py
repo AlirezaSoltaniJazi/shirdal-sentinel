@@ -186,7 +186,8 @@ def run_ffmpeg(arguments: list[str], timeout_s: float = 600.0) -> tuple[int, str
     return done.returncode, said[-1] if said else ""
 
 
-def _time_for(path: Path) -> float:
+def ffmpeg_time(path: Path) -> float:
+    """How long FFmpeg is given to work through the file at ``path``."""
     return max(60.0, path.stat().st_size / 1_000_000 * _SECONDS_PER_MB)
 
 
@@ -201,25 +202,88 @@ def image_arguments(image_format: str, quality: int) -> list[str]:
     return ["-c:v", "png"]
 
 
-def video_arguments(video_format: str) -> list[str]:
-    """How FFmpeg writes a video in ``video_format``."""
+def video_filter(video_format: str) -> str:
+    """What is done to the picture of a video before it is written in
+    ``video_format``: an FFmpeg filter, or nothing."""
+    if video_format == "gif":
+        return (
+            "fps=10,scale='min(1280,iw)':-2:flags=lanczos,"
+            "split[a][b];[a]palettegen[p];[b][p]paletteuse"
+        )
+    if video_format == "webm":
+        return ""
+    # H.264 wants an even width and height.
+    return "scale=trunc(iw/2)*2:trunc(ih/2)*2"
+
+
+def video_codecs(video_format: str) -> list[str]:
+    """How FFmpeg encodes a video in ``video_format``."""
     if video_format == "webm":
         return [
             "-c:v", "libvpx-vp9", "-crf", "34", "-b:v", "0", "-row-mt", "1",
             "-deadline", "good", "-cpu-used", "4", "-c:a", "libopus",
         ]  # fmt: skip
     if video_format == "gif":
-        palette = (
-            "fps=10,scale='min(1280,iw)':-2:flags=lanczos,"
-            "split[a][b];[a]palettegen[p];[b][p]paletteuse"
-        )
-        return ["-vf", palette, "-loop", "0", "-an"]
-    # H.264 wants an even width and height.
+        return ["-loop", "0", "-an"]
     return [
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
-        "-pix_fmt", "yuv420p", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
-        "-movflags", "+faststart", "-c:a", "aac", "-b:a", "128k",
+        "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+        "-c:a", "aac", "-b:a", "128k",
     ]  # fmt: skip
+
+
+def video_arguments(video_format: str) -> list[str]:
+    """How FFmpeg writes a video in ``video_format``."""
+    picture = video_filter(video_format)
+    return (["-vf", picture] if picture else []) + video_codecs(video_format)
+
+
+@dataclass(frozen=True)
+class VideoFacts:
+    """How long a video lasts, and whether it has sound."""
+
+    seconds: float
+    sound: bool
+
+
+_DURATION = re.compile(r"Duration: (\d+):(\d\d):(\d\d(?:\.\d+)?)")
+_PLAYED = re.compile(r"time=(\d+):(\d\d):(\d\d(?:\.\d+)?)")
+
+
+def _said(arguments: list[str]) -> str:
+    """Everything FFmpeg says about ``arguments``, for reading facts from."""
+    command = [ffmpeg(), "-hide_banner", *arguments]
+    try:
+        # A fixed program, its arguments as a list, and no shell.
+        done = subprocess.run(  # nosec B603
+            command, capture_output=True, timeout=300, check=False
+        )
+    except OSError, subprocess.TimeoutExpired:
+        return ""
+    return done.stderr.decode(errors="replace")
+
+
+def _seconds(hours: str, minutes: str, seconds: str) -> float:
+    return int(hours) * 3600 + int(minutes) * 60 + float(seconds)
+
+
+def video_facts(path: Path) -> VideoFacts | None:
+    """How long the video at ``path`` lasts and whether it has sound; None when
+    FFmpeg cannot read it. A recording a browser wrote may not say how long it
+    is: then it is read to the end to find out."""
+    said = _said(["-i", str(path)])
+    if "Stream #" not in said:
+        return None
+    sound = re.search(r"Stream #\S+.*: Audio:", said) is not None
+    length = _DURATION.search(said)
+    if length is None:
+        played = _PLAYED.findall(
+            _said(["-i", str(path), "-map", "0:v:0", "-c", "copy", "-f", "null", "-"])
+        )
+        if not played:
+            return None
+        return VideoFacts(_seconds(*played[-1]), sound)
+    return VideoFacts(_seconds(*length.groups()), sound)
 
 
 @dataclass
@@ -255,7 +319,7 @@ def write_picture(
 ) -> Saved:
     """Write a picture, given as PNG, to ``target`` in the format the settings
     name. A file already there is replaced only once the new one is whole."""
-    with tempfile.TemporaryDirectory(dir=_work(folder)) as work:
+    with tempfile.TemporaryDirectory(dir=work_folder(folder)) as work:
         source = Path(work) / "picture.png"
         source.write_bytes(picture)
         written = Path(work) / f"written{target.suffix}"
@@ -287,7 +351,7 @@ def save_video(
     folder.mkdir(parents=True, exist_ok=True)
     ending = ENDINGS.get(choices.video_format, "mp4")
     target = free_path(folder, capture_name(VIDEO, datetime.now(), about, ending))
-    with tempfile.TemporaryDirectory(dir=_work(folder)) as work:
+    with tempfile.TemporaryDirectory(dir=work_folder(folder)) as work:
         source = parts[0]
         if len(parts) > 1:
             source = Path(work) / f"joined{parts[0].suffix}"
@@ -307,7 +371,7 @@ def save_video(
                     "copy",
                     str(source),
                 ],
-                sum(_time_for(part) for part in parts),
+                sum(ffmpeg_time(part) for part in parts),
             )
             if code != 0:
                 return Saved(
@@ -318,7 +382,7 @@ def save_video(
             return Saved(target)
         arguments = video_arguments(choices.video_format)
         code, said = run(
-            ["-i", str(source), *arguments, str(target)], _time_for(source)
+            ["-i", str(source), *arguments, str(target)], ffmpeg_time(source)
         )
     if code != 0 or not target.is_file():
         target.unlink(missing_ok=True)
@@ -337,7 +401,8 @@ def _quoted(path: Path) -> str:
     return str(path.resolve()).replace("'", "'\\''")
 
 
-def _work(folder: Path) -> Path:
+def work_folder(folder: Path) -> Path:
+    """Where what is still being saved in ``folder`` is kept."""
     work = folder / WORK
     work.mkdir(parents=True, exist_ok=True)
     return work

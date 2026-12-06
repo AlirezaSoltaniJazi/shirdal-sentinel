@@ -123,3 +123,28 @@ De vormen worden ook bewaard, in `.edits` in de map: als u de bewerkte
 afbeelding opnieuw opent, staan ze er nog en zijn ze nog te verplaatsen, en
 opslaan vervangt haar. Het origineel verandert nooit. De editor is gebouwd op
 [Fabric.js](https://fabricjs.com/), dat met Sentinel meekomt.
+
+<a id="cutting-a-video"></a>
+
+## Een video knippen
+
+Druk bij een video in de bibliotheek op **Knippen** om het begin en het einde
+in te korten of delen eruit te halen. Pauzeer de video waar een deel begint of
+eindigt; de knop naast elke tijd neemt dat moment over, of typ de tijd in
+seconden.
+
+| Onderdeel | Wat het doet |
+|---|---|
+| **Behouden** | **Begin (seconden)** en **Einde (seconden)** korten het begin en het einde in |
+| **Een deel wegknippen** | **Van (seconden)** en **Tot (seconden)** kiezen een deel, en **Wegknippen** haalt het eruit; de knop ernaast zet het terug |
+| **Geluid behouden** | Uitgeschakeld wordt de video zonder geluid opgeslagen |
+
+De balk onder de video toont de delen die blijven, en tijdens het afspelen
+worden de weggeknipte delen overgeslagen, zodat de video speelt zoals hij
+wordt opgeslagen.
+
+**Opslaan** bewaart de geknipte video als nieuwe opname naast het origineel,
+met `-edited` aan de naam toegevoegd, in het formaat dat de instellingen
+noemen; FFmpeg knipt hem op een tiende seconde nauwkeurig. De knippen worden
+ook bewaard, in `.edits`: als u de geknipte video opnieuw opent, toont hij het
+origineel met dezelfde knippen, en opslaan knipt hem opnieuw.

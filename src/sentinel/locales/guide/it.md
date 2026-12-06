@@ -737,6 +737,9 @@ schermo e li conserva in una libreria.
   icone, e riquadri neri sui dati privati. **Salva** conserva una nuova
   immagine con `-edited` nel nome; l'originale resta com'era, e le forme si
   possono spostare di nuovo più tardi.
+- **Taglia**, su un video della libreria, ne accorcia l'inizio e la fine e ne
+  toglie delle parti, con o senza audio. **Salva** conserva un nuovo video con
+  `-edited` nel nome; l'originale resta com'era.
 - **Impostazioni › Catture dello schermo** sceglie la cartella,
   `.sentinel/captures` all'inizio, e i formati: PNG, JPEG o WebP per le
   immagini, e MP4, WebM o GIF per i video.

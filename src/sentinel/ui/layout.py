@@ -372,6 +372,14 @@ def named(element: Any, name: str) -> Any:
     return element
 
 
+def named_group(name: str, gap: str = "gap-1") -> Any:
+    """A row of controls that a screen reader names as one group."""
+    from nicegui import ui
+
+    row = ui.row().classes(f"items-center {gap}").props('role="group"')
+    return named(row, name)
+
+
 def pressable(element: Any, name: str, press: Callable[[], Any]) -> Any:
     """Let the keyboard reach and press an element that a click presses: it
     is a stop of the Tab key, is called ``name``, and Enter presses it."""

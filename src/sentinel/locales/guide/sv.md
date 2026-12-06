@@ -707,6 +707,9 @@ skärminspelningar och sparar dem i ett bibliotek.
   och svarta rutor över privata uppgifter. **Spara** sparar en ny bild med
   `-edited` i namnet; originalet förblir som det var, och formerna kan flyttas
   igen senare.
+- **Klipp**, vid en video i biblioteket, kortar början och slutet och tar bort
+  delar ur den, med eller utan ljud. **Spara** sparar en ny video med
+  `-edited` i namnet; originalet förblir som det var.
 - **Inställningar › Skärmklipp** väljer mappen, `.sentinel/captures` från
   början, och formaten: PNG, JPEG eller WebP för bilder, och MP4, WebM eller
   GIF för videor.
