@@ -76,7 +76,9 @@ runs:
               *) WANTED="shirdal-sentinel" ;;
             esac
           fi
-          uv venv "$RUNNER_TEMP/sentinel"
+          # The action may run twice in one job (install, then run): the
+          # environment of the first time is used again.
+          uv venv --allow-existing "$RUNNER_TEMP/sentinel"
           uv pip install --python "$RUNNER_TEMP/sentinel/bin/python" "$WANTED"
           bin="$RUNNER_TEMP/sentinel/bin"
         fi
