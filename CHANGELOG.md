@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The guide covers runs on several devices and CI.** In every language, it
+  now explains the **Run cards on several devices** panel and the **Stopping**
+  state of the Devices page, and lists `sentinel run --on … --mode spread` and
+  `sentinel ci` among the commands.
+- **The CI page names a release that has the action.** *Running the cards in
+  CI* showed the action at v1.30.0, a release without it, so a workflow copied
+  from the page failed. It now shows v1.31.0, and a test checks the version
+  the docs give.
+
 ## [1.31.2] - 2026-12-06
 
 ### Fixed

@@ -213,10 +213,18 @@ datorn, och anslutna Android-telefoner, de som körs först.
 
 - **Starta** slår på en enhet. Pilen bredvid startar den utan fönster.
   **Stoppa** stänger av den.
+  Tills den är avstängd visas den som **Stoppar**.
 - **Använd för körningar** låter körningarna för den plattformen använda
   enheten. En körning startar enheten som den nämner när den är avstängd, och
   låter den vara på.
 - När ingen enhet är vald använder en körning den som körs.
+
+**Kör kort på flera enheter**, längst ned på sidan, kör kort på de enheter och
+webbläsare du väljer, samtidigt. **I tur och ordning** kör varje kort på varje
+enhet, den ena efter den andra; **Parallellt** kör varje kort på varje enhet,
+alla samtidigt; **Fördelat** delar upp korten mellan enheterna, så att varje
+kort körs en gång och körningen blir klar tidigare. **Visa planen** säger vilken
+enhet som skulle köra vilket kort.
 
 Från kommandoraden: `sentinel devices`, `sentinel devices start <name>` och
 `sentinel devices stop <name>`.
@@ -835,6 +843,8 @@ som följer med Sentinel och körs mot den.
 | `uv run sentinel run my-card --accessibility wcag21aa` | Kör med tillgänglighetsskanningar |
 | `uv run sentinel run --env UAT` | Kör med variablerna för UAT-miljön |
 | `uv run sentinel run my-card --keep video,network,console` | Kör och behåller en video, nätverksloggen och konsolen |
+| `uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread` | Kör korten på två enheter samtidigt, varje kort en gång |
+| `uv run sentinel ci` | Skriver GitHub Actions-arbetsflöden som kör korten i CI |
 | `uv run sentinel record "Name" --url example.com` | Spelar in ett flöde som ett nytt kort |
 | `uv run sentinel check` | Kontrollerar kortfilerna utan att köra dem |
 | `uv run sentinel health` | Säger vad varje plattform behöver på den här datorn, och vad som saknas |

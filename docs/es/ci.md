@@ -25,7 +25,7 @@ Cada workflow usa la action del repositorio de Sentinel, en la versión que lo e
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
+- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.31.0
   with:
     platform: web            # web, api, android, ios or all
     browser: firefox
@@ -42,7 +42,7 @@ Cada workflow usa la action del repositorio de Sentinel, en la versión que lo e
 | `markers` | ninguno | Solo las tarjetas con estas etiquetas, como `smoke and not slow` |
 | `environment` | el predeterminado | El entorno cuyas variables leen las tarjetas |
 | `args` | ninguno | Más para pytest, como `--sentinel-keep video` |
-| `sentinel` | el del proyecto | De dónde viene Sentinel: la versión del archivo `uv.lock` del proyecto, si no la de la action; o un requisito como `shirdal-sentinel==1.30.0` |
+| `sentinel` | el del proyecto | De dónde viene Sentinel: la versión del archivo `uv.lock` del proyecto, si no la de la action; o un requisito como `shirdal-sentinel==1.31.0` |
 | `run` | `true` | `false` solo instala, para tarjetas que se ejecutan en un paso posterior |
 
 Las tarjetas Android se ejecutan dentro del paso del emulador. Por eso el workflow de Android llama a la action con `run: "false"`, y luego ejecuta pytest en
@@ -53,7 +53,7 @@ Las tarjetas Android se ejecutan dentro del paso del emulador. Por eso el workfl
 Un secreto que leen las tarjetas llega al job como variable de entorno con el mismo nombre. Añádalo en el repositorio, en **Settings**, **Secrets and variables**, **Actions**, y páselo al paso:
 
 ```yaml
-- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
+- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.31.0
   with:
     platform: api
   env:

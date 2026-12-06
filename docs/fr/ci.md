@@ -25,7 +25,7 @@ Chaque workflow utilise l'action du dépôt de Sentinel, dans la version qui l'a
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
+- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.31.0
   with:
     platform: web            # web, api, android, ios or all
     browser: firefox
@@ -42,7 +42,7 @@ Chaque workflow utilise l'action du dépôt de Sentinel, dans la version qui l'a
 | `markers` | aucun | Seulement les fiches avec ces étiquettes, par exemple `smoke and not slow` |
 | `environment` | celui par défaut | L'environnement dont les fiches lisent les variables |
 | `args` | aucun | D'autres arguments pour pytest, par exemple `--sentinel-keep video` |
-| `sentinel` | celui du projet | D'où vient Sentinel : la version du fichier `uv.lock` du projet, sinon celle de l'action ; ou une exigence comme `shirdal-sentinel==1.30.0` |
+| `sentinel` | celui du projet | D'où vient Sentinel : la version du fichier `uv.lock` du projet, sinon celle de l'action ; ou une exigence comme `shirdal-sentinel==1.31.0` |
 | `run` | `true` | `false` installe seulement, pour des fiches qui tournent dans une étape suivante |
 
 Les fiches Android tournent dans l'étape de l'émulateur. Le workflow Android appelle donc l'action avec `run: "false"`, puis lance pytest dans
@@ -53,7 +53,7 @@ Les fiches Android tournent dans l'étape de l'émulateur. Le workflow Android a
 Un secret que les fiches lisent arrive au job comme variable d'environnement du même nom. Ajoutez-le dans le dépôt sous **Settings**, **Secrets and variables**, **Actions**, et passez-le à l'étape :
 
 ```yaml
-- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
+- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.31.0
   with:
     platform: api
   env:

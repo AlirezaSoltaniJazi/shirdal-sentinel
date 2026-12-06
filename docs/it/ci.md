@@ -25,7 +25,7 @@ Ogni workflow usa l'action del repository di Sentinel, nella versione che lo ha 
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
+- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.31.0
   with:
     platform: web            # web, api, android, ios or all
     browser: firefox
@@ -42,7 +42,7 @@ Ogni workflow usa l'action del repository di Sentinel, nella versione che lo ha 
 | `markers` | nessuno | Solo le schede con questi tag, come `smoke and not slow` |
 | `environment` | quello predefinito | L'ambiente di cui le schede leggono le variabili |
 | `args` | nessuno | Altro per pytest, come `--sentinel-keep video` |
-| `sentinel` | quello del progetto | Da dove viene Sentinel: la versione nel file `uv.lock` del progetto, altrimenti quella dell'action; oppure un requisito come `shirdal-sentinel==1.30.0` |
+| `sentinel` | quello del progetto | Da dove viene Sentinel: la versione nel file `uv.lock` del progetto, altrimenti quella dell'action; oppure un requisito come `shirdal-sentinel==1.31.0` |
 | `run` | `true` | `false` installa soltanto, per schede che girano in un passo successivo |
 
 Le schede Android girano dentro il passo dell'emulatore. Perciò il workflow Android chiama l'action con `run: "false"`, poi esegue pytest in
@@ -53,7 +53,7 @@ Le schede Android girano dentro il passo dell'emulatore. Perciò il workflow And
 Un segreto che le schede leggono arriva al job come variabile d'ambiente con lo stesso nome. Aggiungilo nel repository sotto **Settings**, **Secrets and variables**, **Actions**, e passalo al passo:
 
 ```yaml
-- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
+- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.31.0
   with:
     platform: api
   env:

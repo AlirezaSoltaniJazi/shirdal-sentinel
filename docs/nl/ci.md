@@ -25,7 +25,7 @@ Elke workflow gebruikt de action uit de repository van Sentinel, in de versie di
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
+- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.31.0
   with:
     platform: web            # web, api, android, ios or all
     browser: firefox
@@ -42,7 +42,7 @@ Elke workflow gebruikt de action uit de repository van Sentinel, in de versie di
 | `markers` | geen | Alleen de kaarten met deze tags, zoals `smoke and not slow` |
 | `environment` | de standaardomgeving | De omgeving waarvan de kaarten de variabelen lezen |
 | `args` | geen | Meer voor pytest, zoals `--sentinel-keep video` |
-| `sentinel` | die van het project | Waar Sentinel vandaan komt: de versie in het bestand `uv.lock` van het project, anders die van de action; of een vereiste zoals `shirdal-sentinel==1.30.0` |
+| `sentinel` | die van het project | Waar Sentinel vandaan komt: de versie in het bestand `uv.lock` van het project, anders die van de action; of een vereiste zoals `shirdal-sentinel==1.31.0` |
 | `run` | `true` | `false` installeert alleen, voor kaarten die in een latere stap draaien |
 
 Android-kaarten draaien binnen de stap van de emulator. Daarom roept de Android-workflow de action aan met `run: "false"`, en voert daarna pytest uit in
@@ -53,7 +53,7 @@ Android-kaarten draaien binnen de stap van de emulator. Daarom roept de Android-
 Een geheim dat de kaarten lezen, bereikt de job als omgevingsvariabele met dezelfde naam. Voeg het in de repository toe onder **Settings**, **Secrets and variables**, **Actions**, en geef het aan de stap:
 
 ```yaml
-- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
+- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.31.0
   with:
     platform: api
   env:

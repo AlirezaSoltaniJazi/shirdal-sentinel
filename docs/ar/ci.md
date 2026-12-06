@@ -25,7 +25,7 @@ uv run sentinel ci android --force  # write over the one that is there
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
+- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.31.0
   with:
     platform: web            # web, api, android, ios or all
     browser: firefox
@@ -42,7 +42,7 @@ uv run sentinel ci android --force  # write over the one that is there
 | `markers` | لا شيء | البطاقات ذات هذه الوسوم فقط، مثل `smoke and not slow` |
 | `environment` | البيئة الافتراضية | البيئة التي تقرأ البطاقات متغيراتها |
 | `args` | لا شيء | المزيد لـ pytest، مثل `--sentinel-keep video` |
-| `sentinel` | ما في المشروع | من أين يأتي Sentinel: الإصدار في ملف `uv.lock` الخاص بالمشروع، وإلا فإصدار الإجراء نفسه؛ أو متطلب مثل `shirdal-sentinel==1.30.0` |
+| `sentinel` | ما في المشروع | من أين يأتي Sentinel: الإصدار في ملف `uv.lock` الخاص بالمشروع، وإلا فإصدار الإجراء نفسه؛ أو متطلب مثل `shirdal-sentinel==1.31.0` |
 | `run` | `true` | `false` يثبّت فقط، للبطاقات التي تعمل في خطوة لاحقة |
 
 تعمل بطاقات Android داخل خطوة المحاكي. لذلك يستدعي مسار عمل Android الإجراء مع `run: "false"`، ثم يشغّل pytest في
@@ -53,7 +53,7 @@ uv run sentinel ci android --force  # write over the one that is there
 السر الذي تقرؤه البطاقات يصل إلى المهمة كمتغير بيئة بالاسم نفسه. أضفه في المستودع تحت **Settings** و**Secrets and variables** و**Actions**، ثم مرّره إلى الخطوة:
 
 ```yaml
-- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
+- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.31.0
   with:
     platform: api
   env:

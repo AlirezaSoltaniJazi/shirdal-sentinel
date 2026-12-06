@@ -218,9 +218,17 @@ iOS-simulaattorin sekä liitetyt Android-puhelimet, käynnissä olevat ensin.
 
 - **Käynnistä** käynnistää laitteen. Sen vieressä oleva nuoli käynnistää sen
   ilman ikkunaa. **Pysäytä** sammuttaa sen.
+  Kunnes se on sammunut, se näkyy tilassa **Sammuu**.
 - **Käytä ajoille** saa kyseisen alustan ajot käyttämään laitetta. Ajo
   käynnistää nimeämänsä laitteen, kun se on sammuksissa, ja jättää sen päälle.
 - Kun laitetta ei ole valittu, ajo käyttää käynnissä olevaa.
+
+**Aja kortit usealla laitteella**, sivun alaosassa, ajaa kortit valitsemillasi
+laitteilla ja selaimilla yhtä aikaa. **Peräkkäin** ajaa jokaisen kortin
+jokaisella laitteella, yhden toisensa jälkeen; **Rinnakkain** ajaa jokaisen
+kortin jokaisella laitteella, kaikilla kerralla; **Jaa** jakaa kortit laitteiden
+kesken, joten jokainen kortti ajetaan kerran ja ajo valmistuu aiemmin. **Näytä
+suunnitelma** kertoo, mikä laite ajaisi minkäkin kortin.
 
 Komentoriviltä: `sentinel devices`, `sentinel devices start <name>` ja
 `sentinel devices stop <name>`.
@@ -847,6 +855,8 @@ asentaa Sentinelin mukana tulevan esittelysovelluksen ja ajetaan sitä vasten.
 | `uv run sentinel run my-card --accessibility wcag21aa` | Ajaa saavutettavuusskannausten kanssa |
 | `uv run sentinel run --env UAT` | Ajaa UAT-ympäristön muuttujilla |
 | `uv run sentinel run my-card --keep video,network,console` | Ajaa ja säilyttää videon, verkkolokin ja konsolin |
+| `uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread` | Ajaa kortit kahdella laitteella yhtä aikaa, jokaisen kortin kerran |
+| `uv run sentinel ci` | Kirjoittaa GitHub Actions -työnkulut, jotka ajavat kortit CI:ssä |
 | `uv run sentinel record "Name" --url example.com` | Tallentaa kulun uudeksi kortiksi |
 | `uv run sentinel check` | Tarkistaa korttitiedostot ajamatta niitä |
 | `uv run sentinel health` | Kertoo, mitä kukin alusta tarvitsee tällä tietokoneella ja mitä puuttuu |

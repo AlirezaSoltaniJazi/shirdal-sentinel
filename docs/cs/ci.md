@@ -25,7 +25,7 @@ Každý workflow používá akci z repozitáře Sentinelu ve verzi, která ho za
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
+- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.31.0
   with:
     platform: web            # web, api, android, ios or all
     browser: firefox
@@ -42,7 +42,7 @@ Každý workflow používá akci z repozitáře Sentinelu ve verzi, která ho za
 | `markers` | žádné | Jen karty s těmito štítky, například `smoke and not slow` |
 | `environment` | výchozí prostředí | Prostředí, jehož proměnné karty čtou |
 | `args` | žádné | Další argumenty pro pytest, například `--sentinel-keep video` |
-| `sentinel` | podle projektu | Odkud se Sentinel vezme: verze v souboru `uv.lock` projektu, jinak verze akce; nebo požadavek jako `shirdal-sentinel==1.30.0` |
+| `sentinel` | podle projektu | Odkud se Sentinel vezme: verze v souboru `uv.lock` projektu, jinak verze akce; nebo požadavek jako `shirdal-sentinel==1.31.0` |
 | `run` | `true` | `false` jen instaluje, pro karty, které běží v pozdějším kroku |
 
 Karty Android běží uvnitř kroku emulátoru. Proto workflow pro Android volá akci s `run: "false"` a potom spustí pytest v
@@ -53,7 +53,7 @@ Karty Android běží uvnitř kroku emulátoru. Proto workflow pro Android volá
 Tajemství, které karty čtou, se do jobu dostane jako proměnná prostředí se stejným názvem. Přidejte ho v repozitáři pod **Settings**, **Secrets and variables**, **Actions** a předejte ho kroku:
 
 ```yaml
-- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
+- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.31.0
   with:
     platform: api
   env:

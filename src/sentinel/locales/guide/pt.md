@@ -221,10 +221,18 @@ computador, e os telefones Android conectados, os que estão rodando primeiro.
 
 - **Iniciar** liga um dispositivo. A seta ao lado o inicia sem a janela dele.
   **Parar** o desliga.
+  Até desligar, ele aparece como **Parando**.
 - **Usar para execuções** faz as execuções daquela plataforma usarem o
   dispositivo. Uma execução inicia o dispositivo que indica quando ele está
   desligado, e o deixa rodando.
 - Sem nenhum dispositivo escolhido, uma execução usa o que está rodando.
+
+**Executar cartões em vários dispositivos**, no pé da página, executa cartões
+nos dispositivos e navegadores que você escolher, ao mesmo tempo. **Sequencial**
+executa cada cartão em cada um, um depois do outro; **Paralelo** executa cada
+cartão em cada um, todos de uma vez; **Distribuído** reparte os cartões entre
+eles, para que cada cartão rode uma vez e a execução termine antes. **Mostrar o
+plano** diz qual dispositivo executaria qual cartão.
 
 Pela linha de comando: `sentinel devices`, `sentinel devices start <name>` e
 `sentinel devices stop <name>`.
@@ -850,6 +858,8 @@ instala o app de demonstração que vem com o Sentinel e roda nele.
 | `uv run sentinel run my-card --accessibility wcag21aa` | Executa com análises de acessibilidade |
 | `uv run sentinel run --env UAT` | Executa com as variáveis do ambiente UAT |
 | `uv run sentinel run my-card --keep video,network,console` | Executa e guarda um vídeo, o log de rede e o console |
+| `uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread` | Executa os cartões em dois dispositivos ao mesmo tempo, cada cartão uma vez |
+| `uv run sentinel ci` | Escreve workflows do GitHub Actions que executam os cartões na CI |
 | `uv run sentinel record "Name" --url example.com` | Grava um fluxo como um novo cartão |
 | `uv run sentinel check` | Verifica os arquivos dos cartões sem executá-los |
 | `uv run sentinel health` | Diz o que cada plataforma precisa neste computador, e o que falta |

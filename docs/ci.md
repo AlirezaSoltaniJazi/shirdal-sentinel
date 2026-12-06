@@ -31,7 +31,7 @@ it runs the cards of that platform:
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
+- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.31.0
   with:
     platform: web            # web, api, android, ios or all
     browser: firefox
@@ -48,7 +48,7 @@ it runs the cards of that platform:
 | `markers` | none | Only the cards with these tags, such as `smoke and not slow` |
 | `environment` | the default one | The environment whose variables the cards read |
 | `args` | none | More for pytest, such as `--sentinel-keep video` |
-| `sentinel` | the project's | Where Sentinel comes from: the version in the project's `uv.lock`, else the action's own; or a requirement such as `shirdal-sentinel==1.30.0` |
+| `sentinel` | the project's | Where Sentinel comes from: the version in the project's `uv.lock`, else the action's own; or a requirement such as `shirdal-sentinel==1.31.0` |
 | `run` | `true` | `false` only installs, for cards that run in a later step |
 
 Android cards run inside the step of the emulator. So the Android workflow
@@ -62,7 +62,7 @@ same name. Add it under the repository's **Settings**, **Secrets and
 variables**, **Actions**, and give it to the step:
 
 ```yaml
-- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.30.0
+- uses: AlirezaSoltaniJazi/shirdal-sentinel@v1.31.0
   with:
     platform: api
   env:

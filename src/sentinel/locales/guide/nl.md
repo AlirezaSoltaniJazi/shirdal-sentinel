@@ -221,10 +221,18 @@ computer, en de aangesloten Android-telefoons, de draaiende eerst.
 
 - **Starten** zet een apparaat aan. Het pijltje ernaast start het zonder zijn
   venster. **Stoppen** zet het uit.
+  Tot het uit is, staat het op **Bezig met stoppen**.
 - **Gebruiken voor runs** laat de runs van dat platform het apparaat gebruiken.
   Een run start het apparaat dat hij noemt als het uit staat, en laat het
   draaien.
 - Is er geen apparaat gekozen, dan gebruikt een run het apparaat dat draait.
+
+**Kaarten op meerdere apparaten uitvoeren**, onderaan de pagina, voert kaarten
+tegelijk uit op de apparaten en browsers die je kiest. **Na elkaar** voert elke
+kaart uit op elk apparaat, het ene na het andere; **Parallel** voert elke kaart
+uit op elk apparaat, allemaal tegelijk; **Verdeeld** verdeelt de kaarten over de
+apparaten, zodat elke kaart één keer draait en de run eerder klaar is. **Plan
+tonen** zegt welk apparaat welke kaart zou uitvoeren.
 
 Vanaf de opdrachtregel: `sentinel devices`, `sentinel devices start <name>` en
 `sentinel devices stop <name>`.
@@ -860,6 +868,8 @@ installeert de demo-app die bij Sentinel hoort en draait ertegen.
 | `uv run sentinel run my-card --accessibility wcag21aa` | Draait met toegankelijkheidsscans |
 | `uv run sentinel run --env UAT` | Draait met de variabelen van de omgeving UAT |
 | `uv run sentinel run my-card --keep video,network,console` | Draait en bewaart een video, het netwerklog en de console |
+| `uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread` | Voert de kaarten tegelijk uit op twee apparaten, elke kaart één keer |
+| `uv run sentinel ci` | Schrijft GitHub Actions-workflows die de kaarten in CI uitvoeren |
 | `uv run sentinel record "Name" --url example.com` | Neemt een flow op als nieuwe kaart |
 | `uv run sentinel check` | Controleert kaartbestanden zonder ze te draaien |
 | `uv run sentinel health` | Zegt wat elk platform op deze computer nodig heeft, en wat ontbreekt |
