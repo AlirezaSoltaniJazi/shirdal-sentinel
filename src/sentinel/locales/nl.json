@@ -802,6 +802,7 @@
  "{count} device": "{count} apparaat",
  "{count} devices": "{count} apparaten",
  "Starting": "Bezig met starten",
+ "Stopping": "Bezig met stoppen",
  "Off": "Uit",
  "Needs a yes on the device": "Wacht op een ja op het apparaat",
  "Not reachable": "Niet bereikbaar",

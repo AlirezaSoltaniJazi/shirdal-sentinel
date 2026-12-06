@@ -23,6 +23,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   its own version in each language. Only the page for people who work on
   Sentinel's code stays in English.
 
+### Fixed
+
+- **A stopped device no longer looks running.** After Stop, an emulator or a
+  simulator is shown as stopping, with no Stop button, until the system's tools
+  stop listing it; the Devices page looks again every few seconds meanwhile.
+  Before, the page kept showing it running, with its Stop button, until it was
+  reloaded by hand.
+
 ## [1.29.0] - 2026-12-05
 
 ### Added

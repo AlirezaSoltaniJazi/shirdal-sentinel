@@ -9,7 +9,7 @@ from nicegui import run, ui
 
 from sentinel import devices
 from sentinel.config import save_settings
-from sentinel.devices import OFF, STARTING, Device, Done, Listing
+from sentinel.devices import OFF, STARTING, STOPPING, Device, Done, Listing
 from sentinel.platforms import PLATFORMS, Platform
 from sentinel.ui.colour_vision import tint
 from sentinel.ui.components.device_connect import connect_panel, nearby_rows
@@ -23,6 +23,7 @@ from sentinel.ui.devices_view import (
     about,
     action_of,
     as_starting,
+    as_stopping,
     groups,
     is_chosen,
     matching,
@@ -42,6 +43,8 @@ REAL_IPHONE = later(
 # How long a device that was started is shown as starting before the page
 # believes what the system's tools say.
 _STARTING_FOR_S = 180.0
+# How long a device that was stopped is shown as stopping, the same way.
+_STOPPING_FOR_S = 90.0
 
 
 def _state_pill(state: str) -> None:
@@ -51,7 +54,7 @@ def _state_pill(state: str) -> None:
         .classes("s-pill")
         .style(f"color: {colour}; background: {tint(colour)}")
     ):
-        if state == STARTING:
+        if state in (STARTING, STOPPING):
             ui.spinner(size="12px").style(f"color: {colour}")
         else:
             ui.icon(icon, size="14px")
@@ -66,6 +69,7 @@ class DevicesPage:
         self.found: dict[Platform, Listing] | None = None
         self.nearby: list[devices.Nearby] = []  # phones offering themselves
         self.started: dict[str, float] = {}  # device id: when it was started
+        self.stopped: dict[str, float] = {}  # device id: when it was stopped
         self.words = ""
 
     async def load(self) -> None:
@@ -85,12 +89,22 @@ class DevicesPage:
             for key, since in self.started.items()
             if key not in running and now - since < _STARTING_FOR_S
         }
+        self.stopped = {
+            key: since
+            for key, since in self.stopped.items()
+            if key in running and now - since < _STOPPING_FOR_S
+        }
         self.shown.refresh()
 
     async def follow(self) -> None:
-        """Look again while a device is on its way up."""
+        """Look again while a device is on its way up or down."""
         listed = [d for found in (self.found or {}).values() for d in found.devices]
-        if self.started or any(device.state == STARTING for device in listed):
+        moving = (STARTING, STOPPING)
+        if (
+            self.started
+            or self.stopped
+            or any(device.state in moving for device in listed)
+        ):
             await self.load()
 
     async def start(self, device: Device, window: bool) -> None:
@@ -103,10 +117,12 @@ class DevicesPage:
         await self.load()
 
     async def stop(self, device: Device) -> None:
-        """Switch a device off."""
+        """Switch a device off, and show it as stopping until it is off."""
         done = await run.io_bound(devices.stop, device, self.tools)
         ui.notify(done.message, type="positive" if done.success else "negative")
         self.started.pop(device.id, None)
+        if done.success:
+            self.stopped[device.id] = time.monotonic()
         await self.load()
 
     async def act(self, step: Callable[[], Done]) -> None:
@@ -258,6 +274,7 @@ class DevicesPage:
     def _devices(self, platform: Platform, listing: Listing) -> None:
         """The devices of one platform, in their groups."""
         listed = as_starting(listing.devices, set(self.started))
+        listed = as_stopping(listed, set(self.stopped))
         listed = matching(listed, self.words)
         if not listed:
             ui.label(

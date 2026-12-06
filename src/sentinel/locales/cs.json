@@ -802,6 +802,7 @@
  "{count} device": "{count} zařízení",
  "{count} devices": "Zařízení: {count}",
  "Starting": "Spouští se",
+ "Stopping": "Vypíná se",
  "Off": "Vypnuto",
  "Needs a yes on the device": "Potřebuje potvrzení na zařízení",
  "Not reachable": "Nedostupné",

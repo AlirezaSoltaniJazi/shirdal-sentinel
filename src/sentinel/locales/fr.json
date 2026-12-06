@@ -802,6 +802,7 @@
  "{count} device": "{count} appareil",
  "{count} devices": "{count} appareils",
  "Starting": "Démarrage",
+ "Stopping": "Arrêt en cours",
  "Off": "Éteint",
  "Needs a yes on the device": "Attend un oui sur l'appareil",
  "Not reachable": "Injoignable",

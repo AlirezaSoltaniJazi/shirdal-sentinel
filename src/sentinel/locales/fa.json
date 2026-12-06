@@ -802,6 +802,7 @@
  "{count} device": "{count} دستگاه",
  "{count} devices": "{count} دستگاه",
  "Starting": "در حال روشن شدن",
+ "Stopping": "در حال خاموش شدن",
  "Off": "خاموش",
  "Needs a yes on the device": "منتظر تأیید روی دستگاه",
  "Not reachable": "در دسترس نیست",

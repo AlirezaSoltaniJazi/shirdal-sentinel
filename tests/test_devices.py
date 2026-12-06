@@ -28,6 +28,7 @@ from sentinel.devices import (
     RUNNING,
     SIMULATOR,
     STARTING,
+    STOPPING,
     Device,
     Done,
     Listing,
@@ -50,6 +51,7 @@ from sentinel.ui.devices_view import (
     about,
     action_of,
     as_starting,
+    as_stopping,
     groups,
     is_chosen,
     matching,
@@ -312,6 +314,17 @@ class TestIos:
             ("OLD-1", "iPhone 16", "iOS 18.6", OFF),
         ]
         assert all(d.kind == SIMULATOR and d.serial == d.id for d in listing.devices)
+
+    def test_a_simulator_shutting_down_is_stopping(self, tools: Tools) -> None:
+        listed = {
+            "devices": {
+                "com.apple.CoreSimulator.SimRuntime.iOS-26-5": [
+                    {"udid": "SIM-1", "name": "iPhone 17", "state": "Shutting Down"},
+                ]
+            }
+        }
+        listing = devices.ios_devices(tools, lambda c, t: (0, json.dumps(listed)))
+        assert [d.state for d in listing.devices] == [STOPPING]
 
     def test_without_xcode_it_says_what_to_install(self, fake: FakeTools) -> None:
         assert devices.ios_devices(Tools(), fake.run).problem == NO_XCODE
@@ -826,6 +839,23 @@ class TestThePage:
         shown = as_starting([self.PIXEL, self.PHONE_17], {"Pixel_9", "SIM-1"})
         assert [device.state for device in shown] == [STARTING, RUNNING]
         assert shown[0].id == "Pixel_9" and as_starting([self.OLD], set()) == [self.OLD]
+
+    def test_what_was_just_stopped_shows_as_stopping_with_no_button(self) -> None:
+        # adb and simctl still list a device for a few seconds after it is told
+        # to go: the page must not show it running with a Stop button.
+        pixel = Device(
+            Platform.ANDROID,
+            EMULATOR,
+            "Pixel_9",
+            "Pixel 9",
+            "",
+            RUNNING,
+            "emulator-5554",
+        )
+        shown = as_stopping([pixel, self.PHONE_17, self.OLD], {"Pixel_9", "Old"})
+        assert [device.state for device in shown] == [STOPPING, RUNNING, OFF]
+        assert [action_of(device) for device in shown] == ["", STOP, START]
+        assert as_stopping([self.PHONE_17], set()) == [self.PHONE_17]
 
     def test_running_and_chosen_come_first_then_each_system(self) -> None:
         running = Device(
