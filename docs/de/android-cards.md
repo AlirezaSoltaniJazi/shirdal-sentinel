@@ -152,4 +152,4 @@ uv run pytest cards -m "not android and not ios"
 - Was in einer Web-View einer App steckt, ist nur so weit zu sehen, wie Android
   es beschreibt.
 - Ein Emulator wird von einem Lauf nur gestartet, wenn der Lauf ihn nennt:
-  siehe [Geräte](../devices.md).
+  siehe [Geräte](devices.md).

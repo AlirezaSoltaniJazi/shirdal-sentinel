@@ -90,7 +90,7 @@ iOS-apps worden alleen op een Mac getest: Xcode draait nergens anders.
    pagina Apparaten. De eerste run op een simulator duurt een paar minuten,
    terwijl Appium de hulpapp bouwt die hem bestuurt. Een echte iPhone heeft
    ook je Apple-ontwikkelaarsteam nodig: zie
-   [Echte apparaten](../devices.md#real-devices).
+   [Echte apparaten](devices.md#real-devices).
 
 ### Voor de logs
 

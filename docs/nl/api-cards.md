@@ -216,7 +216,7 @@ Een API-kaart heeft datarijen zoals elke andere kaart: ze draait één keer per
 rij, met `{{column}}` voor de waarde van de rij in een adres, een querywaarde,
 een body of een verwachte waarde. Een rij met een lege cel slaat de stap over
 die haar gebruikt. Rijen kunnen worden getypt, geplakt of uit een CSV-bestand
-geïmporteerd. Zie [Datarijen](../cards.md#data-rows-one-card-many-values).
+geïmporteerd. Zie [Datarijen](cards.md#data-rows-one-card-many-values).
 
 ```yaml
 data:

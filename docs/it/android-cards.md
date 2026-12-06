@@ -150,4 +150,4 @@ uv run pytest cards -m "not android and not ios"
 - Ciò che sta in una web view di un'app si vede solo per quanto Android lo
   descrive.
 - Un emulatore viene avviato da un'esecuzione solo quando l'esecuzione lo
-  nomina: vedi [Dispositivi](../devices.md).
+  nomina: vedi [Dispositivi](devices.md).

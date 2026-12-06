@@ -36,7 +36,7 @@ Instalá-los passo a passo:
 [Preparar um Mac para Android e iOS](setup-mac.md).
 
 Uma execução usa o simulador que está rodando, ou inicia o que ela cita (veja
-[Dispositivos](../devices.md)), sem a janela dele. A primeira execução num
+[Dispositivos](devices.md)), sem a janela dele. A primeira execução num
 simulador leva alguns minutos: o Appium constrói o aplicativo auxiliar que o
 controla. As execuções seguintes começam em segundos.
 
@@ -80,11 +80,11 @@ Android. O código-fonte e o script de build dele estão em `demo_app/ios/`.
 ## O que os cartões iOS ainda não fazem
 
 - Um iPhone de verdade pode ser escolhido e uma execução assina para a sua
-  equipe da Apple (veja [Dispositivos reais](../devices.md#real-devices)), mas
+  equipe da Apple (veja [Dispositivos reais](devices.md#real-devices)), mas
   não havia um iPhone de verdade à mão para testar: os cartões iOS foram
   construídos e testados em simuladores.
 - Um simulador só é iniciado por uma execução quando a execução o cita: veja
-  [Dispositivos](../devices.md).
+  [Dispositivos](devices.md).
 - Uma roda de seleção não é girada por `select`.
 - Como no Android: sem verificações de acessibilidade, verificações de
   localização, passos de extração nem cartões livres.

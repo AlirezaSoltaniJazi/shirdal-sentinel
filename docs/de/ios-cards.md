@@ -37,7 +37,7 @@ Schritt für Schritt installieren:
 [Einen Mac für Android und iOS einrichten](setup-mac.md).
 
 Ein Lauf verwendet den laufenden Simulator oder startet den, den er nennt
-(siehe [Geräte](../devices.md)), ohne sein Fenster. Der erste Lauf auf einem
+(siehe [Geräte](devices.md)), ohne sein Fenster. Der erste Lauf auf einem
 Simulator dauert ein paar Minuten: Appium baut die Hilfs-App, die ihn steuert.
 Spätere Läufe starten in Sekunden.
 
@@ -81,11 +81,11 @@ Android-Beispiel. Ihr Quellcode und ihr Build-Skript liegen in `demo_app/ios/`.
 ## Was iOS-Karten noch nicht können
 
 - Ein echtes iPhone kann gewählt werden, und ein Lauf signiert für Ihr
-  Apple-Team (siehe [Echte Geräte](../devices.md#real-devices)), aber es war kein
+  Apple-Team (siehe [Echte Geräte](devices.md#real-devices)), aber es war kein
   echtes iPhone zur Hand, um es auszuprobieren: iOS-Karten wurden auf
   Simulatoren gebaut und getestet.
 - Ein Simulator wird von einem Lauf nur gestartet, wenn der Lauf ihn nennt:
-  siehe [Geräte](../devices.md).
+  siehe [Geräte](devices.md).
 - Ein Auswahlrad wird von `select` nicht gedreht.
 - Wie bei Android: keine Barrierefreiheitsprüfungen, Lokalisierungsprüfungen,
   Extrahieren-Schritte, freien Karten.

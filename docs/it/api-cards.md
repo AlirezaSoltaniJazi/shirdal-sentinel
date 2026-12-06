@@ -217,7 +217,7 @@ per ogni riga, con `{{column}}` al posto del valore della riga in un
 indirizzo, un valore di query, un corpo o un valore atteso. Una riga con una
 cella vuota salta il passo che la usa. Le righe si possono digitare, incollare
 o importare da un file CSV. Vedi
-[Righe di dati](../cards.md#data-rows-one-card-many-values).
+[Righe di dati](cards.md#data-rows-one-card-many-values).
 
 ```yaml
 data:

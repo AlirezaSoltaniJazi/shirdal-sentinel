@@ -4,15 +4,15 @@ Hver del av Sentinel har sin egen side. Sider som ikke er oversatt ennå, åpnes
 
 | Side |
 |---|
-| [Kort](../cards.md) (engelsk) |
-| [Trinn, lokatorer og sjekker](../steps.md) (engelsk) |
+| [Kort](cards.md) |
+| [Trinn, lokatorer og sjekker](steps.md) |
 | [Inspector](inspector.md) |
 | [Lagrede elementer](saved-elements.md) |
 | [Ta opp en flyt](recording.md) |
 | [API-kort](api-cards.md) |
 | [Android-kort](android-cards.md) |
 | [iOS-kort](ios-cards.md) |
-| [Enheter](../devices.md) (engelsk) |
+| [Enheter](devices.md) |
 | [Gjør en Mac klar for Android og iOS](setup-mac.md) |
 | [Hemmeligheter, variabler og testdata](secrets-and-variables.md) |
 | [Tilgjengelighet](accessibility.md) |

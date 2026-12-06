@@ -218,7 +218,7 @@ jede Zeile, wobei `{{column}}` für den Wert der Zeile in einer Adresse, einem
 Query-Wert, einem Body oder einem erwarteten Wert steht. Eine Zeile mit einer
 leeren Zelle lässt den Schritt aus, der sie benutzt. Zeilen können getippt,
 eingefügt oder aus einer CSV-Datei importiert werden. Siehe
-[Datenzeilen](../cards.md#data-rows-one-card-many-values).
+[Datenzeilen](cards.md#data-rows-one-card-many-values).
 
 ```yaml
 data:

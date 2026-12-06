@@ -35,7 +35,7 @@ Installera dem steg för steg:
 [Förbereda en Mac för Android och iOS](setup-mac.md).
 
 En körning använder simulatorn som körs, eller startar den som den nämner (se
-[Enheter](../devices.md)), utan dess fönster. Den första körningen på en
+[Enheter](devices.md)), utan dess fönster. Den första körningen på en
 simulator tar några minuter: Appium bygger hjälpappen som styr den. Senare
 körningar startar på sekunder.
 
@@ -79,10 +79,10 @@ och kör samma steg som Android-exemplet. Dess källkod och byggskript finns i
 ## Vad iOS-kort inte gör ännu
 
 - En riktig iPhone kan väljas och en körning signerar för ditt Apple-team (se
-  [Riktiga enheter](../devices.md#real-devices)), men ingen riktig iPhone fanns
+  [Riktiga enheter](devices.md#real-devices)), men ingen riktig iPhone fanns
   till hands för att prova det: iOS-kort byggdes och testades på simulatorer.
 - En simulator startas av en körning bara när körningen nämner den: se
-  [Enheter](../devices.md).
+  [Enheter](devices.md).
 - Ett väljarhjul vrids inte av `select`.
 - Som på Android: inga tillgänglighetsskanningar, lokaliseringskontroller,
   Extrahera-steg eller fria kort.

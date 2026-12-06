@@ -48,7 +48,7 @@ Verzögerung) oder `offline`. Offline funktioniert in jedem Browser; die
 Verbindung zu bremsen lässt sich nur Chrome, Edge und Chromium sagen, und ein
 Lauf in einem anderen Browser sagt das und startet nicht. Ein Schritt kann die
 Verbindung mitten in einer Karte ändern (siehe
-[Aktionen am Browser selbst](../steps.md#actions-on-the-browser-itself)).
+[Aktionen am Browser selbst](steps.md#actions-on-the-browser-itself)).
 
 **Fenster.** Jede Karte wählt in ihren Karteneinstellungen **Sichtbares Fenster
 (headed)**, den Standard, oder **Verborgen (headless)** (`session: {headless: true}`

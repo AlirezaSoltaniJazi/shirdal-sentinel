@@ -90,7 +90,7 @@ iOS-sovelluksia testataan vain Macilla: Xcode ei toimi missään muualla.
    Laitteet-sivulla. Ensimmäinen ajo simulaattorilla kestää muutaman minuutin,
    kun Appium rakentaa apusovelluksen, joka ohjaa sitä. Oikea iPhone
    tarvitsee lisäksi Apple-kehittäjätiimisi: katso
-   [Oikeat laitteet](../devices.md#real-devices).
+   [Oikeat laitteet](devices.md#real-devices).
 
 ### Lokeja varten
 

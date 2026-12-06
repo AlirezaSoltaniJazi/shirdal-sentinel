@@ -4,15 +4,15 @@ Jeder Teil von Sentinel hat eine eigene Seite. Seiten, die noch nicht übersetzt
 
 | Seite |
 |---|
-| [Karten](../cards.md) (Englisch) |
-| [Schritte, Locators und Prüfungen](../steps.md) (Englisch) |
+| [Karten](cards.md) |
+| [Schritte, Locators und Prüfungen](steps.md) |
 | [Inspector](inspector.md) |
 | [Gespeicherte Elemente](saved-elements.md) |
 | [Einen Ablauf aufnehmen](recording.md) |
 | [API-Karten](api-cards.md) |
 | [Android-Karten](android-cards.md) |
 | [iOS-Karten](ios-cards.md) |
-| [Geräte](../devices.md) (Englisch) |
+| [Geräte](devices.md) |
 | [Einen Mac für Android und iOS einrichten](setup-mac.md) |
 | [Geheimnisse, Variablen und Testdaten](secrets-and-variables.md) |
 | [Barrierefreiheit](accessibility.md) |

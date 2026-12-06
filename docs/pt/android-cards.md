@@ -151,4 +151,4 @@ uv run pytest cards -m "not android and not ios"
 - O que está dentro de uma web view de um app só é visto até onde o Android o
   descreve.
 - Um emulador só é iniciado por uma execução quando a execução o nomeia: veja
-  [Dispositivos](../devices.md).
+  [Dispositivos](devices.md).

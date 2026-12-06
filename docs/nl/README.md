@@ -4,15 +4,15 @@ Elk deel van Sentinel heeft een eigen pagina. Pagina's die nog niet vertaald zij
 
 | Pagina |
 |---|
-| [Kaarten](../cards.md) (Engels) |
-| [Stappen, locators en controles](../steps.md) (Engels) |
+| [Kaarten](cards.md) |
+| [Stappen, locators en controles](steps.md) |
 | [Inspector](inspector.md) |
 | [Opgeslagen elementen](saved-elements.md) |
 | [Een flow opnemen](recording.md) |
 | [API-kaarten](api-cards.md) |
 | [Android-kaarten](android-cards.md) |
 | [iOS-kaarten](ios-cards.md) |
-| [Apparaten](../devices.md) (Engels) |
+| [Apparaten](devices.md) |
 | [Een Mac klaarmaken voor Android en iOS](setup-mac.md) |
 | [Geheimen, variabelen en testgegevens](secrets-and-variables.md) |
 | [Toegankelijkheid](accessibility.md) |

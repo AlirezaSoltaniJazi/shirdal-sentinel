@@ -46,7 +46,7 @@ fördröjning) eller `offline`. Offline fungerar i alla webbläsare; att sakta n
 anslutningen går bara att be Chrome, Edge och Chromium om, och en körning i en
 annan webbläsare säger det och startar inte. Ett steg kan ändra anslutningen
 mitt i ett kort (se
-[Åtgärder på själva webbläsaren](../steps.md#actions-on-the-browser-itself)).
+[Åtgärder på själva webbläsaren](steps.md#actions-on-the-browser-itself)).
 
 **Fönster.** Varje kort väljer **Synligt fönster (headed)**, standard, eller
 **Dold (headless)** i sina kortinställningar (`session: {headless: true}` i

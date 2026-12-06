@@ -75,11 +75,11 @@ device_log = false     # on unless set
 - Una tarjeta comprobada en varios idiomas abre un navegador para cada uno:
   guarda un archivo de cada tipo por idioma, como `browser-de-DE.har`.
 - El registro de red de un dispositivo Android y el registro de una app se
-  describen en [Dispositivos](../devices.md).
+  describen en [Dispositivos](devices.md).
 - Una ejecución iOS no guarda registro de red. Un simulador usa la red del
   propio Mac, así que leerla supondría ajustar el proxy del Mac, y Sentinel
   deja en paz los ajustes del Mac. La página
-  [Registro de red](../devices.md#network-log) explica cómo leer un simulador a
+  [Registro de red](devices.md#network-log) explica cómo leer un simulador a
   mano.
 
 **Elegir para una ejecución.** **Guardar** junto a los botones de ejecución de

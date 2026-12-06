@@ -215,7 +215,7 @@ jokaiselle riville, ja `{{column}}` tarkoittaa rivin arvoa osoitteessa,
 kyselyarvossa, rungossa tai odotetussa arvossa. Rivi, jossa on tyhjä solu,
 ohittaa vaiheen, joka käyttää sitä. Rivejä voi kirjoittaa, liittää tai tuoda
 CSV-tiedostosta. Katso
-[Datarivit](../cards.md#data-rows-one-card-many-values).
+[Datarivit](cards.md#data-rows-one-card-many-values).
 
 ```yaml
 data:

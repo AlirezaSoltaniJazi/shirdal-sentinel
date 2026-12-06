@@ -45,7 +45,7 @@ projekt nebo pro jednu kartu (`session: {user_agent: "MyBot/1.0"}`).
 nebo `offline`. Offline funguje v každém prohlížeči; zpomalit připojení lze
 požádat jen Chrome, Edge a Chromium, a běh v jiném prohlížeči to řekne a
 nespustí se. Krok může připojení změnit uprostřed karty (viz
-[Akce se samotným prohlížečem](../steps.md#actions-on-the-browser-itself)).
+[Akce se samotným prohlížečem](steps.md#actions-on-the-browser-itself)).
 
 **Okno.** Každá karta volí v nastavení karty **Viditelné okno (headed)**,
 výchozí, nebo **Skryté (headless)** (`session: {headless: true}` v souboru).

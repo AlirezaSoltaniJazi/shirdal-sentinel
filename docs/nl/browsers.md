@@ -48,7 +48,7 @@ vertraging) of `offline`. Offline werkt in elke browser; de verbinding
 vertragen kan alleen aan Chrome, Edge en Chromium gevraagd worden, en een run
 in een andere browser zegt dat en start niet. Een stap kan de verbinding midden
 in een kaart veranderen (zie
-[Acties op de browser zelf](../steps.md#actions-on-the-browser-itself)).
+[Acties op de browser zelf](steps.md#actions-on-the-browser-itself)).
 
 **Venster.** Elke kaart kiest in de kaartinstellingen **Zichtbaar venster
 (headed)**, de standaard, of **Verborgen (headless)**

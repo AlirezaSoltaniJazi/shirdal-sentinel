@@ -37,7 +37,7 @@ installer étape par étape :
 [Préparer un Mac pour Android et iOS](setup-mac.md).
 
 Une exécution utilise le simulateur en marche, ou démarre celui qu'elle nomme
-(voir [Appareils](../devices.md)), sans sa fenêtre. La première exécution sur
+(voir [Appareils](devices.md)), sans sa fenêtre. La première exécution sur
 un simulateur prend quelques minutes : Appium construit l'application d'aide
 qui le pilote. Les exécutions suivantes démarrent en quelques secondes.
 
@@ -82,11 +82,11 @@ l'exemple Android. Son code source et son script de construction sont dans
 ## Ce que les fiches iOS ne font pas encore
 
 - Un vrai iPhone peut être choisi et une exécution signe pour votre équipe
-  Apple (voir [Appareils réels](../devices.md#real-devices)), mais aucun vrai
+  Apple (voir [Appareils réels](devices.md#real-devices)), mais aucun vrai
   iPhone n'était sous la main pour l'essayer : les fiches iOS ont été
   construites et testées sur des simulateurs.
 - Un simulateur n'est démarré par une exécution que si l'exécution le nomme :
-  voir [Appareils](../devices.md).
+  voir [Appareils](devices.md).
 - Une roue de sélection n'est pas tournée par `select`.
 - Comme sur Android : pas d'analyses d'accessibilité, de vérifications de
   localisation, d'étapes d'extraction, ni de fiches libres.

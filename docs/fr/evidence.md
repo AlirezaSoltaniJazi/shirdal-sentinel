@@ -77,11 +77,11 @@ device_log = false     # on unless set
   elle garde un fichier de chaque sorte par langue, comme
   `browser-de-DE.har`.
 - Le journal réseau d'un appareil Android et le journal d'une application sont
-  décrits dans [Appareils](../devices.md).
+  décrits dans [Appareils](devices.md).
 - Une exécution iOS ne garde pas de journal réseau. Un simulateur utilise le
   réseau du Mac lui-même, donc le lire voudrait dire régler le proxy du Mac, et
   Sentinel laisse les réglages du Mac tranquilles. La page
-  [Journal réseau](../devices.md#network-log) indique comment lire un
+  [Journal réseau](devices.md#network-log) indique comment lire un
   simulateur à la main.
 
 **Choisir pour une exécution.** **Garder** à côté des boutons d'exécution d'une

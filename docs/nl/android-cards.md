@@ -150,4 +150,4 @@ uv run pytest cards -m "not android and not ios"
 - Wat in een webview van een app zit, is alleen te zien voor zover Android het
   beschrijft.
 - Een emulator wordt alleen door een run gestart als de run hem noemt: zie
-  [Apparaten](../devices.md).
+  [Apparaten](devices.md).

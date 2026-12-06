@@ -68,10 +68,10 @@ device_log = false     # on unless set
 - Karta kontrolovaná ve více jazycích otevře prohlížeč pro každý: uloží jeden
   soubor každého druhu na jazyk, například `browser-de-DE.har`.
 - Síťový záznam zařízení s Androidem a záznam aplikace jsou popsány v
-  [Zařízení](../devices.md).
+  [Zařízení](devices.md).
 - Běh pro iOS síťový záznam neukládá. Simulátor používá síť samotného Macu,
   takže číst ji by znamenalo nastavit proxy Macu, a Sentinel nastavení Macu
-  nechává být. Stránka [Síťový záznam](../devices.md#network-log) popisuje, jak
+  nechává být. Stránka [Síťový záznam](devices.md#network-log) popisuje, jak
   simulátor číst ručně.
 
 **Volba pro jeden běh.** **Uchovat** vedle tlačítek pro spuštění karty říká,

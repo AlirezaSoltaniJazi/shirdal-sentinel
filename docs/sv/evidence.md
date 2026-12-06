@@ -71,11 +71,11 @@ device_log = false     # on unless set
 - Ett kort som kontrolleras på flera språk öppnar en webbläsare för varje: det
   sparar en fil av varje sort per språk, som `browser-de-DE.har`.
 - Nätverksloggen för en Android-enhet och loggen för en app beskrivs i
-  [Enheter](../devices.md).
+  [Enheter](devices.md).
 - En iOS-körning sparar ingen nätverkslogg. En simulator använder Macens eget
   nätverk, så att läsa det skulle innebära att ställa in Macens proxy, och
   Sentinel låter Macens inställningar vara. Sidan
-  [Nätverkslogg](../devices.md#network-log) beskriver hur man läser en
+  [Nätverkslogg](devices.md#network-log) beskriver hur man läser en
   simulator för hand.
 
 **Välja för en körning.** **Behåll** bredvid knapparna för att köra ett kort
