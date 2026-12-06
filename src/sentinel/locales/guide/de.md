@@ -751,6 +751,31 @@ Locators warten auf der Seite Locators auf Ihre Freigabe.
 - Von Extraktionsschritten gespeicherte Dateien sind von dem Schritt verlinkt,
   der sie gespeichert hat.
 
+## Bildschirmaufnahmen {#screen-captures}
+
+**Bildschirmaufnahmen**, unter **Ergebnisse** im Menü, nimmt Screenshots und
+Bildschirmaufnahmen auf und bewahrt sie in einer Bibliothek auf.
+
+- **Bildschirm** nimmt den ganzen Bildschirm, ein Fenster oder einen Tab auf:
+  Der Browser fragt, was davon. Das geht, wenn Sentinel unter
+  `http://127.0.0.1` oder `http://localhost` offen ist.
+  **Auch den Ton aufnehmen** nimmt den Ton des Tabs oder des Computers dazu.
+- **Webseite** öffnet eine Adresse in einem eigenen Browserfenster, in dem
+  Browser, in dem eine Karte läuft. Benutzen Sie die Seite dort, dann nehmen
+  Sie einen Screenshot oder eine Aufnahme auf.
+- **Android** und **iOS-Simulator** nehmen ein laufendes Gerät auf: Starten
+  Sie es zuerst auf der Seite Geräte. Der Bildschirm eines echten iPhones wird
+  noch nicht aufgenommen.
+- Eine Aufnahme heißt `image` oder `video`, gefolgt von der Zeit auf die
+  Sekunde und dann vom Gerät und seinem System, vom Browser und seiner Version
+  oder, beim Bildschirm, vom System des Computers:
+  `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.
+- **Bibliothek** zeigt jede Aufnahme, die neueste zuerst, zum Öffnen,
+  Herunterladen oder Löschen.
+- **Einstellungen › Bildschirmaufnahmen** wählt den Ordner, zu Beginn
+  `.sentinel/captures`, und die Formate: PNG, JPEG oder WebP für Bilder und
+  MP4, WebM oder GIF für Videos.
+
 ## Browser, Geräte und Sitzungen {#browsers-devices-and-sessions}
 
 **Browser.** Chrome, Edge, Firefox, Chromium und die Engine von Safari (WebKit).
@@ -905,10 +930,10 @@ Sie installiert die Demo-App, die mit Sentinel kommt, und läuft gegen sie.
 - **Menü**, am Rand jeder Seite, ordnet die Seiten in Gruppen: **Erstellen**
   für die Karten und was sie verwenden, **Ausführen** für die Geräte und die
   **Testverteilung**, **Prüfungen** für die Barrierefreiheit und Lokalisierung
-  einer Seite und **Ergebnisse** für die Läufe und das Dashboard.
-  **Anleitung**, **Einstellungen** und **System** stehen an seinem Fuß. In
-  einem schmalen Fenster klappt es weg, und die Menü-Schaltfläche in der
-  oberen Leiste öffnet es.
+  einer Seite und **Ergebnisse** für die Läufe, das Dashboard und die
+  Bildschirmaufnahmen. **Anleitung**, **Einstellungen** und **System** stehen
+  an seinem Fuß. In einem schmalen Fenster klappt es weg, und die
+  Menü-Schaltfläche in der oberen Leiste öffnet es.
 - **Testdaten** hat zwei Tabs. **Variablen** hält Werte pro Umgebung, mit
   verschlüsselten Geheimnissen: siehe **Geheimnisse**. **Erfundene Person**
   erfindet eine Person zum Ausfüllen von Formularen: Name, Telefon, Adresse,

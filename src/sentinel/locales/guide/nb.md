@@ -677,6 +677,28 @@ godkjenningen din på Lokatorer-siden.
   feiler oftest og tilgjengelighetsreglene som brytes oftest.
 - Filer lagret av Hent ut-trinn er lenket fra trinnet som lagret dem.
 
+## Skjermklipp {#screen-captures}
+
+**Skjermklipp**, under **Resultater** i menyen, tar skjermbilder og
+skjermopptak og tar vare på dem i et bibliotek.
+
+- **Skjerm** fanger hele skjermen, et vindu eller en fane: nettleseren spør
+  hvilken. Det virker når Sentinel er åpent på `http://127.0.0.1` eller
+  `http://localhost`. **Ta opp lyden også** tar med lyden fra fanen eller
+  datamaskinen.
+- **Nettside** åpner en adresse i et eget nettleservindu, i nettleseren et
+  kort kjører i. Bruk siden der, og ta så et skjermbilde eller ta den opp.
+- **Android** og **iOS-simulator** fanger en enhet som kjører: start den først
+  på siden Enheter. Skjermen på en ekte iPhone fanges ikke ennå.
+- Et klipp heter `image` eller `video`, tiden på sekundet og så enheten og
+  systemet, nettleseren og versjonen, eller datamaskinens system for skjermen:
+  `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.
+- **Bibliotek** viser hvert klipp, det nyeste først, til å åpne, laste ned
+  eller slette.
+- **Innstillinger › Skjermklipp** velger mappen, `.sentinel/captures` i
+  starten, og formatene: PNG, JPEG eller WebP for bilder, og MP4, WebM eller
+  GIF for videoer.
+
 ## Nettlesere, enheter og økter {#browsers-devices-and-sessions}
 
 **Nettleser.** Chrome, Edge, Firefox, Chromium og motoren til Safari (WebKit).
@@ -823,7 +845,7 @@ demo-appen som følger med Sentinel og kjører mot den.
 - **Meny**, ved kanten av hver side, samler sidene i grupper: **Bygg** for
   kortene og det de bruker, **Kjør** for enhetene og **Testfordeling**,
   **Sjekker** for tilgjengelighet og lokalisering av én side, og
-  **Resultater** for kjøringene og dashbordet. **Veiledning**,
+  **Resultater** for kjøringene, dashbordet og skjermklippene. **Veiledning**,
   **Innstillinger** og **System** står nederst. I et smalt vindu legger den
   seg bort, og menyknappen i den øverste linjen åpner den.
 - **Testdata** har to faner. **Variabler** holder verdier per miljø, med

@@ -19,6 +19,7 @@ Jokaisella Sentinelin osalla on oma sivunsa. Sivut, joita ei ole vielä käänne
 | [Lokalisointi](localization.md) |
 | [Selain, ikkuna ja istunnot](browsers.md) |
 | [Todisteet: kuvakaappaukset, video ja lokit](evidence.md) |
+| [Kaappaukset](captures.md) |
 | [Korttien ajaminen CI:ssä](ci.md) |
 | [Asetukset, kustannukset ja rajoitukset](settings.md) |
 | [Sentinelin kehittäminen](../development.md) (englanniksi) |

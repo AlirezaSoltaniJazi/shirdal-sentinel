@@ -2,6 +2,7 @@
 pages scanned for accessibility, and used with the keyboard alone."""
 
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -31,6 +32,7 @@ _PAGES = (
     "/distribution",
     "/accessibility",
     "/localization",
+    "/captures",
     "/data",
     "/settings",
     "/system",
@@ -101,9 +103,14 @@ def _open(page: Page, url: str) -> None:
 
 
 def _rest(page: Page) -> None:
-    """Put the mouse where it points at nothing, and wait for any tooltip to go."""
+    """Put the mouse where it points at nothing, and wait for any tooltip to go
+    and for Quasar's loading bar to finish: while a file loads, it is a
+    progress bar without a name."""
     page.mouse.move(1270, 890)
     page.wait_for_function("!document.querySelector('[id^=\"q-portal--tooltip\"]')")
+    page.wait_for_function(
+        "!document.querySelector('.q-loading-bar[role=progressbar]')"
+    )
     page.wait_for_timeout(300)
 
 
@@ -351,3 +358,53 @@ def test_one_page_is_checked_in_a_main_and_a_target_language(
     _open(page, app_url + "/localization")
     assert page.get_by_label("Address").input_value() == f"{site_url}/l10n.html"
     assert page.get_by_text("German (Germany) · de-DE").count() == 1
+
+
+# Stands in for the screen, which a browser in a test cannot share: a canvas
+# that changes colour on every frame.
+_SCREEN = """
+navigator.mediaDevices.getDisplayMedia = async () => {
+  const canvas = document.createElement("canvas");
+  canvas.width = 320;
+  canvas.height = 200;
+  const pen = canvas.getContext("2d");
+  let hue = 0;
+  setInterval(() => {
+    hue = (hue + 9) % 360;
+    pen.fillStyle = `hsl(${hue} 70% 45%)`;
+    pen.fillRect(0, 0, 320, 200);
+  }, 40);
+  return canvas.captureStream(25);
+};
+"""
+
+
+def test_the_screen_is_captured_kept_opened_and_deleted(
+    page: Page, app_url: str
+) -> None:
+    page.add_init_script(script=_SCREEN)
+    _open(page, app_url + "/captures")
+    page.get_by_role("button", name="Screen", exact=True).click()
+    page.get_by_role("button", name="Take a screenshot").click()
+    page.get_by_text(re.compile(r"^Saved image-.*\.png$")).wait_for(timeout=30_000)
+    page.get_by_role("button", name="Start recording").click()
+    page.get_by_text("Recording 0:0").wait_for(timeout=10_000)
+    page.wait_for_timeout(1500)
+    page.get_by_role("button", name="Stop recording").click()
+    page.get_by_text(re.compile(r"^Saved video-.*\.mp4$")).wait_for(timeout=60_000)
+    tiles = page.get_by_role("button", name=re.compile(r"^Open (image|video)-"))
+    tiles.nth(1).wait_for()
+    assert tiles.count() == 2
+    _rest(page)
+    assert _found(page) == []
+    # A video opens large, to play.
+    page.get_by_role("button", name=re.compile(r"^Open video-")).click()
+    viewer = page.get_by_role("dialog")
+    viewer.locator("video").wait_for()
+    _rest(page)
+    assert _found(page) == []
+    viewer.get_by_role("button", name="Delete").click()
+    sure = page.get_by_role("dialog").filter(has_text="This cannot be undone.")
+    sure.get_by_role("button", name="Delete").click()
+    page.get_by_text(re.compile(r"^Deleted video-")).wait_for()
+    assert tiles.count() == 1

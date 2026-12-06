@@ -673,6 +673,29 @@ projde a opravené lokátory čekají na vaše schválení na stránce Lokátory
   selhávající kroky a nejčastěji porušovaná pravidla přístupnosti.
 - Soubory uložené kroky Vytáhnout jsou odkázány z kroku, který je uložil.
 
+## Záznamy obrazovky {#screen-captures}
+
+**Záznamy obrazovky**, v nabídce pod **Výsledky**, pořizují snímky a nahrávky
+obrazovky a uchovávají je v knihovně.
+
+- **Obrazovka** zachytí celou obrazovku, okno nebo kartu: prohlížeč se zeptá,
+  co z toho. Funguje to, když je Sentinel otevřený na `http://127.0.0.1` nebo
+  `http://localhost`. **Nahrávat i zvuk** přidá zvuk karty nebo počítače.
+- **Webová stránka** otevře adresu ve vlastním okně prohlížeče, v prohlížeči,
+  ve kterém běží karta. Stránku používejte tam a pak pořiďte snímek obrazovky
+  nebo ji nahrajte.
+- **Android** a **Simulátor iOS** zachytí spuštěné zařízení: nejdřív ho
+  spusťte na stránce Zařízení. Obrazovka skutečného iPhonu se zatím
+  nezachytává.
+- Záznam se jmenuje `image` nebo `video`, čas s přesností na sekundu a pak
+  zařízení a jeho systém, prohlížeč a jeho verze nebo u obrazovky systém
+  počítače: `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.
+- **Knihovna** ukazuje každý záznam, nejnovější první, k otevření, stažení
+  nebo smazání.
+- **Nastavení › Záznamy obrazovky** volí složku, na začátku
+  `.sentinel/captures`, a formáty: PNG, JPEG nebo WebP pro obrázky a MP4, WebM
+  nebo GIF pro videa.
+
 ## Prohlížeče, zařízení a relace {#browsers-devices-and-sessions}
 
 **Prohlížeč.** Chrome, Edge, Firefox, Chromium a jádro Safari (WebKit).
@@ -818,8 +841,9 @@ nainstaluje ukázkovou aplikaci dodávanou se Sentinelem a běží proti ní.
 - **Nabídka** u okraje každé stránky řadí stránky do skupin: **Vytvořit** pro
   karty a to, co používají, **Spustit** pro zařízení a **Rozdělení testů**,
   **Kontroly** pro přístupnost a lokalizaci jedné stránky a **Výsledky** pro
-  běhy a přehled. **Příručka**, **Nastavení** a **Systém** jsou v její spodní
-  části. V úzkém okně se schová a tlačítko nabídky v horní liště ji otevře.
+  běhy, přehled a záznamy obrazovky. **Příručka**, **Nastavení** a **Systém**
+  jsou v její spodní části. V úzkém okně se schová a tlačítko nabídky v horní
+  liště ji otevře.
 - **Testovací data** mají dvě karty. **Proměnné** drží hodnoty pro jednotlivá
   prostředí, s tajemstvími šifrovanými: viz **Tajemství**. **Smyšlená osoba**
   vymyslí osobu pro vyplňování formulářů: jméno, telefon, adresu, PSČ, e-mail,

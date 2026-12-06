@@ -36,6 +36,13 @@ PAGES: tuple[tuple[str, str, str], ...] = (
         "report pass rate flaky cost accessibility chart",
     ),
     (
+        later("Captures"),
+        "/captures",
+        "screenshot screen shot picture image recording record video screen "
+        "capture whole screen window tab web page android ios simulator "
+        "library annotate notes arrows marker cut trim gif png jpeg webp mp4 webm",
+    ),
+    (
         later("Profiles"),
         "/profiles",
         "saved browser profile sign in login cookies session",

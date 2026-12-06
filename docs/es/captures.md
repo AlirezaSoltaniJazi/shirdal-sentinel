@@ -1,0 +1,97 @@
+# Capturas de pantalla
+
+Forma parte de la [documentación de Sentinel en español](README.md).
+
+La página **Capturas**, bajo **Resultados** en el menú, hace capturas de
+pantalla y grabaciones de la pantalla y las guarda en una biblioteca. Elige
+qué capturar y pulsa **Hacer una captura de pantalla** o **Empezar a grabar**,
+y **Dejar de grabar** para terminar una grabación. Cada captura se guarda en
+la carpeta y el formato elegidos en la configuración, con un nombre que dice
+lo que muestra.
+
+<a id="what-it-captures"></a>
+
+## Qué captura
+
+| Opción | Qué captura | Cómo |
+|---|---|---|
+| **Pantalla** | La pantalla entera, una ventana o una pestaña | El navegador en el que está abierta la aplicación web pregunta cuál |
+| **Página web** | Una página web, en una ventana de navegador propia | El navegador en el que se ejecuta una tarjeta, en una sesión limpia o en un perfil guardado |
+| **Android** | Un emulador o un teléfono en marcha | Las herramientas del propio dispositivo, a través de `adb` |
+| **Simulador de iOS** | Un simulador en marcha | `simctl` de Xcode |
+
+**Pantalla.** Los navegadores dejan que una página capture la pantalla solo si
+está abierta en una dirección segura, así que abre Sentinel en
+`http://127.0.0.1` o `http://localhost`. Chrome, Edge, Firefox y Safari pueden
+hacerlo. **Grabar también el sonido** añade el sonido de la pestaña o del
+ordenador, cuando el navegador lo ofrece. Una grabación termina con
+**Dejar de grabar**, o cuando dejas de compartir en la barra del propio
+navegador.
+
+**Página web.** Escribe la dirección y pulsa **Abrir la página**. La página se
+abre en una ventana visible, donde la usas como siempre: iniciar sesión,
+desplazarte, abrir un menú. La captura de pantalla y la grabación son de esa
+ventana. **Cerrar el navegador** la cierra.
+
+**Android y simulador de iOS.** Inicia primero el dispositivo en la página
+Dispositivos; la lista muestra los dispositivos en marcha, y
+**Mirar de nuevo** la vuelve a leer. Android graba en partes de tres minutos,
+que se unen en un solo vídeo. La pantalla de un iPhone real aún no se captura.
+
+<a id="file-names"></a>
+
+## Nombres de archivo
+
+Una captura se llama `image` o `video`, seguido de la hora en que se hizo, al
+segundo, y después de lo que muestra:
+
+- un dispositivo: su modelo y su sistema, como `Pixel-9-Android-16`;
+- una página web: el navegador y su versión, tras el teléfono o la tableta que
+  imita el navegador, cuando la configuración elige uno;
+- la pantalla: el sistema del ordenador y su versión, como `macOS-27.2`.
+
+```text
+image-2026-12-06_15-30-45-Pixel-9-Android-16.png
+video-2026-12-06_15-31-02-iPhone-17-iOS-26.5.mp4
+image-2026-12-06_15-32-10-Chromium-143.0.7499.40.png
+video-2026-12-06_15-33-00-macOS-27.2.mp4
+```
+
+Un nombre que ya existe recibe `-2`, `-3` y así sucesivamente.
+
+<a id="formats-and-folder"></a>
+
+## Formatos y carpeta
+
+Se ajustan en la página Configuración, en **Capturas de pantalla** (o en
+`[tool.sentinel.screen_captures]`):
+
+| Ajuste | Opciones | Al principio |
+|---|---|---|
+| **Carpeta** | Dentro del proyecto, o una ruta completa | `.sentinel/captures` |
+| **Imágenes** | PNG, JPEG o WebP | PNG |
+| **Calidad de JPEG y WebP** | De 1 a 100 | 90 |
+| **Vídeos** | MP4 (H.264), WebM (VP9) o GIF | MP4 |
+
+```toml
+[tool.sentinel.screen_captures]
+folder = ".sentinel/captures"
+image_format = "png"     # png, jpeg or webp
+image_quality = 90       # JPEG and WebP, from 1 to 100
+video_format = "mp4"     # mp4, webm or gif
+```
+
+PNG mantiene nítido el texto. MP4 se reproduce en todas partes. GIF no tiene
+sonido y cabe en un informe de error. Sentinel convierte con FFmpeg, que viene
+con él en el paquete `imageio-ffmpeg`: no hay que instalar nada. El vídeo de
+un dispositivo ya es MP4, así que se guarda tal cual cuando se elige MP4.
+
+<a id="the-library"></a>
+
+## La biblioteca
+
+Debajo del panel, **Biblioteca** muestra cada captura de la carpeta, la más
+reciente primero. **Imágenes** y **Vídeos** muestran solo un tipo, y el cuadro
+de búsqueda encuentra una captura por su nombre. Pulsa una captura para verla
+en grande o reproducir un vídeo; allí se puede descargar o eliminar. Antes de
+eliminar se pregunta. Un archivo que pongas tú en la carpeta también aparece.

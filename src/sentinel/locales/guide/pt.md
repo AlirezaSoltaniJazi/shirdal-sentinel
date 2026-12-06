@@ -701,6 +701,30 @@ aprovação na página Localizadores.
   passos que mais falham e as regras de acessibilidade mais quebradas.
 - Os arquivos salvos por passos Extrair ficam ligados ao passo que os salvou.
 
+## Capturas de tela {#screen-captures}
+
+**Capturas**, em **Resultados** no menu, faz capturas de tela e gravações da
+tela e as guarda em uma biblioteca.
+
+- **Tela** captura a tela inteira, uma janela ou uma aba: o navegador pergunta
+  qual. Funciona quando o Sentinel está aberto em `http://127.0.0.1` ou
+  `http://localhost`. **Gravar também o som** inclui o som da aba ou do
+  computador.
+- **Página web** abre um endereço em uma janela de navegador própria, o
+  navegador em que um card roda. Use a página lá e depois faça uma captura de
+  tela ou grave.
+- **Android** e **Simulador iOS** capturam um dispositivo ligado: inicie-o
+  primeiro na página Dispositivos. A tela de um iPhone de verdade ainda não é
+  capturada.
+- Uma captura se chama `image` ou `video`, a hora até o segundo e depois o
+  dispositivo e seu sistema, o navegador e sua versão, ou o sistema do
+  computador para a tela: `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.
+- **Biblioteca** mostra cada captura, a mais recente primeiro, para abrir,
+  baixar ou excluir.
+- **Configurações › Capturas de tela** escolhe a pasta, `.sentinel/captures`
+  no início, e os formatos: PNG, JPEG ou WebP para imagens, e MP4, WebM ou GIF
+  para vídeos.
+
 ## Navegadores, dispositivos e sessões {#browsers-devices-and-sessions}
 
 **Navegador.** Chrome, Edge, Firefox, Chromium e o motor do Safari (WebKit). O
@@ -849,9 +873,9 @@ instala o app de demonstração que vem com o Sentinel e roda nele.
 - **Menu**, ao lado de cada página, reúne as páginas em grupos: **Criar** para
   os cartões e o que eles usam, **Executar** para os dispositivos e a
   **Distribuição de testes**, **Verificações** para a acessibilidade e a
-  localização de uma página e **Resultados** para as execuções e o painel.
-  **Guia**, **Configurações** e **Sistema** ficam no pé dele. Numa janela
-  estreita ele se recolhe, e o botão de menu na barra de cima o abre.
+  localização de uma página e **Resultados** para as execuções, o painel e as
+  capturas. **Guia**, **Configurações** e **Sistema** ficam no pé dele. Numa
+  janela estreita ele se recolhe, e o botão de menu na barra de cima o abre.
 - **Dados de teste** tem duas abas. **Variáveis** guarda valores por ambiente,
   com os segredos criptografados: veja **Segredos**. **Pessoa inventada** inventa
   uma pessoa para preencher formulários: nome, telefone, endereço, CEP ou código

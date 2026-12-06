@@ -697,6 +697,29 @@ silti läpi, ja korjatut paikantimet odottavat hyväksyntääsi Paikantimet-sivu
 - Poimi-vaiheiden tallentamat tiedostot on linkitetty vaiheesta, joka ne
   tallensi.
 
+## Kaappaukset {#screen-captures}
+
+**Kaappaukset**, valikon kohdan **Tulokset** alla, ottaa kuvakaappauksia ja
+näytön tallenteita ja säilyttää ne kirjastossa.
+
+- **Näyttö** kaappaa koko näytön, ikkunan tai välilehden: selain kysyy mikä.
+  Se toimii, kun Sentinel on auki osoitteessa `http://127.0.0.1` tai
+  `http://localhost`. **Tallenna myös ääni** ottaa mukaan välilehden tai
+  tietokoneen äänen.
+- **Verkkosivu** avaa osoitteen omaan selainikkunaansa, siihen selaimeen,
+  jossa kortti ajetaan. Käytä sivua siellä ja ota sitten kuvakaappaus tai
+  tallenna se.
+- **Android** ja **iOS-simulaattori** kaappaavat käynnissä olevan laitteen:
+  käynnistä se ensin Laitteet-sivulla. Oikean iPhonen näyttöä ei vielä
+  kaapata.
+- Kaappauksen nimi on `image` tai `video`, aika sekunnin tarkkuudella ja
+  sitten laite ja sen järjestelmä, selain ja sen versio tai näytön kohdalla
+  tietokoneen järjestelmä: `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.
+- **Kirjasto** näyttää jokaisen kaappauksen, uusimman ensin, avattavaksi,
+  ladattavaksi tai poistettavaksi.
+- **Asetukset › Kaappaukset** valitsee kansion, aluksi `.sentinel/captures`,
+  ja muodot: kuville PNG, JPEG tai WebP ja videoille MP4, WebM tai GIF.
+
 ## Selaimet, laitteet ja istunnot {#browsers-devices-and-sessions}
 
 **Selain.** Chrome, Edge, Firefox, Chromium ja Safarin moottori (WebKit).
@@ -845,9 +868,9 @@ asentaa Sentinelin mukana tulevan esittelysovelluksen ja ajetaan sitä vasten.
 - **Valikko**, jokaisen sivun reunassa, ryhmittelee sivut: **Rakenna**
   korteille ja sille, mitä ne käyttävät, **Aja** laitteille ja sivulle
   **Testien jakaminen**, **Tarkistukset** yhden sivun saavutettavuudelle ja
-  lokalisoinnille ja **Tulokset** ajoille ja koontinäytölle. **Opas**,
-  **Asetukset** ja **Järjestelmä** ovat sen alaosassa. Kapeassa ikkunassa se
-  taittuu pois, ja ylimmän palkin valikkopainike avaa sen.
+  lokalisoinnille ja **Tulokset** ajoille, koontinäytölle ja kaappauksille.
+  **Opas**, **Asetukset** ja **Järjestelmä** ovat sen alaosassa. Kapeassa
+  ikkunassa se taittuu pois, ja ylimmän palkin valikkopainike avaa sen.
 - **Testidata** sisältää kaksi välilehteä. **Muuttujat** säilyttää arvot
   ympäristöittäin, salaisuudet salattuina: katso **Salaisuudet**. **Keksitty
   henkilö** keksii henkilön lomakkeiden täyttämiseen: nimi, puhelin, osoite,

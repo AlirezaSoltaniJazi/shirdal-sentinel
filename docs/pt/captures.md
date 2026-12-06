@@ -1,0 +1,96 @@
+# Capturas de tela
+
+Faz parte da [documentação do Sentinel em português](README.md).
+
+A página **Capturas**, em **Resultados** no menu, faz capturas de tela e
+gravações da tela e as guarda em uma biblioteca. Escolha o que capturar e
+pressione **Fazer uma captura de tela** ou **Começar a gravar**, e
+**Parar de gravar** para encerrar uma gravação. Cada captura é salva na pasta
+e no formato escolhidos nas configurações, com um nome que diz o que ela
+mostra.
+
+<a id="what-it-captures"></a>
+
+## O que ela captura
+
+| Escolha | O que captura | Como |
+|---|---|---|
+| **Tela** | A tela inteira, uma janela ou uma aba | O navegador em que o aplicativo web está aberto pergunta qual |
+| **Página web** | Uma página web, em uma janela de navegador própria | O navegador em que um card roda, em uma sessão limpa ou em um perfil salvo |
+| **Android** | Um emulador ou um telefone ligado | As ferramentas do próprio dispositivo, por meio do `adb` |
+| **Simulador iOS** | Um simulador ligado | O `simctl` do Xcode |
+
+**Tela.** Os navegadores só deixam uma página capturar a tela quando ela está
+aberta em um endereço seguro, então abra o Sentinel em `http://127.0.0.1` ou
+`http://localhost`. Chrome, Edge, Firefox e Safari conseguem.
+**Gravar também o som** inclui o som da aba ou do computador, quando o
+navegador oferece. Uma gravação termina com **Parar de gravar**, ou quando
+você para de compartilhar na barra do próprio navegador.
+
+**Página web.** Digite o endereço e pressione **Abrir a página**. A página
+abre em uma janela visível, onde você a usa como de costume: fazer login,
+rolar, abrir um menu. A captura de tela e a gravação são dessa janela.
+**Fechar o navegador** a fecha.
+
+**Android e simulador iOS.** Inicie primeiro o dispositivo na página
+Dispositivos; a lista mostra os dispositivos ligados, e **Olhar de novo** a lê
+outra vez. O Android grava em partes de três minutos, que são unidas em um só
+vídeo. A tela de um iPhone de verdade ainda não é capturada.
+
+<a id="file-names"></a>
+
+## Nomes dos arquivos
+
+Uma captura se chama `image` ou `video`, seguido da hora em que foi feita, até
+o segundo, e depois do que ela mostra:
+
+- um dispositivo: o modelo e o sistema, como `Pixel-9-Android-16`;
+- uma página web: o navegador e sua versão, depois do telefone ou tablet que o
+  navegador imita, quando as configurações escolhem um;
+- a tela: o sistema do computador e sua versão, como `macOS-27.2`.
+
+```text
+image-2026-12-06_15-30-45-Pixel-9-Android-16.png
+video-2026-12-06_15-31-02-iPhone-17-iOS-26.5.mp4
+image-2026-12-06_15-32-10-Chromium-143.0.7499.40.png
+video-2026-12-06_15-33-00-macOS-27.2.mp4
+```
+
+Um nome que já existe ganha `-2`, `-3` e assim por diante.
+
+<a id="formats-and-folder"></a>
+
+## Formatos e pasta
+
+Definidos na página Configurações, em **Capturas de tela** (ou em
+`[tool.sentinel.screen_captures]`):
+
+| Ajuste | Escolhas | No início |
+|---|---|---|
+| **Pasta** | Dentro do projeto, ou um caminho completo | `.sentinel/captures` |
+| **Imagens** | PNG, JPEG ou WebP | PNG |
+| **Qualidade de JPEG e WebP** | De 1 a 100 | 90 |
+| **Vídeos** | MP4 (H.264), WebM (VP9) ou GIF | MP4 |
+
+```toml
+[tool.sentinel.screen_captures]
+folder = ".sentinel/captures"
+image_format = "png"     # png, jpeg or webp
+image_quality = 90       # JPEG and WebP, from 1 to 100
+video_format = "mp4"     # mp4, webm or gif
+```
+
+PNG mantém o texto nítido. MP4 abre em qualquer lugar. GIF não tem som e cabe
+em um relatório de bug. O Sentinel converte com o FFmpeg, que vem com ele no
+pacote `imageio-ffmpeg`: nada é instalado para isso. O vídeo de um dispositivo
+já é MP4, então ele fica como está quando MP4 é escolhido.
+
+<a id="the-library"></a>
+
+## A biblioteca
+
+Abaixo do painel, **Biblioteca** mostra cada captura da pasta, a mais recente
+primeiro. **Imagens** e **Vídeos** mostram só um tipo, e a caixa de busca
+encontra uma captura pelo nome. Pressione uma captura para vê-la grande ou
+para tocar um vídeo; ali ela pode ser baixada ou excluída. Antes de excluir,
+há uma pergunta. Um arquivo que você mesmo coloca na pasta também aparece.

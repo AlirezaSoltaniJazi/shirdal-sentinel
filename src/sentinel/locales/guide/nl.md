@@ -710,6 +710,31 @@ goedkeuring op de pagina Locators.
 - Bestanden die uitleesstappen opsloegen, zijn gelinkt vanaf de stap die ze
   opsloeg.
 
+## Schermopnamen {#screen-captures}
+
+**Schermopnamen**, onder **Resultaten** in het menu, maakt schermafbeeldingen
+en schermopnamen en bewaart ze in een bibliotheek.
+
+- **Scherm** legt het hele scherm, een venster of een tabblad vast: de browser
+  vraagt welke. Dat werkt als Sentinel open staat op `http://127.0.0.1` of
+  `http://localhost`. **Ook het geluid opnemen** neemt het geluid van het
+  tabblad of van de computer mee.
+- **Webpagina** opent een adres in een eigen browservenster, in de browser
+  waarin een kaart draait. Gebruik de pagina daar en maak dan een
+  schermafbeelding of neem haar op.
+- **Android** en **iOS-simulator** leggen een apparaat vast dat draait: start
+  het eerst op de pagina Apparaten. Het scherm van een echte iPhone wordt nog
+  niet vastgelegd.
+- Een opname heet `image` of `video`, het tijdstip tot op de seconde en dan
+  het apparaat en zijn systeem, de browser en zijn versie, of voor het scherm
+  het systeem van de computer:
+  `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.
+- **Bibliotheek** toont elke opname, de nieuwste eerst, om te openen, te
+  downloaden of te verwijderen.
+- **Instellingen › Schermopnamen** kiest de map, in het begin
+  `.sentinel/captures`, en de formaten: PNG, JPEG of WebP voor afbeeldingen,
+  en MP4, WebM of GIF voor video's.
+
 ## Browsers, apparaten en sessies {#browsers-devices-and-sessions}
 
 **Browser.** Chrome, Edge, Firefox, Chromium en de engine van Safari (WebKit).
@@ -858,9 +883,10 @@ installeert de demo-app die bij Sentinel hoort en draait ertegen.
 - **Menu**, aan de zijkant van elke pagina, zet de pagina's in groepen:
   **Bouwen** voor de kaarten en wat ze gebruiken, **Draaien** voor de
   apparaten en de **Testverdeling**, **Controles** voor de toegankelijkheid en
-  lokalisatie van één pagina, en **Resultaten** voor de runs en het dashboard.
-  **Handleiding**, **Instellingen** en **Systeem** staan onderaan. In een smal
-  venster klapt het weg, en de menuknop in de bovenste balk opent het.
+  lokalisatie van één pagina, en **Resultaten** voor de runs, het dashboard en
+  de schermopnamen. **Handleiding**, **Instellingen** en **Systeem** staan
+  onderaan. In een smal venster klapt het weg, en de menuknop in de bovenste
+  balk opent het.
 - **Testgegevens** heeft twee tabbladen. **Variabelen** bewaart waarden per
   omgeving, met versleutelde geheimen: zie **Geheimen**. **Verzonnen persoon**
   verzint een persoon om formulieren in te vullen: naam, telefoon, adres,

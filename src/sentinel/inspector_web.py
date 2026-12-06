@@ -8,6 +8,7 @@ browser, so one thread of its own holds the browser and does every job.
 """
 
 import queue
+import re
 import threading
 from collections.abc import Callable
 from concurrent.futures import Future
@@ -73,6 +74,12 @@ def facts_of(
         (later("Place"), f"{left}, {top} · {right - left} × {bottom - top}"),
     ]
     return [(name, value) for name, value in rows if value]
+
+
+def _version_in(agent: str) -> str:
+    """The browser's version a user agent gives, such as ``143.0.0.0``."""
+    found = re.search(r"(?:Edg|Chrome|Firefox|Version)/([\d.]+)", agent)
+    return found.group(1) if found else ""
 
 
 class PageInspector:  # pylint: disable=too-many-instance-attributes
@@ -308,6 +315,56 @@ class PageInspector:  # pylint: disable=too-many-instance-attributes
             return Timing(problem=_first_line(error))
 
     # ── touching ──────────────────────────────────────────────────────────
+
+    # ── screen captures ───────────────────────────────────────────────────
+
+    def picture(self) -> tuple[bytes, str]:
+        """A picture of the window as it shows now, as PNG, or why there is none."""
+        try:
+            return self._ask(lambda: self._page().screenshot(animations="disabled")), ""
+        except PlaywrightError as error:
+            return b"", _first_line(error)
+
+    def film(self, path: Path) -> str:
+        """Start to record the page into ``path``. Returns what went wrong."""
+
+        def job() -> str:
+            page = self._page()
+            size = page.viewport_size or {"width": 1280, "height": 800}
+            page.screencast.start(path=str(path), size=size)
+            return ""
+
+        try:
+            return self._ask(job)
+        except PlaywrightError as error:
+            return _first_line(error)
+
+    def stop_film(self) -> str:
+        """Stop recording, and write the video. Returns what went wrong, or nothing."""
+        try:
+            return self._ask(lambda: self._page().screencast.stop() or "")
+        except PlaywrightError as error:
+            return _first_line(error)
+
+    def browser_name(self) -> str:
+        """The browser and its version, such as ``Google Chrome 143.0.7499.40``."""
+
+        def job() -> str:
+            page = self._page()
+            browser = page.context.browser
+            # A saved profile's browser does not say its version: its
+            # user agent does, in part.
+            version = (
+                browser.version
+                if browser
+                else _version_in(str(page.evaluate("navigator.userAgent")))
+            )
+            return f"{self.device} {version}".strip()
+
+        try:
+            return self._ask(job)
+        except PlaywrightError:
+            return self.device
 
     def goto(self, url: str) -> str:
         """Open an address. Returns what went wrong, or nothing."""

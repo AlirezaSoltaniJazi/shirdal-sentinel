@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Screenshots and screen recordings, kept in a library.** A new page,
+  **Captures**, under **Results** in the menu, takes a screenshot or records
+  the screen. It can capture the whole screen, a window or a tab, a web page
+  opened in the browser a card runs in, a running Android emulator or phone,
+  or a running iOS simulator. A capture is named `image` or `video`, the time
+  to the second, then the device and its system, the browser and its version,
+  or the computer's system. Below, the library shows every capture, the newest
+  first, to open, play, download or delete. **Settings › Screen captures**
+  chooses the folder, `.sentinel/captures` at first, and the formats: PNG,
+  JPEG or WebP for pictures, and MP4, WebM or GIF for videos. FFmpeg comes
+  with Sentinel through the `imageio-ffmpeg` package, so nothing more is
+  installed. The screen of a real iPhone is not captured yet.
+
 ## [1.35.1] - 2026-12-06
 
 ### Fixed

@@ -256,10 +256,13 @@ def run_ui(host: str = "127.0.0.1", port: int = 8080, show: bool = True) -> None
     """Start the web app and block until it is stopped."""
     from nicegui import app, ui
 
+    from sentinel.ui.capture_routes import add_capture_routes
+
     # Importing a page module registers its routes.
     from sentinel.ui.pages import (  # noqa: F401
         app_data,
         board,
+        captures,
         card_editor,
         dashboard,
         device_log,
@@ -278,7 +281,8 @@ def run_ui(host: str = "127.0.0.1", port: int = 8080, show: bool = True) -> None
     )
 
     del app_data, board, card_editor, dashboard, device_log, devices, guide, locators
-    del distribution, page_checks
+    del distribution, page_checks, captures
+    add_capture_routes()
     app.on_shutdown(inspector.close_all)
     del profiles, runs
     del settings_page
