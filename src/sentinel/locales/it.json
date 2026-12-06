@@ -1315,5 +1315,19 @@
  "Row {row} of {rows}: {doing}": "Riga {row} di {rows}: {doing}",
  "Open this page": "Apri questa pagina",
  "Step {number}: {words}": "Passo {number}: {words}",
- "Guide section": "Sezione della guida"
+ "Guide section": "Sezione della guida",
+ "Pick the devices or browsers, and the cards. Sequential and parallel run every card on each one, one after another or all at once; spread shares the cards out between them, longest first, so the run ends sooner.": "Scegli i dispositivi o i browser e le schede. Sequenziale e Parallelo eseguono ogni scheda su ciascuno, uno dopo l’altro o tutti insieme; Distribuito divide le schede tra loro, la più lunga per prima, così l’esecuzione finisce prima.",
+ "Sequential": "Sequenziale",
+ "Parallel": "Parallelo",
+ "Spread": "Distribuito",
+ "Last run times": "Ultime durate",
+ "One each": "Una ciascuna",
+ "Run cards on several devices": "Esegui le schede su più dispositivi",
+ "Pick at least one device or browser": "Scegli almeno un dispositivo o un browser",
+ "The run ended: every card passed": "L’esecuzione è finita: tutte le schede sono passate",
+ "The run ended: some cards did not pass": "L’esecuzione è finita: alcune schede non sono passate",
+ "Show the plan": "Mostra il piano",
+ "Devices and browsers": "Dispositivi e browser",
+ "Cards (none: all of them)": "Schede (nessuna: tutte)",
+ "Weigh cards by": "Pesa le schede per"
 }

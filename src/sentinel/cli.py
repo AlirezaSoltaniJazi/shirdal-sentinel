@@ -111,9 +111,53 @@ def _run(args: argparse.Namespace) -> int:
         flags += ["--sentinel-env", args.env]
     if args.keep is not None:
         flags += ["--sentinel-keep", args.keep]
+    if args.on:
+        return _run_on_several(args, settings, paths, flags)
     # The plugin is already imported by this command, which pytest warns about.
     quiet = ["-W", "ignore::pytest.PytestAssertRewriteWarning"]
     return int(pytest.main([*paths, *flags, *quiet, "--rootdir", str(settings.root)]))
+
+
+def _run_on_several(
+    args: argparse.Namespace, settings: Any, paths: list[str], flags: list[str]
+) -> int:
+    """Run the cards on the targets of ``--on``: one after another, all at
+    once, or spread between them."""
+    from pathlib import Path
+
+    from sentinel import devices, spread
+    from sentinel.runs import RunStore
+
+    found: list[devices.Device] = []
+
+    def find(text: str) -> spread.Target | None:
+        if not found:
+            everything = devices.list_devices(devices.find_tools())
+            found.extend(d for listing in everything.values() for d in listing.devices)
+        device = devices.find(found, text)
+        return spread.Target(device.platform, device.id) if device else None
+
+    try:
+        targets = [spread.parse_target(text, find) for text in args.on]
+    except ValueError as error:
+        sys.stderr.write(f"{error}\n")
+        return 2
+    cards = spread.cards_in([Path(path) for path in paths])
+    durations: dict[str, list[float]] = {}
+    for record in RunStore(settings.db_path).recent(limit=2000):
+        durations.setdefault(record.card_id, []).append(record.duration_ms / 1000)
+    jobs = spread.weights(cards, durations, args.balance)
+    lanes = spread.plan(jobs, targets, args.mode)
+    sys.stdout.write(spread.describe(lanes, args.mode) + "\n")
+    if args.plan or not lanes:
+        return 0
+    with spread.appium_for(lanes, settings, args.mode):
+        return spread.execute(lanes, args.mode, flags, settings.root, _line)
+
+
+def _line(line: str) -> None:
+    sys.stdout.write(line + "\n")
+    sys.stdout.flush()
 
 
 def _init(args: argparse.Namespace) -> int:
@@ -791,6 +835,35 @@ def _add_run(commands: Any) -> None:
         help="What every card keeps of this run, whatever the settings and the "
         "cards say: any of video, network, console, log, with commas between "
         "them, or none",
+    )
+    run.add_argument(
+        "--on",
+        action="append",
+        metavar="TARGET",
+        help="Run on this device or browser; give it again for each one. A "
+        "device by its name, id or serial ('sentinel devices' lists them), "
+        "or android:ID, ios:ID, or a browser such as firefox",
+    )
+    run.add_argument(
+        "--mode",
+        choices=("sequential", "parallel", "spread"),
+        default="parallel",
+        help="With several --on: sequential runs every card on each target, "
+        "one target after another; parallel runs every card on each target, "
+        "all at once; spread shares the cards out between the targets, so "
+        "each runs once (default: parallel)",
+    )
+    run.add_argument(
+        "--balance",
+        choices=("time", "steps", "count"),
+        default="time",
+        help="How spread weighs a card: time (its last runs), steps, or count "
+        "(default: time)",
+    )
+    run.add_argument(
+        "--plan",
+        action="store_true",
+        help="With --on: say which target would run which card, and run nothing",
     )
     run.set_defaults(handler=_run)
 

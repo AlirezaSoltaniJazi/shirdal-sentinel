@@ -293,6 +293,10 @@ class MobileSettings:
     # The Apple developer team (its ten-character id) the helper app is signed
     # for on a real iPhone. A simulator needs none.
     ios_team: str = ""
+    # Set by a run on several devices at once, never in pyproject.toml: the
+    # lane this run is, from 1, which keeps the ports Appium opens on the
+    # computer apart, and makes the device above win over a card's own.
+    lane: int = 0
 
 
 DEFAULT_PROXY_PORT = 8899

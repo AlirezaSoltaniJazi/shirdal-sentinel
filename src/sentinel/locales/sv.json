@@ -1315,5 +1315,19 @@
  "Row {row} of {rows}: {doing}": "Rad {row} av {rows}: {doing}",
  "Open this page": "Öppna den här sidan",
  "Step {number}: {words}": "Steg {number}: {words}",
- "Guide section": "Avsnitt i guiden"
+ "Guide section": "Avsnitt i guiden",
+ "Pick the devices or browsers, and the cards. Sequential and parallel run every card on each one, one after another or all at once; spread shares the cards out between them, longest first, so the run ends sooner.": "Välj enheterna eller webbläsarna, och korten. I tur och ordning och Parallellt kör varje kort på var och en, en efter en eller alla samtidigt; Fördelat delar upp korten mellan dem, det längsta först, så att körningen blir klar tidigare.",
+ "Sequential": "I tur och ordning",
+ "Parallel": "Parallellt",
+ "Spread": "Fördelat",
+ "Last run times": "Senaste körtider",
+ "One each": "Lika mycket",
+ "Run cards on several devices": "Kör kort på flera enheter",
+ "Pick at least one device or browser": "Välj minst en enhet eller webbläsare",
+ "The run ended: every card passed": "Körningen är klar: alla kort gick igenom",
+ "The run ended: some cards did not pass": "Körningen är klar: några kort gick inte igenom",
+ "Show the plan": "Visa planen",
+ "Devices and browsers": "Enheter och webbläsare",
+ "Cards (none: all of them)": "Kort (inga: alla)",
+ "Weigh cards by": "Vikta korten efter"
 }

@@ -1315,5 +1315,19 @@
  "Row {row} of {rows}: {doing}": "Rivi {row}/{rows}: {doing}",
  "Open this page": "Avaa tämä sivu",
  "Step {number}: {words}": "Vaihe {number}: {words}",
- "Guide section": "Oppaan osio"
+ "Guide section": "Oppaan osio",
+ "Pick the devices or browsers, and the cards. Sequential and parallel run every card on each one, one after another or all at once; spread shares the cards out between them, longest first, so the run ends sooner.": "Valitse laitteet tai selaimet ja kortit. Peräkkäin ja Rinnakkain ajavat jokaisen kortin jokaisella, yksi kerrallaan tai kaikki yhtä aikaa; Jaa jakaa kortit niiden kesken, pisin ensin, jotta ajo päättyy aiemmin.",
+ "Sequential": "Peräkkäin",
+ "Parallel": "Rinnakkain",
+ "Spread": "Jaa",
+ "Last run times": "Viimeisimmät ajoajat",
+ "One each": "Yhtä paljon",
+ "Run cards on several devices": "Aja kortit usealla laitteella",
+ "Pick at least one device or browser": "Valitse vähintään yksi laite tai selain",
+ "The run ended: every card passed": "Ajo päättyi: kaikki kortit menivät läpi",
+ "The run ended: some cards did not pass": "Ajo päättyi: osa korteista ei mennyt läpi",
+ "Show the plan": "Näytä suunnitelma",
+ "Devices and browsers": "Laitteet ja selaimet",
+ "Cards (none: all of them)": "Kortit (ei mitään: kaikki)",
+ "Weigh cards by": "Painota kortit"
 }
