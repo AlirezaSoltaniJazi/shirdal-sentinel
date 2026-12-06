@@ -802,6 +802,7 @@
  "{count} device": "{count} enhet",
  "{count} devices": "{count} enheter",
  "Starting": "Startar",
+ "Stopping": "Stoppar",
  "Off": "Av",
  "Needs a yes on the device": "Behöver ett ja på enheten",
  "Not reachable": "Inte nåbar",

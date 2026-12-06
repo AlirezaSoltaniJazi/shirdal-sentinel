@@ -22,6 +22,8 @@ from sentinel.i18n import later
 from sentinel.platforms import Platform
 
 RUNNING, STARTING, OFF = "running", "starting", "off"
+# A device asked to switch off that the system's tools still list.
+STOPPING = "stopping"
 # A real device that is there but not ready: it waits for a yes on its own
 # screen, or the computer knows it and cannot reach it now.
 LOCKED, AWAY = "unauthorized", "away"
@@ -366,7 +368,7 @@ def ios_devices(tools: Tools, run: Run = run_program) -> Listing:
         listed = {}
     if code != 0 or not isinstance(listed, dict):
         return Listing(problem=f"{NO_XCODE} ({output.strip()[:200]})")
-    states = {"Booted": RUNNING, "Booting": STARTING}
+    states = {"Booted": RUNNING, "Booting": STARTING, "Shutting Down": STOPPING}
     found = []
     for runtime, devices in listed.items():
         version = _RUNTIME.search(runtime)
@@ -458,7 +460,7 @@ def _ordered(devices: list[Device]) -> list[Device]:
     # Phones before tablets, then by name.
     newest = sorted(devices, key=lambda device: ("iPad" in device.name, device.name))
     newest.sort(key=lambda device: _number(device.system), reverse=True)
-    rank = {RUNNING: 0, STARTING: 1, OFF: 4}
+    rank = {RUNNING: 0, STARTING: 1, STOPPING: 1, OFF: 4}
     # A real device comes before the ones that are only on this computer.
     return sorted(
         newest,
@@ -488,7 +490,7 @@ def format_listing(found: dict[Platform, Listing]) -> str:
         elif not listing.devices:
             lines.append("  none")
         for device in listing.devices:
-            mark = {RUNNING: "●", STARTING: "◐"}.get(device.state, "○")
+            mark = {RUNNING: "●", STARTING: "◐", STOPPING: "◐"}.get(device.state, "○")
             parts = [f"{device.state:<8}", device.name, device.system, device.kind]
             where = device.serial if device.platform is Platform.ANDROID else ""
             shown = device.id if device.kind == SIMULATOR else where

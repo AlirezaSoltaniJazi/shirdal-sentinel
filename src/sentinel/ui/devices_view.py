@@ -15,6 +15,7 @@ from sentinel.devices import (
     RUNNING,
     SIMULATOR,
     STARTING,
+    STOPPING,
     USB,
     Device,
 )
@@ -37,6 +38,7 @@ STATE_LABELS: dict[str, tuple[str, str, str]] = {
     # state: (label, colour, icon)
     RUNNING: (later("Running"), GOOD, "check_circle"),
     STARTING: (later("Starting"), WARN, "sync"),
+    STOPPING: (later("Stopping"), WARN, "sync"),
     OFF: (later("Off"), IDLE, "radio_button_unchecked"),
     LOCKED: (later("Needs a yes on the device"), WARN, "lock"),
     AWAY: (later("Not reachable"), IDLE, "link_off"),
@@ -73,6 +75,8 @@ def action_of(device: Device) -> str:
     be let go, and an iPhone that asked whether to trust this computer can be
     paired.
     """
+    if device.state == STOPPING:
+        return ""  # on its way down: nothing to do but wait
     if device.kind != PHONE:
         return START if device.state == OFF else STOP
     if device.platform is Platform.IOS:
@@ -112,6 +116,23 @@ def as_starting(devices: list[Device], started: set[str]) -> list[Device]:
         (
             replace(device, state=STARTING)
             if device.id in started and device.state == OFF
+            else device
+        )
+        for device in devices
+    ]
+
+
+def as_stopping(devices: list[Device], stopped: set[str]) -> list[Device]:
+    """The devices just asked to switch off shown as stopping.
+
+    An emulator or a simulator takes a few seconds to go once it is told to:
+    until the system's tools stop listing it, the page says it is stopping,
+    not running, and offers no Stop button.
+    """
+    return [
+        (
+            replace(device, state=STOPPING)
+            if device.id in stopped and device.state != OFF
             else device
         )
         for device in devices

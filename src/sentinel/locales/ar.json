@@ -802,6 +802,7 @@
  "{count} device": "{count} جهاز",
  "{count} devices": "{count} أجهزة",
  "Starting": "جارٍ البدء",
+ "Stopping": "جارٍ الإيقاف",
  "Off": "متوقف",
  "Needs a yes on the device": "يحتاج إلى موافقة على الجهاز",
  "Not reachable": "تعذّر الوصول إليه",

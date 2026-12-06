@@ -802,6 +802,7 @@
  "{count} device": "{count} dispositivo",
  "{count} devices": "{count} dispositivos",
  "Starting": "Iniciando",
+ "Stopping": "Parando",
  "Off": "Desligado",
  "Needs a yes on the device": "Precisa de um sim no dispositivo",
  "Not reachable": "Inacessível",

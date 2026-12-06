@@ -802,6 +802,7 @@
  "{count} device": "{count} laite",
  "{count} devices": "{count} laitetta",
  "Starting": "Käynnistyy",
+ "Stopping": "Sammuu",
  "Off": "Pois päältä",
  "Needs a yes on the device": "Vaatii hyväksynnän laitteella",
  "Not reachable": "Ei tavoitettavissa",
