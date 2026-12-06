@@ -9,12 +9,12 @@ Elk deel van Sentinel heeft een eigen pagina. Pagina's die nog niet vertaald zij
 | [Inspector](inspector.md) |
 | [Opgeslagen elementen](saved-elements.md) |
 | [Een flow opnemen](recording.md) |
-| [API-kaarten](../api-cards.md) (Engels) |
-| [Android-kaarten](../android-cards.md) (Engels) |
+| [API-kaarten](api-cards.md) |
+| [Android-kaarten](android-cards.md) |
 | [iOS-kaarten](ios-cards.md) |
 | [Apparaten](../devices.md) (Engels) |
 | [Een Mac klaarmaken voor Android en iOS](setup-mac.md) |
-| [Geheimen, variabelen en testgegevens](../secrets-and-variables.md) (Engels) |
+| [Geheimen, variabelen en testgegevens](secrets-and-variables.md) |
 | [Toegankelijkheid](accessibility.md) |
 | [Lokalisatie](localization.md) |
 | [Browser, venster en sessies](browsers.md) |

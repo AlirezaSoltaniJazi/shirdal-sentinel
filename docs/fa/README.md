@@ -9,12 +9,12 @@
 | [Inspector](inspector.md) |
 | [عنصرهای ذخیره‌شده](saved-elements.md) |
 | [ضبط یک روند](recording.md) |
-| [کارت‌های API](../api-cards.md) (انگلیسی) |
-| [کارت‌های Android](../android-cards.md) (انگلیسی) |
+| [کارت‌های API](api-cards.md) |
+| [کارت‌های Android](android-cards.md) |
 | [کارت‌های iOS](ios-cards.md) |
 | [دستگاه‌ها](../devices.md) (انگلیسی) |
 | [آماده‌کردن مک برای Android و iOS](setup-mac.md) |
-| [رازها، متغیرها و دادهٔ آزمون](../secrets-and-variables.md) (انگلیسی) |
+| [رازها، متغیرها و دادهٔ آزمون](secrets-and-variables.md) |
 | [دسترس‌پذیری](accessibility.md) |
 | [بومی‌سازی](localization.md) |
 | [مرورگر، پنجره و نشست‌ها](browsers.md) |

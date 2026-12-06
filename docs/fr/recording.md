@@ -29,7 +29,7 @@ fenêtre du navigateur et la nouvelle fiche s'ouvre.
 - Un mot de passe saisi dans un champ nommé « password » n'est pas enregistré.
   L'étape reçoit `{{password}}`, et la fiche un secret de ce nom, lu dans une
   variable nommée d'après la fiche : voir
-  [Secrets et variables](../secrets-and-variables.md#secrets-and-variables).
+  [Secrets et variables](secrets-and-variables.md#secrets-and-variables).
   Les autres textes saisis sont enregistrés tels que vous les avez tapés.
 - Seul le premier onglet est enregistré. Les actions dans un autre onglet ou
   une autre fenêtre, les envois de fichiers et les vérifications d'instantané

@@ -9,12 +9,12 @@ Chaque partie de Sentinel a sa propre page. Les pages pas encore traduites s'ouv
 | [Inspector](inspector.md) |
 | [Éléments enregistrés](saved-elements.md) |
 | [Enregistrer un parcours](recording.md) |
-| [Fiches API](../api-cards.md) (en anglais) |
-| [Fiches Android](../android-cards.md) (en anglais) |
+| [Fiches API](api-cards.md) |
+| [Fiches Android](android-cards.md) |
 | [Fiches iOS](ios-cards.md) |
 | [Appareils](../devices.md) (en anglais) |
 | [Préparer un Mac pour Android et iOS](setup-mac.md) |
-| [Secrets, variables et données de test](../secrets-and-variables.md) (en anglais) |
+| [Secrets, variables et données de test](secrets-and-variables.md) |
 | [Accessibilité](accessibility.md) |
 | [Localisation](localization.md) |
 | [Navigateur, fenêtre et sessions](browsers.md) |

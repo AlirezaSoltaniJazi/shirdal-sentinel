@@ -29,7 +29,7 @@ del browser e si apre la nuova scheda.
 - Una password digitata in un campo chiamato "password" non viene salvata. Il
   passo riceve `{{password}}`, e la scheda un segreto con quel nome, letto da
   una variabile chiamata come la scheda: vedi
-  [Segreti e variabili](../secrets-and-variables.md#secrets-and-variables). Gli
+  [Segreti e variabili](secrets-and-variables.md#secrets-and-variables). Gli
   altri testi digitati vengono salvati come li hai scritti.
 - Viene registrata solo la prima scheda del browser. Le azioni in un'altra
   scheda o finestra, i caricamenti di file e i controlli di snapshot vengono

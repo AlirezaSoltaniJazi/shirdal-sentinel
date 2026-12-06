@@ -16,7 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   language.
 - **More of the documentation in thirteen languages.** Evidence and logs,
   accessibility, the Inspector, localization and setting up a Mac for Android
-  and iOS are translated too.
+  and iOS are translated too. So are Android cards, secrets and variables,
+  and API cards.
 
 ## [1.29.0] - 2026-12-05
 

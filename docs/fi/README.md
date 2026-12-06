@@ -9,12 +9,12 @@ Jokaisella Sentinelin osalla on oma sivunsa. Sivut, joita ei ole vielä käänne
 | [Inspector](inspector.md) |
 | [Tallennetut elementit](saved-elements.md) |
 | [Kulun tallentaminen](recording.md) |
-| [API-kortit](../api-cards.md) (englanniksi) |
-| [Android-kortit](../android-cards.md) (englanniksi) |
+| [API-kortit](api-cards.md) |
+| [Android-kortit](android-cards.md) |
 | [iOS-kortit](ios-cards.md) |
 | [Laitteet](../devices.md) (englanniksi) |
 | [Macin valmistelu Androidia ja iOS:ää varten](setup-mac.md) |
-| [Salaisuudet, muuttujat ja testidata](../secrets-and-variables.md) (englanniksi) |
+| [Salaisuudet, muuttujat ja testidata](secrets-and-variables.md) |
 | [Saavutettavuus](accessibility.md) |
 | [Lokalisointi](localization.md) |
 | [Selain, ikkuna ja istunnot](browsers.md) |

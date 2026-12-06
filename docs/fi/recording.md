@@ -27,7 +27,7 @@ sillä on. Sulje selainikkuna, niin uusi kortti avautuu.
 - Kenttään nimeltä ”password” kirjoitettua salasanaa ei tallenneta. Vaihe saa
   `{{password}}` ja kortti samannimisen salaisuuden, joka luetaan kortin mukaan
   nimetystä muuttujasta: katso
-  [Salaisuudet ja muuttujat](../secrets-and-variables.md#secrets-and-variables).
+  [Salaisuudet ja muuttujat](secrets-and-variables.md#secrets-and-variables).
   Muu kirjoitettu teksti tallennetaan sellaisena kuin kirjoitit sen.
 - Vain ensimmäinen välilehti tallennetaan. Toiminnot toisessa välilehdessä tai
   ikkunassa, tiedostojen lataukset ja snapshot-tarkistukset jätetään pois, ja

@@ -28,7 +28,7 @@ janela do navegador e o novo cartão se abre.
 - Uma senha digitada num campo chamado "password" não é salva. O passo recebe
   `{{password}}`, e o cartão um segredo com esse nome, lido de uma variável com
   o nome do cartão: veja
-  [Segredos e variáveis](../secrets-and-variables.md#secrets-and-variables). O
+  [Segredos e variáveis](secrets-and-variables.md#secrets-and-variables). O
   resto do texto digitado é salvo como você digitou.
 - Só a primeira aba é gravada. Ações em outra aba ou janela, envios de arquivo
   e verificações de snapshot ficam de fora, e a descrição do cartão diz isso.

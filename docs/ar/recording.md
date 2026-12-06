@@ -23,7 +23,7 @@ uv run sentinel record "Check an order" --url example.com --profile work
   وتُسقط النقرة التي اكتفت بوضع المؤشر في حقل.
 - كلمة المرور المكتوبة في حقل اسمه «password» لا تُحفظ. تحصل الخطوة على
   `{{password}}`، والبطاقة على سرّ بهذا الاسم، يُقرأ من متغير مسمّى باسم البطاقة:
-  انظر [الأسرار والمتغيرات](../secrets-and-variables.md#secrets-and-variables).
+  انظر [الأسرار والمتغيرات](secrets-and-variables.md#secrets-and-variables).
   وأي نص مكتوب آخر يُحفظ كما كتبته.
 - لا يُسجَّل إلا التبويب الأول. وتُترك الإجراءات في تبويب أو نافذة أخرى، ورفع
   الملفات، وتحققات snapshot، ويذكر وصف البطاقة ذلك.
