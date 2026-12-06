@@ -1357,5 +1357,6 @@
  "Target languages": "Idiomas de destino",
  "The language the page was written in. A text that reads the same in a target language counts as not translated.": "El idioma en el que se escribió la página. Un texto que se lee igual en un idioma de destino cuenta como sin traducir.",
  "The languages the page is translated into. Search the list, or type a code that is not on it and press Enter.": "Los idiomas a los que está traducida la página. Busca en la lista, o escribe un código que no esté y pulsa Intro.",
- "Type the address of a web page, such as https://example.com.": "Escribe la dirección de una página web, como https://example.com."
+ "Type the address of a web page, such as https://example.com.": "Escribe la dirección de una página web, como https://example.com.",
+ "The browser did not open.": "El navegador no se abrió."
 }

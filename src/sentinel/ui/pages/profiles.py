@@ -29,6 +29,12 @@ from sentinel.ui.services import get_cards, get_settings
 _Handler = Callable[[Profile], Awaitable[None]]
 # Sign-in browser windows that are currently open, by profile id.
 _OPEN: dict[str, asyncio.subprocess.Process] = {}
+# A browser that cannot start, such as one that is not installed, has given
+# up within this many seconds.
+STARTS_WITHIN = 5.0
+# What the open browsers write, read as they write it so that they never wait
+# for a reader; kept so that the readers are not collected while they read.
+_READERS: set[asyncio.Task[None]] = set()
 
 
 def _is_open(profile_id: str) -> bool:
@@ -39,19 +45,82 @@ def _is_open(profile_id: str) -> bool:
     return process is not None
 
 
-async def _open_browser(profile: Profile) -> None:
-    """Open a visible browser on the profile's start page, as a separate process."""
+async def _collect(stream: asyncio.StreamReader | None, said: list[str]) -> None:
+    """Keep what a process writes, line by line, until it ends."""
+    if stream is None:
+        return
+    async for line in stream:
+        said.append(line.decode(errors="replace").rstrip())
+
+
+def launch_problem(code: int | None, said: list[str]) -> str | None:
+    """Why a browser that has ended failed: its last line of error.
+
+    None when it has not failed (still running, or closed as it should);
+    empty when it failed without saying why.
+    """
+    if code in (None, 0):
+        return None
+    lines = [line.strip() for line in said if line.strip()]
+    return lines[-1] if lines else ""
+
+
+async def start_browser(
+    command: list[str], root: Any, within: float = STARTS_WITHIN
+) -> tuple[asyncio.subprocess.Process, str | None]:
+    """Start a browser of its own and give it time to fail.
+
+    Returns the process and, when it has already ended with an error, why
+    (see ``launch_problem``). A process still running has a ``returncode``
+    of None.
+    """
+    process = await asyncio.create_subprocess_exec(
+        *command,
+        cwd=root,
+        stdout=asyncio.subprocess.DEVNULL,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    said: list[str] = []
+    reader = asyncio.create_task(_collect(process.stderr, said))
+    _READERS.add(reader)
+    reader.add_done_callback(_READERS.discard)
+    try:
+        await asyncio.wait_for(asyncio.shield(process.wait()), within)
+    except TimeoutError:
+        return process, None
+    await reader
+    return process, launch_problem(process.returncode, said)
+
+
+async def _open_browser(profile: Profile, button: Any = None) -> None:
+    """Open a visible browser on the profile's start page, as a separate process.
+
+    It is said to be open only once it has had time to fail and has not: a
+    browser that is not installed ends at once, and the reason is shown.
+    """
     if _is_open(profile.id):
         ui.notify(t("That profile's browser is already open"), type="warning")
         return
     command = [sys.executable, "-m", "sentinel.cli", "profile", "open", profile.id]
-    _OPEN[profile.id] = await asyncio.create_subprocess_exec(
-        *command,
-        cwd=get_settings().root,
-        stdout=asyncio.subprocess.DEVNULL,
-        stderr=asyncio.subprocess.DEVNULL,
-    )
-    ui.notify(t("Browser opened. Sign in, then close the window."), type="info")
+    if button is not None:
+        button.props("loading")
+    try:
+        process, problem = await start_browser(command, get_settings().root)
+    finally:
+        if button is not None:
+            button.props(remove="loading")
+    if problem is not None:
+        ui.notify(
+            t("The browser did not open."),
+            caption=problem or None,
+            type="negative",
+            multi_line=True,
+            close_button=t("Close"),
+            timeout=0,
+        )
+    elif process.returncode is None:
+        _OPEN[profile.id] = process
+        ui.notify(t("Browser opened. Sign in, then close the window."), type="info")
 
 
 def _used_by(profile: Profile) -> list[str]:
@@ -95,7 +164,7 @@ def _profile_row(
             ui.button(
                 t("Open browser"),
                 icon="open_in_new",
-                on_click=lambda: _open_browser(profile),
+                on_click=lambda event: _open_browser(profile, event.sender),
             ).props("flat no-caps").classes("shrink-0")
             edit_button = ui.button(icon="edit", on_click=lambda: edit(profile))
             edit_button.props("flat round dense")
@@ -157,12 +226,12 @@ def page_profiles() -> None:
     settings = get_settings()
     shown: list[tuple[Profile, str]] = []
 
-    async def create() -> None:
+    async def create(event: Any) -> None:
         saved = create_profile(settings, new_name.value or "", new_url.value or "")
         if saved.profile is None:
             ui.notify(saved.error or t("Could not create the profile"), type="warning")
             return
-        await _open_browser(saved.profile)
+        await _open_browser(saved.profile, event.sender)
         new_name.value = ""
         new_url.value = ""
         profile_list.refresh()

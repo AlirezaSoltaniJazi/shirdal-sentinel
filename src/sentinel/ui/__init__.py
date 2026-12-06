@@ -92,6 +92,9 @@ body.body--light, body.body--dark {
    rather than on a layer below it: the same to see, and a contrast check then
    measures a dialog's text against the dialog and not against the shade. */
 .q-dialog__backdrop { z-index: auto; }
+/* A notice's own buttons, such as Close, in the notice's text colour: the
+   theme's colour does not read on a red or yellow notice. */
+.q-notification__actions { color: inherit !important; }
 /* Lets a long word, such as a web address, break instead of pushing its box wider. */
 .s-wrap { overflow-wrap: anywhere; min-width: 0; }
 .s-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
