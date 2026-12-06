@@ -700,6 +700,9 @@ skjermopptak og tar vare på dem i et bibliotek.
   bokser over private opplysninger. **Lagre** tar vare på et nytt bilde med
   `-edited` i navnet; originalen blir som den var, og formene kan flyttes
   igjen senere.
+- **Klipp**, ved en video i biblioteket, korter ned begynnelsen og slutten og
+  tar ut deler av den, med eller uten lyd. **Lagre** tar vare på en ny video
+  med `-edited` i navnet; originalen blir som den var.
 - **Innstillinger › Skjermklipp** velger mappen, `.sentinel/captures` i
   starten, og formatene: PNG, JPEG eller WebP for bilder, og MP4, WebM eller
   GIF for videoer.

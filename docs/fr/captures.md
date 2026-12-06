@@ -125,3 +125,28 @@ Les formes sont gardées aussi, dans `.edits` dans le dossier : rouvrir l'image
 modifiée les montre, toujours déplaçables, et l'enregistrer la remplace.
 L'originale n'est jamais changée. L'éditeur repose sur
 [Fabric.js](https://fabricjs.com/), fourni avec Sentinel.
+
+<a id="cutting-a-video"></a>
+
+## Couper une vidéo
+
+Appuyez sur **Couper** sur une vidéo de la bibliothèque pour raccourcir ses
+extrémités ou en retirer des parties. Mettez la vidéo en pause là où une
+partie commence ou finit ; le bouton à côté de chaque temps prend ce moment,
+ou tapez le temps en secondes.
+
+| Zone | Ce qu'elle fait |
+|---|---|
+| **Garder** | **Début (secondes)** et **Fin (secondes)** raccourcissent le début et la fin |
+| **Couper une partie** | **De (secondes)** et **À (secondes)** choisissent une partie, et **Couper** la retire ; le bouton à côté la remet |
+| **Garder le son** | Désactivé, la vidéo est enregistrée sans son |
+
+La barre sous la vidéo montre les parties gardées, et pendant la lecture les
+parties coupées sont sautées : la vidéo se joue telle qu'elle sera
+enregistrée.
+
+**Enregistrer** garde la vidéo coupée comme nouvelle capture à côté de
+l'originale, avec `-edited` ajouté à son nom, dans le format que nomment les
+paramètres ; FFmpeg la coupe au dixième de seconde. Les coupes sont gardées
+aussi, dans `.edits` : rouvrir la vidéo coupée montre l'originale avec les
+mêmes coupes, et l'enregistrer la coupe à nouveau.

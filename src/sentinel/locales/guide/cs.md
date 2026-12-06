@@ -696,6 +696,9 @@ obrazovky a uchovávají je v knihovně.
   čáry perem, zvýraznění, poznámky, očíslované kroky a ikony a černé obdélníky
   přes soukromé údaje. **Uložit** uchová nový obrázek s `-edited` v názvu;
   původní zůstane, jak byl, a tvary lze později znovu přesunout.
+- **Stříhat**, u videa v knihovně, zkrátí jeho začátek a konec a vystřihne z
+  něj části, se zvukem nebo bez něj. **Uložit** uchová nové video s `-edited`
+  v názvu; původní zůstane, jak bylo.
 - **Nastavení › Záznamy obrazovky** volí složku, na začátku
   `.sentinel/captures`, a formáty: PNG, JPEG nebo WebP pro obrázky a MP4, WebM
   nebo GIF pro videa.

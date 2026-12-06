@@ -722,6 +722,9 @@ näytön tallenteita ja säilyttää ne kirjastossa.
   kuvakkeita sekä mustia laatikoita yksityisten tietojen päälle. **Tallenna**
   säilyttää uuden kuvan, jonka nimessä on `-edited`; alkuperäinen jää
   ennalleen, ja muotoja voi siirtää myöhemmin uudelleen.
+- **Leikkaa**, kirjaston videon kohdalla, lyhentää videon alkua ja loppua ja
+  poistaa siitä osia, äänen kanssa tai ilman. **Tallenna** säilyttää uuden
+  videon, jonka nimessä on `-edited`; alkuperäinen jää ennalleen.
 - **Asetukset › Kaappaukset** valitsee kansion, aluksi `.sentinel/captures`,
   ja muodot: kuville PNG, JPEG tai WebP ja videoille MP4, WebM tai GIF.
 

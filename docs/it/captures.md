@@ -124,3 +124,27 @@ forme sono conservate, in `.edits` nella cartella: riaprendo l'immagine
 modificata ricompaiono, ancora spostabili, e salvare la sostituisce.
 L'originale non viene mai cambiato. L'editor è basato su
 [Fabric.js](https://fabricjs.com/), che arriva con Sentinel.
+
+<a id="cutting-a-video"></a>
+
+## Tagliare un video
+
+Premi **Taglia** su un video della libreria per accorciarne le estremità o
+toglierne delle parti. Metti in pausa il video dove una parte inizia o
+finisce; il pulsante accanto a ogni tempo prende quel momento, oppure scrivi
+il tempo in secondi.
+
+| Zona | Cosa fa |
+|---|---|
+| **Tieni** | **Inizio (secondi)** e **Fine (secondi)** accorciano l'inizio e la fine |
+| **Taglia una parte** | **Da (secondi)** e **A (secondi)** scelgono una parte, e **Taglia** la toglie; il pulsante accanto la rimette |
+| **Tieni l'audio** | Spento, il video viene salvato senza audio |
+
+La barra sotto il video mostra le parti tenute, e durante la riproduzione le
+parti tagliate vengono saltate, così il video si vede come sarà salvato.
+
+**Salva** conserva il video tagliato come nuova cattura accanto all'originale,
+con `-edited` aggiunto al nome, nel formato indicato dalle impostazioni;
+FFmpeg lo taglia al decimo di secondo. Anche i tagli sono conservati, in
+`.edits`: riaprendo il video tagliato compare l'originale con gli stessi
+tagli, e salvare lo taglia di nuovo.

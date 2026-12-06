@@ -1,19 +1,22 @@
-"""The picture editor: arrows, boxes, notes, markers and icons drawn on a
-screenshot from the library.
+"""Editing a capture from the library: a picture drawn on, with arrows, boxes,
+notes, markers and icons, or a video trimmed and cut (``video_cutter``).
 
 The drawing happens in the browser (``assets/capture_editor.js``, built on
 Fabric.js). This page lays out its tools and tells it what was chosen; saving
 goes through ``/captures/edits/<name>`` (``sentinel.capture_edits``).
 """
 
+import asyncio
 import json
 from typing import Any
 
 from nicegui import ui
 
-from sentinel.capture_edits import is_picture
+from sentinel.capture_edits import Cuts, kind_of, read_edit
+from sentinel.captures import IMAGE, VIDEO, video_facts
 from sentinel.i18n import later, t
-from sentinel.ui.layout import header, named, page_body, page_title
+from sentinel.ui.components import video_cutter
+from sentinel.ui.layout import header, named, named_group, page_body, page_title
 from sentinel.ui.services import get_settings
 
 STAGE_ID = "s-editor-stage"
@@ -74,12 +77,6 @@ def _pressed(button: ui.button, method: str, value: str | None = None) -> None:
     """Let a press reach the drawing at once, in the browser, and the page
     after: a shape drawn straight after choosing a tool is drawn with it."""
     button.on("click", js_handler=f"() => {_in_browser(method, value)}")
-
-
-def _group(gap: str, name: str) -> ui.row:
-    """A row of buttons that a screen reader names as one group."""
-    row = ui.row().classes(f"items-center {gap}").props('role="group"')
-    return named(row, name)
 
 
 class Editor:
@@ -159,13 +156,13 @@ class Editor:
             )
         ).classes("text-sm s-muted s-wrap")
         with ui.row().classes("w-full items-center gap-x-4 gap-y-2 s-editor-tools"):
-            with _group("gap-1", t("Drawing tools")):
+            with named_group(t("Drawing tools"), "gap-1"):
                 for key, icon, label in TOOLS:
                     self._tool_button(key, icon, label)
-            with _group("gap-1", t("Icons")):
+            with named_group(t("Icons"), "gap-1"):
                 for key, icon, label in ICONS:
                     self._tool_button(key, icon, label)
-            with _group("gap-2", t("Colour")):
+            with named_group(t("Colour"), "gap-2"):
                 for colour, label in COLOURS:
                     swatch = ui.button(on_click=lambda c=colour: self.paint(c))
                     swatch.props("round unelevated").classes("s-swatch")
@@ -182,7 +179,7 @@ class Editor:
                 ),
             )
             width.props("outlined dense options-dense").style("width: 140px")
-            with _group("gap-1", t("Changes")):
+            with named_group(t("Changes"), "gap-1"):
                 for icon, label, method in (
                     ("undo", later("Undo"), "undo"),
                     ("redo", later("Redo"), "redo"),
@@ -195,31 +192,31 @@ class Editor:
             f'id="{STAGE_ID}" role="group" aria-label="{t("The picture to draw on")}"'
         )
         with ui.row().classes("w-full justify-end gap-2"):
-            ui.button(
-                t("Back to the library"),
-                icon="arrow_back",
-                on_click=lambda: ui.navigate.to("/captures"),
-            ).props("flat no-caps")
-            self.save_button = ui.button(
-                t("Save"), icon="save", on_click=self.save
-            ).props("unelevated no-caps")
+            self.save_button = video_cutter.back_and_save(self.save)
         self._sync()
 
 
-@ui.page("/captures/edit/{name}")
-async def page_capture_editor(name: str) -> None:
-    """Draw on a picture from the library."""
-    header("Captures")
-    ui.add_css(_CSS)
-    ui.add_body_html(SCRIPTS)
-    with page_body("max-w-7xl"):
-        page_title(t("Edit the picture"))
-        if not is_picture(get_settings().captures_dir, name):
-            ui.label(t("This picture is no longer in the folder.")).classes("s-muted")
-            ui.link(t("Back to the library"), "/captures")
-            return
-        editor = Editor(name)
-        editor.build()
+async def _cut(name: str) -> None:
+    """Cut the video ``name``: the original it was made from, with the cuts
+    made before when it is an edit."""
+    folder = get_settings().captures_dir
+    earlier = read_edit(folder, name)
+    source = earlier.source if earlier else name
+    facts = await asyncio.to_thread(video_facts, folder / source)
+    if facts is None:
+        ui.label(t("This video could not be read.")).classes("s-muted")
+        return
+    cuts = Cuts.from_json(earlier.shapes) if earlier else Cuts(end=facts.seconds)
+    version = int((folder / source).stat().st_mtime)
+    cutter = video_cutter.VideoCutter((name, source, version), facts, cuts)
+    cutter.build()
+    await ui.context.client.connected()
+    cutter.tell_player()
+
+
+async def _draw(name: str) -> None:
+    """Draw on the picture ``name``."""
+    Editor(name).build()
     await ui.context.client.connected()
     problem = await ui.run_javascript(
         f"return await sentinelEditor.open({json.dumps(name)}, {json.dumps(STAGE_ID)})",
@@ -227,3 +224,21 @@ async def page_capture_editor(name: str) -> None:
     )
     if problem:
         ui.notify(t("The picture could not be opened."), type="negative")
+
+
+@ui.page("/captures/edit/{name}")
+async def page_capture_editor(name: str) -> None:
+    """Draw on a picture, or cut a video, from the library."""
+    header("Captures")
+    kind = kind_of(get_settings().captures_dir, name)
+    ui.add_css(_CSS + video_cutter.CSS)
+    ui.add_body_html(video_cutter.SCRIPT if kind == VIDEO else SCRIPTS)
+    with page_body("max-w-7xl"):
+        page_title(t("Cut the video") if kind == VIDEO else t("Edit the picture"))
+        if kind == IMAGE:
+            await _draw(name)
+        elif kind == VIDEO:
+            await _cut(name)
+        else:
+            ui.label(t("This capture is no longer in the folder.")).classes("s-muted")
+            ui.link(t("Back to the library"), "/captures")

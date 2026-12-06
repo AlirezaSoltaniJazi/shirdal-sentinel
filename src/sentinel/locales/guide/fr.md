@@ -763,6 +763,10 @@ des enregistrements de l'écran et les garde dans une bibliothèque.
   privées. **Enregistrer** garde une nouvelle image avec `-edited` dans son
   nom ; l'originale reste telle qu'elle était, et les formes peuvent être
   déplacées plus tard.
+- **Couper**, sur une vidéo de la bibliothèque, raccourcit son début et sa fin
+  et en retire des parties, avec ou sans le son. **Enregistrer** garde une
+  nouvelle vidéo avec `-edited` dans son nom ; l'originale reste telle qu'elle
+  était.
 - **Paramètres › Captures d'écran** choisit le dossier, `.sentinel/captures`
   au départ, et les formats : PNG, JPEG ou WebP pour les images, et MP4, WebM
   ou GIF pour les vidéos.

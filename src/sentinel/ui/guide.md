@@ -686,6 +686,9 @@ recordings and keeps them in a library.
   line, a marker, notes, numbered steps and icons on it, and black boxes over
   private details. **Save** keeps a new picture with `-edited` in its name; the
   original stays as it was, and the shapes can be moved again later.
+- **Cut**, on a video in the library, trims its start and end and takes parts
+  out of it, with or without its sound. **Save** keeps a new video with
+  `-edited` in its name; the original stays as it was.
 - **Settings › Screen captures** chooses the folder, `.sentinel/captures` at
   first, and the formats: PNG, JPEG or WebP for pictures, and MP4, WebM or GIF
   for videos.

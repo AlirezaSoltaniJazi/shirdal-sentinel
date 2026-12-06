@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Cut a recording.** **Cut**, on a video in the Captures library, opens a
+  cutter to trim the video's ends, take parts out of it and keep or drop its
+  sound. Each time can be typed in seconds or taken from the moment the video
+  is paused at, and a bar under the video shows the parts kept. While it
+  plays, the parts cut out are skipped, so it plays as it will be saved.
+  **Save** keeps a new video with `-edited` in its name, in the format Settings
+  names, and the original stays as it was. The cuts are kept in the captures
+  folder, so opening the cut video again lets you change them. FFmpeg, which
+  comes with Sentinel, does the cutting.
+
 ## [1.37.0] - 2026-12-06
 
 ### Added

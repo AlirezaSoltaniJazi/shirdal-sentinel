@@ -120,3 +120,27 @@ vare på, i `.edits` i mappen: når det redigerte bildet åpnes igjen, vises de,
 fortsatt flyttbare, og lagring erstatter det. Originalen endres aldri.
 Redigeringsverktøyet bygger på [Fabric.js](https://fabricjs.com/), som følger
 med Sentinel.
+
+<a id="cutting-a-video"></a>
+
+## Klippe en video
+
+Trykk på **Klipp** ved en video i biblioteket for å korte ned begynnelsen og
+slutten eller ta ut deler av den. Sett videoen på pause der en del begynner
+eller slutter; knappen ved hver tid tar det øyeblikket, eller skriv tiden i
+sekunder.
+
+| Del | Hva den gjør |
+|---|---|
+| **Behold** | **Start (sekunder)** og **Slutt (sekunder)** korter ned begynnelsen og slutten |
+| **Klipp bort en del** | **Fra (sekunder)** og **Til (sekunder)** velger en del, og **Klipp bort** tar den ut; knappen ved siden av legger den tilbake |
+| **Behold lyden** | Slått av lagres videoen uten lyd |
+
+Linjen under videoen viser delene som beholdes, og mens den spilles, hoppes de
+bortklipte delene over, så den spilles slik den blir lagret.
+
+**Lagre** tar vare på den klipte videoen som et nytt klipp ved siden av
+originalen, med `-edited` lagt til i navnet, i formatet innstillingene sier;
+FFmpeg klipper den på tidels sekund. Klippene tas også vare på, i `.edits`:
+når den klipte videoen åpnes igjen, vises originalen med de samme klippene, og
+lagring klipper den på nytt.

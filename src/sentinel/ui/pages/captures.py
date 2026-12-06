@@ -106,14 +106,13 @@ class Library:
                 )
             ui.label(_facts(capture)).classes("text-sm s-muted")
             with ui.row().classes("w-full justify-end gap-2"):
-                if capture.kind == IMAGE:
-                    ui.button(
-                        t("Edit"),
-                        icon="edit",
-                        on_click=lambda: ui.navigate.to(
-                            f"/captures/edit/{quote(capture.name)}"
-                        ),
-                    ).props("flat no-caps")
+                ui.button(
+                    t("Edit") if capture.kind == IMAGE else t("Cut"),
+                    icon="edit" if capture.kind == IMAGE else "content_cut",
+                    on_click=lambda: ui.navigate.to(
+                        f"/captures/edit/{quote(capture.name)}"
+                    ),
+                ).props("flat no-caps")
                 ui.button(
                     t("Download"),
                     icon="download",

@@ -121,3 +121,27 @@ přidaným k názvu, ve formátu, který určuje nastavení. Uchovají se i tvar
 dají přesouvat, a uložení ho nahradí. Původní obrázek se nikdy nemění. Editor
 je postavený na [Fabric.js](https://fabricjs.com/), který přichází se
 Sentinelem.
+
+<a id="cutting-a-video"></a>
+
+## Stříhání videa
+
+Stiskněte u videa v knihovně **Stříhat** a můžete zkrátit jeho začátek a konec
+nebo z něj vystřihnout části. Zastavte video tam, kde část začíná nebo končí;
+tlačítko vedle každého času převezme tento okamžik, nebo čas napište v
+sekundách.
+
+| Oddíl | Co dělá |
+|---|---|
+| **Ponechat** | **Začátek (sekundy)** a **Konec (sekundy)** zkrátí začátek a konec |
+| **Vystřihnout část** | **Od (sekundy)** a **Do (sekundy)** vyberou část a **Vystřihnout** ji odebere; tlačítko vedle ji vrátí |
+| **Ponechat zvuk** | Vypnuté uloží video bez zvuku |
+
+Pruh pod videem ukazuje ponechané části a při přehrávání se vystřižené části
+přeskočí, takže video hraje tak, jak bude uloženo.
+
+**Uložit** uchová sestříhané video jako nový záznam vedle původního, s
+`-edited` přidaným k názvu, ve formátu, který určuje nastavení; FFmpeg ho
+stříhá s přesností na desetinu sekundy. Uchovají se i střihy, v `.edits`: když
+sestříhané video znovu otevřete, ukáže původní video se stejnými střihy a
+uložení ho sestříhá znovu.

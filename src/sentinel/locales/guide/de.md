@@ -777,6 +777,9 @@ Bildschirmaufnahmen auf und bewahrt sie in einer Bibliothek auf.
   darauf und schwarze Kästen über private Angaben. **Speichern** bewahrt ein
   neues Bild mit `-edited` im Namen auf; das Original bleibt, wie es war, und
   die Formen lassen sich später wieder verschieben.
+- **Schneiden**, bei einem Video in der Bibliothek, kürzt Anfang und Ende und
+  nimmt Teile heraus, mit oder ohne Ton. **Speichern** bewahrt ein neues Video
+  mit `-edited` im Namen auf; das Original bleibt, wie es war.
 - **Einstellungen › Bildschirmaufnahmen** wählt den Ordner, zu Beginn
   `.sentinel/captures`, und die Formate: PNG, JPEG oder WebP für Bilder und
   MP4, WebM oder GIF für Videos.

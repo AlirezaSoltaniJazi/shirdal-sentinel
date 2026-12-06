@@ -148,7 +148,7 @@ Each part of Sentinel has a page of its own under [`docs/`][docs].
 | [Localization][localization] | Checking a site in several languages |
 | [Browser, window and sessions][browsers] | Which browser, which device, saved profiles |
 | [Evidence: screenshots, video and logs][evidence] | What a run keeps, and choosing it for one run |
-| [Screen captures][captures] | Screenshots and recordings of the screen, a web page or a device, their library, and notes and arrows drawn on them |
+| [Screen captures][captures] | Screenshots and recordings of the screen, a web page or a device, their library, notes and arrows drawn on pictures, and videos cut |
 | [Running the cards in CI][ci] | Workflows for GitHub Actions, one for each platform, and the action they use |
 | [Settings, cost and limits][settings] | Where settings live, what a compiled step costs, what Sentinel cannot do |
 | [Working on Sentinel][development] | Versions and releases, the layout of the code, checks before commit and push |
