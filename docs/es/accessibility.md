@@ -92,10 +92,10 @@ prueba analiza cada página con el mismo análisis que una tarjeta, para WCAG
 con el lado claro y el oscuro del tema, y espera que no encuentre nada.
 
 - **Teclado.** Cada página se usa sin ratón. La primera pulsación de Tab
-  muestra **Saltar al contenido**, que salta la barra superior. Lo que tiene el
-  foco está rodeado por un anillo. Una tarjeta y una ejecución se abren desde
-  su nombre, que es un enlace; una fila del registro de red se abre desde su
-  ruta.
+  muestra **Saltar al contenido**, que salta la barra superior y el menú. Lo
+  que tiene el foco está rodeado por un anillo. Una tarjeta y una ejecución se
+  abren desde su nombre, que es un enlace; una fila del registro de red se
+  abre desde su ruta.
 - **El Inspector.** La imagen de una página o de una pantalla pide un puntero.
   **Todos los elementos** debajo lista los mismos elementos, y cada fila se
   alcanza con Tab y se elige con Intro.

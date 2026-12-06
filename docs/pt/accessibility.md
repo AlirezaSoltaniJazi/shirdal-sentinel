@@ -92,7 +92,7 @@ A e AA e para o que a varredura chama de boas práticas, com o lado claro e o
 lado escuro do tema, e espera que ela não encontre nada.
 
 - **Teclado.** Cada página é usada sem mouse. O primeiro toque em Tab mostra
-  **Ir para o conteúdo**, que pula a barra de cima. O que tem o foco é
+  **Ir para o conteúdo**, que pula a barra de cima e o menu. O que tem o foco é
   cercado por um anel. Um cartão e uma execução se abrem pelo nome, que é um
   link; uma linha do log de rede se abre pelo seu caminho.
 - **O Inspector.** A imagem de uma página ou de uma tela pede um ponteiro.

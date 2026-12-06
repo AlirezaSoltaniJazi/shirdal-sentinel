@@ -792,6 +792,10 @@ nainstaluje ukázkovou aplikaci dodávanou se Sentinelem a běží proti ní.
 
 ## Nástroje {#tools}
 
+- **Nabídka** u okraje každé stránky řadí stránky do skupin: **Vytvořit** pro
+  karty a to, co používají, **Spustit** pro zařízení a **Výsledky** pro běhy a
+  přehled. **Příručka**, **Nastavení** a **Systém** jsou v její spodní části.
+  V úzkém okně se schová a tlačítko nabídky v horní liště ji otevře.
 - **Testovací data** mají dvě karty. **Proměnné** drží hodnoty pro jednotlivá
   prostředí, s tajemstvími šifrovanými: viz **Tajemství**. **Smyšlená osoba**
   vymyslí osobu pro vyplňování formulářů: jméno, telefon, adresu, PSČ, e-mail,

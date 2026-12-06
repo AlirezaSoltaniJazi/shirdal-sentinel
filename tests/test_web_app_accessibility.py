@@ -193,6 +193,10 @@ def test_a_language_is_chosen_under_settings_and_kept(page: Page, app_url: str) 
         page.get_by_role("heading", name=persian["Settings"], exact=True).count() == 1
     )
     assert _found(page) == []
+    # The menu stands on the right, and the page makes room for it there.
+    menu = page.get_by_role("navigation", name=persian["Menu"]).bounding_box()
+    main = page.locator(f"#{MAIN_ID}").bounding_box()
+    assert menu and main and main["x"] + main["width"] <= menu["x"] + 1
 
 
 def test_a_card_page_fits_a_narrow_window(browser: Browser, app_url: str) -> None:
@@ -214,5 +218,34 @@ def test_a_card_page_fits_a_narrow_window(browser: Browser, app_url: str) -> Non
                 (button) => button.getBoundingClientRect().right > innerWidth + 1
             ).map((button) => button.innerText || button.getAttribute('aria-label'))""")
         assert outside == []
+    finally:
+        context.close()
+
+
+@pytest.mark.parametrize("width", (1280, 800))
+def test_the_menu_stands_beside_a_wide_page_and_folds_away_on_a_narrow_one(
+    browser: Browser, app_url: str, width: int
+) -> None:
+    context = browser.new_context(viewport={"width": width, "height": 800})
+    try:
+        page = context.new_page()
+        _open(page, app_url + "/runs")
+        menu = page.get_by_role("navigation", name="Menu")
+        runs = menu.get_by_role("link", name="Runs")
+        if width < 1024:
+            # Folded away, out of the way of the keyboard too, until asked for.
+            assert runs.count() == 0
+            page.get_by_role("button", name="Menu").click()
+            # Off the button, and its tooltip gone, before the scan.
+            page.mouse.move(width / 2, 700)
+            page.wait_for_function(
+                "!document.querySelector('[id^=\"q-portal--tooltip\"]')"
+            )
+        runs.wait_for()
+        assert runs.get_attribute("aria-current") == "page"
+        results = menu.get_by_role("group", name="Results")
+        assert results.get_by_role("link", name="Dashboard").count() == 1
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert _found(page) == []
     finally:
         context.close()

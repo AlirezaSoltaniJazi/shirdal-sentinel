@@ -799,6 +799,11 @@ demo-appen som følger med Sentinel og kjører mot den.
 
 ## Verktøy {#tools}
 
+- **Meny**, ved kanten av hver side, samler sidene i grupper: **Bygg** for
+  kortene og det de bruker, **Kjør** for enhetene, og **Resultater** for
+  kjøringene og dashbordet. **Veiledning**, **Innstillinger** og **System**
+  står nederst. I et smalt vindu legger den seg bort, og menyknappen i den
+  øverste linjen åpner den.
 - **Testdata** har to faner. **Variabler** holder verdier per miljø, med
   hemmelighetene kryptert: se **Hemmeligheter**. **Oppdiktet person** finner på
   en person for å fylle ut skjemaer: navn, telefon, adresse, postnummer, e-post,

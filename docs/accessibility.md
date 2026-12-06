@@ -87,10 +87,10 @@ every page with the same scan a card uses, for WCAG 2.2 at levels A and AA and
 for what the scan calls best practice, with the light and the dark side of
 the theme, and expects it to find nothing.
 
-- **Keyboard.** Every page can be used without a mouse. The first press of
-  Tab shows **Skip to the content**, which jumps past the top bar. What has
-  the focus has a ring round it. A card and a run open from their name, which
-  is a link; a row of the Network log opens from its path.
+- **Keyboard.** Every page can be used without a mouse. The first press of Tab
+  shows **Skip to the content**, which jumps past the top bar and the menu.
+  What has the focus has a ring round it. A card and a run open from their
+  name, which is a link; a row of the Network log opens from its path.
 - **The Inspector.** The picture of a page or a screen needs a pointer.
   **Every element** below it lists the same elements, and each row is reached
   with Tab and picked with Enter.

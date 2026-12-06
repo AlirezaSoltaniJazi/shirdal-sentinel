@@ -95,10 +95,10 @@ bewährte Praxis nennt, mit der hellen und der dunklen Seite des Designs, und
 erwartet, dass sie nichts findet.
 
 - **Tastatur.** Jede Seite lässt sich ohne Maus bedienen. Der erste Druck auf
-  Tab zeigt **Zum Inhalt springen**, das an der oberen Leiste vorbeispringt. Was
-  den Fokus hat, hat einen Ring darum. Eine Karte und ein Lauf öffnen sich über
-  ihren Namen, der ein Link ist; eine Zeile des Netzwerklogs öffnet sich über
-  ihren Pfad.
+  Tab zeigt **Zum Inhalt springen**, das an der oberen Leiste und dem Menü
+  vorbeispringt. Was den Fokus hat, hat einen Ring darum. Eine Karte und ein
+  Lauf öffnen sich über ihren Namen, der ein Link ist; eine Zeile des
+  Netzwerklogs öffnet sich über ihren Pfad.
 - **Der Inspector.** Das Bild einer Seite oder eines Bildschirms braucht einen
   Zeiger. **Alle Elemente** darunter listet dieselben Elemente, und jede Zeile
   wird mit Tab erreicht und mit Enter gewählt.

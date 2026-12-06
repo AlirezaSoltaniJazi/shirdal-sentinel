@@ -878,6 +878,12 @@ Sie installiert die Demo-App, die mit Sentinel kommt, und läuft gegen sie.
 
 ## Werkzeuge {#tools}
 
+- **Menü**, am Rand jeder Seite, ordnet die Seiten in Gruppen: **Erstellen**
+  für die Karten und was sie verwenden, **Ausführen** für die Geräte und
+  **Ergebnisse** für die Läufe und das Dashboard. **Anleitung**,
+  **Einstellungen** und **System** stehen an seinem Fuß. In einem schmalen
+  Fenster klappt es weg, und die Menü-Schaltfläche in der oberen Leiste öffnet
+  es.
 - **Testdaten** hat zwei Tabs. **Variablen** hält Werte pro Umgebung, mit
   verschlüsselten Geheimnissen: siehe **Geheimnisse**. **Erfundene Person**
   erfindet eine Person zum Ausfüllen von Formularen: Name, Telefon, Adresse,

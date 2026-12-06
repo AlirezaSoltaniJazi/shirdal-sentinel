@@ -88,9 +88,9 @@ kontroluje každou stránku stejnou kontrolou jako karta, pro WCAG 2.2 na
 tmavou stranou motivu, a očekává, že nic nenajde.
 
 - **Klávesnice.** Každá stránka se dá ovládat bez myši. První stisk Tab
-  zobrazí **Přejít k obsahu**, které přeskočí horní lištu. To, co má fokus, je
-  obklopeno kroužkem. Karta a běh se otevírají ze svého názvu, který je
-  odkazem; řádek síťového záznamu se otevírá ze své cesty.
+  zobrazí **Přejít k obsahu**, které přeskočí horní lištu a nabídku. To, co má
+  fokus, je obklopeno kroužkem. Karta a běh se otevírají ze svého názvu, který
+  je odkazem; řádek síťového záznamu se otevírá ze své cesty.
 - **Inspector.** Obrázek stránky nebo obrazovky vyžaduje ukazatel. **Všechny
   prvky** pod ním vypisují stejné prvky a každý řádek se dá dosáhnout klávesou
   Tab a vybrat klávesou Enter.

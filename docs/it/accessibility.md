@@ -93,9 +93,10 @@ livelli A e AA e per ciò che l'analisi chiama buone pratiche, con il lato
 chiaro e quello scuro del tema, e si aspetta che non trovi nulla.
 
 - **Tastiera.** Ogni pagina si usa senza mouse. La prima pressione di Tab
-  mostra **Vai al contenuto**, che salta la barra in alto. Ciò che ha il focus
-  è circondato da un anello. Una scheda e un'esecuzione si aprono dal loro
-  nome, che è un link; una riga del log di rete si apre dal suo percorso.
+  mostra **Vai al contenuto**, che salta la barra in alto e il menu. Ciò che
+  ha il focus è circondato da un anello. Una scheda e un'esecuzione si aprono
+  dal loro nome, che è un link; una riga del log di rete si apre dal suo
+  percorso.
 - **L'Inspector.** L'immagine di una pagina o di uno schermo chiede un
   puntatore. **Ogni elemento** sotto di essa elenca gli stessi elementi, e
   ogni riga si raggiunge con Tab e si sceglie con Invio.

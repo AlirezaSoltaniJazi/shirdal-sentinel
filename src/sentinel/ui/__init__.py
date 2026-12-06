@@ -21,6 +21,10 @@ body.body--light, body.body--dark {
     background: var(--s-header) !important; color: var(--s-text);
     border-bottom: 1px solid var(--s-border); box-shadow: none !important;
 }
+.q-drawer {
+    background: var(--s-header) !important; color: var(--s-text);
+}
+.q-drawer--bordered { border-color: var(--s-border) !important; }
 /* The accent fills a button in one colour and is read as words in another:
    Quasar's own colour is the one for words. Quasar's rules are marked
    important inside the last layer, and only an earlier layer overrules them. */
@@ -91,6 +95,11 @@ body.body--light, body.body--dark {
 .s-nav { color: var(--s-muted); border-radius: 8px; padding: 6px 12px; font-weight: 500; }
 .s-nav:hover { background: var(--s-tint); }
 .s-nav-active { color: var(--s-accent) !important; background: var(--s-tint-strong); }
+.s-menu-group {
+    color: var(--s-muted); font-size: 12px; font-weight: 600;
+    letter-spacing: .04em; text-transform: uppercase; padding: 12px 12px 2px;
+}
+.s-menu-group:first-child { padding-top: 0; }
 .s-tile { transition: border-color .15s ease, transform .15s ease; cursor: pointer; }
 .s-tile:hover { border-color: var(--s-accent); transform: translateY(-1px); }
 .s-step {

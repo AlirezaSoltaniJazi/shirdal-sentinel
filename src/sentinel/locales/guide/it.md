@@ -833,6 +833,11 @@ installa l'app demo fornita con Sentinel e la esegue.
 
 ## Strumenti {#tools}
 
+- **Menu**, a lato di ogni pagina, raccoglie le pagine in gruppi: **Crea** per
+  le schede e ciò che usano, **Esegui** per i dispositivi e **Risultati** per
+  le esecuzioni e la dashboard. **Guida**, **Impostazioni** e **Sistema**
+  stanno in fondo. In una finestra stretta si ripiega, e il pulsante del menu
+  nella barra in alto lo apre.
 - **Dati di test** ha due schede. **Variabili** conserva i valori per ambiente,
   con i segreti cifrati: vedi **Segreti**. **Persona inventata** inventa una
   persona per compilare moduli: nome, telefono, indirizzo, codice postale,

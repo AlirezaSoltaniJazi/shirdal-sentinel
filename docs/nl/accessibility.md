@@ -91,9 +91,9 @@ WCAG 2.2 op niveau A en AA en voor wat de scan goede praktijken noemt, met de
 lichte en de donkere kant van het thema, en verwacht dat die niets vindt.
 
 - **Toetsenbord.** Elke pagina werkt zonder muis. De eerste druk op Tab toont
-  **Ga naar de inhoud**, dat de bovenste balk overslaat. Wat de focus heeft,
-  krijgt een ring. Een kaart en een run openen vanaf hun naam, die een link
-  is; een rij in het netwerklog opent vanaf het pad.
+  **Ga naar de inhoud**, dat de bovenste balk en het menu overslaat. Wat de
+  focus heeft, krijgt een ring. Een kaart en een run openen vanaf hun naam,
+  die een link is; een rij in het netwerklog opent vanaf het pad.
 - **De Inspector.** Het beeld van een pagina of scherm vraagt om een
   aanwijzer. **Elk element** eronder toont dezelfde elementen, en elke rij is
   te bereiken met Tab en te kiezen met Enter.
