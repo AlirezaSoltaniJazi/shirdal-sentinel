@@ -1,0 +1,37 @@
+# Runs the web cards in a browser, on every push and pull request.
+# Written by 'sentinel ci web'. Change it as you like: Sentinel does not
+# write over it again.
+name: Sentinel web cards
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # One job per browser, at the same time. Add firefox, webkit, msedge.
+        browser: [chromium]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: {action}
+        with:
+          platform: web
+          browser: ${{ matrix.browser }}
+          # environment: Staging
+        # The secrets the cards read, by the names under Test data:
+        # env:
+        #   SHOP_PASSWORD: ${{ secrets.SHOP_PASSWORD }}
+      - name: Keep the runs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sentinel-web-${{ matrix.browser }}
+          path: .sentinel/runs
+          include-hidden-files: true

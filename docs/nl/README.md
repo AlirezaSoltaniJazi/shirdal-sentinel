@@ -19,6 +19,7 @@ Elk deel van Sentinel heeft een eigen pagina. Pagina's die nog niet vertaald zij
 | [Lokalisatie](localization.md) |
 | [Browser, venster en sessies](browsers.md) |
 | [Bewijs: screenshots, video en logs](evidence.md) |
+| [De kaarten in CI uitvoeren](ci.md) |
 | [Instellingen, kosten en grenzen](settings.md) |
 | [Werken aan Sentinel](../development.md) (Engels) |
 

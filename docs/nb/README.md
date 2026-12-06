@@ -19,6 +19,7 @@ Hver del av Sentinel har sin egen side. Sider som ikke er oversatt ennå, åpnes
 | [Lokalisering](localization.md) |
 | [Nettleser, vindu og økter](browsers.md) |
 | [Bevis: skjermbilder, video og logger](evidence.md) |
+| [Kjøre kortene i CI](ci.md) |
 | [Innstillinger, kostnad og begrensninger](settings.md) |
 | [Arbeide på Sentinel](../development.md) (engelsk) |
 

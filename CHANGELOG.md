@@ -7,9 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.30.0] - 2026-12-06
+### Added
 
-## [1.29.1] - 2026-12-06
+- **Workflows for running the cards in CI.** `sentinel ci` writes GitHub Actions
+  workflows into `.github/workflows/`, one for each platform. Web cards run in a
+  browser, API cards with none, Android cards on an emulator, and iOS cards on a
+  simulator on macOS. They use the new action of Sentinel's repository, which
+  installs Sentinel and what the platform needs (the browser, or Appium and its
+  driver), then runs the cards of that platform, with inputs for the cards, the
+  browser, tags and the environment. See *Running the cards in CI* in the docs.
+
+## [1.30.0] - 2026-12-06
 
 ### Added
 
@@ -22,6 +30,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comes from its last run times (`--balance time`), its steps, or one each.
   `--plan` shows which device would run which card. Each device runs with its
   own Appium ports, and its own device even when a card names one.
+
+## [1.29.1] - 2026-12-06
+
+### Added
+
 - **The documentation in thirteen languages, first pages.** Settings, the
   browser and sessions, saved elements, iOS cards and recording a flow are
   translated, each language under `docs/<code>/` with an index of every page.
