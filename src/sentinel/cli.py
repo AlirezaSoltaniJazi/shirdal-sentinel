@@ -87,6 +87,13 @@ def _run(args: argparse.Namespace) -> int:
 
     from sentinel.cards import CardStore
 
+    if not args.on and (args.plan or args.mode or args.balance):
+        # Without --on they would be left unused, and every card would run.
+        sys.stderr.write(
+            "--plan, --mode and --balance go with --on: name the devices or "
+            "browsers to run on, such as --on Pixel_9 --on Pixel_8.\n"
+        )
+        return 2
     settings = load_settings()
     store = CardStore(settings.cards_dir, settings.local_cards_dir)
     targets = args.cards or [str(folder) for folder in settings.card_folders()]
@@ -112,59 +119,14 @@ def _run(args: argparse.Namespace) -> int:
     if args.keep is not None:
         flags += ["--sentinel-keep", args.keep]
     if args.on:
-        return _run_on_several(args, settings, paths, flags)
+        from sentinel.spread import run_on_several
+
+        return run_on_several(
+            args.on, paths, flags, settings, args.mode, args.balance, args.plan
+        )
     # The plugin is already imported by this command, which pytest warns about.
     quiet = ["-W", "ignore::pytest.PytestAssertRewriteWarning"]
     return int(pytest.main([*paths, *flags, *quiet, "--rootdir", str(settings.root)]))
-
-
-def _run_on_several(
-    args: argparse.Namespace, settings: Any, paths: list[str], flags: list[str]
-) -> int:
-    """Run the cards on the targets of ``--on``: one after another, all at
-    once, or spread between them."""
-    from pathlib import Path
-
-    import pytest
-
-    from sentinel import devices, spread
-    from sentinel.runs import RunStore
-
-    found: list[devices.Device] = []
-
-    def find(text: str) -> spread.Target | None:
-        if not found:
-            everything = devices.list_devices(devices.find_tools())
-            found.extend(d for listing in everything.values() for d in listing.devices)
-        device = devices.find(found, text)
-        return spread.Target(device.platform, device.id) if device else None
-
-    try:
-        targets = [spread.parse_target(text, find) for text in args.on]
-    except ValueError as error:
-        sys.stderr.write(f"{error}\n")
-        return 2
-    cards, unloaded = spread.cards_in([Path(path) for path in paths])
-    durations: dict[str, list[float]] = {}
-    for record in RunStore(settings.db_path).recent(limit=2000):
-        durations.setdefault(record.card_id, []).append(record.duration_ms / 1000)
-    jobs = spread.weights(cards, durations, args.balance)
-    lanes = spread.plan(jobs, targets, args.mode)
-    sys.stdout.write(spread.describe(lanes, args.mode, unloaded) + "\n")
-    if args.plan:
-        return 0
-    if not lanes and not unloaded:
-        sys.stdout.write("No cards to run.\n")
-        return int(pytest.ExitCode.NO_TESTS_COLLECTED)  # as pytest says it
-    with spread.appium_for(lanes, settings, args.mode):
-        return spread.execute(
-            lanes, args.mode, flags, settings.root, _line, unloaded=unloaded
-        )
-
-
-def _line(line: str) -> None:
-    sys.stdout.write(line + "\n")
-    sys.stdout.flush()
 
 
 def _init(args: argparse.Namespace) -> int:
@@ -889,12 +851,13 @@ def _add_run(commands: Any) -> None:
         metavar="TARGET",
         help="Run on this device or browser; give it again for each one. A "
         "device by its name, id or serial ('sentinel devices' lists them), "
-        "or android:ID, ios:ID, or a browser such as firefox",
+        "or android:ID, ios:ID, a browser such as firefox, or api for the API "
+        "cards. Only the cards of these platforms run",
     )
     run.add_argument(
         "--mode",
         choices=("sequential", "parallel", "spread"),
-        default="parallel",
+        default=None,
         help="With several --on: sequential runs every card on each target, "
         "one target after another; parallel runs every card on each target, "
         "all at once; spread shares the cards out between the targets, so "
@@ -903,7 +866,7 @@ def _add_run(commands: Any) -> None:
     run.add_argument(
         "--balance",
         choices=("time", "steps", "count"),
-        default="time",
+        default=None,
         help="How spread weighs a card: time (its last runs), steps, or count "
         "(default: time)",
     )

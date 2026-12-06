@@ -237,7 +237,9 @@ tarjetas en los dispositivos y navegadores que elijas, a la vez. **Secuencial**
 ejecuta cada tarjeta en cada uno, uno tras otro; **Paralelo** ejecuta cada
 tarjeta en cada uno, todos a la vez; **Repartido** reparte las tarjetas entre
 ellos, de modo que cada tarjeta se ejecuta una vez y la ejecución acaba antes.
-**Mostrar el plan** dice qué dispositivo ejecutaría cada tarjeta.
+**Mostrar el plan** dice qué dispositivo ejecutaría cada tarjeta. Solo se
+ejecutan las tarjetas de las plataformas elegidas; elige **API** para las
+tarjetas API.
 
 Desde la línea de comandos: `sentinel devices`, `sentinel devices start <name>`
 y `sentinel devices stop <name>`.

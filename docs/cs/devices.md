@@ -25,8 +25,6 @@ uv run sentinel devices start "iPhone 17" --no-window
 uv run sentinel devices stop Pixel_9
 ```
 
-<a id="real-devices"></a>
-
 ## Více zařízení najednou
 
 Jeden běh může používat více zařízení nebo více prohlížečů současně. Panel **Spustit karty na více zařízeních** dole na stránce vezme zařízení a prohlížeče, karty (žádná nevybraná: všechny) a způsob, jak je spustit:
@@ -39,18 +37,21 @@ Jeden běh může používat více zařízení nebo více prohlížečů součas
 
 **Rozdělit** dá nejdelší kartu zařízení, které se uvolní první, pak další nejdelší, dokud nezbude žádná karta. Jak dlouho karta trvá, určuje **Vážit karty podle**: její **Poslední doby běhu** (medián jejích posledních pěti běhů; karta, která nikdy neběžela, se váží podle kroků), její **Kroky**, nebo **Každá stejně**. Pět karet o 10, 10, 10, 9 a 9 minutách trvá na dvou zařízeních 28 minut místo 48 na jednom. **Ukázat plán** řekne, které zařízení by spustilo kterou kartu a jak dlouho by běh měl trvat, a nic nespustí.
 
-Karta běží jen na zařízeních své platformy. Karta jiné platformy, třeba karta API, běží jednou, na tom, co určí nastavení. Každé zařízení má vlastní porty Appia a spouští karty samo, i když karta jmenuje jiné zařízení.
+Karta běží jen na zařízeních nebo prohlížečích své platformy. Karty platformy, ze které nic nevyberete, se vynechají a plán je jmenuje. Karty API žádné zařízení nepotřebují: vyberte **API**, nebo zadejte `--on api`, a poběží jednou. Každé zařízení má vlastní porty Appia a spouští karty samo, i když karta jmenuje jiné zařízení.
 
 Totéž z příkazové řádky, s `--on` jednou pro každé zařízení nebo prohlížeč:
 
 ```bash
 uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread
 uv run sentinel run --on chromium --on firefox --on webkit
+uv run sentinel run --on chromium --on api
 uv run sentinel run --on "iPhone 17" --on "iPhone 16" --mode sequential
 uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread --balance steps --plan
 ```
 
 `--mode parallel` je výchozí.
+
+<a id="real-devices"></a>
 
 ## Skutečná zařízení
 

@@ -10,7 +10,8 @@ from pathlib import Path
 from sentinel.config import BROWSERS
 from sentinel.devices import EMULATOR, OFF, SIMULATOR, Device
 from sentinel.i18n import later, t
-from sentinel.spread import BALANCES, MODES, PARALLEL, SPREAD
+from sentinel.platforms import PLATFORMS, Platform
+from sentinel.spread import API, BALANCES, MODES, PARALLEL, SPREAD
 
 MODE_LABELS = {
     "sequential": later("Sequential"),
@@ -23,21 +24,24 @@ BALANCE_LABELS = {
     "count": later("One each"),
 }
 ABOUT = later(
-    "Pick the devices or browsers, and the cards. Sequential and parallel run "
+    "Pick the devices or browsers, and the cards. Only the cards of their "
+    "platforms run; pick API for the API cards. Sequential and parallel run "
     "every card on each one, one after another or all at once; spread shares "
     "the cards out between them, longest first, so the run ends sooner."
 )
 
 
 def target_options(listed: list[Device]) -> dict[str, str]:
-    """What the run can go on: the devices that run or can be started, then
-    the browsers, as ``--on`` values with what the list shows for them."""
+    """What the run can go on: the devices that run or can be started, the
+    browsers, and API for the API cards, as ``--on`` values with what the list
+    shows for them."""
     options = {
         f"{device.platform.value}:{device.id}": f"{device.name} · {device.system}"
         for device in listed
         if device.state != OFF or device.kind in (EMULATOR, SIMULATOR)
     }
     options.update({name: info.label for name, info in BROWSERS.items()})
+    options[API.label] = PLATFORMS[Platform.API].label
     return options
 
 

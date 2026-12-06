@@ -28,11 +28,9 @@ uv run sentinel devices start "iPhone 17" --no-window
 uv run sentinel devices stop Pixel_9
 ```
 
-<a id="real-devices"></a>
-
 ## Plusieurs appareils à la fois
 
-Une exécution peut utiliser plusieurs appareils, ou plusieurs navigateurs, en même temps. Le panneau **Exécuter des cartes sur plusieurs appareils** en bas de la page prend les appareils et navigateurs, les fiches (aucune choisie : toutes) et une façon de les exécuter :
+Une exécution peut utiliser plusieurs appareils, ou plusieurs navigateurs, en même temps. Le panneau **Exécuter des fiches sur plusieurs appareils** en bas de la page prend les appareils et navigateurs, les fiches (aucune choisie : toutes) et une façon de les exécuter :
 
 | Façon | Ce qu'elle fait |
 |---|---|
@@ -40,20 +38,23 @@ Une exécution peut utiliser plusieurs appareils, ou plusieurs navigateurs, en m
 | **Parallèle** | Chaque fiche sur chaque appareil, tous les appareils à la fois |
 | **Réparti** | Les fiches réparties entre les appareils, pour que chaque fiche tourne une fois |
 
-**Réparti** donne la fiche la plus longue à l'appareil libre le premier, puis la suivante, jusqu'à ce qu'il ne reste aucune fiche. La durée d'une fiche vient de **Pondérer les cartes par** : ses **Dernières durées** (la médiane de ses cinq dernières exécutions ; une fiche jamais exécutée est pesée par ses étapes), ses **Étapes**, ou **Une chacune**. Cinq fiches de 10, 10, 10, 9 et 9 minutes prennent 28 minutes sur deux appareils au lieu de 48 sur un seul. **Afficher le plan** dit quel appareil exécuterait quelle fiche et combien de temps l'exécution devrait prendre, sans rien exécuter.
+**Réparti** donne la fiche la plus longue à l'appareil libre le premier, puis la suivante, jusqu'à ce qu'il ne reste aucune fiche. La durée d'une fiche vient de **Pondérer les fiches par** : ses **Dernières durées** (la médiane de ses cinq dernières exécutions ; une fiche jamais exécutée est pesée par ses étapes), ses **Étapes**, ou **Une chacune**. Cinq fiches de 10, 10, 10, 9 et 9 minutes prennent 28 minutes sur deux appareils au lieu de 48 sur un seul. **Afficher le plan** dit quel appareil exécuterait quelle fiche et combien de temps l'exécution devrait prendre, sans rien exécuter.
 
-Une fiche tourne seulement sur les appareils de sa plateforme. Une fiche d'une autre plateforme, une fiche API par exemple, tourne une fois, sur ce que nomment les paramètres. Chaque appareil garde ses propres ports Appium, et exécute lui-même les fiches même quand une fiche nomme un autre appareil.
+Une fiche tourne seulement sur les appareils ou navigateurs de sa plateforme. Les fiches d'une plateforme dont rien n'est choisi sont laissées de côté, et le plan les nomme. Les fiches API n'ont besoin d'aucun appareil : choisissez **API**, ou donnez `--on api`, pour les exécuter une fois. Chaque appareil garde ses propres ports Appium, et exécute lui-même les fiches même quand une fiche nomme un autre appareil.
 
 La même chose en ligne de commande, avec `--on` une fois pour chaque appareil ou navigateur :
 
 ```bash
 uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread
 uv run sentinel run --on chromium --on firefox --on webkit
+uv run sentinel run --on chromium --on api
 uv run sentinel run --on "iPhone 17" --on "iPhone 16" --mode sequential
 uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread --balance steps --plan
 ```
 
 `--mode parallel` est la valeur par défaut.
+
+<a id="real-devices"></a>
 
 ## Appareils réels
 

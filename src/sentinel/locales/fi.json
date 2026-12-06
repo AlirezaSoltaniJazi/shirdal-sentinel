@@ -1316,7 +1316,7 @@
  "Open this page": "Avaa tämä sivu",
  "Step {number}: {words}": "Vaihe {number}: {words}",
  "Guide section": "Oppaan osio",
- "Pick the devices or browsers, and the cards. Sequential and parallel run every card on each one, one after another or all at once; spread shares the cards out between them, longest first, so the run ends sooner.": "Valitse laitteet tai selaimet ja kortit. Peräkkäin ja Rinnakkain ajavat jokaisen kortin jokaisella, yksi kerrallaan tai kaikki yhtä aikaa; Jaa jakaa kortit niiden kesken, pisin ensin, jotta ajo päättyy aiemmin.",
+ "Pick the devices or browsers, and the cards. Only the cards of their platforms run; pick API for the API cards. Sequential and parallel run every card on each one, one after another or all at once; spread shares the cards out between them, longest first, so the run ends sooner.": "Valitse laitteet tai selaimet ja kortit. Vain niiden alustojen kortit ajetaan; valitse API API-korteille. Peräkkäin ja Rinnakkain ajavat jokaisen kortin jokaisella, yksi kerrallaan tai kaikki yhtä aikaa; Jaa jakaa kortit niiden kesken, pisin ensin, jotta ajo päättyy aiemmin.",
  "Sequential": "Peräkkäin",
  "Parallel": "Rinnakkain",
  "Spread": "Jaa",

@@ -218,7 +218,8 @@ zařízeních a prohlížečích, které vyberete, najednou. **Postupně** spust
 kartu na každém z nich, jedno po druhém; **Souběžně** spustí každou kartu na
 každém z nich, na všech naráz; **Rozdělit** rozdělí karty mezi ně, takže každá
 karta běží jednou a běh skončí dřív. **Ukázat plán** řekne, které zařízení by
-spustilo kterou kartu.
+spustilo kterou kartu. Běží jen karty vybraných platforem; pro karty API vyberte
+**API**.
 
 Z příkazové řádky: `sentinel devices`, `sentinel devices start <name>` a
 `sentinel devices stop <name>`.

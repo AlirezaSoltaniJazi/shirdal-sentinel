@@ -1316,7 +1316,7 @@
  "Open this page": "باز کردن این صفحه",
  "Step {number}: {words}": "مرحلهٔ {number}: {words}",
  "Guide section": "بخش راهنما",
- "Pick the devices or browsers, and the cards. Sequential and parallel run every card on each one, one after another or all at once; spread shares the cards out between them, longest first, so the run ends sooner.": "دستگاه‌ها یا مرورگرها و کارت‌ها را انتخاب کنید. ترتیبی و موازی هر کارت را روی هر کدام اجرا می‌کنند، یکی پس از دیگری یا همه با هم؛ تقسیم کارت‌ها را بین آن‌ها پخش می‌کند، طولانی‌ترین اول، تا اجرا زودتر تمام شود.",
+ "Pick the devices or browsers, and the cards. Only the cards of their platforms run; pick API for the API cards. Sequential and parallel run every card on each one, one after another or all at once; spread shares the cards out between them, longest first, so the run ends sooner.": "دستگاه‌ها یا مرورگرها و کارت‌ها را انتخاب کنید. فقط کارت‌های پلتفرم‌های آن‌ها اجرا می‌شوند؛ برای کارت‌های API، گزینهٔ API را انتخاب کنید. ترتیبی و موازی هر کارت را روی هر کدام اجرا می‌کنند، یکی پس از دیگری یا همه با هم؛ تقسیم کارت‌ها را بین آن‌ها پخش می‌کند، طولانی‌ترین اول، تا اجرا زودتر تمام شود.",
  "Sequential": "ترتیبی",
  "Parallel": "موازی",
  "Spread": "تقسیم",

@@ -232,7 +232,8 @@ tegelijk uit op de apparaten en browsers die je kiest. **Na elkaar** voert elke
 kaart uit op elk apparaat, het ene na het andere; **Parallel** voert elke kaart
 uit op elk apparaat, allemaal tegelijk; **Verdeeld** verdeelt de kaarten over de
 apparaten, zodat elke kaart één keer draait en de run eerder klaar is. **Plan
-tonen** zegt welk apparaat welke kaart zou uitvoeren.
+tonen** zegt welk apparaat welke kaart zou uitvoeren. Alleen de kaarten van de
+gekozen platforms draaien; kies **API** voor de API-kaarten.
 
 Vanaf de opdrachtregel: `sentinel devices`, `sentinel devices start <name>` en
 `sentinel devices stop <name>`.

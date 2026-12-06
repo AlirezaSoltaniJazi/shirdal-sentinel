@@ -145,6 +145,35 @@ def test_a_translated_page_can_be_linked_by_its_english_names(code: str) -> None
                 assert anchor in anchors(translated), (translated, anchor)
 
 
+def headings(text: str) -> list[str]:
+    """The headings of a page, in order, with code blocks left out."""
+    return re.findall(r"^#+ (.+)$", _FENCED.sub("", text), flags=re.M)
+
+
+def heading_name(heading: str) -> str:
+    """The name GitHub links a heading by."""
+    return re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
+
+
+@pytest.mark.parametrize("code", OTHERS)
+def test_an_english_name_stays_above_its_own_heading(code: str) -> None:
+    """A section added above a named one must not take its name: the English
+    name stays right above the heading it stands for."""
+    for name in pages(code):
+        text = _FENCED.sub("", (DOCS / code / name).read_text(encoding="utf-8"))
+        english = headings((DOCS / name).read_text(encoding="utf-8"))
+        for match in _ANCHOR.finditer(text):
+            after = text[match.end() :].lstrip("\n")
+            assert after.startswith("#"), (name, match.group(1), "no heading below")
+            # The heading below it is the one at the same place in English.
+            place = len(headings(text[: match.end()]))
+            assert heading_name(english[place]) == match.group(1), (
+                name,
+                match.group(1),
+                english[place],
+            )
+
+
 @pytest.mark.parametrize("code", OTHERS)
 def test_each_language_has_an_index_of_every_page(code: str) -> None:
     index = DOCS / code / "README.md"

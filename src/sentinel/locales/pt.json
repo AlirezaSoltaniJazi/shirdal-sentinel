@@ -1316,7 +1316,7 @@
  "Open this page": "Abrir esta página",
  "Step {number}: {words}": "Passo {number}: {words}",
  "Guide section": "Seção do guia",
- "Pick the devices or browsers, and the cards. Sequential and parallel run every card on each one, one after another or all at once; spread shares the cards out between them, longest first, so the run ends sooner.": "Escolha os dispositivos ou navegadores e os cartões. Sequencial e Paralelo executam cada cartão em cada um, um após o outro ou todos ao mesmo tempo; Distribuído divide os cartões entre eles, o mais longo primeiro, para que a execução termine mais cedo.",
+ "Pick the devices or browsers, and the cards. Only the cards of their platforms run; pick API for the API cards. Sequential and parallel run every card on each one, one after another or all at once; spread shares the cards out between them, longest first, so the run ends sooner.": "Escolha os dispositivos ou navegadores e os cartões. Só rodam os cartões das plataformas deles; escolha API para os cartões de API. Sequencial e Paralelo executam cada cartão em cada um, um após o outro ou todos ao mesmo tempo; Distribuído divide os cartões entre eles, o mais longo primeiro, para que a execução termine mais cedo.",
  "Sequential": "Sequencial",
  "Parallel": "Paralelo",
  "Spread": "Distribuído",

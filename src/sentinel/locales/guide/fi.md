@@ -228,7 +228,8 @@ laitteilla ja selaimilla yhtä aikaa. **Peräkkäin** ajaa jokaisen kortin
 jokaisella laitteella, yhden toisensa jälkeen; **Rinnakkain** ajaa jokaisen
 kortin jokaisella laitteella, kaikilla kerralla; **Jaa** jakaa kortit laitteiden
 kesken, joten jokainen kortti ajetaan kerran ja ajo valmistuu aiemmin. **Näytä
-suunnitelma** kertoo, mikä laite ajaisi minkäkin kortin.
+suunnitelma** kertoo, mikä laite ajaisi minkäkin kortin. Vain valittujen
+alustojen kortit ajetaan; valitse **API** API-korteille.
 
 Komentoriviltä: `sentinel devices`, `sentinel devices start <name>` ja
 `sentinel devices stop <name>`.

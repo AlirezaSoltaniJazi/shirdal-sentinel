@@ -216,7 +216,8 @@ computer, and the Android phones that are plugged in, the running ones first.
 devices and browsers you pick, at the same time. **Sequential** runs every card
 on each one, one after another; **Parallel** runs every card on each one, all at
 once; **Spread** shares the cards out, so each card runs once and the run ends
-sooner. **Show the plan** says which device would run which card.
+sooner. **Show the plan** says which device would run which card. Only the cards
+of the platforms picked run; pick **API** for the API cards.
 
 From the command line: `sentinel devices`, `sentinel devices start <name>` and
 `sentinel devices stop <name>`.

@@ -2,7 +2,9 @@
 once, or spread between them.
 
 Three ways to run, for a set of cards and the targets they run on (Android
-devices, iOS devices, browsers):
+devices, iOS devices, browsers, and ``api`` for the API cards, which need no
+device). Only the cards of the platforms of the targets run: the others are
+left out, and the plan names them.
 
 * ``sequential``: every target runs every card of its platform, one target
   after another. Nothing runs at the same time.
@@ -57,8 +59,15 @@ class Target:
 
     @property
     def label(self) -> str:
-        """``android:Pixel_9``: how a target is written on the command line."""
+        """``android:Pixel_9``, or ``api``: how a target is written on the
+        command line."""
+        if self.platform is Platform.API:
+            return Platform.API.value
         return f"{self.platform.value}:{self.name}"
+
+
+# The API cards need no device or browser: this target runs them, once.
+API = Target(Platform.API, Platform.API.value)
 
 
 @dataclass(frozen=True)
@@ -92,11 +101,14 @@ class Lane:
 
 def parse_target(text: str, find: Callable[[str], Target | None]) -> Target:
     """A target from what was typed: ``firefox``, ``android:Pixel_9``,
-    ``ios:SIM-1``, or a device's name, id or serial, looked up by ``find``.
+    ``ios:SIM-1``, ``api``, or a device's name, id or serial, looked up by
+    ``find``.
 
     Raises ValueError when nothing goes by that name.
     """
     text = text.strip()
+    if text == API.label:
+        return API
     platform, _, name = text.partition(":")
     if name and platform in (Platform.ANDROID.value, Platform.IOS.value):
         return Target(Platform(platform), name.strip())
@@ -106,7 +118,8 @@ def parse_target(text: str, find: Callable[[str], Target | None]) -> Target:
     if found is None:
         raise ValueError(
             f"Nothing to run on is called '{text}': name a browser "
-            f"({', '.join(sorted(BROWSERS))}) or a device 'sentinel devices' lists."
+            f"({', '.join(sorted(BROWSERS))}), a device 'sentinel devices' lists, "
+            "or api for the API cards."
         )
     return found
 
@@ -123,7 +136,9 @@ def cards_in(paths: list[Path]) -> tuple[list[tuple[Path, Card]], list[Path]]:
         elif path.is_file() and path.name.endswith(CARD_SUFFIX):
             files.append(path)
         else:
-            unloaded.append(path)
+            # Not there, or not a card: pytest, which runs from the project's
+            # folder, is given it as this command was.
+            unloaded.append(path.absolute())
     cards = []
     for path in dict.fromkeys(file.resolve() for file in files):
         loaded = load_card(path)
@@ -199,11 +214,10 @@ def longest_first(jobs: Iterable[Job]) -> list[Job]:
 def plan(jobs: list[Job], targets: list[Target], mode: str) -> list[Lane]:
     """The lanes of a run: which target runs which cards.
 
-    A card runs on the targets of its platform. A card whose platform has no
-    target, an API card for one, runs once, in a lane of its own on what the
-    settings name. For ``spread`` the plan is what the run does when every
-    card takes as long as it is expected to: the run itself gives each card to
-    the lane that is free first.
+    A card runs on the targets of its platform, and a card whose platform has
+    no target does not run (``left_out`` names those). For ``spread`` the plan
+    is what the run does when every card takes as long as it is expected to:
+    the run itself gives each card to the lane that is free first.
     """
     if mode not in MODES:
         raise ValueError(f"mode is one of {', '.join(MODES)}, not {mode}")
@@ -212,7 +226,6 @@ def plan(jobs: list[Job], targets: list[Target], mode: str) -> list[Lane]:
         mine = [job for job in jobs if job.platform is platform]
         aimed = [target for target in targets if target.platform is platform]
         if not aimed:
-            lanes.append(Lane(len(lanes) + 1, None, mine))
             continue
         group = [Lane(len(lanes) + i + 1, target) for i, target in enumerate(aimed)]
         if mode == SPREAD:
@@ -225,6 +238,12 @@ def plan(jobs: list[Job], targets: list[Target], mode: str) -> list[Lane]:
     return [lane for lane in lanes if lane.jobs]
 
 
+def left_out(jobs: list[Job], targets: list[Target]) -> list[Job]:
+    """The cards of the platforms no target is of: a run leaves them out."""
+    aimed = {target.platform for target in targets}
+    return [job for job in jobs if job.platform not in aimed]
+
+
 def expected(lanes: list[Lane], mode: str) -> float:
     """How long the run is expected to take, in seconds."""
     loads = [lane.load for lane in lanes]
@@ -233,12 +252,25 @@ def expected(lanes: list[Lane], mode: str) -> float:
     return sum(loads) if mode == SEQUENTIAL else max(loads)
 
 
-def describe(lanes: list[Lane], mode: str, unloaded: Sequence[Path] = ()) -> str:
+def describe(
+    lanes: list[Lane],
+    mode: str,
+    unloaded: Sequence[Path] = (),
+    left: Sequence[Job] = (),
+) -> str:
     """The plan in a few lines, for ``sentinel run --plan`` and the run's start."""
     lines = [f"{mode}: {len(lanes)} lane(s), about {_minutes(expected(lanes, mode))}"]
     for lane in lanes:
         cards = ", ".join(job.card_id for job in lane.jobs)
         lines.append(f"  {lane.label} ({_minutes(lane.load)}): {cards}")
+    if left:
+        cards = ", ".join(job.card_id for job in left)
+        hint = (
+            "; --on api runs the API cards"
+            if any(job.platform is Platform.API for job in left)
+            else ""
+        )
+        lines.append(f"  left out, nothing of their platform picked{hint}: {cards}")
     if unloaded:
         names = ", ".join(path.name for path in unloaded)
         lines.append(f"  {NOT_LOADED} (pytest says why, and the run fails): {names}")
@@ -254,7 +286,7 @@ def _minutes(seconds: float) -> str:
 def lane_flags(lane: Lane) -> list[str]:
     """What pytest is told so a lane runs on its own target."""
     flags = ["--sentinel-lane", str(lane.number)]
-    if lane.target is not None:
+    if lane.target is not None and lane.target.platform is not Platform.API:
         flags += ["--sentinel-on", lane.target.label]
     return flags
 
@@ -393,3 +425,56 @@ def _together(work: list[Callable[[], None]]) -> None:
         thread.start()
     for thread in threads:
         thread.join()
+
+
+def _line(line: str) -> None:
+    sys.stdout.write(line + "\n")
+    sys.stdout.flush()
+
+
+def run_on_several(
+    on: list[str],
+    paths: list[str],
+    flags: list[str],
+    settings: Settings,
+    mode: str | None = None,
+    balance: str | None = None,
+    only_plan: bool = False,
+) -> int:
+    """``sentinel run --on``: the plan of the cards on these targets, said,
+    then run unless ``only_plan``; what pytest would end with."""
+    import pytest
+
+    from sentinel import devices
+    from sentinel.runs import RunStore
+
+    found: list[devices.Device] = []
+
+    def find(text: str) -> Target | None:
+        if not found:
+            everything = devices.list_devices(devices.find_tools())
+            found.extend(d for listing in everything.values() for d in listing.devices)
+        device = devices.find(found, text)
+        return Target(device.platform, device.id) if device else None
+
+    try:
+        # A device named twice, by its name and by its id say, runs once.
+        targets = list(dict.fromkeys(parse_target(text, find) for text in on))
+    except ValueError as error:
+        sys.stderr.write(f"{error}\n")
+        return 2
+    mode = mode or PARALLEL
+    cards, unloaded = cards_in([Path(path) for path in paths])
+    durations: dict[str, list[float]] = {}
+    for record in RunStore(settings.db_path).recent(limit=2000):
+        durations.setdefault(record.card_id, []).append(record.duration_ms / 1000)
+    jobs = weights(cards, durations, balance or BY_TIME)
+    lanes = plan(jobs, targets, mode)
+    sys.stdout.write(describe(lanes, mode, unloaded, left_out(jobs, targets)) + "\n")
+    if only_plan:
+        return 0
+    if not lanes and not unloaded:
+        sys.stdout.write("No cards to run.\n")
+        return int(pytest.ExitCode.NO_TESTS_COLLECTED)  # as pytest says it
+    with appium_for(lanes, settings, mode):
+        return execute(lanes, mode, flags, settings.root, _line, unloaded=unloaded)

@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **A run on several devices runs only the cards of the platforms picked.**
+  Pick two Android emulators, and only the Android cards run: the web and iOS
+  cards are left out, and the plan names them. Before, they ran too, on what
+  the settings name. API cards need no device: `--on api`, or **API** in the
+  panel of the Devices page, runs them once.
+
+### Fixed
+
+- **`--plan`, `--mode` and `--balance` need `--on`.** Without it they were
+  ignored, so `sentinel run --plan` ran every card instead of showing a plan.
+  The command now says what is missing and runs nothing.
+- **A device named twice runs once.** `--on Pixel_9 --on android:Pixel_9` made
+  two lanes on one emulator, which then drove the app twice at once.
+- A path given to `sentinel run --on` that is not there is read from the
+  folder the command ran in, as without `--on`.
+- **The Real devices section of each translated Devices page is linked
+  again.** Its English name had stayed above the section added before it; a
+  test now checks every such name.
+- **The panel says *fiches* in French**, as the rest of the app does, and
+  speaks as *tú* in Spanish.
+
 ## [1.31.3] - 2026-12-06
 
 ### Fixed

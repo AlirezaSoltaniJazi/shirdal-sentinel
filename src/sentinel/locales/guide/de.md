@@ -245,7 +245,8 @@ führt jede Karte auf jedem Gerät aus, ein Gerät nach dem anderen; **Parallel*
 führt jede Karte auf jedem Gerät aus, auf allen zugleich; **Verteilt** teilt die
 Karten zwischen den Geräten auf, sodass jede Karte einmal läuft und der Lauf
 früher endet. **Plan anzeigen** sagt, welches Gerät welche Karte ausführen
-würde.
+würde. Nur die Karten der gewählten Plattformen laufen; wählen Sie **API** für
+die API-Karten.
 
 Über die Kommandozeile: `sentinel devices`, `sentinel devices start <name>` und
 `sentinel devices stop <name>`.
