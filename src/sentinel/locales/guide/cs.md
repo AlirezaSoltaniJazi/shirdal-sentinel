@@ -206,6 +206,9 @@ simulátor a provede tytéž kroky jako ukázka pro Android.
 Stránka **Zařízení** ukazuje každý emulátor Androidu a simulátor iOS na tomto
 počítači a připojené telefony s Androidem, běžící nahoře.
 
+Android a iOS mají každý svou záložku a stránka otevře tu, která byla
+naposledy otevřená.
+
 - **Spustit** zapne zařízení. Šipka vedle něj ho spustí bez okna. **Zastavit**
   ho vypne.
   Dokud se nevypne, ukazuje se jako **Vypíná se**.
@@ -213,13 +216,14 @@ počítači a připojené telefony s Androidem, běžící nahoře.
   spustí zařízení, které jmenuje, když je vypnuté, a nechá ho zapnuté.
 - Když není vybráno žádné zařízení, běh použije to, které běží.
 
-**Spustit karty na více zařízeních**, dole na stránce, spustí karty na
-zařízeních a prohlížečích, které vyberete, najednou. **Postupně** spustí každou
-kartu na každém z nich, jedno po druhém; **Souběžně** spustí každou kartu na
-každém z nich, na všech naráz; **Rozdělit** rozdělí karty mezi ně, takže každá
-karta běží jednou a běh skončí dřív. **Ukázat plán** řekne, které zařízení by
-spustilo kterou kartu. Běží jen karty vybraných platforem; pro karty API vyberte
-**API**.
+**Rozdělení testů**, v nabídce, spustí karty na zařízeních a prohlížečích,
+které vyberete, najednou. **Postupně** spustí každou kartu na každém z nich,
+jedno po druhém; **Souběžně** spustí každou kartu na každém z nich, na všech
+naráz; **Rozdělit** rozdělí karty mezi ně, takže každá karta běží jednou a běh
+skončí dřív. **Ukázat plán** řekne, které zařízení by spustilo kterou kartu.
+Běží jen karty vybraných platforem; pro karty API vyberte **API**. Stránka
+karty dělá totéž pro tuto kartu: šipka vedle **Spustit** nabízí
+**Na více zařízeních nebo prohlížečích…**.
 
 Z příkazové řádky: `sentinel devices`, `sentinel devices start <name>` a
 `sentinel devices stop <name>`.
@@ -793,9 +797,10 @@ nainstaluje ukázkovou aplikaci dodávanou se Sentinelem a běží proti ní.
 ## Nástroje {#tools}
 
 - **Nabídka** u okraje každé stránky řadí stránky do skupin: **Vytvořit** pro
-  karty a to, co používají, **Spustit** pro zařízení a **Výsledky** pro běhy a
-  přehled. **Příručka**, **Nastavení** a **Systém** jsou v její spodní části.
-  V úzkém okně se schová a tlačítko nabídky v horní liště ji otevře.
+  karty a to, co používají, **Spustit** pro zařízení a **Rozdělení testů** a
+  **Výsledky** pro běhy a přehled. **Příručka**, **Nastavení** a **Systém**
+  jsou v její spodní části. V úzkém okně se schová a tlačítko nabídky v horní
+  liště ji otevře.
 - **Testovací data** mají dvě karty. **Proměnné** drží hodnoty pro jednotlivá
   prostředí, s tajemstvími šifrovanými: viz **Tajemství**. **Smyšlená osoba**
   vymyslí osobu pro vyplňování formulářů: jméno, telefon, adresu, PSČ, e-mail,

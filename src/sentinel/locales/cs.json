@@ -1322,7 +1322,6 @@
  "Spread": "Rozdělit",
  "Last run times": "Poslední doby běhu",
  "One each": "Každá stejně",
- "Run cards on several devices": "Spustit karty na více zařízeních",
  "Pick at least one device or browser": "Vyberte alespoň jedno zařízení nebo prohlížeč",
  "The run ended: every card passed": "Běh skončil: všechny karty prošly",
  "The run ended: some cards did not pass": "Běh skončil: některé karty neprošly",
@@ -1332,5 +1331,12 @@
  "Weigh cards by": "Vážit karty podle",
  "Menu": "Nabídka",
  "Build": "Vytvořit",
- "Results": "Výsledky"
+ "Results": "Výsledky",
+ "Test distribution": "Rozdělení testů",
+ "Run cards on several devices or browsers": "Spustit karty na více zařízeních nebo prohlížečích",
+ "Compile the card first: a run on several devices replays its compiled steps.": "Nejprve kartu zkompilujte: běh na více zařízeních přehrává její zkompilované kroky.",
+ "Other ways to run": "Další způsoby spuštění",
+ "On several devices or browsers…": "Na více zařízeních nebo prohlížečích…",
+ "Run on several devices or browsers": "Spustit na více zařízeních nebo prohlížečích",
+ "Run this card on several devices or browsers of its platform: one after another, or all at once.": "Spusťte tuto kartu na více zařízeních nebo prohlížečích její platformy: postupně, nebo všechny souběžně."
 }

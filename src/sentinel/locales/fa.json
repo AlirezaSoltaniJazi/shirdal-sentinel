@@ -1322,7 +1322,6 @@
  "Spread": "تقسیم",
  "Last run times": "زمان آخرین اجراها",
  "One each": "به یک اندازه",
- "Run cards on several devices": "اجرای کارت‌ها روی چند دستگاه",
  "Pick at least one device or browser": "دست‌کم یک دستگاه یا مرورگر انتخاب کنید",
  "The run ended: every card passed": "اجرا تمام شد: همهٔ کارت‌ها قبول شدند",
  "The run ended: some cards did not pass": "اجرا تمام شد: برخی کارت‌ها قبول نشدند",
@@ -1332,5 +1331,12 @@
  "Weigh cards by": "وزن کارت‌ها بر اساس",
  "Menu": "منو",
  "Build": "ساخت",
- "Results": "نتایج"
+ "Results": "نتایج",
+ "Test distribution": "توزیع تست",
+ "Run cards on several devices or browsers": "اجرای کارت‌ها روی چند دستگاه یا مرورگر",
+ "Compile the card first: a run on several devices replays its compiled steps.": "اول کارت را کامپایل کنید: اجرا روی چند دستگاه مراحل کامپایل‌شدهٔ آن را بازپخش می‌کند.",
+ "Other ways to run": "راه‌های دیگر اجرا",
+ "On several devices or browsers…": "روی چند دستگاه یا مرورگر…",
+ "Run on several devices or browsers": "اجرا روی چند دستگاه یا مرورگر",
+ "Run this card on several devices or browsers of its platform: one after another, or all at once.": "این کارت را روی چند دستگاه یا مرورگرِ پلتفرمش اجرا کنید: یکی پس از دیگری، یا همه با هم."
 }

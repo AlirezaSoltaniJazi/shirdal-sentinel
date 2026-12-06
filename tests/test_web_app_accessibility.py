@@ -28,6 +28,7 @@ _PAGES = (
     "/dashboard",
     "/profiles",
     "/devices",
+    "/distribution",
     "/data",
     "/settings",
     "/system",
@@ -249,3 +250,47 @@ def test_the_menu_stands_beside_a_wide_page_and_folds_away_on_a_narrow_one(
         assert _found(page) == []
     finally:
         context.close()
+
+
+def test_the_devices_page_has_a_tab_for_each_platform(page: Page, app_url: str) -> None:
+    _open(page, app_url + "/devices")
+    android = page.get_by_role("tab", name="Android")
+    ios = page.get_by_role("tab", name="iOS")
+    assert android.get_attribute("aria-selected") == "true"
+    ios.click()
+    page.wait_for_timeout(400)
+    assert ios.get_attribute("aria-selected") == "true"
+    # The run on several devices has a page of its own now.
+    assert page.get_by_text("Devices and browsers").count() == 0
+    # The tab open last opens again.
+    _open(page, app_url + "/devices")
+    assert page.get_by_role("tab", name="iOS").get_attribute("aria-selected") == "true"
+    page.get_by_role("tab", name="Android").click()
+
+
+def test_a_card_runs_on_several_browsers_from_its_own_page(
+    page: Page, app_url: str
+) -> None:
+    _open(page, app_url + "/card/record-shop-demo")
+    page.get_by_role("button", name="Other ways to run").click()
+    page.get_by_text("On several devices or browsers…").click()
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_label("Devices and browsers").click()
+    offered = page.get_by_role("option").all_inner_texts()
+    # A web card runs on browsers: no device and no API.
+    assert "Chromium" in offered and "API" not in offered
+    assert not any("·" in option for option in offered)
+    page.get_by_role("option", name="Chromium").click()
+    page.get_by_role("option", name="Firefox").click()
+    page.keyboard.press("Escape")
+    assert dialog.get_by_role("radio", name="Spread").count() == 0
+    dialog.get_by_role("button", name="Show the plan").click()
+    plan = dialog.locator(".nicegui-log")
+    plan.get_by_text("web:firefox").wait_for(timeout=30_000)
+    assert "web:chromium" in plan.inner_text()
+    assert "record-shop-demo" in plan.inner_text()
+    # Off the button that was pressed, and its focus ring, before the scan.
+    page.mouse.move(5, 5)
+    page.evaluate("document.activeElement.blur()")
+    page.wait_for_timeout(300)
+    assert _found(page) == []

@@ -7,6 +7,9 @@ tietokoneen jokaisen Android-emulaattorin ja iOS-simulaattorin sekä kytketyt
 Android-puhelimet. Jokainen näyttää järjestelmäversionsa ja sen, onko se
 käynnissä, käynnissä olevat ensin.
 
+Androidilla ja iOS:llä on kummallakin oma välilehtensä, ja sivu avaa sen, joka
+oli viimeksi auki.
+
 - **Käynnistä** käynnistää laitteen ikkunoineen; vieressä oleva nuoli käynnistää
   sen ilman ikkunaa. **Pysäytä** sammuttaa sen. Sivu seuraa laitetta sen
   käynnistyessä.
@@ -29,7 +32,7 @@ uv run sentinel devices stop Pixel_9
 
 ## Useita laitteita yhtä aikaa
 
-Yksi ajo voi käyttää useita laitteita tai useita selaimia samaan aikaan. Sivun alalaidan paneeli **Aja kortit usealla laitteella** ottaa laitteet ja selaimet, kortit (ei valintaa: kaikki) ja tavan ajaa ne:
+Yksi ajo voi käyttää useita laitteita tai useita selaimia samaan aikaan. Sivu **Testien jakaminen**, valikon kohdassa **Aja**, ottaa laitteet ja selaimet, kortit (ei valintaa: kaikki) ja tavan ajaa ne:
 
 | Tapa | Mitä se tekee |
 |---|---|
@@ -40,6 +43,8 @@ Yksi ajo voi käyttää useita laitteita tai useita selaimia samaan aikaan. Sivu
 **Jaa** antaa pisimmän kortin sille laitteelle, joka vapautuu ensin, sitten seuraavaksi pisimmän, kunnes kortteja ei ole jäljellä. Kortin kesto tulee asetuksesta **Painota kortit**: sen **Viimeisimmät ajoajat** (viiden viimeisen ajon mediaani; koskaan ajamaton kortti painotetaan vaiheidensa mukaan), sen **Vaiheet**, tai **Yhtä paljon**. Viisi korttia, jotka kestävät 10, 10, 10, 9 ja 9 minuuttia, vievät kahdella laitteella 28 minuuttia yhden laitteen 48 minuutin sijaan. **Näytä suunnitelma** kertoo, mikä laite ajaisi minkäkin kortin ja kauanko ajo kestäisi, eikä aja mitään.
 
 Kortti ajetaan vain oman alustansa laitteilla tai selaimilla. Sellaisen alustan kortit, josta ei ole valittu mitään, jätetään pois, ja suunnitelma nimeää ne. API-kortit eivät tarvitse laitetta: valitse **API** tai anna `--on api`, niin ne ajetaan kerran. Jokainen laite pitää omat Appium-porttinsa ja ajaa kortit itse, vaikka kortti nimeäisi toisen laitteen.
+
+Kortin oma sivu ajaa sen yhden kortin samalla tavalla. **Aja**-painikkeen vieressä oleva nuoli tarjoaa vaihtoehdon **Usealla laitteella tai selaimella…**: valitse kortin alustan laitteet tai selaimet ja sitten **Peräkkäin** tai **Rinnakkain**. Se ajaa kortin sellaisena kuin se on tallennettu, joten käännä se ensin.
 
 Sama komentoriviltä, kun `--on` annetaan kerran kullekin laitteelle tai selaimelle:
 

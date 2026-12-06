@@ -7,6 +7,9 @@ s'exécuter : chaque émulateur Android et simulateur iOS de cet ordinateur, et
 les téléphones Android branchés. Chacun montre sa version du système et s'il
 est en marche, ceux en marche d'abord.
 
+Android et iOS ont chacun leur onglet, et la page ouvre celui qui était ouvert
+en dernier.
+
 - **Démarrer** allume un appareil, avec sa fenêtre ; la flèche à côté le démarre
   sans fenêtre. **Arrêter** l'éteint. La page suit un appareil pendant qu'il
   démarre.
@@ -30,7 +33,7 @@ uv run sentinel devices stop Pixel_9
 
 ## Plusieurs appareils à la fois
 
-Une exécution peut utiliser plusieurs appareils, ou plusieurs navigateurs, en même temps. Le panneau **Exécuter des fiches sur plusieurs appareils** en bas de la page prend les appareils et navigateurs, les fiches (aucune choisie : toutes) et une façon de les exécuter :
+Une exécution peut utiliser plusieurs appareils, ou plusieurs navigateurs, en même temps. La page **Répartition des tests**, sous **Exécuter** dans le menu, prend les appareils et navigateurs, les fiches (aucune choisie : toutes) et une façon de les exécuter :
 
 | Façon | Ce qu'elle fait |
 |---|---|
@@ -41,6 +44,8 @@ Une exécution peut utiliser plusieurs appareils, ou plusieurs navigateurs, en m
 **Réparti** donne la fiche la plus longue à l'appareil libre le premier, puis la suivante, jusqu'à ce qu'il ne reste aucune fiche. La durée d'une fiche vient de **Pondérer les fiches par** : ses **Dernières durées** (la médiane de ses cinq dernières exécutions ; une fiche jamais exécutée est pesée par ses étapes), ses **Étapes**, ou **Une chacune**. Cinq fiches de 10, 10, 10, 9 et 9 minutes prennent 28 minutes sur deux appareils au lieu de 48 sur un seul. **Afficher le plan** dit quel appareil exécuterait quelle fiche et combien de temps l'exécution devrait prendre, sans rien exécuter.
 
 Une fiche tourne seulement sur les appareils ou navigateurs de sa plateforme. Les fiches d'une plateforme dont rien n'est choisi sont laissées de côté, et le plan les nomme. Les fiches API n'ont besoin d'aucun appareil : choisissez **API**, ou donnez `--on api`, pour les exécuter une fois. Chaque appareil garde ses propres ports Appium, et exécute lui-même les fiches même quand une fiche nomme un autre appareil.
+
+La page d'une fiche exécute cette fiche de la même façon. La flèche à côté de **Exécuter** propose **Sur plusieurs appareils ou navigateurs…** : choisissez les appareils ou navigateurs de la plateforme de la fiche, puis **Séquentiel** ou **Parallèle**. Elle exécute la fiche telle qu'elle est enregistrée ; compilez-la donc d'abord.
 
 La même chose en ligne de commande, avec `--on` une fois pour chaque appareil ou navigateur :
 

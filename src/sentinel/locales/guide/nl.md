@@ -219,6 +219,9 @@ simulator en voert dezelfde stappen uit als het Android-voorbeeld.
 De pagina **Apparaten** toont elke Android-emulator en iOS-simulator van deze
 computer, en de aangesloten Android-telefoons, de draaiende eerst.
 
+Android en iOS hebben elk een eigen tabblad, en de pagina opent het tabblad
+dat het laatst open was.
+
 - **Starten** zet een apparaat aan. Het pijltje ernaast start het zonder zijn
   venster. **Stoppen** zet het uit.
   Tot het uit is, staat het op **Bezig met stoppen**.
@@ -227,13 +230,15 @@ computer, en de aangesloten Android-telefoons, de draaiende eerst.
   draaien.
 - Is er geen apparaat gekozen, dan gebruikt een run het apparaat dat draait.
 
-**Kaarten op meerdere apparaten uitvoeren**, onderaan de pagina, voert kaarten
-tegelijk uit op de apparaten en browsers die je kiest. **Na elkaar** voert elke
-kaart uit op elk apparaat, het ene na het andere; **Parallel** voert elke kaart
-uit op elk apparaat, allemaal tegelijk; **Verdeeld** verdeelt de kaarten over de
-apparaten, zodat elke kaart één keer draait en de run eerder klaar is. **Plan
-tonen** zegt welk apparaat welke kaart zou uitvoeren. Alleen de kaarten van de
-gekozen platforms draaien; kies **API** voor de API-kaarten.
+**Testverdeling**, in het menu, voert kaarten tegelijk uit op de apparaten en
+browsers die je kiest. **Na elkaar** voert elke kaart uit op elk apparaat, het
+ene na het andere; **Parallel** voert elke kaart uit op elk apparaat, allemaal
+tegelijk; **Verdeeld** verdeelt de kaarten over de apparaten, zodat elke kaart
+één keer draait en de run eerder klaar is. **Plan tonen** zegt welk apparaat
+welke kaart zou uitvoeren. Alleen de kaarten van de gekozen platforms draaien;
+kies **API** voor de API-kaarten. De pagina van een kaart doet hetzelfde voor
+die kaart: de pijl naast **Draaien** biedt
+**Op meerdere apparaten of browsers…**.
 
 Vanaf de opdrachtregel: `sentinel devices`, `sentinel devices start <name>` en
 `sentinel devices stop <name>`.
@@ -832,9 +837,10 @@ installeert de demo-app die bij Sentinel hoort en draait ertegen.
 
 - **Menu**, aan de zijkant van elke pagina, zet de pagina's in groepen:
   **Bouwen** voor de kaarten en wat ze gebruiken, **Draaien** voor de
-  apparaten, en **Resultaten** voor de runs en het dashboard. **Handleiding**,
-  **Instellingen** en **Systeem** staan onderaan. In een smal venster klapt
-  het weg, en de menuknop in de bovenste balk opent het.
+  apparaten en de **Testverdeling**, en **Resultaten** voor de runs en het
+  dashboard. **Handleiding**, **Instellingen** en **Systeem** staan onderaan.
+  In een smal venster klapt het weg, en de menuknop in de bovenste balk opent
+  het.
 - **Testgegevens** heeft twee tabbladen. **Variabelen** bewaart waarden per
   omgeving, met versleutelde geheimen: zie **Geheimen**. **Verzonnen persoon**
   verzint een persoon om formulieren in te vullen: naam, telefoon, adres,

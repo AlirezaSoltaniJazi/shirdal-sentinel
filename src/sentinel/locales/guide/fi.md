@@ -216,6 +216,9 @@ simulaattoriin ja ajaa samat vaiheet kuin Android-esimerkki.
 **Laitteet**-sivu näyttää jokaisen tämän tietokoneen Android-emulaattorin ja
 iOS-simulaattorin sekä liitetyt Android-puhelimet, käynnissä olevat ensin.
 
+Androidilla ja iOS:llä on kummallakin oma välilehtensä, ja sivu avaa sen, joka
+oli viimeksi auki.
+
 - **Käynnistä** käynnistää laitteen. Sen vieressä oleva nuoli käynnistää sen
   ilman ikkunaa. **Pysäytä** sammuttaa sen.
   Kunnes se on sammunut, se näkyy tilassa **Sammuu**.
@@ -223,13 +226,15 @@ iOS-simulaattorin sekä liitetyt Android-puhelimet, käynnissä olevat ensin.
   käynnistää nimeämänsä laitteen, kun se on sammuksissa, ja jättää sen päälle.
 - Kun laitetta ei ole valittu, ajo käyttää käynnissä olevaa.
 
-**Aja kortit usealla laitteella**, sivun alaosassa, ajaa kortit valitsemillasi
-laitteilla ja selaimilla yhtä aikaa. **Peräkkäin** ajaa jokaisen kortin
-jokaisella laitteella, yhden toisensa jälkeen; **Rinnakkain** ajaa jokaisen
-kortin jokaisella laitteella, kaikilla kerralla; **Jaa** jakaa kortit laitteiden
-kesken, joten jokainen kortti ajetaan kerran ja ajo valmistuu aiemmin. **Näytä
-suunnitelma** kertoo, mikä laite ajaisi minkäkin kortin. Vain valittujen
-alustojen kortit ajetaan; valitse **API** API-korteille.
+**Testien jakaminen**, valikossa, ajaa kortit valitsemillasi laitteilla ja
+selaimilla yhtä aikaa. **Peräkkäin** ajaa jokaisen kortin jokaisella
+laitteella, yhden toisensa jälkeen; **Rinnakkain** ajaa jokaisen kortin
+jokaisella laitteella, kaikilla kerralla; **Jaa** jakaa kortit laitteiden
+kesken, joten jokainen kortti ajetaan kerran ja ajo valmistuu aiemmin.
+**Näytä suunnitelma** kertoo, mikä laite ajaisi minkäkin kortin. Vain
+valittujen alustojen kortit ajetaan; valitse **API** API-korteille. Kortin
+sivu tekee saman sille kortille: **Aja**-painikkeen vieressä oleva nuoli
+tarjoaa vaihtoehdon **Usealla laitteella tai selaimella…**.
 
 Komentoriviltä: `sentinel devices`, `sentinel devices start <name>` ja
 `sentinel devices stop <name>`.
@@ -819,10 +824,10 @@ asentaa Sentinelin mukana tulevan esittelysovelluksen ja ajetaan sitä vasten.
 ## Työkalut {#tools}
 
 - **Valikko**, jokaisen sivun reunassa, ryhmittelee sivut: **Rakenna**
-  korteille ja sille, mitä ne käyttävät, **Aja** laitteille ja **Tulokset**
-  ajoille ja koontinäytölle. **Opas**, **Asetukset** ja **Järjestelmä** ovat
-  sen alaosassa. Kapeassa ikkunassa se taittuu pois, ja ylimmän palkin
-  valikkopainike avaa sen.
+  korteille ja sille, mitä ne käyttävät, **Aja** laitteille ja sivulle
+  **Testien jakaminen** ja **Tulokset** ajoille ja koontinäytölle. **Opas**,
+  **Asetukset** ja **Järjestelmä** ovat sen alaosassa. Kapeassa ikkunassa se
+  taittuu pois, ja ylimmän palkin valikkopainike avaa sen.
 - **Testidata** sisältää kaksi välilehteä. **Muuttujat** säilyttää arvot
   ympäristöittäin, salaisuudet salattuina: katso **Salaisuudet**. **Keksitty
   henkilö** keksii henkilön lomakkeiden täyttämiseen: nimi, puhelin, osoite,

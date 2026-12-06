@@ -6,6 +6,9 @@ Stránka **Zařízení** uvádí, na čem mohou karty pro Android a iOS běžet:
 emulátor Androidu a simulátor iOS tohoto počítače a připojené telefony s
 Androidem. U každého je vidět verze systému a zda běží, běžící první.
 
+Android a iOS mají každý svou záložku a stránka otevře tu, která byla
+naposledy otevřená.
+
 - **Spustit** zapne zařízení s jeho oknem; šipka vedle ho spustí bez okna.
   **Zastavit** ho vypne. Stránka zařízení sleduje, dokud startuje.
 - **Používat pro běhy** nechá běhy dané platformy používat toto zařízení. Ukládá
@@ -27,7 +30,7 @@ uv run sentinel devices stop Pixel_9
 
 ## Více zařízení najednou
 
-Jeden běh může používat více zařízení nebo více prohlížečů současně. Panel **Spustit karty na více zařízeních** dole na stránce vezme zařízení a prohlížeče, karty (žádná nevybraná: všechny) a způsob, jak je spustit:
+Jeden běh může používat více zařízení nebo více prohlížečů současně. Stránka **Rozdělení testů**, v nabídce pod **Spustit**, vezme zařízení a prohlížeče, karty (žádná nevybraná: všechny) a způsob, jak je spustit:
 
 | Způsob | Co dělá |
 |---|---|
@@ -38,6 +41,8 @@ Jeden běh může používat více zařízení nebo více prohlížečů součas
 **Rozdělit** dá nejdelší kartu zařízení, které se uvolní první, pak další nejdelší, dokud nezbude žádná karta. Jak dlouho karta trvá, určuje **Vážit karty podle**: její **Poslední doby běhu** (medián jejích posledních pěti běhů; karta, která nikdy neběžela, se váží podle kroků), její **Kroky**, nebo **Každá stejně**. Pět karet o 10, 10, 10, 9 a 9 minutách trvá na dvou zařízeních 28 minut místo 48 na jednom. **Ukázat plán** řekne, které zařízení by spustilo kterou kartu a jak dlouho by běh měl trvat, a nic nespustí.
 
 Karta běží jen na zařízeních nebo prohlížečích své platformy. Karty platformy, ze které nic nevyberete, se vynechají a plán je jmenuje. Karty API žádné zařízení nepotřebují: vyberte **API**, nebo zadejte `--on api`, a poběží jednou. Každé zařízení má vlastní porty Appia a spouští karty samo, i když karta jmenuje jiné zařízení.
+
+Vlastní stránka karty spustí tuto jednu kartu stejně. Šipka vedle **Spustit** nabízí **Na více zařízeních nebo prohlížečích…**: vyberte zařízení nebo prohlížeče platformy karty, pak **Postupně** nebo **Souběžně**. Spustí kartu tak, jak je uložená, proto ji nejprve zkompilujte.
 
 Totéž z příkazové řádky, s `--on` jednou pro každé zařízení nebo prohlížeč:
 

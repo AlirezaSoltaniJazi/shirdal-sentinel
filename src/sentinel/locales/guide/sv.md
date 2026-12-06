@@ -211,6 +211,8 @@ och kör samma steg som Android-exemplet.
 Sidan **Enheter** visar varje Android-emulator och iOS-simulator på den här
 datorn, och anslutna Android-telefoner, de som körs först.
 
+Android och iOS har var sin flik, och sidan öppnar den som var öppen senast.
+
 - **Starta** slår på en enhet. Pilen bredvid startar den utan fönster.
   **Stoppa** stänger av den.
   Tills den är avstängd visas den som **Stoppar**.
@@ -219,13 +221,14 @@ datorn, och anslutna Android-telefoner, de som körs först.
   låter den vara på.
 - När ingen enhet är vald använder en körning den som körs.
 
-**Kör kort på flera enheter**, längst ned på sidan, kör kort på de enheter och
-webbläsare du väljer, samtidigt. **I tur och ordning** kör varje kort på varje
-enhet, den ena efter den andra; **Parallellt** kör varje kort på varje enhet,
-alla samtidigt; **Fördelat** delar upp korten mellan enheterna, så att varje
-kort körs en gång och körningen blir klar tidigare. **Visa planen** säger vilken
-enhet som skulle köra vilket kort. Bara korten för de valda plattformarna körs;
-välj **API** för API-korten.
+**Testfördelning**, i menyn, kör kort på de enheter och webbläsare du väljer,
+samtidigt. **I tur och ordning** kör varje kort på varje enhet, den ena efter
+den andra; **Parallellt** kör varje kort på varje enhet, alla samtidigt;
+**Fördelat** delar upp korten mellan enheterna, så att varje kort körs en gång
+och körningen blir klar tidigare. **Visa planen** säger vilken enhet som
+skulle köra vilket kort. Bara korten för de valda plattformarna körs; välj
+**API** för API-korten. Sidan för ett kort gör detsamma för det kortet: pilen
+bredvid **Kör** erbjuder **På flera enheter eller webbläsare…**.
 
 Från kommandoraden: `sentinel devices`, `sentinel devices start <name>` och
 `sentinel devices stop <name>`.
@@ -807,10 +810,10 @@ som följer med Sentinel och körs mot den.
 ## Verktyg {#tools}
 
 - **Meny**, vid kanten av varje sida, samlar sidorna i grupper: **Bygg** för
-  korten och det de använder, **Kör** för enheterna och **Resultat** för
-  körningarna och dashboarden. **Guide**, **Inställningar** och **System**
-  står längst ned. I ett smalt fönster fälls den undan, och menyknappen i det
-  översta fältet öppnar den.
+  korten och det de använder, **Kör** för enheterna och **Testfördelning** och
+  **Resultat** för körningarna och dashboarden. **Guide**, **Inställningar**
+  och **System** står längst ned. I ett smalt fönster fälls den undan, och
+  menyknappen i det översta fältet öppnar den.
 - **Testdata** har två flikar. **Variabler** håller värden per miljö, med
   hemligheterna krypterade: se **Hemligheter**. **Påhittad person** hittar på en
   person för att fylla i formulär: namn, telefon, adress, postnummer, e-post,

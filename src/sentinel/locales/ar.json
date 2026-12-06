@@ -1322,7 +1322,6 @@
  "Spread": "توزيع",
  "Last run times": "أزمنة التشغيل الأخيرة",
  "One each": "بالتساوي",
- "Run cards on several devices": "تشغيل البطاقات على عدة أجهزة",
  "Pick at least one device or browser": "اختر جهازًا أو متصفحًا واحدًا على الأقل",
  "The run ended: every card passed": "انتهى التشغيل: نجحت كل البطاقات",
  "The run ended: some cards did not pass": "انتهى التشغيل: لم تنجح بعض البطاقات",
@@ -1332,5 +1331,12 @@
  "Weigh cards by": "وزن البطاقات حسب",
  "Menu": "القائمة",
  "Build": "الإنشاء",
- "Results": "النتائج"
+ "Results": "النتائج",
+ "Test distribution": "توزيع الاختبارات",
+ "Run cards on several devices or browsers": "تشغيل البطاقات على عدة أجهزة أو متصفحات",
+ "Compile the card first: a run on several devices replays its compiled steps.": "جمِّع البطاقة أولًا: التشغيل على عدة أجهزة يعيد خطواتها المُجمَّعة.",
+ "Other ways to run": "طرق أخرى للتشغيل",
+ "On several devices or browsers…": "على عدة أجهزة أو متصفحات…",
+ "Run on several devices or browsers": "التشغيل على عدة أجهزة أو متصفحات",
+ "Run this card on several devices or browsers of its platform: one after another, or all at once.": "شغّل هذه البطاقة على عدة أجهزة أو متصفحات من منصتها: واحدًا تلو الآخر، أو كلها معًا."
 }

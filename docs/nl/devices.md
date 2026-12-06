@@ -7,6 +7,9 @@ Android-emulator en iOS-simulator van deze computer, en de Android-telefoons die
 zijn aangesloten. Elk toont zijn systeemversie en of hij draait, de draaiende
 eerst.
 
+Android en iOS hebben elk een eigen tabblad, en de pagina opent het tabblad
+dat het laatst open was.
+
 - **Starten** zet een apparaat aan, met zijn venster; het pijltje ernaast start
   hem zonder venster. **Stoppen** zet hem uit. De pagina volgt een apparaat
   terwijl het opstart.
@@ -30,7 +33,7 @@ uv run sentinel devices stop Pixel_9
 
 ## Meerdere apparaten tegelijk
 
-Eén run kan meerdere apparaten, of meerdere browsers, tegelijk gebruiken. Het paneel **Kaarten op meerdere apparaten uitvoeren** onderaan de pagina neemt de apparaten en browsers, de kaarten (geen gekozen: allemaal) en een manier om ze uit te voeren:
+Eén run kan meerdere apparaten, of meerdere browsers, tegelijk gebruiken. De pagina **Testverdeling**, onder **Draaien** in het menu, neemt de apparaten en browsers, de kaarten (geen gekozen: allemaal) en een manier om ze uit te voeren:
 
 | Manier | Wat het doet |
 |---|---|
@@ -41,6 +44,8 @@ Eén run kan meerdere apparaten, of meerdere browsers, tegelijk gebruiken. Het p
 **Verdeeld** geeft de langste kaart aan het apparaat dat het eerst vrij is, dan de volgende, tot er geen kaart over is. Hoe lang een kaart duurt, komt uit **Kaarten wegen op**: haar **Laatste looptijden** (de mediaan van haar laatste vijf runs; een kaart die nooit draaide, weegt naar haar stappen), haar **Stappen**, of **Elk even zwaar**. Vijf kaarten van 10, 10, 10, 9 en 9 minuten duren 28 minuten op twee apparaten in plaats van 48 op één. **Plan tonen** zegt welk apparaat welke kaart zou uitvoeren en hoe lang de run zou duren, en voert niets uit.
 
 Een kaart draait alleen op de apparaten of browsers van haar platform. De kaarten van een platform waarvan niets gekozen is, blijven buiten de run, en het plan noemt ze. API-kaarten hebben geen apparaat nodig: kies **API**, of geef `--on api`, om ze één keer uit te voeren. Elk apparaat houdt zijn eigen Appium-poorten en voert de kaarten zelf uit, ook als een kaart een ander apparaat noemt.
+
+De eigen pagina van een kaart voert die ene kaart op dezelfde manier uit. De pijl naast **Draaien** biedt **Op meerdere apparaten of browsers…**: kies de apparaten of browsers van het platform van de kaart, en dan **Na elkaar** of **Parallel**. Hij voert de kaart uit zoals die is opgeslagen, dus compileer hem eerst.
 
 Hetzelfde vanaf de opdrachtregel, met `--on` één keer voor elk apparaat of elke browser:
 

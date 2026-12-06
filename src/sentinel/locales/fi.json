@@ -1322,7 +1322,6 @@
  "Spread": "Jaa",
  "Last run times": "Viimeisimmät ajoajat",
  "One each": "Yhtä paljon",
- "Run cards on several devices": "Aja kortit usealla laitteella",
  "Pick at least one device or browser": "Valitse vähintään yksi laite tai selain",
  "The run ended: every card passed": "Ajo päättyi: kaikki kortit menivät läpi",
  "The run ended: some cards did not pass": "Ajo päättyi: osa korteista ei mennyt läpi",
@@ -1332,5 +1331,12 @@
  "Weigh cards by": "Painota kortit",
  "Menu": "Valikko",
  "Build": "Rakenna",
- "Results": "Tulokset"
+ "Results": "Tulokset",
+ "Test distribution": "Testien jakaminen",
+ "Run cards on several devices or browsers": "Aja kortit usealla laitteella tai selaimella",
+ "Compile the card first: a run on several devices replays its compiled steps.": "Käännä kortti ensin: ajo usealla laitteella toistaa sen käännetyt vaiheet.",
+ "Other ways to run": "Muut tavat ajaa",
+ "On several devices or browsers…": "Usealla laitteella tai selaimella…",
+ "Run on several devices or browsers": "Aja usealla laitteella tai selaimella",
+ "Run this card on several devices or browsers of its platform: one after another, or all at once.": "Aja tämä kortti usealla sen alustan laitteella tai selaimella: peräkkäin tai kaikilla yhtä aikaa."
 }

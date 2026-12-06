@@ -1,11 +1,12 @@
-"""Devices: the Android emulators, iOS simulators and phones of this computer."""
+"""Devices: the Android emulators, iOS simulators and phones of this computer,
+a tab for each platform."""
 
 import time
 from collections.abc import Callable
 from urllib.parse import quote
 from typing import Any
 
-from nicegui import run, ui
+from nicegui import app, run, ui
 
 from sentinel import devices
 from sentinel.config import save_settings
@@ -32,8 +33,7 @@ from sentinel.ui.devices_view import (
     summary,
 )
 from sentinel.ui.layout import header, named, page_body, page_title
-from sentinel.ui.components.run_several import RunSeveral
-from sentinel.ui.services import get_cards, get_settings
+from sentinel.ui.services import get_settings
 from sentinel.i18n import later, t
 
 REAL_IPHONE = later(
@@ -42,6 +42,9 @@ REAL_IPHONE = later(
     "on, and your Apple developer team on the Settings page, for signing the "
     "helper app that drives it."
 )
+# The tabs of the page, and where the browser keeps the one open last.
+_TABS = (Platform.ANDROID.value, Platform.IOS.value)
+_TAB_KEPT = "devices_tab"
 # How long a device that was started is shown as starting before the page
 # believes what the system's tools say.
 _STARTING_FOR_S = 180.0
@@ -74,12 +77,6 @@ class DevicesPage:
         # device id: when it was stopped, and its serial (emulator-5554)
         self.stopped: dict[str, tuple[float, str]] = {}
         self.words = ""
-        cards = {
-            loaded.card.id: loaded.card.name
-            for loaded in get_cards().list()
-            if loaded.card is not None
-        }
-        self.several = RunSeveral(get_settings().root, cards)
 
     async def load(self) -> None:
         """Ask the system's tools which devices there are, and redraw."""
@@ -100,9 +97,6 @@ class DevicesPage:
             for key, (since, serial) in self.stopped.items()
             if key in going and now - since < _STOPPING_FOR_S
         }
-        self.several.set_devices(
-            [item for listing in self.found.values() for item in self._shown(listing)]
-        )
         self.shown.refresh()
 
     def _serials(self) -> dict[str, str]:
@@ -329,14 +323,15 @@ class DevicesPage:
         nearby_rows(self.tools, self.nearby, self.act)
 
     @ui.refreshable
-    def shown(self) -> None:
-        """Every platform with its devices."""
+    def shown(self, platform: Platform) -> None:
+        """One platform with its devices."""
         if self.found is None:
             with ui.row().classes("items-center gap-3 s-muted"):
                 ui.spinner(size="20px")
                 ui.label(t("Looking for the devices of this computer…"))
             return
-        for platform, listing in self.found.items():
+        listing = self.found.get(platform)
+        if listing is not None:
             self._platform(platform, listing)
 
     def build(self) -> None:
@@ -352,6 +347,13 @@ class DevicesPage:
                         )
                     ).classes("text-sm s-muted")
                 with ui.row().classes("items-center gap-2"):
+                    ui.button(
+                        t("Test distribution"),
+                        icon="hub",
+                        on_click=lambda: ui.navigate.to("/distribution"),
+                    ).props("flat no-caps").tooltip(
+                        t("Run cards on several devices or browsers")
+                    )
                     ui.button(
                         t("Network log"),
                         icon="sensors",
@@ -379,15 +381,32 @@ class DevicesPage:
                     "with none chosen, a run uses the device that is running."
                 )
             ).classes("text-sm s-muted")
-            self.shown()
-            # Outside what is drawn again when the page looks: what a person
-            # types here stays, and the card stays open.
-            with ui.card().classes("w-full p-4 gap-1"):
-                connect_panel(self.tools, self.found_nearby, self.act)
-            with ui.card().classes("w-full p-4 gap-2"):
-                self.several.build()
+            self._tabs()
         ui.timer(0.1, self.load, once=True)
         ui.timer(3.0, self.follow)
+
+    def _tabs(self) -> None:
+        """A tab for Android and one for iOS; the one open last opens again."""
+        shown = app.storage.user.get(_TAB_KEPT)
+        if shown not in _TABS:
+            shown = Platform.ANDROID.value
+        with ui.tabs(
+            value=shown,
+            on_change=lambda event: app.storage.user.update({_TAB_KEPT: event.value}),
+        ) as tabs:
+            for platform in _TABS:
+                info = PLATFORMS[Platform(platform)]
+                ui.tab(platform, label=info.label, icon=info.icon)
+        tabs.props("dense no-caps align=left inline-label").classes("w-full")
+        with ui.tab_panels(tabs, value=shown).classes("w-full bg-transparent"):
+            with ui.tab_panel(Platform.ANDROID.value).classes("p-0 gap-4"):
+                self.shown(Platform.ANDROID)
+                # Outside what is drawn again when the page looks: what a
+                # person types here stays, and the card stays open.
+                with ui.card().classes("w-full p-4 gap-1"):
+                    connect_panel(self.tools, self.found_nearby, self.act)
+            with ui.tab_panel(Platform.IOS.value).classes("p-0 gap-4"):
+                self.shown(Platform.IOS)
 
 
 @ui.page("/devices")

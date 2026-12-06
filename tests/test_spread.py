@@ -345,3 +345,29 @@ def test_the_panel_offers_api_and_runs_the_command_it_shows() -> None:
         "time",
         "--plan",
     ]
+
+
+def test_a_card_page_offers_only_what_runs_its_platform() -> None:
+    from sentinel.devices import EMULATOR, SIMULATOR, Device
+    from sentinel.ui.components.run_several import (
+        ONE_CARD_MODES,
+        RunSeveral,
+        target_options,
+    )
+
+    listed = [
+        Device(Platform.ANDROID, EMULATOR, "Pixel_9", "Pixel 9", "Android 16"),
+        Device(Platform.IOS, SIMULATOR, "A1B2", "iPhone 17", "iOS 26.5"),
+    ]
+    assert list(target_options(listed, Platform.ANDROID)) == ["android:Pixel_9"]
+    assert list(target_options(listed, Platform.IOS)) == ["ios:A1B2"]
+    web = target_options(listed, Platform.WEB)
+    assert "chromium" in web and not any(":" in key for key in web)
+    assert "api" not in web
+    # The Test distribution page offers everything.
+    everything = target_options(listed)
+    assert {"android:Pixel_9", "ios:A1B2", "chromium", "api"} <= set(everything)
+    # One card is not shared out: it runs on every target, at once or in turn.
+    assert RunSeveral(Path("."), {"c": "C"}, Platform.WEB).modes == ONE_CARD_MODES
+    assert SPREAD not in ONE_CARD_MODES
+    assert SPREAD in RunSeveral(Path("."), {"c": "C"}).modes

@@ -49,6 +49,12 @@ PAGES: tuple[tuple[str, str, str], ...] = (
         "inspector pick element locator id xpath screen tap swipe",
     ),
     (
+        later("Test distribution"),
+        "/distribution",
+        "run several devices browsers sequential parallel spread share out "
+        "distribute plan lanes at once one after another",
+    ),
+    (
         later("Test data"),
         "/data",
         "variables environments staging uat production secrets password encrypted "

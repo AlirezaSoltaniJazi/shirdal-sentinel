@@ -212,6 +212,8 @@ kjører, og kjører de samme trinnene som Android-eksempelet.
 **Enheter**-siden viser hver Android-emulator og iOS-simulator på denne
 datamaskinen, og tilkoblede Android-telefoner, de som kjører først.
 
+Android og iOS har hver sin fane, og siden åpner den som var åpen sist.
+
 - **Start** slår på en enhet. Pilen ved siden av starter den uten vindu.
   **Stopp** slår den av.
   Til den er av, vises den som **Stopper**.
@@ -219,13 +221,14 @@ datamaskinen, og tilkoblede Android-telefoner, de som kjører først.
   kjøring starter enheten den nevner når den er av, og lar den stå på.
 - Når ingen enhet er valgt, bruker en kjøring den som kjører.
 
-**Kjør kort på flere enheter**, nederst på siden, kjører kort på enhetene og
-nettleserne du velger, samtidig. **Etter hverandre** kjører hvert kort på hver
-enhet, den ene etter den andre; **Parallelt** kjører hvert kort på hver enhet,
-alle samtidig; **Fordelt** deler kortene mellom enhetene, så hvert kort kjøres
-én gang og kjøringen blir ferdig før. **Vis planen** sier hvilken enhet som
-ville kjørt hvilket kort. Bare kortene for de valgte plattformene kjører; velg
-**API** for API-kortene.
+**Testfordeling**, i menyen, kjører kort på enhetene og nettleserne du velger,
+samtidig. **Etter hverandre** kjører hvert kort på hver enhet, den ene etter
+den andre; **Parallelt** kjører hvert kort på hver enhet, alle samtidig;
+**Fordelt** deler kortene mellom enhetene, så hvert kort kjøres én gang og
+kjøringen blir ferdig før. **Vis planen** sier hvilken enhet som ville kjørt
+hvilket kort. Bare kortene for de valgte plattformene kjører; velg **API** for
+API-kortene. Siden til et kort gjør det samme for det kortet: pilen ved siden
+av **Kjør** tilbyr **På flere enheter eller nettlesere…**.
 
 Fra kommandolinjen: `sentinel devices`, `sentinel devices start <name>` og
 `sentinel devices stop <name>`.
@@ -800,10 +803,10 @@ demo-appen som følger med Sentinel og kjører mot den.
 ## Verktøy {#tools}
 
 - **Meny**, ved kanten av hver side, samler sidene i grupper: **Bygg** for
-  kortene og det de bruker, **Kjør** for enhetene, og **Resultater** for
-  kjøringene og dashbordet. **Veiledning**, **Innstillinger** og **System**
-  står nederst. I et smalt vindu legger den seg bort, og menyknappen i den
-  øverste linjen åpner den.
+  kortene og det de bruker, **Kjør** for enhetene og **Testfordeling**, og
+  **Resultater** for kjøringene og dashbordet. **Veiledning**,
+  **Innstillinger** og **System** står nederst. I et smalt vindu legger den
+  seg bort, og menyknappen i den øverste linjen åpner den.
 - **Testdata** har to faner. **Variabler** holder verdier per miljø, med
   hemmelighetene kryptert: se **Hemmeligheter**. **Oppdiktet person** finner på
   en person for å fylle ut skjemaer: navn, telefon, adresse, postnummer, e-post,

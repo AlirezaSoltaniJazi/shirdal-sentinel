@@ -224,6 +224,9 @@ class TestGuide:
             assert 1 <= len(items) <= 7, group
         # Help and setup stand at the foot, apart from the work.
         assert [label for label, _, _ in NAV_FOOT] == ["Guide", "Settings", "System"]
+        # Several devices at once is run, beside the devices.
+        run = dict(NAV_GROUPS)["Run"]
+        assert [label for label, _, _ in run] == ["Devices", "Test distribution"]
 
     def test_the_top_bar_shows_the_version_under_the_name(self) -> None:
         assert version_label() == f"v{sentinel_version()}"

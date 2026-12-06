@@ -231,6 +231,9 @@ Simulator und führt dieselben Schritte aus wie das Android-Beispiel.
 Die Seite **Geräte** listet jeden Android-Emulator und iOS-Simulator dieses
 Computers und die angeschlossenen Android-Smartphones auf, die laufenden zuerst.
 
+Android und iOS haben je einen eigenen Tab, und die Seite öffnet den, der
+zuletzt offen war.
+
 - **Starten** schaltet ein Gerät ein. Der Pfeil daneben startet es ohne sein
   Fenster. **Stopp** schaltet es aus.
   Bis es aus ist, zeigt es **Wird beendet**.
@@ -239,14 +242,15 @@ Computers und die angeschlossenen Android-Smartphones auf, die laufenden zuerst.
   laufen.
 - Ist kein Gerät gewählt, nutzt ein Lauf das laufende.
 
-**Karten auf mehreren Geräten ausführen**, unten auf der Seite, führt Karten
-gleichzeitig auf den Geräten und Browsern aus, die Sie wählen. **Nacheinander**
-führt jede Karte auf jedem Gerät aus, ein Gerät nach dem anderen; **Parallel**
-führt jede Karte auf jedem Gerät aus, auf allen zugleich; **Verteilt** teilt die
-Karten zwischen den Geräten auf, sodass jede Karte einmal läuft und der Lauf
-früher endet. **Plan anzeigen** sagt, welches Gerät welche Karte ausführen
-würde. Nur die Karten der gewählten Plattformen laufen; wählen Sie **API** für
-die API-Karten.
+**Testverteilung**, im Menü, führt Karten gleichzeitig auf den Geräten und
+Browsern aus, die Sie wählen. **Nacheinander** führt jede Karte auf jedem
+Gerät aus, ein Gerät nach dem anderen; **Parallel** führt jede Karte auf jedem
+Gerät aus, auf allen zugleich; **Verteilt** teilt die Karten zwischen den
+Geräten auf, sodass jede Karte einmal läuft und der Lauf früher endet.
+**Plan anzeigen** sagt, welches Gerät welche Karte ausführen würde. Nur die
+Karten der gewählten Plattformen laufen; wählen Sie **API** für die
+API-Karten. Die Seite einer Karte tut dasselbe für diese Karte: Der Pfeil
+neben **Ausführen** bietet **Auf mehreren Geräten oder Browsern…**.
 
 Über die Kommandozeile: `sentinel devices`, `sentinel devices start <name>` und
 `sentinel devices stop <name>`.
@@ -879,11 +883,11 @@ Sie installiert die Demo-App, die mit Sentinel kommt, und läuft gegen sie.
 ## Werkzeuge {#tools}
 
 - **Menü**, am Rand jeder Seite, ordnet die Seiten in Gruppen: **Erstellen**
-  für die Karten und was sie verwenden, **Ausführen** für die Geräte und
-  **Ergebnisse** für die Läufe und das Dashboard. **Anleitung**,
-  **Einstellungen** und **System** stehen an seinem Fuß. In einem schmalen
-  Fenster klappt es weg, und die Menü-Schaltfläche in der oberen Leiste öffnet
-  es.
+  für die Karten und was sie verwenden, **Ausführen** für die Geräte und die
+  **Testverteilung** und **Ergebnisse** für die Läufe und das Dashboard.
+  **Anleitung**, **Einstellungen** und **System** stehen an seinem Fuß. In
+  einem schmalen Fenster klappt es weg, und die Menü-Schaltfläche in der
+  oberen Leiste öffnet es.
 - **Testdaten** hat zwei Tabs. **Variablen** hält Werte pro Umgebung, mit
   verschlüsselten Geheimnissen: siehe **Geheimnisse**. **Erfundene Person**
   erfindet eine Person zum Ausfüllen von Formularen: Name, Telefon, Adresse,
