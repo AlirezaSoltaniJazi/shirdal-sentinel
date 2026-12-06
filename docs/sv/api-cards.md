@@ -213,7 +213,7 @@ Ett API-kort har datarader som vilket annat kort som helst: det körs en gång
 för varje rad, med `{{column}}` för radens värde i en adress, ett
 frågevärde, en body eller ett förväntat värde. En rad med en tom cell hoppar
 över steget som använder den. Rader kan skrivas, klistras in eller importeras
-från en CSV-fil. Se [Datarader](../cards.md#data-rows-one-card-many-values).
+från en CSV-fil. Se [Datarader](cards.md#data-rows-one-card-many-values).
 
 ```yaml
 data:

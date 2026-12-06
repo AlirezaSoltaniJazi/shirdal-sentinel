@@ -50,7 +50,7 @@ délai) ou `offline`. Le mode hors ligne fonctionne dans tous les navigateurs ;
 ralentir la connexion ne peut être demandé qu'à Chrome, Edge et Chromium, et
 une exécution dans un autre navigateur le signale et ne démarre pas. Une étape
 peut changer la connexion au milieu d'une fiche (voir
-[Actions sur le navigateur lui-même](../steps.md#actions-on-the-browser-itself)).
+[Actions sur le navigateur lui-même](steps.md#actions-on-the-browser-itself)).
 
 **Fenêtre.** Chaque fiche choisit **Fenêtre visible (headed)**, la valeur par
 défaut, ou **Masqué (headless)** dans ses paramètres (`session: {headless: true}`

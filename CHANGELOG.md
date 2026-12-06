@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   accessibility, the Inspector, localization and setting up a Mac for Android
   and iOS are translated too. So are Android cards, secrets and variables,
   and API cards.
+- **The whole documentation in thirteen languages.** Cards, steps and
+  locators, and devices are translated too, so every page a user reads now has
+  its own version in each language. Only the page for people who work on
+  Sentinel's code stays in English.
 
 ## [1.29.0] - 2026-12-05
 

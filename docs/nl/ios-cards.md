@@ -37,7 +37,7 @@ stap voor stap installeren:
 [Een Mac klaarmaken voor Android en iOS](setup-mac.md).
 
 Een run gebruikt de draaiende simulator, of start de simulator die hij noemt
-(zie [Apparaten](../devices.md)), zonder venster. De eerste run op een
+(zie [Apparaten](devices.md)), zonder venster. De eerste run op een
 simulator duurt een paar minuten: Appium bouwt de hulp-app die hem aanstuurt.
 Latere runs starten in seconden.
 
@@ -81,11 +81,11 @@ buildscript staan in `demo_app/ios/`.
 ## Wat iOS-kaarten nog niet doen
 
 - Een echte iPhone kan gekozen worden en een run ondertekent voor je
-  Apple-team (zie [Echte apparaten](../devices.md#real-devices)), maar er was
+  Apple-team (zie [Echte apparaten](devices.md#real-devices)), maar er was
   geen echte iPhone bij de hand om het te proberen: iOS-kaarten zijn op
   simulators gebouwd en getest.
 - Een simulator wordt alleen door een run gestart als de run hem noemt: zie
-  [Apparaten](../devices.md).
+  [Apparaten](devices.md).
 - Een keuzewiel wordt niet gedraaid door `select`.
 - Net als op Android: geen toegankelijkheidsscans, lokalisatiecontroles,
   extractiestappen of vrije kaarten.

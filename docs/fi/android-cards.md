@@ -151,4 +151,4 @@ uv run pytest cards -m "not android and not ios"
 - Sovelluksen verkkonäkymän sisältö näkyy vain niin pitkälle kuin Android sen
   kuvaa.
 - Ajo käynnistää emulaattorin vain, kun ajo nimeää sen: katso
-  [Laitteet](../devices.md).
+  [Laitteet](devices.md).

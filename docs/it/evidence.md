@@ -75,11 +75,11 @@ device_log = false     # on unless set
 - Una scheda verificata in più lingue apre un browser per ciascuna: conserva
   un file di ogni tipo per lingua, come `browser-de-DE.har`.
 - Il log di rete di un dispositivo Android e il log di un'app sono descritti
-  in [Dispositivi](../devices.md).
+  in [Dispositivi](devices.md).
 - Un'esecuzione iOS non conserva un log di rete. Un simulatore usa la rete del
   Mac stesso, quindi leggerla vorrebbe dire impostare il proxy del Mac, e
   Sentinel lascia stare le impostazioni del Mac. La pagina
-  [Log di rete](../devices.md#network-log) spiega come leggere un simulatore a
+  [Log di rete](devices.md#network-log) spiega come leggere un simulatore a
   mano.
 
 **Scegliere per un'esecuzione.** **Conserva** accanto ai pulsanti di

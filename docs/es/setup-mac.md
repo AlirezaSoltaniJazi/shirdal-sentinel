@@ -92,7 +92,7 @@ sitio.
    Dispositivos. La primera ejecución en un simulador tarda unos minutos,
    mientras Appium construye la app auxiliar que lo maneja. Un iPhone real
    necesita también su equipo de desarrolladores de Apple: vea
-   [Dispositivos reales](../devices.md#real-devices).
+   [Dispositivos reales](devices.md#real-devices).
 
 ### Para los registros
 

@@ -74,11 +74,11 @@ device_log = false     # on unless set
   säilyttää kieltä kohden yhden tiedoston kutakin lajia, kuten
   `browser-de-DE.har`.
 - Android-laitteen verkkoloki ja sovelluksen loki kuvataan sivulla
-  [Laitteet](../devices.md).
+  [Laitteet](devices.md).
 - iOS-ajo ei säilytä verkkolokia. Simulaattori käyttää Macin omaa verkkoa,
   joten sen lukeminen tarkoittaisi Macin välityspalvelimen asettamista, ja
   Sentinel jättää Macin asetukset rauhaan. Sivu
-  [Verkkoloki](../devices.md#network-log) kertoo, miten simulaattoria luetaan
+  [Verkkoloki](devices.md#network-log) kertoo, miten simulaattoria luetaan
   käsin.
 
 **Valinta yhdelle ajolle.** **Säilytä** kortin ajopainikkeiden vieressä kertoo,

@@ -87,7 +87,7 @@ Aplikace pro iOS se testují jen na Macu: Xcode nikde jinde neběží.
 4. **Zařízení.** Běhové prostředí přináší simulátory: spusťte jeden na stránce
    Zařízení. První běh na simulátoru trvá několik minut, zatímco Appium sestaví
    pomocnou aplikaci, která ho ovládá. Skutečný iPhone potřebuje také váš
-   vývojářský tým Apple: viz [Skutečná zařízení](../devices.md#real-devices).
+   vývojářský tým Apple: viz [Skutečná zařízení](devices.md#real-devices).
 
 ### Pro záznamy
 

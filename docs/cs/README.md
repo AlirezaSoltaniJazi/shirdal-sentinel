@@ -4,15 +4,15 @@ Každá část Sentinelu má vlastní stránku. Stránky, které ještě nejsou 
 
 | Stránka |
 |---|
-| [Karty](../cards.md) (anglicky) |
-| [Kroky, lokátory a kontroly](../steps.md) (anglicky) |
+| [Karty](cards.md) |
+| [Kroky, lokátory a kontroly](steps.md) |
 | [Inspector](inspector.md) |
 | [Uložené prvky](saved-elements.md) |
 | [Nahrávání postupu](recording.md) |
 | [Karty API](api-cards.md) |
 | [Karty Android](android-cards.md) |
 | [Karty iOS](ios-cards.md) |
-| [Zařízení](../devices.md) (anglicky) |
+| [Zařízení](devices.md) |
 | [Příprava Macu pro Android a iOS](setup-mac.md) |
 | [Tajemství, proměnné a testovací data](secrets-and-variables.md) |
 | [Přístupnost](accessibility.md) |

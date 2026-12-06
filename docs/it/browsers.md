@@ -47,7 +47,7 @@ ms di ritardo) o `offline`. Offline funziona in ogni browser; rallentare la
 connessione si può chiedere solo a Chrome, Edge e Chromium, e un'esecuzione in
 un altro browser lo dice e non parte. Un passo può cambiare la connessione a
 metà di una scheda (vedi
-[Azioni sul browser stesso](../steps.md#actions-on-the-browser-itself)).
+[Azioni sul browser stesso](steps.md#actions-on-the-browser-itself)).
 
 **Finestra.** Ogni scheda sceglie **Finestra visibile (headed)**, il
 predefinito, o **Nascosto (headless)** nelle sue impostazioni

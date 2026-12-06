@@ -147,4 +147,4 @@ uv run pytest cards -m "not android and not ios"
 - Det som er inne i en web view i en app, ses bare så langt Android beskriver
   det.
 - En emulator startes av en kjøring bare når kjøringen nevner den: se
-  [Enheter](../devices.md).
+  [Enheter](devices.md).

@@ -90,7 +90,7 @@ Le app iOS si testano solo su un Mac: Xcode non gira da nessun'altra parte.
    pagina Dispositivi. La prima esecuzione su un simulatore richiede qualche
    minuto, mentre Appium costruisce l'app di supporto che lo guida. Un iPhone
    reale ha bisogno anche del vostro team di sviluppatori Apple: vedi
-   [Dispositivi reali](../devices.md#real-devices).
+   [Dispositivi reali](devices.md#real-devices).
 
 ### Per i log
 

@@ -4,15 +4,15 @@
 
 | صفحه |
 |---|
-| [کارت‌ها](../cards.md) (انگلیسی) |
-| [مراحل، مکان‌یاب‌ها و بررسی‌ها](../steps.md) (انگلیسی) |
+| [کارت‌ها](cards.md) |
+| [مراحل، مکان‌یاب‌ها و بررسی‌ها](steps.md) |
 | [Inspector](inspector.md) |
 | [عنصرهای ذخیره‌شده](saved-elements.md) |
 | [ضبط یک روند](recording.md) |
 | [کارت‌های API](api-cards.md) |
 | [کارت‌های Android](android-cards.md) |
 | [کارت‌های iOS](ios-cards.md) |
-| [دستگاه‌ها](../devices.md) (انگلیسی) |
+| [دستگاه‌ها](devices.md) |
 | [آماده‌کردن مک برای Android و iOS](setup-mac.md) |
 | [رازها، متغیرها و دادهٔ آزمون](secrets-and-variables.md) |
 | [دسترس‌پذیری](accessibility.md) |

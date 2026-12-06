@@ -48,7 +48,7 @@ predeterminada), `medium` (1,6 Mbit/s, 150 ms de retardo), `weak` (500 kbit/s,
 ralentizar la conexión solo se le puede pedir a Chrome, Edge y Chromium, y una
 ejecución en otro navegador lo dice y no arranca. Un paso puede cambiar la
 conexión en mitad de una tarjeta (consulta
-[Acciones sobre el propio navegador](../steps.md#actions-on-the-browser-itself)).
+[Acciones sobre el propio navegador](steps.md#actions-on-the-browser-itself)).
 
 **Ventana.** Cada tarjeta elige **Ventana visible (headed)**, la
 predeterminada, u **Oculto (headless)** en sus ajustes

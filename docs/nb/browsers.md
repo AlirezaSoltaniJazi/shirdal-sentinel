@@ -45,7 +45,7 @@ den er, for prosjektet eller for ett kort
 forsinkelse) eller `offline`. Frakoblet virker i alle nettlesere; å bremse
 tilkoblingen kan bare Chrome, Edge og Chromium be om, og en kjøring i en annen
 nettleser sier fra og starter ikke. Et trinn kan endre tilkoblingen midt i et
-kort (se [Handlinger på selve nettleseren](../steps.md#actions-on-the-browser-itself)).
+kort (se [Handlinger på selve nettleseren](steps.md#actions-on-the-browser-itself)).
 
 **Vindu.** Hvert kort velger **Synlig vindu (headed)**, standard, eller
 **Skjult (headless)** i kortinnstillingene (`session: {headless: true}` i

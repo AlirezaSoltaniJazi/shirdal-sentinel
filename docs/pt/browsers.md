@@ -45,7 +45,7 @@ para o projeto ou para um cartão (`session: {user_agent: "MyBot/1.0"}`).
 ou `offline`. Offline funciona em todos os navegadores; deixar a conexão lenta
 só pode ser pedido ao Chrome, ao Edge e ao Chromium, e uma execução em outro
 navegador avisa e não começa. Um passo pode mudar a conexão no meio de um
-cartão (veja [Ações no próprio navegador](../steps.md#actions-on-the-browser-itself)).
+cartão (veja [Ações no próprio navegador](steps.md#actions-on-the-browser-itself)).
 
 **Janela.** Cada cartão escolhe **Janela visível (headed)**, o padrão, ou
 **Oculto (headless)** nas configurações do cartão (`session: {headless: true}`

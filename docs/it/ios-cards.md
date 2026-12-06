@@ -35,7 +35,7 @@ Installarli passo per passo:
 [Preparare un Mac per Android e iOS](setup-mac.md).
 
 Un'esecuzione usa il simulatore in funzione, o avvia quello che nomina (vedi
-[Dispositivi](../devices.md)), senza la sua finestra. La prima esecuzione su un
+[Dispositivi](devices.md)), senza la sua finestra. La prima esecuzione su un
 simulatore richiede qualche minuto: Appium costruisce l'app di supporto che lo
 pilota. Le esecuzioni successive partono in pochi secondi.
 
@@ -79,11 +79,11 @@ script di build sono in `demo_app/ios/`.
 ## Cosa le schede iOS non fanno ancora
 
 - Si può scegliere un iPhone vero e un'esecuzione firma per il tuo team Apple
-  (vedi [Dispositivi reali](../devices.md#real-devices)), ma non c'era un iPhone
+  (vedi [Dispositivi reali](devices.md#real-devices)), ma non c'era un iPhone
   vero a portata di mano per provarlo: le schede iOS sono state costruite e
   testate su simulatori.
 - Un simulatore viene avviato da un'esecuzione solo quando l'esecuzione lo
-  nomina: vedi [Dispositivi](../devices.md).
+  nomina: vedi [Dispositivi](devices.md).
 - Una rotella di selezione non viene girata da `select`.
 - Come su Android: niente scansioni di accessibilità, controlli di
   localizzazione, passi di estrazione, schede libere.

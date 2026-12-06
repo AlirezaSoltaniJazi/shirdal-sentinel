@@ -37,7 +37,7 @@ asentaminen vaihe vaiheelta:
 [Macin valmistelu Androidia ja iOS:ää varten](setup-mac.md).
 
 Ajo käyttää käynnissä olevaa simulaattoria tai käynnistää nimeämänsä (katso
-[Laitteet](../devices.md)), ilman sen ikkunaa. Ensimmäinen ajo simulaattorissa
+[Laitteet](devices.md)), ilman sen ikkunaa. Ensimmäinen ajo simulaattorissa
 kestää muutaman minuutin: Appium rakentaa sitä ohjaavan apusovelluksen.
 Myöhemmät ajot käynnistyvät sekunneissa.
 
@@ -82,11 +82,11 @@ Android-esimerkki. Sen lähdekoodi ja käännösskripti ovat kansiossa
 ## Mitä iOS-kortit eivät vielä tee
 
 - Oikean iPhonen voi valita, ja ajo allekirjoittaa Apple-tiimillesi (katso
-  [Oikeat laitteet](../devices.md#real-devices)), mutta oikeaa iPhonea ei ollut
+  [Oikeat laitteet](devices.md#real-devices)), mutta oikeaa iPhonea ei ollut
   käsillä sen kokeilemiseksi: iOS-kortit rakennettiin ja testattiin
   simulaattoreilla.
 - Ajo käynnistää simulaattorin vain, kun ajo nimeää sen: katso
-  [Laitteet](../devices.md).
+  [Laitteet](devices.md).
 - `select` ei pyöritä valintarullaa.
 - Kuten Androidilla: ei saavutettavuusskannauksia, lokalisointitarkistuksia,
   Poimi-vaiheita eikä vapaita kortteja.

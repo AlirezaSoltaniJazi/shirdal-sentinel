@@ -149,4 +149,4 @@ uv run pytest cards -m "not android and not ios"
 - Det som finns i en webbvy i en app syns bara så långt som Android beskriver
   det.
 - En emulator startas av en körning bara när körningen anger den: se
-  [Enheter](../devices.md).
+  [Enheter](devices.md).

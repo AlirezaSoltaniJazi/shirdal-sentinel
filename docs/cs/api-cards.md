@@ -212,7 +212,7 @@ Karta API má řádky dat jako každá jiná karta: běží jednou pro každý �
 přičemž `{{column}}` zastupuje hodnotu řádku v adrese, hodnotě dotazu, těle
 nebo očekávané hodnotě. Řádek s prázdnou buňkou vynechá krok, který ji
 používá. Řádky lze napsat, vložit nebo importovat ze souboru CSV. Viz
-[Řádky dat](../cards.md#data-rows-one-card-many-values).
+[Řádky dat](cards.md#data-rows-one-card-many-values).
 
 ```yaml
 data:

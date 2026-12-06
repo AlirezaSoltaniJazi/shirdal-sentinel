@@ -36,7 +36,7 @@ Instalarlos paso a paso:
 [Preparar un Mac para Android e iOS](setup-mac.md).
 
 Una ejecución usa el simulador que está en marcha, o arranca el que indica
-(consulta [Dispositivos](../devices.md)), sin su ventana. La primera ejecución
+(consulta [Dispositivos](devices.md)), sin su ventana. La primera ejecución
 en un simulador tarda unos minutos: Appium construye la app auxiliar que lo
 controla. Las ejecuciones siguientes arrancan en segundos.
 
@@ -81,11 +81,11 @@ ejemplo Android. Su código fuente y su script de compilación están en
 ## Lo que las tarjetas iOS aún no hacen
 
 - Se puede elegir un iPhone real y una ejecución firma para tu equipo de Apple
-  (consulta [Dispositivos reales](../devices.md#real-devices)), pero no había
+  (consulta [Dispositivos reales](devices.md#real-devices)), pero no había
   ningún iPhone real a mano para probarlo: las tarjetas iOS se construyeron y
   probaron en simuladores.
 - Una ejecución solo arranca un simulador cuando la ejecución lo indica:
-  consulta [Dispositivos](../devices.md).
+  consulta [Dispositivos](devices.md).
 - `select` no gira una rueda de selección.
 - Como en Android: no hay análisis de accesibilidad, comprobaciones de
   localización, pasos Extraer ni tarjetas libres.

@@ -88,7 +88,7 @@ iOS-apper testes bare på en Mac: Xcode kjører ingen andre steder.
 4. **En enhet.** Runtimen har med simulatorer: start en på siden Enheter.
    Første kjøring på en simulator tar noen minutter, mens Appium bygger
    hjelpeappen som styrer den. En ekte iPhone trenger også Apple-utviklerteamet
-   ditt: se [Ekte enheter](../devices.md#real-devices).
+   ditt: se [Ekte enheter](devices.md#real-devices).
 
 ### For loggene
 

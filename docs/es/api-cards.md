@@ -218,7 +218,7 @@ ejecuta una vez por cada fila, con `{{column}}` en lugar del valor de la fila
 en una dirección, un valor de consulta, un cuerpo o un valor esperado. Una
 fila con una celda vacía se salta el paso que la usa. Las filas se pueden
 escribir, pegar o importar de un archivo CSV. Vea
-[Filas de datos](../cards.md#data-rows-one-card-many-values).
+[Filas de datos](cards.md#data-rows-one-card-many-values).
 
 ```yaml
 data:

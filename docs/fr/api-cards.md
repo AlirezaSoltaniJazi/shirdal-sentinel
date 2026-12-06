@@ -219,7 +219,7 @@ elle s'exécute une fois pour chaque ligne, avec `{{column}}` pour la valeur de
 la ligne dans une adresse, une valeur de requête, un corps ou une valeur
 attendue. Une ligne avec une cellule vide saute l'étape qui l'utilise. Les
 lignes peuvent être saisies, collées ou importées d'un fichier CSV. Voir
-[Lignes de données](../cards.md#data-rows-one-card-many-values).
+[Lignes de données](cards.md#data-rows-one-card-many-values).
 
 ```yaml
 data:

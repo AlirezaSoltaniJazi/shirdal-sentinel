@@ -47,7 +47,7 @@ olevansa, projektille tai yhdelle kortille
 Offline toimii kaikissa selaimissa; yhteyden hidastamista voi pyytää vain
 Chromelta, Edgeltä ja Chromiumilta, ja ajo toisessa selaimessa kertoo sen eikä
 käynnisty. Vaihe voi muuttaa yhteyttä kesken kortin (katso
-[Toiminnot itse selaimelle](../steps.md#actions-on-the-browser-itself)).
+[Toiminnot itse selaimelle](steps.md#actions-on-the-browser-itself)).
 
 **Ikkuna.** Jokainen kortti valitsee kortin asetuksissa **Näkyvä ikkuna
 (headed)**, oletuksen, tai **Piilotettu (headless)**

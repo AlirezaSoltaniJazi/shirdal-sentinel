@@ -34,7 +34,7 @@ steps:
 instalace krok za krokem: [Příprava Macu pro Android a iOS](setup-mac.md).
 
 Běh použije běžící simulátor, nebo spustí ten, který jmenuje (viz
-[Zařízení](../devices.md)), bez jeho okna. První běh na simulátoru trvá několik
+[Zařízení](devices.md)), bez jeho okna. První běh na simulátoru trvá několik
 minut: Appium sestavuje pomocnou aplikaci, která ho ovládá. Další běhy startují
 během sekund.
 
@@ -78,11 +78,11 @@ skript jsou v `demo_app/ios/`.
 ## Co karty iOS zatím nedělají
 
 - Skutečný iPhone lze vybrat a běh podepisuje pro váš tým Apple (viz
-  [Skutečná zařízení](../devices.md#real-devices)), ale žádný skutečný iPhone
+  [Skutečná zařízení](devices.md#real-devices)), ale žádný skutečný iPhone
   nebyl po ruce, aby se to vyzkoušelo: karty iOS byly sestaveny a otestovány na
   simulátorech.
 - Simulátor běh spustí jen tehdy, když ho běh jmenuje: viz
-  [Zařízení](../devices.md).
+  [Zařízení](devices.md).
 - Výběrové kolečko se pomocí `select` neotočí.
 - Jako na Androidu: žádné kontroly přístupnosti, kontroly lokalizace, kroky
   Vytáhnout ani volné karty.

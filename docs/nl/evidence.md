@@ -74,11 +74,11 @@ device_log = false     # on unless set
   een browser: ze bewaart per taal een bestand van elke soort, zoals
   `browser-de-DE.har`.
 - Het netwerklog van een Android-apparaat en het log van een app staan
-  beschreven in [Apparaten](../devices.md).
+  beschreven in [Apparaten](devices.md).
 - Een iOS-run bewaart geen netwerklog. Een simulator gebruikt het netwerk van
   de Mac zelf, dus het lezen ervan zou betekenen dat de proxy van de Mac wordt
   ingesteld, en Sentinel laat de instellingen van de Mac met rust. De pagina
-  [Netwerklog](../devices.md#network-log) legt uit hoe je een simulator met de
+  [Netwerklog](devices.md#network-log) legt uit hoe je een simulator met de
   hand leest.
 
 **Kiezen voor één run.** **Bewaren** naast de knoppen om een kaart te draaien

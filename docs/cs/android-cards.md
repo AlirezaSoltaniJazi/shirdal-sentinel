@@ -146,4 +146,4 @@ uv run pytest cards -m "not android and not ios"
 - Co je ve webovém pohledu aplikace, je vidět jen do té míry, do jaké to
   Android popisuje.
 - Emulátor spustí běh jen tehdy, když ho běh uvádí: viz
-  [Zařízení](../devices.md).
+  [Zařízení](devices.md).

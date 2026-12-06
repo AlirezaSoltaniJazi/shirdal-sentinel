@@ -34,7 +34,7 @@ steps:
 dem trinn for trinn: [Gjør en Mac klar for Android og iOS](setup-mac.md).
 
 En kjøring bruker simulatoren som kjører, eller starter den den nevner (se
-[Enheter](../devices.md)), uten vinduet. Den første kjøringen på en simulator
+[Enheter](devices.md)), uten vinduet. Den første kjøringen på en simulator
 tar noen minutter: Appium bygger hjelpeappen som styrer den. Senere kjøringer
 starter på sekunder.
 
@@ -78,10 +78,10 @@ ligger i `demo_app/ios/`.
 ## Det iOS-kort ikke gjør ennå
 
 - En ekte iPhone kan velges, og en kjøring signerer for Apple-teamet ditt (se
-  [Ekte enheter](../devices.md#real-devices)), men ingen ekte iPhone var for
+  [Ekte enheter](devices.md#real-devices)), men ingen ekte iPhone var for
   hånden til å prøve det: iOS-kort ble bygget og testet på simulatorer.
 - En simulator startes av en kjøring bare når kjøringen nevner den: se
-  [Enheter](../devices.md).
+  [Enheter](devices.md).
 - Et velgerhjul dreies ikke av `select`.
 - Som på Android: ingen tilgjengelighetsskanninger, lokaliseringssjekker, Hent
   ut-trinn eller frie kort.

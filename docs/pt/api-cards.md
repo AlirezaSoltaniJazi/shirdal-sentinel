@@ -216,7 +216,7 @@ para cada linha, com `{{column}}` no lugar do valor da linha num endereço, num
 valor de consulta, num corpo ou num valor esperado. Uma linha com uma célula
 vazia deixa de fora o passo que a usa. As linhas podem ser digitadas, coladas
 ou importadas de um arquivo CSV. Veja
-[Linhas de dados](../cards.md#data-rows-one-card-many-values).
+[Linhas de dados](cards.md#data-rows-one-card-many-values).
 
 ```yaml
 data:
