@@ -716,6 +716,31 @@ corregidos esperan tu aprobación en la página Localizadores.
 - Los archivos guardados por los pasos Extraer están enlazados desde el paso que
   los guardó.
 
+## Capturas de pantalla {#screen-captures}
+
+**Capturas**, bajo **Resultados** en el menú, hace capturas de pantalla y
+grabaciones de la pantalla y las guarda en una biblioteca.
+
+- **Pantalla** captura la pantalla entera, una ventana o una pestaña: el
+  navegador pregunta cuál. Funciona cuando Sentinel está abierto en
+  `http://127.0.0.1` o `http://localhost`. **Grabar también el sonido** añade
+  el sonido de la pestaña o del ordenador.
+- **Página web** abre una dirección en una ventana de navegador propia, el
+  navegador en el que se ejecuta una tarjeta. Usa la página allí y luego haz
+  una captura de pantalla o grábala.
+- **Android** y **Simulador de iOS** capturan un dispositivo en marcha:
+  inícialo primero en la página Dispositivos. La pantalla de un iPhone real
+  aún no se captura.
+- Una captura se llama `image` o `video`, la hora al segundo y después el
+  dispositivo y su sistema, el navegador y su versión, o el sistema del
+  ordenador para la pantalla:
+  `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.
+- **Biblioteca** muestra cada captura, la más reciente primero, para abrirla,
+  descargarla o eliminarla.
+- **Configuración › Capturas de pantalla** elige la carpeta,
+  `.sentinel/captures` al principio, y los formatos: PNG, JPEG o WebP para las
+  imágenes, y MP4, WebM o GIF para los vídeos.
+
 ## Navegadores, dispositivos y sesiones {#browsers-devices-and-sessions}
 
 **Navegador.** Chrome, Edge, Firefox, Chromium y el motor de Safari (WebKit). El
@@ -866,9 +891,10 @@ instala la app de demostración que viene con Sentinel y se ejecuta contra ella.
 - **Menú**, al costado de cada página, agrupa las páginas: **Crear** para las
   tarjetas y lo que usan, **Ejecutar** para los dispositivos y la
   **Distribución de pruebas**, **Comprobaciones** para la accesibilidad y la
-  localización de una página y **Resultados** para las ejecuciones y el panel.
-  **Guía**, **Configuración** y **Sistema** están al pie. En una ventana
-  estrecha se pliega, y el botón del menú en la barra superior lo abre.
+  localización de una página y **Resultados** para las ejecuciones, el panel y
+  las capturas. **Guía**, **Configuración** y **Sistema** están al pie. En una
+  ventana estrecha se pliega, y el botón del menú en la barra superior lo
+  abre.
 - **Datos de prueba** tiene dos pestañas. **Variables** guarda valores por
   entorno, con los secretos cifrados: consulta **Secretos**. **Persona
   inventada** inventa una persona para rellenar formularios: nombre, teléfono,

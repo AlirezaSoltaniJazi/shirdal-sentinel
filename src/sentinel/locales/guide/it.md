@@ -712,6 +712,30 @@ corretti attendono la tua approvazione nella pagina Localizzatori.
   passi che falliscono di più e le regole di accessibilità violate di più.
 - I file salvati dai passi Estrai sono collegati dal passo che li ha salvati.
 
+## Catture dello schermo {#screen-captures}
+
+**Catture**, sotto **Risultati** nel menu, fa screenshot e registrazioni dello
+schermo e li conserva in una libreria.
+
+- **Schermo** cattura lo schermo intero, una finestra o una scheda: il browser
+  chiede quale. Funziona quando Sentinel è aperto su `http://127.0.0.1` o
+  `http://localhost`. **Registra anche l'audio** aggiunge l'audio della scheda
+  o del computer.
+- **Pagina web** apre un indirizzo in una finestra del browser tutta sua, il
+  browser in cui gira una scheda. Usa la pagina lì, poi fai uno screenshot o
+  registrala.
+- **Android** e **Simulatore iOS** catturano un dispositivo acceso: avvialo
+  prima nella pagina Dispositivi. Lo schermo di un vero iPhone non viene
+  ancora catturato.
+- Una cattura si chiama `image` o `video`, l'ora al secondo e poi il
+  dispositivo e il suo sistema, il browser e la sua versione, o il sistema del
+  computer per lo schermo: `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.
+- **Libreria** mostra ogni cattura, la più recente per prima, da aprire,
+  scaricare o eliminare.
+- **Impostazioni › Catture dello schermo** sceglie la cartella,
+  `.sentinel/captures` all'inizio, e i formati: PNG, JPEG o WebP per le
+  immagini, e MP4, WebM o GIF per i video.
+
 ## Browser, dispositivi e sessioni {#browsers-devices-and-sessions}
 
 **Browser.** Chrome, Edge, Firefox, Chromium e il motore di Safari (WebKit). Il
@@ -861,10 +885,10 @@ installa l'app demo fornita con Sentinel e la esegue.
 - **Menu**, a lato di ogni pagina, raccoglie le pagine in gruppi: **Crea** per
   le schede e ciò che usano, **Esegui** per i dispositivi e la
   **Distribuzione dei test**, **Controlli** per l'accessibilità e la
-  localizzazione di una pagina e **Risultati** per le esecuzioni e la
-  dashboard. **Guida**, **Impostazioni** e **Sistema** stanno in fondo. In una
-  finestra stretta si ripiega, e il pulsante del menu nella barra in alto lo
-  apre.
+  localizzazione di una pagina e **Risultati** per le esecuzioni, la dashboard
+  e le catture. **Guida**, **Impostazioni** e **Sistema** stanno in fondo. In
+  una finestra stretta si ripiega, e il pulsante del menu nella barra in alto
+  lo apre.
 - **Dati di test** ha due schede. **Variabili** conserva i valori per ambiente,
   con i segreti cifrati: vedi **Segreti**. **Persona inventata** inventa una
   persona per compilare moduli: nome, telefono, indirizzo, codice postale,

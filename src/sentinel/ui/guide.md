@@ -664,6 +664,28 @@ passes and the corrected locators wait for your approval on the Locators page.
   and the accessibility rules that are broken most.
 - Files saved by Extract steps are linked from the step that saved them.
 
+## Screen captures
+
+**Captures**, under **Results** in the menu, takes screenshots and screen
+recordings and keeps them in a library.
+
+- **Screen** captures the whole screen, a window or a tab: the browser asks
+  which. It works when Sentinel is open at `http://127.0.0.1` or
+  `http://localhost`. **Record the sound too** adds the sound of the tab or of
+  the computer.
+- **Web page** opens an address in a browser window of its own, the browser a
+  card runs in. Use the page there, then take a screenshot or record it.
+- **Android** and **iOS simulator** capture a running device: start it on the
+  Devices page first. The screen of a real iPhone is not captured yet.
+- A capture is named `image` or `video`, the time to the second, then the
+  device and its system, the browser and its version, or the computer's
+  system for the screen: `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.
+- **Library** shows every capture, the newest first, to open, download or
+  delete.
+- **Settings › Screen captures** chooses the folder, `.sentinel/captures` at
+  first, and the formats: PNG, JPEG or WebP for pictures, and MP4, WebM or GIF
+  for videos.
+
 ## Browsers, devices and sessions
 
 **Browser.** Chrome, Edge, Firefox, Chromium and Safari's engine (WebKit). The
@@ -810,9 +832,9 @@ demo app that comes with Sentinel and runs against it.
 - **Menu**, down the side of every page, holds the pages in groups: **Build**
   for the cards and what they use, **Run** for the devices and
   **Test distribution**, **Checks** for one page's accessibility and
-  localization, and **Results** for the runs and the dashboard. **Guide**,
-  **Settings** and **System** stand at its foot. In a narrow window it folds
-  away, and the menu button in the top bar opens it.
+  localization, and **Results** for the runs, the dashboard and the captures.
+  **Guide**, **Settings** and **System** stand at its foot. In a narrow window
+  it folds away, and the menu button in the top bar opens it.
 - **Test data** has two tabs. **Variables** keeps values per environment,
   with secrets encrypted: see **Secrets**. **Made-up person** makes up a
   person for filling in forms: name, phone, address, postal code, e-mail, date

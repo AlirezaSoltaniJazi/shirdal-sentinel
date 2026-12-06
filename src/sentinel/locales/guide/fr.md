@@ -736,6 +736,31 @@ corrigés attendent votre approbation sur la page Localisateurs.
 - Les fichiers enregistrés par les étapes Extraire sont liés depuis l'étape qui
   les a enregistrés.
 
+## Captures d'écran {#screen-captures}
+
+**Captures**, sous **Résultats** dans le menu, prend des captures d'écran et
+des enregistrements de l'écran et les garde dans une bibliothèque.
+
+- **Écran** capture l'écran entier, une fenêtre ou un onglet : le navigateur
+  demande lequel. Cela marche quand Sentinel est ouvert à `http://127.0.0.1`
+  ou `http://localhost`. **Enregistrer aussi le son** ajoute le son de
+  l'onglet ou de l'ordinateur.
+- **Page web** ouvre une adresse dans une fenêtre de navigateur à part, celui
+  dans lequel une fiche s'exécute. Utilisez la page là-bas, puis prenez une
+  capture d'écran ou enregistrez-la.
+- **Android** et **Simulateur iOS** capturent un appareil en marche :
+  démarrez-le d'abord sur la page Appareils. L'écran d'un vrai iPhone n'est
+  pas encore capturé.
+- Une capture s'appelle `image` ou `video`, puis l'heure à la seconde, puis
+  l'appareil et son système, le navigateur et sa version, ou le système de
+  l'ordinateur pour l'écran :
+  `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.
+- **Bibliothèque** montre chaque capture, la plus récente en premier, à
+  ouvrir, télécharger ou supprimer.
+- **Paramètres › Captures d'écran** choisit le dossier, `.sentinel/captures`
+  au départ, et les formats : PNG, JPEG ou WebP pour les images, et MP4, WebM
+  ou GIF pour les vidéos.
+
 ## Navigateurs, appareils et sessions {#browsers-devices-and-sessions}
 
 **Navigateur.** Chrome, Edge, Firefox, Chromium et le moteur de Safari (WebKit).
@@ -888,10 +913,10 @@ installe l'app de démonstration fournie avec Sentinel et s'exécute dessus.
 - **Menu**, sur le côté de chaque page, range les pages en groupes : **Créer**
   pour les fiches et ce qu'elles utilisent, **Exécuter** pour les appareils et
   la **Répartition des tests**, **Vérifications** pour l'accessibilité et la
-  localisation d'une page, et **Résultats** pour les exécutions et le tableau
-  de bord. **Guide**, **Paramètres** et **Système** se trouvent en bas. Dans
-  une fenêtre étroite, il se replie, et le bouton du menu dans la barre du
-  haut l'ouvre.
+  localisation d'une page, et **Résultats** pour les exécutions, le tableau de
+  bord et les captures. **Guide**, **Paramètres** et **Système** se trouvent
+  en bas. Dans une fenêtre étroite, il se replie, et le bouton du menu dans la
+  barre du haut l'ouvre.
 - **Données de test** a deux onglets. **Variables** garde des valeurs par
   environnement, avec les secrets chiffrés : voir **Secrets**. **Personne
   inventée** invente une personne pour remplir des formulaires : nom, téléphone,

@@ -14,8 +14,11 @@ from sentinel.config import (
     DEFAULT_DEVICE,
     DEFAULT_ENVIRONMENTS,
     DEFAULT_NETWORK,
+    DEFAULT_CAPTURES_FOLDER,
     DEVICES,
+    IMAGE_FORMATS,
     NETWORKS,
+    VIDEO_FORMATS,
     SCREENSHOT_MODES,
     Settings,
     clean_environments,
@@ -278,6 +281,58 @@ def _evidence_card(settings: Settings) -> Reader:
     }
 
 
+def _captures_card(settings: Settings) -> Reader:
+    own = settings.screen_captures
+    with ui.card().classes("w-full p-5 gap-4"):
+        _section(
+            t("Screen captures"),
+            t("How the screenshots and recordings of the Captures page are saved."),
+        )
+        folder = (
+            ui.input(t("Folder"), value=own.folder, placeholder=DEFAULT_CAPTURES_FOLDER)
+            .props("outlined dense")
+            .classes("w-full")
+        )
+        folder.props["hint"] = t(
+            "Inside the project, such as .sentinel/captures, or a full path."
+        )
+        with ui.row().classes("w-full items-start gap-4"):
+            image_format = (
+                ui.select(
+                    _translated(IMAGE_FORMATS),
+                    value=own.image_format,
+                    label=t("Pictures"),
+                )
+                .props("outlined dense")
+                .classes("grow")
+            )
+            quality = _number(t("Quality of JPEG and WebP"), own.image_quality, "%")
+            quality.props("min=1 max=100").style("width: 200px")
+        with ui.row().classes("w-full items-start gap-4"):
+            video_format = (
+                ui.select(
+                    _translated(VIDEO_FORMATS),
+                    value=own.video_format,
+                    label=t("Videos"),
+                )
+                .props("outlined dense")
+                .classes("grow")
+            )
+            ui.element("div").style("width: 200px")  # lines it up with Pictures
+
+    def read() -> dict[str, Any] | None:
+        if not _whole(quality):
+            return None
+        return {
+            "folder": (folder.value or "").strip() or DEFAULT_CAPTURES_FOLDER,
+            "image_format": image_format.value,
+            "image_quality": int(quality.value),
+            "video_format": video_format.value,
+        }
+
+    return read
+
+
 def _claude_card(settings: Settings) -> Reader:
     with ui.card().classes("w-full p-5 gap-4"):
         _section(t("Claude"), t("Used only when a step is compiled or repaired."))
@@ -431,6 +486,7 @@ def page_settings() -> None:
         browser = _browser_card(settings)
         device = _device_card(settings)
         capture = _evidence_card(settings)
+        captures = _captures_card(settings)
         claude = _claude_card(settings)
         mobile = _mobile_card(settings)
         environments = _environments_card(settings)
@@ -443,6 +499,7 @@ def page_settings() -> None:
                 claude(),
                 environments(),
                 mobile(),
+                captures(),
             )
             if any(part is None for part in parts):
                 ui.notify(t("Fill in every field first"), type="warning")
@@ -453,6 +510,7 @@ def page_settings() -> None:
                 "claude": parts[3] or {},
                 "variables": parts[4] or {},
                 "mobile": parts[5] or {},
+                "screen_captures": parts[6] or {},
             }
             result = save_settings(settings.root, values)
             if not result.success:

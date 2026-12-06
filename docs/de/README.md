@@ -19,6 +19,7 @@ Jeder Teil von Sentinel hat eine eigene Seite. Seiten, die noch nicht übersetzt
 | [Lokalisierung](localization.md) |
 | [Browser, Fenster und Sitzungen](browsers.md) |
 | [Nachweise: Screenshots, Video und Logs](evidence.md) |
+| [Bildschirmaufnahmen](captures.md) |
 | [Die Karten in CI ausführen](ci.md) |
 | [Einstellungen, Kosten und Grenzen](settings.md) |
 | [An Sentinel arbeiten](../development.md) (Englisch) |

@@ -683,6 +683,29 @@ på sidan Lokatorer.
   som misslyckas oftast och tillgänglighetsreglerna som bryts oftast.
 - Filer som sparats av Extrahera-steg länkas från steget som sparade dem.
 
+## Skärmklipp {#screen-captures}
+
+**Skärmklipp**, under **Resultat** i menyn, tar skärmbilder och
+skärminspelningar och sparar dem i ett bibliotek.
+
+- **Skärm** fångar hela skärmen, ett fönster eller en flik: webbläsaren frågar
+  vilken. Det fungerar när Sentinel är öppet på `http://127.0.0.1` eller
+  `http://localhost`. **Spela in ljudet också** tar med ljudet från fliken
+  eller datorn.
+- **Webbsida** öppnar en adress i ett eget webbläsarfönster, i den webbläsare
+  som ett kort körs i. Använd sidan där och ta sedan en skärmbild eller spela
+  in den.
+- **Android** och **iOS-simulator** fångar en enhet som körs: starta den först
+  på sidan Enheter. Skärmen på en riktig iPhone fångas inte än.
+- Ett klipp heter `image` eller `video`, tiden på sekunden och sedan enheten
+  och dess system, webbläsaren och dess version, eller datorns system för
+  skärmen: `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.
+- **Bibliotek** visar varje klipp, det senaste först, att öppna, ladda ned
+  eller ta bort.
+- **Inställningar › Skärmklipp** väljer mappen, `.sentinel/captures` från
+  början, och formaten: PNG, JPEG eller WebP för bilder, och MP4, WebM eller
+  GIF för videor.
+
 ## Webbläsare, enheter och sessioner {#browsers-devices-and-sessions}
 
 **Webbläsare.** Chrome, Edge, Firefox, Chromium och Safaris motor (WebKit).
@@ -830,9 +853,9 @@ som följer med Sentinel och körs mot den.
 - **Meny**, vid kanten av varje sida, samlar sidorna i grupper: **Bygg** för
   korten och det de använder, **Kör** för enheterna och **Testfördelning**,
   **Kontroller** för en sidas tillgänglighet och lokalisering och **Resultat**
-  för körningarna och dashboarden. **Guide**, **Inställningar** och **System**
-  står längst ned. I ett smalt fönster fälls den undan, och menyknappen i det
-  översta fältet öppnar den.
+  för körningarna, dashboarden och skärmklippen. **Guide**, **Inställningar**
+  och **System** står längst ned. I ett smalt fönster fälls den undan, och
+  menyknappen i det översta fältet öppnar den.
 - **Testdata** har två flikar. **Variabler** håller värden per miljö, med
   hemligheterna krypterade: se **Hemligheter**. **Påhittad person** hittar på en
   person för att fylla i formulär: namn, telefon, adress, postnummer, e-post,

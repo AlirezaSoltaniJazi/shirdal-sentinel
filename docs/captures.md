@@ -1,0 +1,87 @@
+# Screen captures
+
+Part of the [Sentinel documentation](../README.md#documentation).
+
+The **Captures** page, under **Results** in the menu, takes screenshots and
+screen recordings and keeps them in a library. Choose what to capture, then
+press **Take a screenshot** or **Start recording**, and **Stop recording** to
+end a recording. Each capture is saved in the folder and the format chosen in
+Settings, under a name that says what it shows.
+
+## What it captures
+
+| Choice | What it captures | How |
+|---|---|---|
+| **Screen** | The whole screen, a window or a tab | The browser the web app is open in asks which one |
+| **Web page** | A web page, in a browser window of its own | The browser a card runs in, in a clean session or a saved profile |
+| **Android** | A running emulator or phone | The device's own tools, through `adb` |
+| **iOS simulator** | A running simulator | Xcode's `simctl` |
+
+**Screen.** Browsers let a page capture the screen only when it is open at a
+safe address, so open Sentinel at `http://127.0.0.1` or `http://localhost`.
+Chrome, Edge, Firefox and Safari all can. **Record the sound too** adds the
+sound of the tab or of the computer, when the browser offers it. A recording
+ends with **Stop recording**, or when you stop sharing in the browser's own
+bar.
+
+**Web page.** Type the address and press **Open the page**. The page opens in
+a visible window, where you use it as you would: sign in, scroll, open a menu.
+The screenshot and the recording are of that window. **Close the browser**
+closes it.
+
+**Android and iOS simulator.** Start the device on the Devices page first; the
+list shows the devices that are running, and **Look again** reads it anew.
+Android records in parts of three minutes, which are joined into one video. The
+screen of a real iPhone is not captured yet.
+
+## File names
+
+A capture is named `image` or `video`, then the time it was taken, to the
+second, then what it shows:
+
+- a device: its model and its system, such as `Pixel-9-Android-16`;
+- a web page: the browser and its version, after the phone or tablet the
+  browser acts as, when Settings chooses one;
+- the screen: the computer's system and its version, such as `macOS-27.2`.
+
+```text
+image-2026-12-06_15-30-45-Pixel-9-Android-16.png
+video-2026-12-06_15-31-02-iPhone-17-iOS-26.5.mp4
+image-2026-12-06_15-32-10-Chromium-143.0.7499.40.png
+video-2026-12-06_15-33-00-macOS-27.2.mp4
+```
+
+A name that is already taken gets `-2`, `-3` and so on.
+
+## Formats and folder
+
+Set on the Settings page, under **Screen captures** (or under
+`[tool.sentinel.screen_captures]`):
+
+| Setting | Choices | At first |
+|---|---|---|
+| **Folder** | Inside the project, or a full path | `.sentinel/captures` |
+| **Pictures** | PNG, JPEG or WebP | PNG |
+| **Quality of JPEG and WebP** | From 1 to 100 | 90 |
+| **Videos** | MP4 (H.264), WebM (VP9) or GIF | MP4 |
+
+```toml
+[tool.sentinel.screen_captures]
+folder = ".sentinel/captures"
+image_format = "png"     # png, jpeg or webp
+image_quality = 90       # JPEG and WebP, from 1 to 100
+video_format = "mp4"     # mp4, webm or gif
+```
+
+PNG keeps text sharp. MP4 plays everywhere. GIF has no sound and fits in a bug
+report. Sentinel converts with FFmpeg, which comes with it in the
+`imageio-ffmpeg` package: nothing is installed for it. The video of a device is
+already MP4, so it is kept as it is when MP4 is chosen.
+
+## The library
+
+Below the panel, **Library** shows every capture in the folder, the newest
+first. **Pictures** and **Videos** show one kind only, and the search box finds
+a capture by its name. Press a capture to see it large, or to play a video;
+there it can be downloaded or deleted. Deleting asks first. A file you put in
+the folder yourself shows up too.

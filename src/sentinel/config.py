@@ -272,6 +272,31 @@ class CaptureSettings:
     for_run: bool = False
 
 
+# The formats a screenshot or a recording of the Captures page is saved in.
+IMAGE_FORMATS: dict[str, str] = {
+    "png": later("PNG: sharp text, larger files"),
+    "jpeg": later("JPEG: smaller files, text a little blurred"),
+    "webp": later("WebP: small files, sharp text"),
+}
+VIDEO_FORMATS: dict[str, str] = {
+    "mp4": later("MP4 (H.264): plays everywhere"),
+    "webm": later("WebM (VP9): smaller files"),
+    "gif": later("GIF: a moving picture without sound, for a bug report"),
+}
+DEFAULT_CAPTURES_FOLDER = ".sentinel/captures"
+
+
+@dataclass(frozen=True)
+class ScreenCaptureSettings:
+    """How the screenshots and recordings of the Captures page are saved."""
+
+    # Where they are kept: relative to the project, or a full path.
+    folder: str = DEFAULT_CAPTURES_FOLDER
+    image_format: str = "png"  # a key of IMAGE_FORMATS
+    image_quality: int = 90  # JPEG and WebP, from 1 to 100
+    video_format: str = "mp4"  # a key of VIDEO_FORMATS
+
+
 DEFAULT_APPIUM_URL = "http://127.0.0.1:4723"
 
 
@@ -381,6 +406,9 @@ class Settings:
     claude: ClaudeSettings = field(default_factory=ClaudeSettings)
     mobile: MobileSettings = field(default_factory=MobileSettings)
     proxy: ProxySettings = field(default_factory=ProxySettings)
+    screen_captures: ScreenCaptureSettings = field(
+        default_factory=ScreenCaptureSettings
+    )
     locator_order: tuple[Strategy, ...] = DEFAULT_LOCATOR_ORDER
     # The environments offered under Test data when one is added.
     environments: tuple[str, ...] = DEFAULT_ENVIRONMENTS
@@ -406,6 +434,12 @@ class Settings:
     def runs_dir(self) -> Path:
         """Where each run keeps its screenshots, video and event log."""
         return self.data_dir / "runs"
+
+    @property
+    def captures_dir(self) -> Path:
+        """Where the screenshots and recordings of the Captures page are kept."""
+        folder = Path(self.screen_captures.folder or DEFAULT_CAPTURES_FOLDER)
+        return (self.root / folder.expanduser()).resolve()
 
     @property
     def db_path(self) -> Path:
@@ -505,6 +539,7 @@ def load_settings(root: Path | None = None) -> Settings:
         claude=_pick(ClaudeSettings, raw.get("claude", {})),
         mobile=_pick(MobileSettings, raw.get("mobile", {})),
         proxy=_pick(ProxySettings, raw.get("proxy", {})),
+        screen_captures=_pick(ScreenCaptureSettings, raw.get("screen_captures", {})),
         locator_order=order or DEFAULT_LOCATOR_ORDER,
         environments=clean_environments(raw.get("variables", {}).get("environments"))
         or DEFAULT_ENVIRONMENTS,
@@ -540,7 +575,23 @@ def validate_values(values: dict[str, dict[str, Any]]) -> str | None:
     address = str(values.get("mobile", {}).get("appium_url", DEFAULT_APPIUM_URL))
     if not address.startswith(("http://", "https://")):
         return "The address of Appium must start with http:// or https://"
-    return _environments_problem(values.get("variables", {}))
+    return _captures_problem(values.get("screen_captures", {})) or (
+        _environments_problem(values.get("variables", {}))
+    )
+
+
+def _captures_problem(captures: dict[str, Any]) -> str | None:
+    """Why the settings of screen captures cannot be saved, or None."""
+    if captures.get("image_format", "png") not in IMAGE_FORMATS:
+        return f"Pictures must be saved as one of: {', '.join(IMAGE_FORMATS)}"
+    if captures.get("video_format", "mp4") not in VIDEO_FORMATS:
+        return f"Videos must be saved as one of: {', '.join(VIDEO_FORMATS)}"
+    quality = captures.get("image_quality", 90)
+    if not isinstance(quality, int) or not 1 <= quality <= 100:
+        return "image quality must be between 1 and 100"
+    if "folder" in captures and not str(captures["folder"]).strip():
+        return "Name a folder for the screen captures"
+    return None
 
 
 def _environments_problem(variables: dict[str, Any]) -> str | None:

@@ -1,0 +1,96 @@
+# Skärmklipp
+
+Del av [Sentinels dokumentation på svenska](README.md).
+
+Sidan **Skärmklipp**, under **Resultat** i menyn, tar skärmbilder och
+skärminspelningar och sparar dem i ett bibliotek. Välj vad som ska fångas och
+tryck på **Ta en skärmbild** eller **Starta inspelningen**, och på
+**Stoppa inspelningen** för att avsluta en inspelning. Varje klipp sparas i
+den mapp och det format som valts i inställningarna, under ett namn som säger
+vad det visar.
+
+<a id="what-it-captures"></a>
+
+## Vad som fångas
+
+| Val | Vad som fångas | Hur |
+|---|---|---|
+| **Skärm** | Hela skärmen, ett fönster eller en flik | Webbläsaren som webbappen är öppen i frågar vilken |
+| **Webbsida** | En webbsida, i ett eget webbläsarfönster | Webbläsaren som ett kort körs i, i en ren session eller en sparad profil |
+| **Android** | En emulator eller telefon som körs | Enhetens egna verktyg, via `adb` |
+| **iOS-simulator** | En simulator som körs | Xcodes `simctl` |
+
+**Skärm.** Webbläsare låter en sida fånga skärmen bara när den är öppen på en
+säker adress, så öppna Sentinel på `http://127.0.0.1` eller
+`http://localhost`. Chrome, Edge, Firefox och Safari klarar det alla.
+**Spela in ljudet också** tar med ljudet från fliken eller datorn, när
+webbläsaren erbjuder det. En inspelning slutar med **Stoppa inspelningen**,
+eller när du slutar dela i webbläsarens eget fält.
+
+**Webbsida.** Skriv adressen och tryck på **Öppna sidan**. Sidan öppnas i ett
+synligt fönster där du använder den som vanligt: logga in, skrolla, öppna en
+meny. Skärmbilden och inspelningen visar det fönstret. **Stäng webbläsaren**
+stänger det.
+
+**Android och iOS-simulator.** Starta först enheten på sidan Enheter; listan
+visar de enheter som körs, och **Titta igen** läser den på nytt. Android
+spelar in i delar om tre minuter, som fogas ihop till en video. Skärmen på en
+riktig iPhone fångas inte än.
+
+<a id="file-names"></a>
+
+## Filnamn
+
+Ett klipp heter `image` eller `video`, följt av tiden då det togs, på
+sekunden, och sedan av vad det visar:
+
+- en enhet: dess modell och system, som `Pixel-9-Android-16`;
+- en webbsida: webbläsaren och dess version, efter den telefon eller
+  surfplatta som webbläsaren efterliknar, när inställningarna väljer en;
+- skärmen: datorns system och dess version, som `macOS-27.2`.
+
+```text
+image-2026-12-06_15-30-45-Pixel-9-Android-16.png
+video-2026-12-06_15-31-02-iPhone-17-iOS-26.5.mp4
+image-2026-12-06_15-32-10-Chromium-143.0.7499.40.png
+video-2026-12-06_15-33-00-macOS-27.2.mp4
+```
+
+Ett namn som redan finns får `-2`, `-3` och så vidare.
+
+<a id="formats-and-folder"></a>
+
+## Format och mapp
+
+Ställs in på sidan Inställningar, under **Skärmklipp** (eller under
+`[tool.sentinel.screen_captures]`):
+
+| Inställning | Val | Från början |
+|---|---|---|
+| **Mapp** | Inuti projektet, eller en fullständig sökväg | `.sentinel/captures` |
+| **Bilder** | PNG, JPEG eller WebP | PNG |
+| **Kvalitet för JPEG och WebP** | Från 1 till 100 | 90 |
+| **Videor** | MP4 (H.264), WebM (VP9) eller GIF | MP4 |
+
+```toml
+[tool.sentinel.screen_captures]
+folder = ".sentinel/captures"
+image_format = "png"     # png, jpeg or webp
+image_quality = 90       # JPEG and WebP, from 1 to 100
+video_format = "mp4"     # mp4, webm or gif
+```
+
+PNG håller texten skarp. MP4 spelas upp överallt. GIF har inget ljud och
+passar i en felrapport. Sentinel konverterar med FFmpeg, som följer med i
+paketet `imageio-ffmpeg`: ingenting installeras för det. Videon från en enhet
+är redan MP4 och behålls därför som den är när MP4 är valt.
+
+<a id="the-library"></a>
+
+## Biblioteket
+
+Under panelen visar **Bibliotek** varje klipp i mappen, det senaste först.
+**Bilder** och **Videor** visar bara en sort, och sökrutan hittar ett klipp på
+dess namn. Tryck på ett klipp för att se det stort eller spela upp en video;
+där kan det laddas ned eller tas bort. Innan något tas bort kommer en fråga.
+En fil som du själv lägger i mappen syns också.

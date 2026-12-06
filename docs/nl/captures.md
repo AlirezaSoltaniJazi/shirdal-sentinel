@@ -1,0 +1,97 @@
+# Schermopnamen
+
+Onderdeel van de [documentatie van Sentinel in het Nederlands](README.md).
+
+De pagina **Schermopnamen**, onder **Resultaten** in het menu, maakt
+schermafbeeldingen en schermopnamen en bewaart ze in een bibliotheek. Kies wat
+u wilt vastleggen en druk op **Schermafbeelding maken** of **Opname starten**,
+en op **Opname stoppen** om een opname te beëindigen. Elke opname wordt
+opgeslagen in de map en het formaat die in de instellingen gekozen zijn, onder
+een naam die zegt wat ze laat zien.
+
+<a id="what-it-captures"></a>
+
+## Wat er wordt vastgelegd
+
+| Keuze | Wat er wordt vastgelegd | Hoe |
+|---|---|---|
+| **Scherm** | Het hele scherm, een venster of een tabblad | De browser waarin de webapp open staat, vraagt welke |
+| **Webpagina** | Een webpagina, in een eigen browservenster | De browser waarin een kaart draait, in een schone sessie of een opgeslagen profiel |
+| **Android** | Een emulator of telefoon die draait | De eigen hulpmiddelen van het apparaat, via `adb` |
+| **iOS-simulator** | Een simulator die draait | `simctl` van Xcode |
+
+**Scherm.** Browsers laten een pagina het scherm alleen vastleggen als die op
+een veilig adres open staat, dus open Sentinel op `http://127.0.0.1` of
+`http://localhost`. Chrome, Edge, Firefox en Safari kunnen het allemaal.
+**Ook het geluid opnemen** neemt het geluid van het tabblad of van de computer
+mee, als de browser dat aanbiedt. Een opname stopt met **Opname stoppen**, of
+wanneer u het delen stopt in de eigen balk van de browser.
+
+**Webpagina.** Typ het adres en druk op **Pagina openen**. De pagina opent in
+een zichtbaar venster, waar u haar gebruikt zoals altijd: aanmelden, scrollen,
+een menu openen. De schermafbeelding en de opname zijn van dat venster.
+**Browser sluiten** sluit het.
+
+**Android en iOS-simulator.** Start het apparaat eerst op de pagina Apparaten;
+de lijst toont de apparaten die draaien, en **Opnieuw kijken** leest haar
+opnieuw. Android neemt op in delen van drie minuten, die tot één video worden
+samengevoegd. Het scherm van een echte iPhone wordt nog niet vastgelegd.
+
+<a id="file-names"></a>
+
+## Bestandsnamen
+
+Een opname heet `image` of `video`, gevolgd door het tijdstip waarop ze
+gemaakt is, tot op de seconde, en dan door wat ze laat zien:
+
+- een apparaat: het model en het systeem, zoals `Pixel-9-Android-16`;
+- een webpagina: de browser en zijn versie, na de telefoon of tablet die de
+  browser nadoet, als de instellingen er een kiezen;
+- het scherm: het systeem van de computer en zijn versie, zoals `macOS-27.2`.
+
+```text
+image-2026-12-06_15-30-45-Pixel-9-Android-16.png
+video-2026-12-06_15-31-02-iPhone-17-iOS-26.5.mp4
+image-2026-12-06_15-32-10-Chromium-143.0.7499.40.png
+video-2026-12-06_15-33-00-macOS-27.2.mp4
+```
+
+Een naam die al bestaat, krijgt `-2`, `-3` enzovoort.
+
+<a id="formats-and-folder"></a>
+
+## Formaten en map
+
+In te stellen op de pagina Instellingen, onder **Schermopnamen** (of onder
+`[tool.sentinel.screen_captures]`):
+
+| Instelling | Keuzes | In het begin |
+|---|---|---|
+| **Map** | Binnen het project, of een volledig pad | `.sentinel/captures` |
+| **Afbeeldingen** | PNG, JPEG of WebP | PNG |
+| **Kwaliteit van JPEG en WebP** | Van 1 tot 100 | 90 |
+| **Video's** | MP4 (H.264), WebM (VP9) of GIF | MP4 |
+
+```toml
+[tool.sentinel.screen_captures]
+folder = ".sentinel/captures"
+image_format = "png"     # png, jpeg or webp
+image_quality = 90       # JPEG and WebP, from 1 to 100
+video_format = "mp4"     # mp4, webm or gif
+```
+
+PNG houdt tekst scherp. MP4 speelt overal af. GIF heeft geen geluid en past in
+een bugmelding. Sentinel zet om met FFmpeg, dat erbij komt in het pakket
+`imageio-ffmpeg`: er wordt niets voor geïnstalleerd. De video van een apparaat
+is al MP4 en blijft dus zoals ze is als MP4 gekozen is.
+
+<a id="the-library"></a>
+
+## De bibliotheek
+
+Onder het paneel toont **Bibliotheek** elke opname in de map, de nieuwste
+eerst. **Afbeeldingen** en **Video's** tonen maar één soort, en het zoekvak
+vindt een opname op haar naam. Druk op een opname om haar groot te zien of een
+video af te spelen; daar kan ze worden gedownload of verwijderd. Voor het
+verwijderen wordt eerst gevraagd. Een bestand dat u zelf in de map zet,
+verschijnt ook.

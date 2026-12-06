@@ -47,6 +47,7 @@ NAV_GROUPS: tuple[tuple[str, tuple[NavItem, ...]], ...] = (
         (
             (later("Runs"), "/runs", "history"),
             (later("Dashboard"), "/dashboard", "insights"),
+            (later("Captures"), "/captures", "photo_library"),
         ),
     ),
 )
