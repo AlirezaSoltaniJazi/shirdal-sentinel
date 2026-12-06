@@ -53,7 +53,8 @@ outputs:
 runs:
   using: composite
   steps:
-    - uses: astral-sh/setup-uv@v10
+    # setup-uv publishes exact tags only, no moving major tag.
+    - uses: astral-sh/setup-uv@v10.4.2
       with:
         python-version: ${{ inputs.python-version }}
 
