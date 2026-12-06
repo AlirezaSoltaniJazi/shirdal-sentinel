@@ -63,7 +63,7 @@ jobs:
           disable-animations: true
           # Sentinel starts Appium for the run, and finds the emulator that
           # is running. Add -m "smoke" for only the cards tagged smoke.
-          script: pytest cards -m android --sentinel-headless
+          script: pytest {cards} -m android --sentinel-headless
       - name: Keep the runs
         if: failure()
         uses: actions/upload-artifact@v7
