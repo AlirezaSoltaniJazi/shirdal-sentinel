@@ -71,6 +71,16 @@ def test_the_action_offers_each_platform_and_runs_through_pytest() -> None:
         assert "${{ inputs." not in step.get("run", "")
 
 
+def test_the_action_wakes_the_simulator_service_before_it_looks() -> None:
+    """On a fresh runner the first simctl call can outlast Sentinel's listing,
+    which then finds no simulator: the action makes that call first."""
+    boot = next(
+        s for s in ACTION["runs"]["steps"] if s.get("name") == "Boot the simulator"
+    )["run"]
+    assert boot.index("xcrun simctl list") < boot.index("from sentinel import devices")
+    assert "::error::No iPhone simulator" in boot
+
+
 def test_workflows_are_written_once_unless_forced(tmp_path: Path) -> None:
     done = ci.write_workflows(tmp_path, version="1.30.0")
     folder = tmp_path / ".github" / "workflows"

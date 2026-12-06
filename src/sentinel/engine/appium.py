@@ -16,7 +16,9 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 DEFAULT_URL = "http://127.0.0.1:4723"
-START_WAIT_S = 45.0
+# Warm, Appium answers in seconds. Its first start on a fresh machine, such as
+# a CI runner, loads Node and the driver, and can take a minute or more.
+START_WAIT_S = 120.0
 _ELEMENT = "element-6066-11e4-a52e-4f735466cecf"  # the key of an element's id
 _LOCAL = ("127.0.0.1", "localhost", "::1")
 NOT_INSTALLED = (

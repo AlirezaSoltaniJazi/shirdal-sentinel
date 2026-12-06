@@ -605,6 +605,27 @@ class TestAppium:
         assert started is None and "not on this computer" in problem
         appium.stop_server(None)
 
+    def test_a_slow_first_start_is_waited_for(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """On a fresh CI runner Appium can take over a minute to answer."""
+        clock = [0.0]
+
+        def wait(seconds: float) -> None:
+            clock[0] += seconds
+
+        class Running:
+            def poll(self) -> None:
+                return None
+
+        monkeypatch.setattr(appium.time, "monotonic", lambda: clock[0])
+        monkeypatch.setattr(appium.time, "sleep", wait)
+        monkeypatch.setattr(appium.shutil, "which", lambda name: "/bin/appium")
+        monkeypatch.setattr(appium.subprocess, "Popen", lambda *a, **k: Running())
+        monkeypatch.setattr(Appium, "ready", lambda self: clock[0] > 75)
+        started, problem = appium.start_server("http://127.0.0.1:4723")
+        assert isinstance(started, Running) and problem == ""
+
     def test_known_refusals_are_told_in_plain_words(self) -> None:
         gone = AppiumError("Could not find a connected Android device in 20000ms")
         assert why_not(gone) == NO_DEVICE

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A slow first start on a fresh machine no longer fails the run.** The
+  first time, Appium can take over a minute to load on a new CI runner:
+  Sentinel now waits for it up to 120 s, not 45 s. The action also wakes the
+  simulator service before it looks for an iPhone; on a cold macOS runner
+  that could take longer than the listing waits, which then found no
+  simulator and failed with *No device called ''*. When a runner has no iPhone
+  simulator, the action now says so.
+
 ## [1.32.1] - 2026-12-06
 
 ### Fixed

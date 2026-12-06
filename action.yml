@@ -113,6 +113,10 @@ runs:
       env:
         SIMULATOR: ${{ inputs.simulator }}
       run: |
+        # The first simctl call on a fresh runner starts the simulator service,
+        # which can take longer than Sentinel waits for a listing: done here
+        # once, with no limit, the listing below is quick.
+        xcrun simctl list devices > /dev/null
         if [ -z "$SIMULATOR" ]; then
           # The newest iPhone of the newest iOS this runner has.
           SIMULATOR=$(python - <<'PY'
@@ -122,6 +126,11 @@ runs:
         print(phones[0].id if phones else "")
         PY
           )
+          if [ -z "$SIMULATOR" ]; then
+            echo "::error::No iPhone simulator on this runner: name one with the simulator input."
+            sentinel devices
+            exit 1
+          fi
         fi
         # Started headless: Sentinel finds the simulator that is running.
         sentinel devices start "$SIMULATOR" --no-window
