@@ -28,6 +28,7 @@ from sentinel.ui.devices_view import (
     is_chosen,
     matching,
     setting_of,
+    still_going,
     summary,
 )
 from sentinel.ui.layout import header, named, page_body, page_title
@@ -70,7 +71,8 @@ class DevicesPage:
         self.found: dict[Platform, Listing] | None = None
         self.nearby: list[devices.Nearby] = []  # phones offering themselves
         self.started: dict[str, float] = {}  # device id: when it was started
-        self.stopped: dict[str, float] = {}  # device id: when it was stopped
+        # device id: when it was stopped, and its serial (emulator-5554)
+        self.stopped: dict[str, tuple[float, str]] = {}
         self.words = ""
         cards = {
             loaded.card.id: loaded.card.name
@@ -84,27 +86,34 @@ class DevicesPage:
         self.found = await run.io_bound(devices.list_devices, self.tools)
         self.nearby = await run.io_bound(devices.nearby, self.tools)
         self.found_nearby.refresh()
-        self.several.set_devices(
-            [item for listing in self.found.values() for item in listing.devices]
-        )
         now = time.monotonic()
-        running = {
-            item.id
-            for listing in self.found.values()
-            for item in listing.devices
-            if item.state != OFF
-        }
+        listed = [item for listing in self.found.values() for item in listing.devices]
+        running = {item.id for item in listed if item.state != OFF}
         self.started = {
             key: since
             for key, since in self.started.items()
             if key not in running and now - since < _STARTING_FOR_S
         }
+        going = still_going(self._serials(), listed)
         self.stopped = {
-            key: since
-            for key, since in self.stopped.items()
-            if key in running and now - since < _STOPPING_FOR_S
+            key: (since, serial)
+            for key, (since, serial) in self.stopped.items()
+            if key in going and now - since < _STOPPING_FOR_S
         }
+        self.several.set_devices(
+            [item for listing in self.found.values() for item in self._shown(listing)]
+        )
         self.shown.refresh()
+
+    def _serials(self) -> dict[str, str]:
+        """The devices just stopped, and the serial each one had."""
+        return {key: serial for key, (_, serial) in self.stopped.items()}
+
+    def _shown(self, listing: Listing) -> list[Device]:
+        """The devices as the page shows them: the ones just started or
+        stopped as on their way up or down."""
+        listed = as_starting(listing.devices, set(self.started))
+        return as_stopping(listed, self._serials())
 
     async def follow(self) -> None:
         """Look again while a device is on its way up or down."""
@@ -132,7 +141,7 @@ class DevicesPage:
         ui.notify(done.message, type="positive" if done.success else "negative")
         self.started.pop(device.id, None)
         if done.success:
-            self.stopped[device.id] = time.monotonic()
+            self.stopped[device.id] = (time.monotonic(), device.serial)
         await self.load()
 
     async def act(self, step: Callable[[], Done]) -> None:
@@ -273,7 +282,7 @@ class DevicesPage:
             with ui.row().classes("w-full items-center gap-2"):
                 ui.icon(info.icon, size="20px").classes("s-muted")
                 ui.label(info.label).classes("font-semibold")
-                ui.label(summary(listing.devices)).classes("text-sm s-muted")
+                ui.label(summary(self._shown(listing))).classes("text-sm s-muted")
             if listing.problem:
                 ui.label(listing.problem).classes("text-sm text-warning")
                 return
@@ -283,9 +292,7 @@ class DevicesPage:
 
     def _devices(self, platform: Platform, listing: Listing) -> None:
         """The devices of one platform, in their groups."""
-        listed = as_starting(listing.devices, set(self.started))
-        listed = as_stopping(listed, set(self.stopped))
-        listed = matching(listed, self.words)
+        listed = matching(self._shown(listing), self.words)
         if not listed:
             ui.label(
                 t("No device has these words.")

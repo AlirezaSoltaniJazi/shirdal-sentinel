@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A stopping Android emulator shows once, as stopping.** For a second or two
+  after Stop, adb still lists an emulator but no longer says which one it is.
+  The Devices page showed it twice then: off with a Start button, and again
+  under its serial, such as `emulator-5554`, as starting with a Stop button. It
+  now shows one row, stopping, until adb stops listing it, and the count of
+  devices stays right.
+
 ## [1.31.0] - 2026-12-06
 
 ### Added

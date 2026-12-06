@@ -56,6 +56,7 @@ from sentinel.ui.devices_view import (
     is_chosen,
     matching,
     setting_of,
+    still_going,
     summary,
 )
 
@@ -852,10 +853,40 @@ class TestThePage:
             RUNNING,
             "emulator-5554",
         )
-        shown = as_stopping([pixel, self.PHONE_17, self.OLD], {"Pixel_9", "Old"})
+        stopped = {"Pixel_9": "emulator-5554", "Old": ""}
+        shown = as_stopping([pixel, self.PHONE_17, self.OLD], stopped)
         assert [device.state for device in shown] == [STOPPING, RUNNING, OFF]
         assert [action_of(device) for device in shown] == ["", STOP, START]
-        assert as_stopping([self.PHONE_17], set()) == [self.PHONE_17]
+        assert as_stopping([self.PHONE_17], {}) == [self.PHONE_17]
+
+    def test_an_emulator_that_lost_its_name_while_stopping_is_still_stopping(
+        self,
+    ) -> None:
+        # What a real emulator listed a second after 'adb emu kill': adb still
+        # had its serial, but no longer said which emulator it was.
+        nameless = Device(
+            Platform.ANDROID,
+            EMULATOR,
+            "emulator-5554",
+            "emulator-5554",
+            "",
+            STARTING,
+            "emulator-5554",
+        )
+        listed = [nameless, self.PIXEL, self.OLD]
+        stopped = {"Pixel_9": "emulator-5554"}
+        shown = as_stopping(listed, stopped)
+        assert [(d.id, d.state) for d in shown] == [
+            ("Pixel_9", STOPPING),
+            ("Old", OFF),
+        ]
+        assert action_of(shown[0]) == ""
+        assert still_going(stopped, listed) == {"Pixel_9"}
+        # Gone from adb too: it is off, and offers Start again.
+        assert as_stopping([self.PIXEL], stopped) == [self.PIXEL]
+        assert still_going(stopped, [self.PIXEL, self.OLD]) == set()
+        # Without its own row, the nameless one still shows as stopping.
+        assert [d.state for d in as_stopping([nameless], stopped)] == [STOPPING]
 
     def test_running_and_chosen_come_first_then_each_system(self) -> None:
         running = Device(
