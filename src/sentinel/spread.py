@@ -24,7 +24,7 @@ import statistics
 import subprocess
 import sys
 import threading
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -44,6 +44,8 @@ BALANCES = (BY_TIME, BY_STEPS, BY_COUNT)
 SECONDS_PER_STEP = 5.0
 # How many of a card's last runs say how long it takes.
 RUNS_TO_WEIGH = 5
+# What the lines of the files that do not load as cards start with.
+NOT_LOADED = "not loaded"
 
 
 @dataclass(frozen=True)
@@ -109,21 +111,27 @@ def parse_target(text: str, find: Callable[[str], Target | None]) -> Target:
     return found
 
 
-def cards_in(paths: list[Path]) -> list[tuple[Path, Card]]:
-    """The cards of these files and folders, each once; files that do not
-    load are left to pytest, which reports them."""
+def cards_in(paths: list[Path]) -> tuple[list[tuple[Path, Card]], list[Path]]:
+    """The cards of these files and folders, each once, and what is not a
+    card that loads: a card file that does not load, or a path that is not
+    there. Those still go to pytest, which says what is wrong with them."""
     files: list[Path] = []
+    unloaded: list[Path] = []
     for path in paths:
         if path.is_dir():
             files += sorted(path.rglob(f"*{CARD_SUFFIX}"))
-        elif path.name.endswith(CARD_SUFFIX):
+        elif path.is_file() and path.name.endswith(CARD_SUFFIX):
             files.append(path)
+        else:
+            unloaded.append(path)
     cards = []
     for path in dict.fromkeys(file.resolve() for file in files):
         loaded = load_card(path)
         if loaded.card is not None:
             cards.append((path, loaded.card))
-    return cards
+        else:
+            unloaded.append(path)
+    return cards, unloaded
 
 
 @contextmanager
@@ -225,12 +233,15 @@ def expected(lanes: list[Lane], mode: str) -> float:
     return sum(loads) if mode == SEQUENTIAL else max(loads)
 
 
-def describe(lanes: list[Lane], mode: str) -> str:
+def describe(lanes: list[Lane], mode: str, unloaded: Sequence[Path] = ()) -> str:
     """The plan in a few lines, for ``sentinel run --plan`` and the run's start."""
     lines = [f"{mode}: {len(lanes)} lane(s), about {_minutes(expected(lanes, mode))}"]
     for lane in lanes:
         cards = ", ".join(job.card_id for job in lane.jobs)
         lines.append(f"  {lane.label} ({_minutes(lane.load)}): {cards}")
+    if unloaded:
+        names = ", ".join(path.name for path in unloaded)
+        lines.append(f"  {NOT_LOADED} (pytest says why, and the run fails): {names}")
     return "\n".join(lines)
 
 
@@ -295,6 +306,7 @@ def execute(
     root: Path,
     say: Say = print,
     launch: Launch = _launch,
+    unloaded: Sequence[Path] = (),
 ) -> int:
     """Run the lanes; 0 when every card passed, else pytest's first other code.
 
@@ -302,6 +314,9 @@ def execute(
     at once, each with all its cards in one pytest. ``spread`` runs every lane
     at once and hands out the cards one by one, longest first, to the lane of
     their platform that is free first.
+
+    What is ``unloaded`` goes to one pytest of its own first, on no target, so
+    the run says what is wrong with it and fails, as a run of the files would.
     """
     codes: list[int] = []
     lock = threading.Lock()
@@ -309,6 +324,10 @@ def execute(
     def note(code: int) -> None:
         with lock:
             codes.append(code)
+
+    if unloaded:
+        command = _command(list(unloaded), flags, Lane(0, None), root)
+        note(launch(command, root, NOT_LOADED, say))
 
     def whole(lane: Lane) -> None:
         paths = [job.path for job in lane.jobs]
