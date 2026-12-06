@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.32.2] - 2026-12-06
+
 ### Fixed
 
 - **A slow first start on a fresh machine no longer fails the run.** The
