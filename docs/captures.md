@@ -85,3 +85,28 @@ first. **Pictures** and **Videos** show one kind only, and the search box finds
 a capture by its name. Press a capture to see it large, or to play a video;
 there it can be downloaded or deleted. Deleting asks first. A file you put in
 the folder yourself shows up too.
+
+## Drawing on a picture
+
+Press **Edit** on a picture in the library to draw on it. The tools are along
+the top:
+
+| Tool | What it draws |
+|---|---|
+| **Arrow**, **Box**, **Circle** | Dragged out on the picture |
+| **Pen** | A line where the mouse goes |
+| **Marker** | A see-through band of colour over what matters |
+| **Note** | Text typed where you click, on a band that keeps it readable |
+| **Hide a private detail** | A black box over a password, a name or an address |
+| **Numbered step**, **Tick**, **Cross**, **Exclamation mark**, **Question mark** | An icon where you click; the steps count up by themselves |
+
+**Choose and move** picks a shape to move, resize or turn, and a colour or a
+line width chosen then changes it. The Delete key removes the chosen shapes,
+`Ctrl+Z` undoes and `Ctrl+Shift+Z` does again (`Cmd` on a Mac).
+
+**Save** keeps the picture as a new capture beside the original, with
+`-edited` added to its name, in the format Settings names. The shapes are kept
+too, in `.edits` in the folder: opening the edited picture again shows them,
+still movable, and saving replaces it. The original is never changed. The
+editor is built on [Fabric.js](https://fabricjs.com/), which comes with
+Sentinel.

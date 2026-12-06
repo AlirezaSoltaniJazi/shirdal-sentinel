@@ -94,3 +94,31 @@ ensin. **Kuvat** ja **Videot** näyttävät vain yhden lajin, ja hakukenttä
 löytää kaappauksen nimellä. Paina kaappausta nähdäksesi sen isona tai
 toistaaksesi videon; siellä sen voi ladata tai poistaa. Ennen poistamista
 kysytään. Myös tiedosto, jonka laitat kansioon itse, näkyy.
+
+<a id="drawing-on-a-picture"></a>
+
+## Piirtäminen kuvaan
+
+Paina kirjaston kuvan kohdalla **Muokkaa**, niin voit piirtää siihen. Työkalut
+ovat ylhäällä:
+
+| Työkalu | Mitä se piirtää |
+|---|---|
+| **Nuoli**, **Laatikko**, **Ympyrä** | Vedetään kuvaan hiirellä |
+| **Kynä** | Viivan sinne, minne hiiri kulkee |
+| **Korostuskynä** | Läpikuultavan värinauhan tärkeän kohdan päälle |
+| **Muistiinpano** | Tekstiä sinne, mihin napsautat, nauhalle, joka pitää sen luettavana |
+| **Piilota yksityinen tieto** | Mustan laatikon salasanan, nimen tai osoitteen päälle |
+| **Numeroitu vaihe**, **Valintamerkki**, **Risti**, **Huutomerkki**, **Kysymysmerkki** | Kuvakkeen sinne, mihin napsautat; vaiheet numeroituvat itsestään |
+
+**Valitse ja siirrä** tarttuu muotoon, jotta voit siirtää sitä, muuttaa sen
+kokoa tai kääntää sitä, ja sen jälkeen valittu väri tai viivan paksuus muuttaa
+sitä. Delete-näppäin poistaa valitut muodot, `Ctrl+Z` kumoaa ja `Ctrl+Shift+Z`
+tekee uudelleen (Macissa `Cmd`).
+
+**Tallenna** säilyttää kuvan uutena kaappauksena alkuperäisen viereen, nimeen
+lisättynä `-edited`, asetusten nimeämässä muodossa. Myös muodot säilytetään,
+kansion kohdassa `.edits`: kun muokattu kuva avataan uudelleen, ne näkyvät yhä
+siirrettävinä, ja tallennus korvaa kuvan. Alkuperäistä ei koskaan muuteta.
+Muokkain perustuu [Fabric.js](https://fabricjs.com/)-kirjastoon, joka tulee
+Sentinelin mukana.

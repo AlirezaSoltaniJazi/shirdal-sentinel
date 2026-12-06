@@ -695,6 +695,11 @@ skjermopptak og tar vare på dem i et bibliotek.
   `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.
 - **Bibliotek** viser hvert klipp, det nyeste først, til å åpne, laste ned
   eller slette.
+- **Rediger**, ved et bilde i biblioteket, tegner piler, rammer, sirkler,
+  pennestreker, merking, notater, nummererte trinn og ikoner på det, og svarte
+  bokser over private opplysninger. **Lagre** tar vare på et nytt bilde med
+  `-edited` i navnet; originalen blir som den var, og formene kan flyttes
+  igjen senere.
 - **Innstillinger › Skjermklipp** velger mappen, `.sentinel/captures` i
   starten, og formatene: PNG, JPEG eller WebP for bilder, og MP4, WebM eller
   GIF for videoer.

@@ -95,3 +95,31 @@ vindt een opname op haar naam. Druk op een opname om haar groot te zien of een
 video af te spelen; daar kan ze worden gedownload of verwijderd. Voor het
 verwijderen wordt eerst gevraagd. Een bestand dat u zelf in de map zet,
 verschijnt ook.
+
+<a id="drawing-on-a-picture"></a>
+
+## Op een afbeelding tekenen
+
+Druk bij een afbeelding in de bibliotheek op **Bewerken** om erop te tekenen.
+De hulpmiddelen staan bovenaan:
+
+| Hulpmiddel | Wat het tekent |
+|---|---|
+| **Pijl**, **Kader**, **Cirkel** | Uitgetrokken op de afbeelding |
+| **Pen** | Een lijn waar de muis gaat |
+| **Markeerstift** | Een doorschijnende band kleur over wat ertoe doet |
+| **Notitie** | Tekst die u typt waar u klikt, op een band die hem leesbaar houdt |
+| **Privégegeven verbergen** | Een zwart vlak over een wachtwoord, een naam of een adres |
+| **Genummerde stap**, **Vinkje**, **Kruis**, **Uitroepteken**, **Vraagteken** | Een pictogram waar u klikt; de stappen tellen vanzelf op |
+
+**Kiezen en verplaatsen** pakt een vorm om die te verplaatsen, groter of
+kleiner te maken of te draaien, en een kleur of lijndikte die u dan kiest,
+verandert hem. De Delete-toets verwijdert de gekozen vormen, `Ctrl+Z` maakt
+ongedaan en `Ctrl+Shift+Z` doet het opnieuw (`Cmd` op een Mac).
+
+**Opslaan** bewaart de afbeelding als nieuwe opname naast het origineel, met
+`-edited` aan de naam toegevoegd, in het formaat dat de instellingen noemen.
+De vormen worden ook bewaard, in `.edits` in de map: als u de bewerkte
+afbeelding opnieuw opent, staan ze er nog en zijn ze nog te verplaatsen, en
+opslaan vervangt haar. Het origineel verandert nooit. De editor is gebouwd op
+[Fabric.js](https://fabricjs.com/), dat met Sentinel meekomt.

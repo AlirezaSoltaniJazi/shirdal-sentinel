@@ -682,6 +682,10 @@ recordings and keeps them in a library.
   system for the screen: `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.
 - **Library** shows every capture, the newest first, to open, download or
   delete.
+- **Edit**, on a picture in the library, draws arrows, boxes, circles, a pen
+  line, a marker, notes, numbered steps and icons on it, and black boxes over
+  private details. **Save** keeps a new picture with `-edited` in its name; the
+  original stays as it was, and the shapes can be moved again later.
 - **Settings › Screen captures** chooses the folder, `.sentinel/captures` at
   first, and the formats: PNG, JPEG or WebP for pictures, and MP4, WebM or GIF
   for videos.

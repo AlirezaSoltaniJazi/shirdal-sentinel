@@ -262,6 +262,7 @@ def run_ui(host: str = "127.0.0.1", port: int = 8080, show: bool = True) -> None
     from sentinel.ui.pages import (  # noqa: F401
         app_data,
         board,
+        capture_editor,
         captures,
         card_editor,
         dashboard,
@@ -281,7 +282,7 @@ def run_ui(host: str = "127.0.0.1", port: int = 8080, show: bool = True) -> None
     )
 
     del app_data, board, card_editor, dashboard, device_log, devices, guide, locators
-    del distribution, page_checks, captures
+    del distribution, page_checks, captures, capture_editor
     add_capture_routes()
     app.on_shutdown(inspector.close_all)
     del profiles, runs

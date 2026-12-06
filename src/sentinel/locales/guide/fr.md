@@ -757,6 +757,12 @@ des enregistrements de l'écran et les garde dans une bibliothèque.
   `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.
 - **Bibliothèque** montre chaque capture, la plus récente en premier, à
   ouvrir, télécharger ou supprimer.
+- **Modifier**, sur une image de la bibliothèque, dessine dessus des flèches,
+  des cadres, des cercles, des traits de stylo, du surligneur, des notes, des
+  étapes numérotées et des icônes, et des boîtes noires sur les données
+  privées. **Enregistrer** garde une nouvelle image avec `-edited` dans son
+  nom ; l'originale reste telle qu'elle était, et les formes peuvent être
+  déplacées plus tard.
 - **Paramètres › Captures d'écran** choisit le dossier, `.sentinel/captures`
   au départ, et les formats : PNG, JPEG ou WebP pour les images, et MP4, WebM
   ou GIF pour les vidéos.

@@ -731,6 +731,11 @@ en schermopnamen en bewaart ze in een bibliotheek.
   `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.
 - **Bibliotheek** toont elke opname, de nieuwste eerst, om te openen, te
   downloaden of te verwijderen.
+- **Bewerken**, bij een afbeelding in de bibliotheek, tekent er pijlen,
+  kaders, cirkels, penlijnen, markeringen, notities, genummerde stappen en
+  pictogrammen op, en zwarte vlakken over privégegevens. **Opslaan** bewaart
+  een nieuwe afbeelding met `-edited` in de naam; het origineel blijft zoals
+  het was, en de vormen zijn later weer te verplaatsen.
 - **Instellingen › Schermopnamen** kiest de map, in het begin
   `.sentinel/captures`, en de formaten: PNG, JPEG of WebP voor afbeeldingen,
   en MP4, WebM of GIF voor video's.

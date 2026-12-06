@@ -702,6 +702,11 @@ skärminspelningar och sparar dem i ett bibliotek.
   skärmen: `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.
 - **Bibliotek** visar varje klipp, det senaste först, att öppna, ladda ned
   eller ta bort.
+- **Redigera**, vid en bild i biblioteket, ritar pilar, ramar, cirklar,
+  pennstreck, överstrykningar, anteckningar, numrerade steg och ikoner på den,
+  och svarta rutor över privata uppgifter. **Spara** sparar en ny bild med
+  `-edited` i namnet; originalet förblir som det var, och formerna kan flyttas
+  igen senare.
 - **Inställningar › Skärmklipp** väljer mappen, `.sentinel/captures` från
   början, och formaten: PNG, JPEG eller WebP för bilder, och MP4, WebM eller
   GIF för videor.

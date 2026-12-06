@@ -48,6 +48,7 @@ KINDS: dict[str, str] = {
 STAMP = "%Y-%m-%d_%H-%M-%S"
 THUMBS = ".thumbs"  # small pictures of the videos, made once
 WORK = ".work"  # what is still being saved
+EDITS = ".edits"  # the shapes drawn on an edited picture, to change them later
 _SECONDS_PER_MB = 2.0  # time FFmpeg is given per megabyte, at the least a minute
 _PLAIN_NAME = re.compile(r"^[^/\\:]+$")
 
@@ -140,13 +141,20 @@ def thumb_path(folder: Path, name: str) -> Path:
     return folder / THUMBS / f"{name}.jpg"
 
 
+def edits_path(folder: Path, name: str) -> Path:
+    """Where the shapes drawn on an edited picture are kept."""
+    return folder / EDITS / f"{name}.json"
+
+
 def delete_capture(folder: Path, name: str) -> bool:
-    """Delete a capture and its small picture. False when there is none."""
+    """Delete a capture, its small picture and the shapes drawn on it. False
+    when there is none."""
     path = find_capture(folder, name)
     if path is None:
         return False
     path.unlink()
     thumb_path(folder, name).unlink(missing_ok=True)
+    edits_path(folder, name).unlink(missing_ok=True)
     return True
 
 
@@ -235,19 +243,32 @@ def save_image(
     folder.mkdir(parents=True, exist_ok=True)
     ending = ENDINGS.get(choices.image_format, "png")
     target = free_path(folder, capture_name(IMAGE, datetime.now(), about, ending))
-    if ending == "png":
-        target.write_bytes(picture)
-        return Saved(target)
+    return write_picture(choices, folder, target, picture, run)
+
+
+def write_picture(
+    choices: ScreenCaptureSettings,
+    folder: Path,
+    target: Path,
+    picture: bytes,
+    run: Runner = run_ffmpeg,
+) -> Saved:
+    """Write a picture, given as PNG, to ``target`` in the format the settings
+    name. A file already there is replaced only once the new one is whole."""
     with tempfile.TemporaryDirectory(dir=_work(folder)) as work:
         source = Path(work) / "picture.png"
         source.write_bytes(picture)
-        arguments = image_arguments(choices.image_format, choices.image_quality)
-        code, said = run(
-            ["-i", str(source), "-frames:v", "1", *arguments, str(target)], 60.0
-        )
-    if code != 0 or not target.is_file():
-        target.unlink(missing_ok=True)
-        return Saved(error=said or "The picture could not be saved.")
+        written = Path(work) / f"written{target.suffix}"
+        if choices.image_format in ("png", ""):
+            written = source
+        else:
+            arguments = image_arguments(choices.image_format, choices.image_quality)
+            code, said = run(
+                ["-i", str(source), "-frames:v", "1", *arguments, str(written)], 60.0
+            )
+            if code != 0 or not written.is_file():
+                return Saved(error=said or "The picture could not be saved.")
+        written.replace(target)
     return Saved(target)
 
 

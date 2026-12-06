@@ -721,6 +721,11 @@ tela e as guarda em uma biblioteca.
   computador para a tela: `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.
 - **Biblioteca** mostra cada captura, a mais recente primeiro, para abrir,
   baixar ou excluir.
+- **Editar**, em uma imagem da biblioteca, desenha nela setas, caixas,
+  círculos, traços de caneta, marca-texto, notas, passos numerados e ícones, e
+  caixas pretas sobre dados privados. **Salvar** guarda uma imagem nova com
+  `-edited` no nome; a original fica como estava, e as formas podem ser
+  movidas de novo depois.
 - **Configurações › Capturas de tela** escolhe a pasta, `.sentinel/captures`
   no início, e os formatos: PNG, JPEG ou WebP para imagens, e MP4, WebM ou GIF
   para vídeos.

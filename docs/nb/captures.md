@@ -92,3 +92,31 @@ Under panelet viser **Bibliotek** hvert klipp i mappen, det nyeste først.
 navnet. Trykk på et klipp for å se det stort eller spille av en video; der kan
 det lastes ned eller slettes. Før noe slettes, kommer et spørsmål. En fil du
 selv legger i mappen, vises også.
+
+<a id="drawing-on-a-picture"></a>
+
+## Tegne på et bilde
+
+Trykk på **Rediger** ved et bilde i biblioteket for å tegne på det. Verktøyene
+står øverst:
+
+| Verktøy | Hva det tegner |
+|---|---|
+| **Pil**, **Ramme**, **Sirkel** | Dras ut på bildet |
+| **Penn** | En linje der musen går |
+| **Merkepenn** | Et gjennomsiktig fargebånd over det som teller |
+| **Notat** | Tekst skrevet der du klikker, på et bånd som holder den lesbar |
+| **Skjul en privat opplysning** | En svart boks over et passord, et navn eller en adresse |
+| **Nummerert trinn**, **Hake**, **Kryss**, **Utropstegn**, **Spørsmålstegn** | Et ikon der du klikker; trinnene teller opp av seg selv |
+
+**Velg og flytt** tar en form for å flytte den, endre størrelsen eller snu
+den, og en farge eller linjebredde du velger etterpå, endrer den.
+Delete-tasten fjerner de valgte formene, `Ctrl+Z` angrer og `Ctrl+Shift+Z`
+gjør om (`Cmd` på en Mac).
+
+**Lagre** tar vare på bildet som et nytt klipp ved siden av originalen, med
+`-edited` lagt til i navnet, i formatet innstillingene sier. Formene tas også
+vare på, i `.edits` i mappen: når det redigerte bildet åpnes igjen, vises de,
+fortsatt flyttbare, og lagring erstatter det. Originalen endres aldri.
+Redigeringsverktøyet bygger på [Fabric.js](https://fabricjs.com/), som følger
+med Sentinel.
