@@ -3,6 +3,7 @@
 import asyncio
 import json
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from sentinel.config import Settings
@@ -161,7 +162,9 @@ def _started(script: str, within: float) -> tuple[int | None, str | None]:
             await process.wait()
         return code, problem
 
-    return asyncio.run(start())
+    # A thread of its own: the session's browser holds an event loop on this one.
+    with ThreadPoolExecutor(1) as worker:
+        return worker.submit(asyncio.run, start()).result()
 
 
 class TestOpeningABrowser:
