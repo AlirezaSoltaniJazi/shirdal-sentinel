@@ -83,6 +83,9 @@ site; **Browsersessie** opent de pagina met een opgeslagen profiel, ingelogd.
 het vinden duurde.
 Dezelfde pagina kijkt naar het scherm van een Android-apparaat of een
 iOS-simulator.
+**Schermafbeelding maken** en **Opname starten** bewaren de pagina of het
+scherm in de bibliotheek Schermopnamen; een echte iPhone wordt alleen zo
+vastgelegd.
 
 ### Acties op de browser zelf
 
@@ -723,8 +726,8 @@ en schermopnamen en bewaart ze in een bibliotheek.
   waarin een kaart draait. Gebruik de pagina daar en maak dan een
   schermafbeelding of neem haar op.
 - **Android** en **iOS-simulator** leggen een apparaat vast dat draait: start
-  het eerst op de pagina Apparaten. Het scherm van een echte iPhone wordt nog
-  niet vastgelegd.
+  het eerst op de pagina Apparaten. Een echte iPhone wordt vastgelegd vanuit
+  de Inspector.
 - Een opname heet `image` of `video`, het tijdstip tot op de seconde en dan
   het apparaat en zijn systeem, de browser en zijn versie, of voor het scherm
   het systeem van de computer:

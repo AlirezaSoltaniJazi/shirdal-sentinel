@@ -1471,5 +1471,8 @@
  "Cut the video": "Stříhat video",
  "This video could not be read.": "Toto video se nepodařilo přečíst.",
  "This capture is no longer in the folder.": "Tento záznam už ve složce není.",
- "Cut": "Stříhat"
+ "Cut": "Stříhat",
+ "Keep a picture of the screen in the Captures library": "Uložit obrázek obrazovky do knihovny Záznamy obrazovky",
+ "A picture of the page": "Obrázek stránky",
+ "A picture of the screen": "Obrázek obrazovky"
 }

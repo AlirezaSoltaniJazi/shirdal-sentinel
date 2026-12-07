@@ -4,7 +4,8 @@ A picture is asked of the system's own tools: ``adb`` for Android, Xcode's
 ``simctl`` for a simulator. A recording uses the recorder a run's video uses,
 which takes a long Android recording in parts. The whole screen is captured
 by the browser the web app is open in, and a web page by the browser
-Sentinel opens for it (``inspector_web``).
+Sentinel opens for it (``inspector_web``). A real iPhone answers only
+Appium, so the Inspector, which holds it through Appium, captures it.
 """
 
 import subprocess
@@ -18,7 +19,10 @@ from sentinel.devices import PHONE, Device, Tools
 from sentinel.platforms import Platform
 
 PNG_START = b"\x89PNG\r\n\x1a\n"
-REAL_IPHONE = "The screen of a real iPhone is not captured yet."
+REAL_IPHONE = (
+    "A real iPhone is captured from the Inspector: open it there, then press "
+    "Take a screenshot or Start recording."
+)
 _TIMEOUT_S = 30.0
 
 Runner = Callable[..., Any]
@@ -27,6 +31,11 @@ Runner = Callable[..., Any]
 def about_device(device: Device) -> str:
     """The device and its system, such as ``Pixel 9 Android 16``."""
     return f"{device.model or device.name} {device.system}".strip()
+
+
+def is_real_iphone(device: Device) -> bool:
+    """True for an iPhone or iPad itself, which only Appium reaches."""
+    return device.platform is Platform.IOS and device.kind == PHONE
 
 
 def _taken(command: list[str], run: Runner) -> tuple[bytes, str]:
@@ -46,9 +55,9 @@ def device_picture(
     device: Device, tools: Tools, run: Runner = subprocess.run
 ) -> tuple[bytes, str]:
     """A picture of the device's screen, as PNG, or why there is none."""
+    if is_real_iphone(device):
+        return b"", REAL_IPHONE
     if device.platform is Platform.IOS:
-        if device.kind == PHONE:
-            return b"", REAL_IPHONE
         if tools.xcrun is None:
             return b"", NO_XCODE
         with tempfile.TemporaryDirectory() as work:
@@ -77,7 +86,7 @@ class DeviceRecording:
 
     def begin(self) -> str:
         """Start. Returns why it could not, or nothing."""
-        if self.device.platform is Platform.IOS and self.device.kind == PHONE:
+        if is_real_iphone(self.device):
             return REAL_IPHONE
         return self._video.begin()
 

@@ -84,6 +84,8 @@ con l'accesso già fatto. **Cronometrali** prova ogni localizzatore
 dell'elemento scelto e mostra quanto ha richiesto la ricerca.
 La stessa pagina guarda lo schermo di un dispositivo Android o di un simulatore
 iOS.
+**Fai uno screenshot** e **Avvia la registrazione** conservano la pagina o lo
+schermo nella libreria Catture; un vero iPhone si cattura solo così.
 
 ### Azioni sul browser stesso
 
@@ -725,8 +727,7 @@ schermo e li conserva in una libreria.
   browser in cui gira una scheda. Usa la pagina lì, poi fai uno screenshot o
   registrala.
 - **Android** e **Simulatore iOS** catturano un dispositivo acceso: avvialo
-  prima nella pagina Dispositivi. Lo schermo di un vero iPhone non viene
-  ancora catturato.
+  prima nella pagina Dispositivi. Un vero iPhone si cattura dall'Inspector.
 - Una cattura si chiama `image` o `video`, l'ora al secondo e poi il
   dispositivo e il suo sistema, il browser e la sua versione, o il sistema del
   computer per lo schermo: `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.

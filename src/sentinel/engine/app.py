@@ -444,6 +444,22 @@ class AppDriver:  # pylint: disable=too-many-public-methods
         except AppiumError, ValueError:
             return b""
 
+    def start_recording(self) -> str:
+        """Have Appium record the screen. Returns what went wrong, or nothing."""
+        try:
+            self._session.start_recording()
+        except AppiumError as error:
+            return str(error)
+        return ""
+
+    def stop_recording(self) -> tuple[bytes, str]:
+        """Stop recording: the video, as MP4, or why there is none."""
+        try:
+            video = self._session.stop_recording()
+        except (AppiumError, ValueError) as error:
+            return b"", str(error)
+        return (video, "") if video else (b"", "Appium recorded nothing.")
+
     # ── the outline Claude reads, and what it says about one view ─────────
 
     def snapshot(self, max_chars: int) -> PageSnapshot:

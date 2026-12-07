@@ -87,6 +87,17 @@ apparaat vast zolang ze open is. Kijken verandert niets op het apparaat. Een
 kaart die op dat apparaat draait, neemt het over; **Opnieuw kijken** maakt
 weer verbinding met het apparaat.
 
+**Schermafbeeldingen en opnamen.** **Schermafbeelding maken** en
+**Opname starten**, bovenaan, leggen de pagina of het scherm vast dat de
+Inspector toont; **Opname stoppen** beëindigt de opname. Beide worden bewaard
+in de bibliotheek [Schermopnamen](captures.md) en genoemd zoals de pagina
+Schermopnamen ze noemt. Een echte iPhone wordt alleen hier vastgelegd: Appium
+neemt hem op, hooguit een halfuur, met een programma dat `ffmpeg` heet. Een
+Appium die Sentinel start, krijgt de FFmpeg te leen die met Sentinel meekomt;
+een die u zelf start, heeft FFmpeg in zijn PATH nodig (`brew install ffmpeg`).
+Een Android-apparaat en een iOS-simulator worden opgenomen zoals de pagina
+Schermopnamen ze opneemt.
+
 Hier geprobeerd in Chrome met de demosite, en op een Android 16-emulator en
 een iOS 26.5-simulator met de demo-app Record Shop: op elk is een kaart die
 alleen met de Inspector is gebouwd zonder AI geslaagd. Niet geprobeerd: een

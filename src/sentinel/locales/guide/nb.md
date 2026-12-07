@@ -79,6 +79,8 @@ eller i et nytt som først åpner siden.
 **Nettleserøkt** åpner siden med en lagret profil, innlogget. **Ta tiden**
 prøver hver lokator for det valgte elementet og viser hvor lang tid søket tok.
 Den samme siden ser på skjermen til en Android-enhet eller en iOS-simulator.
+**Ta et skjermbilde** og **Start opptak** tar vare på siden eller skjermen i
+biblioteket Skjermklipp; en ekte iPhone fanges bare slik.
 
 ### Handlinger på selve nettleseren
 
@@ -689,7 +691,7 @@ skjermopptak og tar vare på dem i et bibliotek.
 - **Nettside** åpner en adresse i et eget nettleservindu, i nettleseren et
   kort kjører i. Bruk siden der, og ta så et skjermbilde eller ta den opp.
 - **Android** og **iOS-simulator** fanger en enhet som kjører: start den først
-  på siden Enheter. Skjermen på en ekte iPhone fanges ikke ennå.
+  på siden Enheter. En ekte iPhone fanges fra Inspector.
 - Et klipp heter `image` eller `video`, tiden på sekundet og så enheten og
   systemet, nettleseren og versjonen, eller datamaskinens system for skjermen:
   `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.

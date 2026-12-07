@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Capture from the Inspector, a real iPhone too.** The Inspector has
+  **Take a screenshot** and **Start recording** beside **Look again**. They
+  capture the page or the device it shows into the Captures library, named as
+  the Captures page names its captures. A real iPhone, which the Captures page
+  cannot reach, is recorded by Appium. An Appium that Sentinel starts is lent
+  the FFmpeg that comes with Sentinel when the computer has none, so it needs
+  no extra install. Appium's clock for such a recording can run fast or slow,
+  so Sentinel plays the video at the speed it was recorded.
+
+### Fixed
+
+- The Inspector's picture of a page or a screen has a text alternative for
+  screen readers.
+
 ## [1.38.0] - 2026-12-06
 
 ### Added

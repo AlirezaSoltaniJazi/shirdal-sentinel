@@ -79,6 +79,16 @@ iframe) is not listed: the frame is one element.
 it is open. Looking changes nothing on the device. A card that runs on that
 device takes it over; **Look again** reaches the device anew.
 
+**Screenshots and recordings.** **Take a screenshot** and **Start recording**,
+at the top, capture the page or the screen the Inspector shows;
+**Stop recording** ends the recording. Both are kept in the
+[Captures](captures.md) library and named as the Captures page names them. A
+real iPhone is captured only here: Appium records it, for half an hour at
+most, with a program called `ffmpeg`. An Appium that Sentinel starts is lent
+the FFmpeg that comes with Sentinel; one you start yourself needs FFmpeg on
+its PATH (`brew install ffmpeg`). An Android device and an iOS simulator are
+recorded as the Captures page records them.
+
 Tried here in Chrome with the demo site, and on an Android 16 emulator and an
 iOS 26.5 simulator with the Record Shop demo app: on each, a card built with
 the Inspector alone passed with no AI. Not tried: a real phone; a real iPhone.

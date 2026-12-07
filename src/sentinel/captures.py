@@ -232,9 +232,12 @@ def video_codecs(video_format: str) -> list[str]:
     ]  # fmt: skip
 
 
-def video_arguments(video_format: str) -> list[str]:
-    """How FFmpeg writes a video in ``video_format``."""
+def video_arguments(video_format: str, stretch: float = 1.0) -> list[str]:
+    """How FFmpeg writes a video in ``video_format``, each moment of it
+    ``stretch`` times as long as the recording says."""
     picture = video_filter(video_format)
+    if stretch != 1.0:
+        picture = ",".join(filter(None, [f"setpts=PTS*{stretch:.4f}", picture]))
     return (["-vf", picture] if picture else []) + video_codecs(video_format)
 
 
@@ -336,15 +339,22 @@ def write_picture(
     return Saved(target)
 
 
-def save_video(
+def save_video(  # pylint: disable=too-many-arguments
     choices: ScreenCaptureSettings,
     folder: Path,
     parts: list[Path],
     about: str,
     run: Runner = run_ffmpeg,
+    *,
+    lasted: float = 0.0,
 ) -> Saved:
     """Keep a recording, given as one or more files in a row, in the format the
-    settings name. The given files are left where they are."""
+    settings name. The given files are left where they are.
+
+    ``lasted``, when given, is how long the recording really took. A recorder
+    whose clock is wrong, as Appium's of an iPhone can be, gives a video that
+    plays too fast or too slow: it is played at the speed it was recorded.
+    """
     parts = [part for part in parts if part.is_file() and part.stat().st_size]
     if not parts:
         return Saved(error="Nothing was recorded.")
@@ -377,10 +387,11 @@ def save_video(
                 return Saved(
                     error=said or "The parts of the recording could not be joined."
                 )
-        if _already(source, choices.video_format):
+        stretch = _stretch(source, lasted)
+        if stretch == 1.0 and _already(source, choices.video_format):
             shutil.copyfile(source, target)
             return Saved(target)
-        arguments = video_arguments(choices.video_format)
+        arguments = video_arguments(choices.video_format, stretch)
         code, said = run(
             ["-i", str(source), *arguments, str(target)], ffmpeg_time(source)
         )
@@ -388,6 +399,16 @@ def save_video(
         target.unlink(missing_ok=True)
         return Saved(error=said or "The recording could not be saved.")
     return Saved(target)
+
+
+def _stretch(source: Path, lasted: float) -> float:
+    """How many times longer the video must play to last ``lasted`` seconds;
+    1 when it nearly does already, or when that is not known."""
+    facts = video_facts(source) if lasted > 0 else None
+    if facts is None or facts.seconds <= 0:
+        return 1.0
+    stretch = lasted / facts.seconds
+    return 1.0 if abs(stretch - 1.0) < 0.05 else stretch
 
 
 def _already(source: Path, video_format: str) -> bool:

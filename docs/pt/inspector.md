@@ -84,6 +84,16 @@ dispositivo enquanto está aberta. Olhar não muda nada no dispositivo. Um
 cartão que roda nesse dispositivo assume o controle; **Olhar de novo** volta a
 se conectar ao dispositivo.
 
+**Capturas de tela e gravações.** **Fazer uma captura de tela** e
+**Começar a gravar**, no alto, capturam a página ou a tela que o Inspector
+mostra; **Parar de gravar** termina a gravação. As duas ficam guardadas na
+biblioteca de [Capturas](captures.md), com os nomes que a página Capturas dá
+às suas. Um iPhone de verdade só é capturado aqui: o Appium o grava, por meia
+hora no máximo, com um programa chamado `ffmpeg`. Um Appium que o Sentinel
+inicia recebe emprestado o FFmpeg que vem com o Sentinel; um que você mesmo
+inicie precisa do FFmpeg no PATH (`brew install ffmpeg`). Um dispositivo
+Android e um simulador de iOS são gravados como a página Capturas os grava.
+
 Testado aqui no Chrome com o site de demonstração, e num emulador Android 16 e
 num simulador iOS 26.5 com o app de demonstração Record Shop: em cada um, um
 cartão montado só com o Inspector passou sem IA. Não testado: um telefone

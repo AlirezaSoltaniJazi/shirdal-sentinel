@@ -36,7 +36,8 @@ l'enregistrement montrent cette fenêtre. **Fermer le navigateur** la ferme.
 **Android et simulateur iOS.** Démarrez d'abord l'appareil sur la page
 Appareils ; la liste montre les appareils en marche, et **Regarder à nouveau**
 la relit. Android enregistre par parties de trois minutes, réunies en une
-seule vidéo. L'écran d'un vrai iPhone n'est pas encore capturé.
+seule vidéo. Un vrai iPhone se capture depuis l'[Inspector](inspector.md), qui
+l'atteint par Appium.
 
 <a id="file-names"></a>
 

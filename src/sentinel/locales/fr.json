@@ -1471,5 +1471,8 @@
  "Cut the video": "Couper la vidéo",
  "This video could not be read.": "Cette vidéo n'a pas pu être lue.",
  "This capture is no longer in the folder.": "Cette capture n'est plus dans le dossier.",
- "Cut": "Couper"
+ "Cut": "Couper",
+ "Keep a picture of the screen in the Captures library": "Garder une image de l'écran dans la bibliothèque des Captures",
+ "A picture of the page": "Une image de la page",
+ "A picture of the screen": "Une image de l'écran"
 }

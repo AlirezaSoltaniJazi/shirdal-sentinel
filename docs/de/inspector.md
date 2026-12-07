@@ -91,6 +91,18 @@ Element.
 solange sie offen ist. Das Ansehen ändert nichts auf dem Gerät. Eine Karte, die
 auf diesem Gerät läuft, übernimmt es; **Erneut ansehen** erreicht das Gerät neu.
 
+**Screenshots und Aufnahmen.** **Screenshot aufnehmen** und
+**Aufnahme starten**, oben, halten die Seite oder den Bildschirm fest, die der
+Inspector zeigt; **Aufnahme beenden** beendet die Aufnahme. Beides wird in der
+Bibliothek [Bildschirmaufnahmen](captures.md) aufbewahrt und so benannt, wie
+die Seite Bildschirmaufnahmen ihre Aufnahmen benennt. Ein echtes iPhone wird
+nur hier aufgenommen: Appium nimmt es auf, höchstens eine halbe Stunde lang,
+mit einem Programm namens `ffmpeg`. Ein Appium, das Sentinel startet, bekommt
+das FFmpeg geliehen, das mit Sentinel kommt; eines, das Sie selbst starten,
+braucht FFmpeg in seinem PATH (`brew install ffmpeg`). Ein Android-Gerät und
+ein iOS-Simulator werden so aufgenommen, wie die Seite Bildschirmaufnahmen sie
+aufnimmt.
+
 Hier ausprobiert in Chrome mit der Demo-Website und auf einem Emulator mit
 Android 16 und einem Simulator mit iOS 26.5 mit der Demo-App Record Shop: Auf
 jedem bestand eine allein mit dem Inspector gebaute Karte ohne KI. Nicht

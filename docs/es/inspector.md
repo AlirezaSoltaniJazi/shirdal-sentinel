@@ -87,6 +87,16 @@ dispositivo mientras está abierta. Mirar no cambia nada en el dispositivo. Una
 tarjeta que se ejecuta en ese dispositivo toma el control; **Mirar de nuevo**
 vuelve a conectarse al dispositivo.
 
+**Capturas de pantalla y grabaciones.** **Hacer una captura de pantalla** y
+**Empezar a grabar**, arriba, capturan la página o la pantalla que muestra el
+Inspector; **Dejar de grabar** termina la grabación. Ambas se guardan en la
+biblioteca de [Capturas](captures.md) y se nombran como la página Capturas
+nombra las suyas. Un iPhone real solo se captura aquí: Appium lo graba, media
+hora como mucho, con un programa llamado `ffmpeg`. A un Appium que inicia
+Sentinel se le presta el FFmpeg que trae Sentinel; uno que inicies tú necesita
+FFmpeg en su PATH (`brew install ffmpeg`). Un dispositivo Android y un
+simulador de iOS se graban como los graba la página Capturas.
+
 Probado aquí en Chrome con el sitio de demostración, y en un emulador Android
 16 y un simulador iOS 26.5 con la app de demostración Record Shop: en cada
 uno, una tarjeta construida solo con el Inspector pasó sin IA. No probado: un

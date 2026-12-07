@@ -31,8 +31,9 @@ closes it.
 
 **Android and iOS simulator.** Start the device on the Devices page first; the
 list shows the devices that are running, and **Look again** reads it anew.
-Android records in parts of three minutes, which are joined into one video. The
-screen of a real iPhone is not captured yet.
+Android records in parts of three minutes, which are joined into one video. A
+real iPhone is captured from the [Inspector](inspector.md), which reaches it
+through Appium.
 
 ## File names
 

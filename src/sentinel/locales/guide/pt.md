@@ -83,6 +83,8 @@ imagem; **Sessão do navegador** abre a página com um perfil salvo, já com log
 **Cronometrar** testa cada localizador do elemento escolhido e mostra quanto
 tempo a busca levou.
 A mesma página olha a tela de um dispositivo Android ou de um simulador iOS.
+**Fazer uma captura de tela** e **Começar a gravar** guardam a página ou a
+tela na biblioteca de Capturas; um iPhone de verdade só é capturado assim.
 
 ### Ações no próprio navegador
 
@@ -714,8 +716,8 @@ tela e as guarda em uma biblioteca.
   navegador em que um card roda. Use a página lá e depois faça uma captura de
   tela ou grave.
 - **Android** e **Simulador iOS** capturam um dispositivo ligado: inicie-o
-  primeiro na página Dispositivos. A tela de um iPhone de verdade ainda não é
-  capturada.
+  primeiro na página Dispositivos. Um iPhone de verdade é capturado no
+  Inspector.
 - Uma captura se chama `image` ou `video`, a hora até o segundo e depois o
   dispositivo e seu sistema, o navegador e sua versão, ou o sistema do
   computador para a tela: `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.

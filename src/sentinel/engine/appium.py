@@ -6,9 +6,12 @@ The server is started for a run when none is answering, and stopped after it.
 """
 
 import base64
+import functools
 import json
+import os
 import shutil
 import subprocess
+import tempfile
 import time
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -25,6 +28,11 @@ NOT_INSTALLED = (
     "Appium is not installed, or not on the PATH. Install it with "
     "'npm install -g appium', then 'appium driver install uiautomator2'."
 )
+# How long Appium records a screen at most: half an hour, as long as the
+# Android driver allows.
+RECORDING_S = 1800
+# Writing out a long recording takes a while.
+_RECORDING_WAIT_S = 600.0
 
 
 class AppiumError(Exception):
@@ -91,6 +99,38 @@ def on_this_computer(url: str) -> bool:
     return urlsplit(url).hostname in _LOCAL
 
 
+@functools.cache
+def _lent_ffmpeg() -> "tempfile.TemporaryDirectory[str] | None":
+    """A folder that holds the FFmpeg Sentinel comes with, under the name
+    Appium looks for; None when it cannot be made. Kept once made, and
+    removed when Sentinel stops."""
+    # Imported here: finding the program looks at the disk.
+    from sentinel.captures import ffmpeg  # pylint: disable=import-outside-toplevel
+
+    # Kept open on purpose: the cache holds it until Sentinel stops.
+    # pylint: disable-next=consider-using-with
+    folder = tempfile.TemporaryDirectory(prefix="sentinel-ffmpeg-")
+    name = "ffmpeg.exe" if os.name == "nt" else "ffmpeg"
+    try:
+        os.symlink(ffmpeg(), os.path.join(folder.name, name))
+    except OSError, RuntimeError:
+        folder.cleanup()
+        return None
+    return folder
+
+
+def server_environment() -> dict[str, str]:
+    """What an Appium started here runs with: this program's environment,
+    with FFmpeg on the PATH when there is none, so that Appium can record the
+    screen of an iPhone."""
+    environment = dict(os.environ)
+    lent = _lent_ffmpeg() if shutil.which("ffmpeg") is None else None
+    if lent is not None:
+        path = environment.get("PATH", "")
+        environment["PATH"] = os.pathsep.join(filter(None, [lent.name, path]))
+    return environment
+
+
 def start_server(url: str = DEFAULT_URL) -> tuple[subprocess.Popen[bytes] | None, str]:
     """Start Appium at a local address and wait until it answers.
 
@@ -109,6 +149,7 @@ def start_server(url: str = DEFAULT_URL) -> tuple[subprocess.Popen[bytes] | None
             [*command, "--log-level", "error"],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
+            env=server_environment(),
         )
     except OSError as error:
         return None, f"Appium could not be started: {error}"
@@ -178,8 +219,10 @@ class DeviceSession:
             raise AppiumError("Appium opened no session")
         return cls(server, str(answer["sessionId"]), answer.get("capabilities") or {})
 
-    def _call(self, method: str, path: str, body: Any = None) -> Any:
-        return self._server.call(method, self._path + path, body)
+    def _call(
+        self, method: str, path: str, body: Any = None, timeout_s: float = 0
+    ) -> Any:
+        return self._server.call(method, self._path + path, body, timeout_s)
 
     def source(self) -> str:
         """Everything on the screen, as the XML the device describes it with."""
@@ -188,6 +231,27 @@ class DeviceSession:
     def screenshot(self) -> bytes:
         """A picture of the screen, as PNG."""
         return base64.b64decode(self._call("GET", "/screenshot") or "")
+
+    def start_recording(self, seconds: int = RECORDING_S) -> None:
+        """Have the device record its screen, for ``seconds`` at most.
+
+        An iPhone's recording is H.264, which keeps it small; the program
+        that writes it, FFmpeg, must be on the PATH of Appium.
+        """
+        options = {"timeLimit": str(seconds), "forceRestart": True}
+        options["videoType"] = "libx264"  # an Android device does not use it
+        self._call("POST", "/appium/start_recording_screen", {"options": options})
+
+    def stop_recording(self) -> bytes:
+        """Stop recording the screen. The video, as MP4; nothing when none was
+        recorded."""
+        value = self._call(
+            "POST",
+            "/appium/stop_recording_screen",
+            {"options": {}},
+            timeout_s=_RECORDING_WAIT_S,
+        )
+        return base64.b64decode(value or "")
 
     def mobile(self, command: str, **arguments: Any) -> Any:
         """Run one of Appium's own commands, such as ``activateApp``."""

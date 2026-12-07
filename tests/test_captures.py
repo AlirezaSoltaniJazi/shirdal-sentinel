@@ -36,6 +36,7 @@ from sentinel.captures import (
     run_ffmpeg,
     save_image,
     save_video,
+    video_facts,
     slug,
     this_computer,
     thumb_path,
@@ -206,6 +207,30 @@ class TestFormats:
         assert saved.path.name.endswith(f"-Chromium-143.0{ending}")
         assert recorded.is_file()  # what was given stays where it was
         assert _streams(saved.path)
+
+    @pytest.mark.parametrize("lasted", [3.0, 0.5])
+    def test_a_recording_whose_clock_was_wrong_plays_as_long_as_it_took(
+        self, tmp_path: Path, lasted: float
+    ) -> None:
+        """Appium's recording of an iPhone can play too slow or too fast."""
+        recorded = _video(tmp_path / "screen.mp4")
+        saved = save_video(
+            ScreenCaptureSettings(), tmp_path / "lib", [recorded], "x", lasted=lasted
+        )
+        assert saved.path is not None, saved.error
+        facts = video_facts(saved.path)
+        assert facts is not None and abs(facts.seconds - lasted) < 0.25
+
+    def test_a_recording_that_took_about_as_long_is_kept_as_it_is(
+        self, tmp_path: Path
+    ) -> None:
+        recorded = _video(tmp_path / "screen.mp4")
+        saved = save_video(
+            ScreenCaptureSettings(), tmp_path / "lib", [recorded], "x", lasted=1.02
+        )
+        assert (
+            saved.path is not None and saved.path.read_bytes() == recorded.read_bytes()
+        )
 
     def test_the_parts_of_a_long_recording_become_one_video(
         self, tmp_path: Path

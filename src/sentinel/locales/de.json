@@ -1471,5 +1471,8 @@
  "Cut the video": "Video schneiden",
  "This video could not be read.": "Dieses Video konnte nicht gelesen werden.",
  "This capture is no longer in the folder.": "Diese Aufnahme ist nicht mehr im Ordner.",
- "Cut": "Schneiden"
+ "Cut": "Schneiden",
+ "Keep a picture of the screen in the Captures library": "Ein Bild des Bildschirms in der Bibliothek der Bildschirmaufnahmen behalten",
+ "A picture of the page": "Ein Bild der Seite",
+ "A picture of the screen": "Ein Bild des Bildschirms"
 }

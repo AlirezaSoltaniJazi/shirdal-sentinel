@@ -1,12 +1,13 @@
 """Android cards: reading an app's screen, touching it, and running cards on it."""
 
+import os
 from pathlib import Path
 from typing import Any
 
 import pytest
-from android_fake import PACKAGE, FakeShop, fake_appium
+from android_fake import PACKAGE, VIDEO, FakeShop, fake_appium
 
-from sentinel import config
+from sentinel import captures, config
 from sentinel.cards import load_card, save_card
 from sentinel.check import check_card
 from sentinel.compiler.compiler import Compiler, app_target
@@ -586,6 +587,12 @@ class TestAppium:
             assert shop.query == "box"
             session.swipe((500, 900), (500, 300))
             session.tap(500, 300, hold_ms=900)
+            assert session.stop_recording() == b""  # none was started
+            session.start_recording()
+            assert session.stop_recording() == VIDEO
+            started = [body for _, path, body in server.asked if "start_rec" in path]
+            assert started[0]["options"]["timeLimit"] == "1800"
+            assert started[0]["options"]["videoType"] == "libx264"
             session.close()
             session.close()  # a session that is gone is no problem
             kinds = [call[0] for call in shop.calls]
@@ -604,6 +611,19 @@ class TestAppium:
         started, problem = appium.start_server("http://appium.example:4723")
         assert started is None and "not on this computer" in problem
         appium.stop_server(None)
+
+    def test_an_appium_started_here_is_lent_ffmpeg_when_there_is_none(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Appium records an iPhone with a program called ffmpeg on its PATH."""
+        monkeypatch.setenv("PATH", "/usr/bin")
+        monkeypatch.setattr(appium.shutil, "which", lambda name: None)
+        folder = appium.server_environment()["PATH"].split(os.pathsep)[0]
+        lent = Path(folder) / ("ffmpeg.exe" if os.name == "nt" else "ffmpeg")
+        assert lent.resolve() == Path(captures.ffmpeg()).resolve()
+        assert appium.server_environment()["PATH"] == f"{folder}{os.pathsep}/usr/bin"
+        monkeypatch.setattr(appium.shutil, "which", lambda name: f"/opt/{name}")
+        assert appium.server_environment()["PATH"] == "/usr/bin"
 
     def test_a_slow_first_start_is_waited_for(
         self, monkeypatch: pytest.MonkeyPatch

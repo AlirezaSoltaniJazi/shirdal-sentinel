@@ -80,6 +80,8 @@ bilden; **Webbläsarsession** öppnar sidan med en sparad profil, inloggad. **Ta
 tid på dem** provar varje lokator för det valda elementet och visar hur lång tid
 sökningen tog.
 Samma sida tittar på skärmen på en Android-enhet eller en iOS-simulator.
+**Ta en skärmbild** och **Starta inspelningen** sparar sidan eller skärmen i
+biblioteket Skärmklipp; en riktig iPhone fångas bara så.
 
 ### Åtgärder på själva webbläsaren
 
@@ -696,7 +698,7 @@ skärminspelningar och sparar dem i ett bibliotek.
   som ett kort körs i. Använd sidan där och ta sedan en skärmbild eller spela
   in den.
 - **Android** och **iOS-simulator** fångar en enhet som körs: starta den först
-  på sidan Enheter. Skärmen på en riktig iPhone fångas inte än.
+  på sidan Enheter. En riktig iPhone fångas från Inspector.
 - Ett klipp heter `image` eller `video`, tiden på sekunden och sedan enheten
   och dess system, webbläsaren och dess version, eller datorns system för
   skärmen: `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.

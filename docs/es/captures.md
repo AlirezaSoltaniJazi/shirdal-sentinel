@@ -36,7 +36,8 @@ ventana. **Cerrar el navegador** la cierra.
 **Android y simulador de iOS.** Inicia primero el dispositivo en la página
 Dispositivos; la lista muestra los dispositivos en marcha, y
 **Mirar de nuevo** la vuelve a leer. Android graba en partes de tres minutos,
-que se unen en un solo vídeo. La pantalla de un iPhone real aún no se captura.
+que se unen en un solo vídeo. Un iPhone real se captura desde el
+[Inspector](inspector.md), que llega a él a través de Appium.
 
 <a id="file-names"></a>
 

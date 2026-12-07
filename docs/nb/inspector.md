@@ -81,6 +81,15 @@ vises ikke: rammen er ett element.
 den er åpen. Å se endrer ingenting på enheten. Et kort som kjører på den
 enheten, tar den over; **Se igjen** kobler seg til enheten på nytt.
 
+**Skjermbilder og opptak.** **Ta et skjermbilde** og **Start opptak**, øverst,
+fanger siden eller skjermen som Inspector viser; **Stopp opptak** avslutter
+opptaket. Begge tas vare på i biblioteket [Skjermklipp](captures.md) og får
+navn slik siden Skjermklipp gir sine navn. En ekte iPhone fanges bare her:
+Appium tar den opp, i høyst en halvtime, med et program som heter `ffmpeg`. En
+Appium som Sentinel starter, får låne FFmpeg-en som følger med Sentinel; en du
+starter selv, trenger FFmpeg i sin PATH (`brew install ffmpeg`). En
+Android-enhet og en iOS-simulator tas opp slik siden Skjermklipp tar dem opp.
+
 Prøvd her i Chrome med demonettstedet, og på en Android 16-emulator og en
 iOS 26.5-simulator med demoappen Record Shop: på hver av dem besto et kort
 bygd bare med Inspector uten KI. Ikke prøvd: en ekte telefon; en ekte

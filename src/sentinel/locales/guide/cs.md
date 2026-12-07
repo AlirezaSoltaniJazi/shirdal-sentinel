@@ -78,6 +78,8 @@ v nové, která nejdřív otevře stránku.
 prohlížeče** otevře stránku s uloženým profilem, přihlášenou. **Změřit je**
 vyzkouší každý lokátor vybraného prvku a ukáže, jak dlouho hledání trvalo.
 Tatáž stránka se dívá na obrazovku zařízení s Androidem nebo simulátoru iOS.
+**Pořídit snímek obrazovky** a **Začít nahrávat** uloží stránku nebo obrazovku
+do knihovny Záznamy obrazovky; skutečný iPhone se zachytává jen takto.
 
 ### Akce se samotným prohlížečem
 
@@ -685,8 +687,7 @@ obrazovky a uchovávají je v knihovně.
   ve kterém běží karta. Stránku používejte tam a pak pořiďte snímek obrazovky
   nebo ji nahrajte.
 - **Android** a **Simulátor iOS** zachytí spuštěné zařízení: nejdřív ho
-  spusťte na stránce Zařízení. Obrazovka skutečného iPhonu se zatím
-  nezachytává.
+  spusťte na stránce Zařízení. Skutečný iPhone se zachytává v Inspectoru.
 - Záznam se jmenuje `image` nebo `video`, čas s přesností na sekundu a pak
   zařízení a jeho systém, prohlížeč a jeho verze nebo u obrazovky systém
   počítače: `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.

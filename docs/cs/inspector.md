@@ -81,6 +81,16 @@ dokud je otevřená. Dívání na zařízení nic nemění. Karta, která na tom
 zařízení běží, ho převezme; **Podívat se znovu** se k zařízení znovu
 připojí.
 
+**Snímky a nahrávky.** **Pořídit snímek obrazovky** a **Začít nahrávat**
+nahoře zachytí stránku nebo obrazovku, kterou Inspector ukazuje;
+**Přestat nahrávat** nahrávání ukončí. Obojí se uloží do knihovny
+[Záznamy obrazovky](captures.md) a pojmenuje tak, jak je pojmenovává stránka
+Záznamy obrazovky. Skutečný iPhone se zachytává jen tady: nahrává ho Appium,
+nejvýš půl hodiny, programem jménem `ffmpeg`. Appium, které spustí Sentinel,
+dostane zapůjčený FFmpeg dodávaný se Sentinelem; Appium spuštěné vámi
+potřebuje FFmpeg na své cestě PATH (`brew install ffmpeg`). Zařízení Android a
+simulátor iOS se nahrávají tak, jak je nahrává stránka Záznamy obrazovky.
+
 Vyzkoušeno zde v Chromu s ukázkovým webem a na emulátoru Android 16 a
 simulátoru iOS 26.5 s ukázkovou aplikací Record Shop: na každém karta
 postavená jen s Inspectorem prošla bez AI. Nevyzkoušeno: skutečný telefon;

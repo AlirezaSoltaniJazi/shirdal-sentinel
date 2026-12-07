@@ -88,6 +88,17 @@ dispositivo finché è aperta. Guardare non cambia nulla sul dispositivo. Una
 scheda che gira su quel dispositivo ne prende il controllo; **Guarda di
 nuovo** si ricollega al dispositivo.
 
+**Screenshot e registrazioni.** **Fai uno screenshot** e
+**Avvia la registrazione**, in alto, catturano la pagina o lo schermo che
+l'Inspector mostra; **Ferma la registrazione** termina la registrazione.
+Entrambi vengono conservati nella libreria [Catture](captures.md) e chiamati
+come la pagina Catture chiama le sue catture. Un vero iPhone si cattura solo
+qui: Appium lo registra, per mezz'ora al massimo, con un programma chiamato
+`ffmpeg`. A un Appium avviato da Sentinel viene prestato l'FFmpeg che arriva
+con Sentinel; uno avviato da te ha bisogno di FFmpeg nel suo PATH
+(`brew install ffmpeg`). Un dispositivo Android e un simulatore iOS vengono
+registrati come li registra la pagina Catture.
+
 Provato qui in Chrome con il sito dimostrativo, e su un emulatore Android 16 e
 un simulatore iOS 26.5 con l'app dimostrativa Record Shop: su ciascuno, una
 scheda costruita solo con l'Inspector è passata senza IA. Non provato: un

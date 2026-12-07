@@ -35,7 +35,8 @@ rolar, abrir um menu. A captura de tela e a gravação são dessa janela.
 **Android e simulador iOS.** Inicie primeiro o dispositivo na página
 Dispositivos; a lista mostra os dispositivos ligados, e **Olhar de novo** a lê
 outra vez. O Android grava em partes de três minutos, que são unidas em um só
-vídeo. A tela de um iPhone de verdade ainda não é capturada.
+vídeo. Um iPhone de verdade é capturado no [Inspector](inspector.md), que
+chega a ele pelo Appium.
 
 <a id="file-names"></a>
 
