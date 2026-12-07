@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.39.0] - 2026-12-07
+
 ### Added
 
 - **Capture from the Inspector, a real iPhone too.** The Inspector has
