@@ -85,6 +85,9 @@ l'image ; **Session du navigateur** ouvre la page avec un profil enregistré,
 connecté. **Les chronométrer** essaie chaque localisateur de l'élément choisi et
 montre combien de temps la recherche a pris.
 La même page regarde l'écran d'un appareil Android ou d'un simulateur iOS.
+**Prendre une capture d'écran** et **Démarrer l'enregistrement** gardent la
+page ou l'écran dans la bibliothèque des Captures ; c'est la seule façon de
+capturer un vrai iPhone.
 
 ### Actions sur le navigateur lui-même
 
@@ -749,8 +752,8 @@ des enregistrements de l'écran et les garde dans une bibliothèque.
   dans lequel une fiche s'exécute. Utilisez la page là-bas, puis prenez une
   capture d'écran ou enregistrez-la.
 - **Android** et **Simulateur iOS** capturent un appareil en marche :
-  démarrez-le d'abord sur la page Appareils. L'écran d'un vrai iPhone n'est
-  pas encore capturé.
+  démarrez-le d'abord sur la page Appareils. Un vrai iPhone se capture depuis
+  l'Inspector.
 - Une capture s'appelle `image` ou `video`, puis l'heure à la seconde, puis
   l'appareil et son système, le navigateur et sa version, ou le système de
   l'ordinateur pour l'écran :

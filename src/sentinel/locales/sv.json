@@ -1471,5 +1471,8 @@
  "Cut the video": "Klipp videon",
  "This video could not be read.": "Den här videon kunde inte läsas.",
  "This capture is no longer in the folder.": "Klippet finns inte längre i mappen.",
- "Cut": "Klipp"
+ "Cut": "Klipp",
+ "Keep a picture of the screen in the Captures library": "Spara en bild av skärmen i biblioteket Skärmklipp",
+ "A picture of the page": "En bild av sidan",
+ "A picture of the screen": "En bild av skärmen"
 }

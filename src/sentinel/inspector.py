@@ -15,6 +15,7 @@ import struct
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from sentinel.i18n import later
@@ -278,6 +279,7 @@ class Inspector:
         self._screen: Screen | None = None
         self.scale = 1.0
         self.device = device
+        self._film: Path | None = None  # where a recording goes, while one is made
 
     @classmethod
     def open(
@@ -325,6 +327,38 @@ class Inspector:
         # of the one that holds it, as the press on the picture chooses.
         marks.sort(key=lambda mark: (-area(mark.box), mark.number))
         return View(picture, width, height, screen.app, marks)
+
+    # ── captures ──────────────────────────────────────────────────────────
+
+    def picture(self) -> tuple[bytes, str]:
+        """A picture of the screen as it shows now, as PNG, or why there is none."""
+        picture = self._driver.picture()
+        if not picture_size(picture)[0]:
+            return b"", "The device gave no picture of its screen."
+        return picture, ""
+
+    def film(self, path: Path) -> str:
+        """Have Appium record the screen, to be written into ``path`` when it
+        stops. Returns what went wrong, or nothing.
+
+        Appium records a real iPhone this way, with FFmpeg on its PATH.
+        """
+        problem = self._driver.start_recording()
+        self._film = None if problem else path
+        return problem
+
+    def stop_film(self) -> str:
+        """Stop recording, and write the video. Returns what went wrong, or nothing."""
+        path, self._film = self._film, None
+        if path is None:
+            return "Nothing is being recorded."
+        video, problem = self._driver.stop_recording()
+        if video:
+            try:
+                path.write_bytes(video)
+            except OSError as error:
+                return str(error)
+        return problem
 
     def pick_at(self, x: float, y: float) -> Picked | None:
         """The view at a point of the picture, with its locators."""

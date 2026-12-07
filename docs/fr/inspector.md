@@ -90,6 +90,17 @@ l'appareil tant qu'elle est ouverte. Regarder ne change rien sur l'appareil.
 Une fiche qui s'exécute sur cet appareil en prend le contrôle ; **Regarder à
 nouveau** rejoint l'appareil à nouveau.
 
+**Captures d'écran et enregistrements.** **Prendre une capture d'écran** et
+**Démarrer l'enregistrement**, en haut, capturent la page ou l'écran que
+montre l'Inspector ; **Arrêter l'enregistrement** termine l'enregistrement.
+Les deux sont gardés dans la bibliothèque des [Captures](captures.md) et
+nommés comme la page Captures nomme les siennes. Un vrai iPhone n'est capturé
+qu'ici : Appium l'enregistre, une demi-heure au plus, avec un programme appelé
+`ffmpeg`. Un Appium que Sentinel démarre reçoit le FFmpeg fourni avec
+Sentinel ; celui que vous démarrez vous-même a besoin de FFmpeg dans son PATH
+(`brew install ffmpeg`). Un appareil Android et un simulateur iOS sont
+enregistrés comme la page Captures les enregistre.
+
 Essayé ici dans Chrome avec le site de démonstration, et sur un émulateur
 Android 16 et un simulateur iOS 26.5 avec l'application de démonstration Record
 Shop : sur chacun, une fiche construite avec le seul Inspector a réussi sans

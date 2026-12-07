@@ -35,8 +35,9 @@ apri un menu. Lo screenshot e la registrazione sono di quella finestra.
 
 **Android e simulatore iOS.** Avvia prima il dispositivo nella pagina
 Dispositivi; l'elenco mostra i dispositivi accesi e **Guarda di nuovo** lo
-rilegge. Android registra in parti di tre minuti, unite in un solo video. Lo
-schermo di un vero iPhone non viene ancora catturato.
+rilegge. Android registra in parti di tre minuti, unite in un solo video. Un
+vero iPhone si cattura dall'[Inspector](inspector.md), che lo raggiunge
+tramite Appium.
 
 <a id="file-names"></a>
 

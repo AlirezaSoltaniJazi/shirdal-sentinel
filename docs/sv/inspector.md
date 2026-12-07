@@ -81,6 +81,16 @@ syns i fönstret: rulla för att nå resten. Det som ligger i en inbäddad sida
 den är öppen. Att titta ändrar ingenting på enheten. Ett kort som körs på den
 enheten tar över den; **Titta igen** ansluter till enheten igen.
 
+**Skärmbilder och inspelningar.** **Ta en skärmbild** och
+**Starta inspelningen**, högst upp, fångar sidan eller skärmen som Inspector
+visar; **Stoppa inspelningen** avslutar inspelningen. Båda sparas i
+biblioteket [Skärmklipp](captures.md) och namnges som sidan Skärmklipp namnger
+sina. En riktig iPhone fångas bara här: Appium spelar in den, högst en
+halvtimme, med ett program som heter `ffmpeg`. En Appium som Sentinel startar
+får låna den FFmpeg som följer med Sentinel; en som du startar själv behöver
+FFmpeg i sin PATH (`brew install ffmpeg`). En Android-enhet och en
+iOS-simulator spelas in som sidan Skärmklipp spelar in dem.
+
 Provat här i Chrome med demowebbplatsen, och på en Android 16-emulator och en
 iOS 26.5-simulator med demoappen Record Shop: på var och en klarade ett kort
 som byggts bara med Inspector sig utan AI. Inte provat: en riktig telefon; en

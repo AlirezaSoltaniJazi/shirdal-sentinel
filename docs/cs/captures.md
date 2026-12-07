@@ -34,7 +34,8 @@ posouváte, otevřete nabídku. Snímek obrazovky i nahrávka zachycují toto ok
 **Android a simulátor iOS.** Nejdřív zařízení spusťte na stránce Zařízení;
 seznam ukazuje spuštěná zařízení a **Podívat se znovu** ho načte znovu.
 Android nahrává po tříminutových částech, které se spojí do jednoho videa.
-Obrazovka skutečného iPhonu se zatím nezachytává.
+Skutečný iPhone se zachytává v [Inspectoru](inspector.md), který se k němu
+dostane přes Appium.
 
 <a id="file-names"></a>
 

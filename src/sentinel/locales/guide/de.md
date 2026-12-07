@@ -90,6 +90,9 @@ Profil, angemeldet. **Messen** probiert jeden Locator des gewählten Elements
 aus und zeigt, wie lange das Finden dauerte.
 Dieselbe Seite betrachtet den Bildschirm eines Android-Geräts oder eines
 iOS-Simulators.
+**Screenshot aufnehmen** und **Aufnahme starten** bewahren die Seite oder den
+Bildschirm in der Bibliothek Bildschirmaufnahmen auf; ein echtes iPhone wird
+nur so aufgenommen.
 
 ### Aktionen im Browser selbst
 
@@ -764,8 +767,8 @@ Bildschirmaufnahmen auf und bewahrt sie in einer Bibliothek auf.
   Browser, in dem eine Karte läuft. Benutzen Sie die Seite dort, dann nehmen
   Sie einen Screenshot oder eine Aufnahme auf.
 - **Android** und **iOS-Simulator** nehmen ein laufendes Gerät auf: Starten
-  Sie es zuerst auf der Seite Geräte. Der Bildschirm eines echten iPhones wird
-  noch nicht aufgenommen.
+  Sie es zuerst auf der Seite Geräte. Ein echtes iPhone wird im Inspector
+  aufgenommen.
 - Eine Aufnahme heißt `image` oder `video`, gefolgt von der Zeit auf die
   Sekunde und dann vom Gerät und seinem System, vom Browser und seiner Version
   oder, beim Bildschirm, vom System des Computers:

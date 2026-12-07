@@ -34,8 +34,8 @@ stänger det.
 
 **Android och iOS-simulator.** Starta först enheten på sidan Enheter; listan
 visar de enheter som körs, och **Titta igen** läser den på nytt. Android
-spelar in i delar om tre minuter, som fogas ihop till en video. Skärmen på en
-riktig iPhone fångas inte än.
+spelar in i delar om tre minuter, som fogas ihop till en video. En riktig
+iPhone fångas från [Inspector](inspector.md), som når den genom Appium.
 
 <a id="file-names"></a>
 

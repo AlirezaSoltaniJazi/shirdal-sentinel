@@ -1471,5 +1471,8 @@
  "Cut the video": "De video knippen",
  "This video could not be read.": "Deze video kon niet worden gelezen.",
  "This capture is no longer in the folder.": "Deze opname staat niet meer in de map.",
- "Cut": "Knippen"
+ "Cut": "Knippen",
+ "Keep a picture of the screen in the Captures library": "Een afbeelding van het scherm bewaren in de bibliotheek Schermopnamen",
+ "A picture of the page": "Een afbeelding van de pagina",
+ "A picture of the screen": "Een afbeelding van het scherm"
 }

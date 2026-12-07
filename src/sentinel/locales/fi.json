@@ -1471,5 +1471,8 @@
  "Cut the video": "Leikkaa videota",
  "This video could not be read.": "Videota ei voitu lukea.",
  "This capture is no longer in the folder.": "Kaappaus ei ole enää kansiossa.",
- "Cut": "Leikkaa"
+ "Cut": "Leikkaa",
+ "Keep a picture of the screen in the Captures library": "Tallenna kuva näytöstä Kaappaukset-kirjastoon",
+ "A picture of the page": "Kuva sivusta",
+ "A picture of the screen": "Kuva näytöstä"
 }

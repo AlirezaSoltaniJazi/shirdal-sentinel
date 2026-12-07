@@ -109,7 +109,11 @@ def _rest(page: Page) -> None:
     and for Quasar's loading bar to finish: while a file loads, it is a
     progress bar without a name."""
     page.mouse.move(1270, 890)
-    page.wait_for_function("!document.querySelector('[id^=\"q-portal--tooltip\"]')")
+    # A tooltip that has gone can leave its empty holder behind.
+    page.wait_for_function(
+        "![...document.querySelectorAll('[id^=\"q-portal--tooltip\"]')]"
+        ".some((tip) => tip.textContent.trim())"
+    )
     page.wait_for_function(
         "!document.querySelector('.q-loading-bar[role=progressbar]')"
     )
@@ -482,3 +486,25 @@ def test_a_recording_is_cut_and_kept_beside_the_original(
     page.get_by_role("button", name="Save", exact=True).click()
     edited = name.replace(".mp4", "-edited.mp4")
     page.get_by_text(f"Saved {edited}").wait_for(timeout=60_000)
+
+
+def test_the_inspector_takes_a_screenshot_and_records_its_page(
+    page: Page, app_url: str, site_url: str
+) -> None:
+    _open(page, app_url + "/inspector?device=browser")
+    page.get_by_label("Address").fill(f"{site_url}/a11y-good.html")
+    page.get_by_role("button", name="Open", exact=True).click()
+    # Playwright waits for the button to be switched on: the page is held.
+    page.get_by_role("button", name="Take a screenshot").click(timeout=60_000)
+    page.get_by_text(re.compile(r"^Saved image-.*\.png$")).wait_for(timeout=30_000)
+    page.get_by_role("button", name="Start recording").click()
+    page.get_by_text("Recording 0:0").wait_for(timeout=10_000)
+    _rest(page)
+    assert _found(page) == []
+    page.wait_for_timeout(1500)
+    page.get_by_role("button", name="Stop recording").click()
+    page.get_by_text(re.compile(r"^Saved video-.*\.mp4$")).wait_for(timeout=60_000)
+    _open(page, app_url + "/captures")
+    tiles = page.get_by_role("button", name=re.compile(r"^Open (image|video)-"))
+    tiles.first.wait_for()
+    assert page.get_by_role("button", name=re.compile(r"^Open video-.*\.mp4$")).count()

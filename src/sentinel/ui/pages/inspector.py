@@ -3,6 +3,7 @@ browser, and get its locators."""
 
 import asyncio
 import base64
+import json
 import threading
 from collections.abc import Callable
 from typing import Any
@@ -30,6 +31,7 @@ from sentinel.models import SessionConfig
 from sentinel.platforms import Platform
 from sentinel.profiles import list_profiles, normalise_url
 from sentinel.ui.components.flow_panel import ask_name, flow_panel
+from sentinel.ui.components.inspector_capture import InspectorCapture
 
 # What the page is made of besides its buttons; the names are reached from
 # here as well.
@@ -108,6 +110,9 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
         self.screen: ui.interactive_image | None = None
         self.left: Any = None
         self.browser_row: Any = None
+        self.capture = InspectorCapture(
+            self.tools, lambda: self.held, lambda: self.device
+        )
 
     @property
     def web(self) -> bool:
@@ -183,6 +188,8 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
     async def reach(self, again: bool = True) -> None:
         """Let go of the device that is held, and reach the chosen one."""
         device = self.device
+        # What was being recorded is kept before it is let go.
+        await self.capture.stop()
         async with self.busy:
             self.close()
             self.view, self.picked, self.added = None, None, None
@@ -205,6 +212,7 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
                 return
             self.held = held
             _OPEN.add(held)
+            self.capture.sync()
         await self.look(again)
 
     async def go(self) -> None:
@@ -250,6 +258,7 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
         """Let the device or the browser go; Appium is stopped if it was
         started for this."""
         held, self.held = self.held, None
+        self.capture.sync()
         if held is not None:
             _OPEN.discard(held)
             # Ending a session takes a moment: the page does not wait for it.
@@ -265,6 +274,17 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
             if view is not None and shown:
                 encoded = base64.b64encode(view.picture).decode("ascii")
                 self.screen.set_source(f"data:image/png;base64,{encoded}")
+                # The picture says what it is; the list beside it names what
+                # is on it.
+                alt = json.dumps(
+                    t("A picture of the page")
+                    if self.web
+                    else t("A picture of the screen")
+                )
+                self.screen.client.run_javascript(
+                    f"getHtmlElement({self.screen.id})"
+                    f'?.querySelector("img")?.setAttribute("alt", {alt})'
+                )
                 lying = view.width > view.height
                 self.screen.style(replace=PICTURE_WIDE if lying else PICTURE)
                 if self.left is not None:
@@ -729,6 +749,7 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
                 ui.button(t("Look again"), icon="refresh", on_click=self.look).props(
                     "flat no-caps"
                 ).tooltip(t("Read the screen again, after it changed"))
+                self.capture.build()
 
     def _browser(self) -> None:
         """Where the browser goes, and which session and window it has."""
@@ -869,6 +890,7 @@ class InspectorPage:  # pylint: disable=too-many-instance-attributes
                     with ui.card().classes("w-full p-4 gap-3"):
                         self.details()
                     self.listing()
+        ui.context.client.on_disconnect(self.capture.close)
         ui.context.client.on_disconnect(self.close)
         # Choosing the device, which opening does when one is named or is the
         # only one running, reaches it.

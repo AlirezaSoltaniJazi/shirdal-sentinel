@@ -81,6 +81,8 @@ kautta; **Selainistunto** avaa sivun tallennetulla profiililla, kirjautuneena.
 **Ajoita ne** kokeilee jokaista valitun elementin paikanninta ja näyttää, kuinka
 kauan haku kesti.
 Sama sivu katsoo Android-laitteen tai iOS-simulaattorin näyttöä.
+**Ota kuvakaappaus** ja **Aloita tallennus** säilyttävät sivun tai näytön
+Kaappaukset-kirjastossa; oikea iPhone kaapataan vain näin.
 
 ### Toiminnot itse selaimelle
 
@@ -710,8 +712,7 @@ näytön tallenteita ja säilyttää ne kirjastossa.
   jossa kortti ajetaan. Käytä sivua siellä ja ota sitten kuvakaappaus tai
   tallenna se.
 - **Android** ja **iOS-simulaattori** kaappaavat käynnissä olevan laitteen:
-  käynnistä se ensin Laitteet-sivulla. Oikean iPhonen näyttöä ei vielä
-  kaapata.
+  käynnistä se ensin Laitteet-sivulla. Oikea iPhone kaapataan Inspectorista.
 - Kaappauksen nimi on `image` tai `video`, aika sekunnin tarkkuudella ja
   sitten laite ja sen järjestelmä, selain ja sen versio tai näytön kohdalla
   tietokoneen järjestelmä: `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.

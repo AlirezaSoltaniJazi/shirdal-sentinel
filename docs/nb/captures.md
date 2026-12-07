@@ -32,8 +32,8 @@ Skjermbildet og opptaket viser det vinduet. **Lukk nettleseren** lukker det.
 
 **Android og iOS-simulator.** Start enheten først på siden Enheter; listen
 viser enhetene som kjører, og **Se igjen** leser den på nytt. Android tar opp
-i deler på tre minutter, som settes sammen til én video. Skjermen på en ekte
-iPhone fanges ikke ennå.
+i deler på tre minutter, som settes sammen til én video. En ekte iPhone fanges
+fra [Inspector](inspector.md), som når den gjennom Appium.
 
 <a id="file-names"></a>
 

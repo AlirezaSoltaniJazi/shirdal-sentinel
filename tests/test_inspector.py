@@ -5,12 +5,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from android_fake import PACKAGE, FakeShop, fake_appium
+from android_fake import PACKAGE, VIDEO, FakeShop, fake_appium
 
 from sentinel.cards import CardLoad, dump_card
 from sentinel.compiler.compiler import Compiler
 from sentinel.config import DEFAULT_LOCATOR_ORDER, Settings, load_settings
 from sentinel.engine.android import AndroidDriver
+from sentinel.engine.appium import AppiumError
 from sentinel.engine.ios import IosDriver
 from sentinel.engine.runner import CardRunner, RunOptions
 from sentinel.inspector import (
@@ -97,6 +98,47 @@ class TestThePicture:
         assert looking.tap(*_middle(picked.box)) == ""
         # The finger touches where the device counts, not where the picture does.
         assert shop.calls[-1][:3] == ("tap", WIDTH // 2, (top + bottom) // 6)
+
+
+class TestCapturing:
+    def test_a_screenshot_is_the_picture_of_the_screen(self, shop: FakeShop) -> None:
+        looking = _inspector(shop)
+        assert looking.picture() == (_picture(WIDTH, HEIGHT), "")
+        shop.screenshot = lambda: b""  # type: ignore[method-assign]
+        assert looking.picture() == (b"", "The device gave no picture of its screen.")
+
+    def test_appium_records_the_screen_into_a_file(
+        self, shop: FakeShop, tmp_path: Path
+    ) -> None:
+        looking = _inspector(shop)
+        assert looking.stop_film() == "Nothing is being recorded."
+        video = tmp_path / "screen.mp4"
+        assert looking.film(video) == ""
+        assert shop.filming
+        assert looking.stop_film() == ""
+        assert video.read_bytes() == VIDEO
+        assert ("start_recording", 1800) in shop.calls
+
+    def test_a_recording_appium_refuses_says_why(
+        self, shop: FakeShop, tmp_path: Path
+    ) -> None:
+        def refuse(seconds: int = 0) -> None:
+            raise AppiumError("'ffmpeg' binary is not found in PATH")
+
+        shop.start_recording = refuse  # type: ignore[method-assign]
+        looking = _inspector(shop)
+        assert "ffmpeg" in looking.film(tmp_path / "screen.mp4")
+        assert looking.stop_film() == "Nothing is being recorded."
+
+    def test_a_recording_with_nothing_in_it_says_so(
+        self, shop: FakeShop, tmp_path: Path
+    ) -> None:
+        shop.stop_recording = lambda: b""  # type: ignore[method-assign]
+        looking = _inspector(shop)
+        video = tmp_path / "screen.mp4"
+        assert looking.film(video) == ""
+        assert looking.stop_film() == "Appium recorded nothing."
+        assert not video.exists()
 
 
 class TestPicking:

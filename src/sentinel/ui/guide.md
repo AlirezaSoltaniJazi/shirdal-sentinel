@@ -77,6 +77,8 @@ picture; **Browser session** opens the page with a saved profile, signed in.
 **Time them** tries each locator of the picked element and shows how long
 finding took.
 The same page looks at the screen of an Android device or an iOS simulator.
+**Take a screenshot** and **Start recording** keep the page or the screen in
+the Captures library; a real iPhone is captured only this way.
 
 ### Actions on the browser itself
 
@@ -676,7 +678,7 @@ recordings and keeps them in a library.
 - **Web page** opens an address in a browser window of its own, the browser a
   card runs in. Use the page there, then take a screenshot or record it.
 - **Android** and **iOS simulator** capture a running device: start it on the
-  Devices page first. The screen of a real iPhone is not captured yet.
+  Devices page first. A real iPhone is captured from the Inspector.
 - A capture is named `image` or `video`, the time to the second, then the
   device and its system, the browser and its version, or the computer's
   system for the screen: `image-2026-12-06_15-30-45-Pixel-9-Android-16.png`.

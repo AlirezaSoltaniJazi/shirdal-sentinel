@@ -35,7 +35,8 @@ een menu openen. De schermafbeelding en de opname zijn van dat venster.
 **Android en iOS-simulator.** Start het apparaat eerst op de pagina Apparaten;
 de lijst toont de apparaten die draaien, en **Opnieuw kijken** leest haar
 opnieuw. Android neemt op in delen van drie minuten, die tot één video worden
-samengevoegd. Het scherm van een echte iPhone wordt nog niet vastgelegd.
+samengevoegd. Een echte iPhone wordt vastgelegd vanuit de
+[Inspector](inspector.md), die hem via Appium bereikt.
 
 <a id="file-names"></a>
 

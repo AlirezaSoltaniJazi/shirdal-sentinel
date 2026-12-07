@@ -37,8 +37,8 @@ dieses Fenster. **Browser schließen** schließt es.
 **Android und iOS-Simulator.** Starten Sie das Gerät zuerst auf der Seite
 Geräte; die Liste zeigt die laufenden Geräte, und **Erneut ansehen** liest sie
 neu. Android nimmt in Teilen von drei Minuten auf, die zu einem Video
-zusammengefügt werden. Der Bildschirm eines echten iPhones wird noch nicht
-aufgenommen.
+zusammengefügt werden. Ein echtes iPhone wird im [Inspector](inspector.md)
+aufgenommen, der es über Appium erreicht.
 
 <a id="file-names"></a>
 

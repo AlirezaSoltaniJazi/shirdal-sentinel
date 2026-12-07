@@ -26,6 +26,8 @@ PNG = base64.b64decode(
     "60e6kgAAAABJRU5ErkJggg=="
 )
 WIDGET = "android.widget."
+# What a recording of the screen is, as far as a test can tell.
+VIDEO = b"\x00\x00\x00\x18ftypmp42"
 
 
 class FakeShop:
@@ -40,6 +42,7 @@ class FakeShop:
         self.other_app = ""  # another app that was brought to the front
         # The box Android shows over everything: whose turn it is not to answer.
         self.not_responding = ""
+        self.filming = False  # the screen is being recorded
         self.clear()
 
     def clear(self) -> None:
@@ -356,6 +359,17 @@ class FakeShop:
         """A picture of the screen."""
         return PNG
 
+    def start_recording(self, seconds: int = 1800) -> None:
+        """Start to record the screen."""
+        self.calls.append(("start_recording", seconds))
+        self.filming = True
+
+    def stop_recording(self) -> bytes:
+        """The recording; nothing when none was started."""
+        self.calls.append(("stop_recording",))
+        filmed, self.filming = self.filming, False
+        return VIDEO if filmed else b""
+
     def close(self) -> None:
         """End the session."""
         self.calls.append(("close",))
@@ -429,6 +443,11 @@ class _Appium(BaseHTTPRequestHandler):
         elif path == "/element/field/value":
             shop.type_text(body["text"])
             self._answer(None)
+        elif path == "/appium/start_recording_screen":
+            shop.start_recording(int(body["options"]["timeLimit"]))
+            self._answer(None)
+        elif path == "/appium/stop_recording_screen":
+            self._answer(base64.b64encode(shop.stop_recording()).decode())
         elif path == "/appium/device/press_keycode":
             shop.press_key(body["keycode"])
             self._answer(None)

@@ -86,6 +86,8 @@ sesión iniciada. **Cronometrarlos** prueba cada localizador del elemento elegid
 y muestra cuánto tardó la búsqueda.
 La misma página mira la pantalla de un dispositivo Android o de un simulador
 iOS.
+**Hacer una captura de pantalla** y **Empezar a grabar** guardan la página o
+la pantalla en la biblioteca de Capturas; un iPhone real solo se captura así.
 
 ### Acciones sobre el propio navegador
 
@@ -729,8 +731,8 @@ grabaciones de la pantalla y las guarda en una biblioteca.
   navegador en el que se ejecuta una tarjeta. Usa la página allí y luego haz
   una captura de pantalla o grábala.
 - **Android** y **Simulador de iOS** capturan un dispositivo en marcha:
-  inícialo primero en la página Dispositivos. La pantalla de un iPhone real
-  aún no se captura.
+  inícialo primero en la página Dispositivos. Un iPhone real se captura desde
+  el Inspector.
 - Una captura se llama `image` o `video`, la hora al segundo y después el
   dispositivo y su sistema, el navegador y su versión, o el sistema del
   ordenador para la pantalla:

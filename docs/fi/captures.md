@@ -35,7 +35,8 @@ sulkee sen.
 **Android ja iOS-simulaattori.** Käynnistä laite ensin Laitteet-sivulla; lista
 näyttää käynnissä olevat laitteet, ja **Katso uudelleen** lukee sen uudestaan.
 Android tallentaa kolmen minuutin osissa, jotka yhdistetään yhdeksi videoksi.
-Oikean iPhonen näyttöä ei vielä kaapata.
+Oikea iPhone kaapataan [Inspectorista](inspector.md), joka tavoittaa sen
+Appiumin kautta.
 
 <a id="file-names"></a>
 

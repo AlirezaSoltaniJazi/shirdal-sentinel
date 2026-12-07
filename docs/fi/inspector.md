@@ -86,6 +86,17 @@ kauan kuin se on auki. Katsominen ei muuta laitteella mitään. Laitteella
 ajettava kortti ottaa sen haltuunsa; **Katso uudelleen** yhdistää laitteeseen
 uudelleen.
 
+**Kuvakaappaukset ja tallenteet.** **Ota kuvakaappaus** ja
+**Aloita tallennus** ylhäällä kaappaavat sivun tai näytön, jonka Inspector
+näyttää; **Lopeta tallennus** lopettaa tallennuksen. Molemmat säilytetään
+[Kaappaukset](captures.md)-kirjastossa ja nimetään niin kuin Kaappaukset-sivu
+nimeää omansa. Oikea iPhone kaapataan vain täällä: Appium tallentaa sen,
+enintään puoli tuntia, `ffmpeg`-nimisellä ohjelmalla. Sentinelin käynnistämä
+Appium saa lainaksi Sentinelin mukana tulevan FFmpegin; itse käynnistämäsi
+Appium tarvitsee FFmpegin PATH-polulleen (`brew install ffmpeg`).
+Android-laite ja iOS-simulaattori tallennetaan niin kuin Kaappaukset-sivu ne
+tallentaa.
+
 Kokeiltu täällä Chromessa esittelysivustolla, sekä Android 16 -emulaattorilla
 ja iOS 26.5 -simulaattorilla Record Shop -esittelysovelluksella: kullakin
 pelkällä Inspectorilla rakennettu kortti meni läpi ilman tekoälyä. Ei

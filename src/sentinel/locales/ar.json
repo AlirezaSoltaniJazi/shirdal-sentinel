@@ -1471,5 +1471,8 @@
  "Cut the video": "قصّ الفيديو",
  "This video could not be read.": "تعذّرت قراءة هذا الفيديو.",
  "This capture is no longer in the folder.": "لم يعد هذا الالتقاط في المجلد.",
- "Cut": "قصّ"
+ "Cut": "قصّ",
+ "Keep a picture of the screen in the Captures library": "احفظ صورة للشاشة في مكتبة اللقطات",
+ "A picture of the page": "صورة للصفحة",
+ "A picture of the screen": "صورة للشاشة"
 }
