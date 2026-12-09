@@ -65,10 +65,13 @@ runs:
         WANTED: ${{ inputs.sentinel }}
         ACTION_REF: ${{ github.action_ref }}
       run: |
+        # Where an environment keeps its commands: Scripts on Windows.
+        commands=bin
+        [ "$RUNNER_OS" = Windows ] && commands=Scripts
         if [ -z "$WANTED" ] && [ -f uv.lock ] && grep -q '^name = "shirdal-sentinel"' uv.lock; then
           # The project pins Sentinel itself: its own versions, exactly.
           uv sync --frozen
-          bin="$PWD/.venv/bin"
+          bin="$PWD/.venv/$commands"
         else
           if [ -z "$WANTED" ]; then
             # The version of the action, when it is used by a tag such as v1.31.0.
@@ -80,8 +83,8 @@ runs:
           # The action may run twice in one job (install, then run): the
           # environment of the first time is used again.
           uv venv --allow-existing "$RUNNER_TEMP/sentinel"
-          uv pip install --python "$RUNNER_TEMP/sentinel/bin/python" "$WANTED"
-          bin="$RUNNER_TEMP/sentinel/bin"
+          VIRTUAL_ENV="$RUNNER_TEMP/sentinel" uv pip install "$WANTED"
+          bin="$RUNNER_TEMP/sentinel/$commands"
         fi
         echo "$bin" >> "$GITHUB_PATH"
         echo "bin=$bin" >> "$GITHUB_OUTPUT"
