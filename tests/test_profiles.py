@@ -6,6 +6,9 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import pytest
+
+from sentinel import profiles
 from sentinel.config import Settings
 from sentinel.profiles import (
     META_NAME,
@@ -148,6 +151,21 @@ class TestDelete:
         assert not delete_profile(settings, "missing")
         assert delete_profile(settings, profile.id)
         assert list_profiles(settings) == [] and outside.is_file()
+
+    def test_a_profile_whose_files_are_in_use_says_so(
+        self, settings: Settings, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # Windows removes no file that a browser still has open.
+        profile = create_profile(settings, "Open").profile
+        assert profile is not None
+
+        def in_use(folder: Path) -> None:
+            raise PermissionError(f"{folder} is in use")
+
+        monkeypatch.setattr(profiles.shutil, "rmtree", in_use)
+        with pytest.raises(OSError, match="is in use"):
+            delete_profile(settings, profile.id)
+        assert [found.id for found in list_profiles(settings)] == [profile.id]
 
 
 def _started(script: str, within: float) -> tuple[int | None, str | None]:

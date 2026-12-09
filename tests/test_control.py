@@ -9,6 +9,7 @@ import pytest
 from sentinel.cards import CardStore
 from sentinel.compiler.compiler import Compiler
 from sentinel.config import Settings
+from sentinel.engine import control
 from sentinel.engine.control import PAUSE, RUN, STOP, Gate, read_request, write_request
 from sentinel.engine.driver import PlaywrightDriver
 from sentinel.engine.runner import CardRunner, RunOptions
@@ -58,6 +59,28 @@ class TestRequests:
         path.write_text("nonsense")
         assert read_request(path) == RUN
         assert [item.name for item in path.parent.iterdir()] == ["control"]
+
+    def test_a_request_is_left_though_the_run_is_reading_the_file(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # Windows moves no file onto one that is open: tried again a moment later.
+        path = tmp_path / "control"
+        write_request(path, PAUSE)
+        move, refused = Path.replace, [0]
+
+        def busy(self: Path, target: Path) -> Path:
+            if refused[0] < 3:
+                refused[0] += 1
+                raise PermissionError("the file is in use")
+            return move(self, target)
+
+        monkeypatch.setattr(Path, "replace", busy)
+        monkeypatch.setattr(control.time, "sleep", lambda seconds: None)
+        write_request(path, STOP)
+        assert read_request(path) == STOP and refused[0] == 3
+        refused[0] = -1000
+        with pytest.raises(PermissionError):
+            write_request(path, RUN)
 
     def test_gate_waits_out_a_pause(self) -> None:
         told: list[str] = []

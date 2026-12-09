@@ -51,6 +51,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On Windows, trusting the proxy's certificate on an Android emulator failed:
   the script sent to the device was written with the line ends of Windows,
   which the shell of the device does not take.
+- **Windows: what Sentinel starts, it stops.** **Stop** on a run on several
+  devices or browsers raised an error and left the run going; it now ends
+  the run and its lanes. An Appium that a run started is ended with its
+  server, which used to keep its port. The proxy of the network log leaves
+  when the Sentinel that started it is gone, as it does elsewhere. An
+  emulator started from Sentinel goes on when Sentinel's terminal is closed.
+- On Windows, **Pause** and **Stop** no longer fail when the run reads their
+  file at that moment, and deleting a profile whose browser a run still has
+  open says to close it first.
 
 ## [1.39.0] - 2026-12-07
 

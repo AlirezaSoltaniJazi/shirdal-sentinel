@@ -2,7 +2,10 @@
 
 import io
 import json
+import os
 import socket
+import subprocess
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -111,6 +114,41 @@ def _wait_for(proxy: Proxy, count: int) -> list[Exchange]:
             break
         time.sleep(0.01)
     return proxy.exchanges_after(0)
+
+
+class TestLeavingWithSentinel:
+    @pytest.mark.skipif(os.name == "nt", reason="the way of the other systems")
+    def test_the_program_that_started_the_proxy_is_watched(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # Elsewhere a program whose parent ended gets another parent. A
+        # number given by name is not used there: what starts the proxy may
+        # not be Sentinel itself.
+        monkeypatch.setenv(network_addon.OWNER_VARIABLE, "1")
+        assert network_addon.owner_pid() == os.getppid()
+        assert network_addon.wait_until_gone(os.getppid() + 1)
+
+    @pytest.mark.skipif(os.name != "nt", reason="the way of Windows")
+    def test_on_windows_the_sentinel_that_named_itself_is_watched(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # There the parent is a small program that starts the proxy, and who
+        # the parent is never changes: Windows says when the program ends.
+        with subprocess.Popen(
+            [sys.executable, "-c", "import time; time.sleep(60)"]
+        ) as sentinel:
+            monkeypatch.setenv(network_addon.OWNER_VARIABLE, str(sentinel.pid))
+            assert network_addon.owner_pid() == sentinel.pid
+            gone: list[bool] = []
+            watch = threading.Thread(
+                target=lambda: gone.append(network_addon.wait_until_gone(sentinel.pid))
+            )
+            watch.start()
+            watch.join(timeout=1)
+            assert watch.is_alive()
+            sentinel.kill()
+            watch.join(timeout=20)
+            assert gone == [True]
 
 
 class TestReadingALine:
@@ -283,6 +321,8 @@ class TestTheProxy:
         assert f"confdir={tmp_path}" in command
         assert Path(command[command.index("--scripts") + 1]).is_file()
         assert how["env"]["SENTINEL_BODY_LIMIT"] == str(network.BODY_LIMIT)
+        # It is told which Sentinel it reads for, to leave when that one is gone.
+        assert how["env"][network_addon.OWNER_VARIABLE] == str(os.getpid())
         # The certificate is there before the program asks for it.
         assert (tmp_path / "mitmproxy-ca.pem").is_file()
         open_one = fake_proxy(monkeypatch, tmp_path, open_to_network=True)

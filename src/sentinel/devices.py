@@ -21,7 +21,7 @@ from typing import Any
 
 from sentinel.i18n import later
 from sentinel.platforms import Platform
-from sentinel.programs import decoded
+from sentinel.programs import decoded, left_running
 
 RUNNING, STARTING, OFF = "running", "starting", "off"
 # A device asked to switch off that the system's tools still list.
@@ -573,7 +573,7 @@ def _launch(command: list[str], log: Path | None) -> str:
             stdout=output,
             stderr=subprocess.STDOUT,
             stdin=subprocess.DEVNULL,
-            start_new_session=True,
+            **left_running(),
         )
     except OSError as error:
         return str(error)

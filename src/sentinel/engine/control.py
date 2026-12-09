@@ -11,6 +11,10 @@ from pathlib import Path
 RUN, PAUSE, STOP = "run", "pause", "stop"
 REQUESTS = (RUN, PAUSE, STOP)
 _POLL_SECONDS = 0.3
+# Windows moves no file onto one that is open, and the run opens this one to
+# read it several times a second: the move is tried again a moment later.
+_MOVE_TRIES = 20
+_MOVE_WAIT_SECONDS = 0.05
 
 
 def write_request(path: Path, request: str) -> None:
@@ -18,6 +22,12 @@ def write_request(path: Path, request: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     draft = path.with_name(f"{path.name}.new")
     draft.write_text(request, encoding="utf-8")
+    for _ in range(_MOVE_TRIES - 1):
+        try:
+            draft.replace(path)
+            return
+        except PermissionError:
+            time.sleep(_MOVE_WAIT_SECONDS)
     draft.replace(path)
 
 

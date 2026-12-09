@@ -36,7 +36,7 @@ from sentinel.devices import (
     start_reading,
     stop_program,
 )
-from sentinel.network_addon import MARK
+from sentinel.network_addon import MARK, OWNER_VARIABLE
 
 DEFAULT_PORT = DEFAULT_PROXY_PORT
 KEPT = 1000  # how many exchanges a proxy remembers
@@ -463,7 +463,10 @@ class Proxy:  # pylint: disable=too-many-instance-attributes
             )
         if self.problem:
             return self.problem
-        limit = {"SENTINEL_BODY_LIMIT": str(BODY_LIMIT)}
+        limit = {
+            "SENTINEL_BODY_LIMIT": str(BODY_LIMIT),
+            OWNER_VARIABLE: str(os.getpid()),
+        }
         try:
             self._process = start_reading(
                 self.command(program), self._opener, True, os.environ | limit

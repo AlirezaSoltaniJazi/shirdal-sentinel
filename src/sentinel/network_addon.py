@@ -15,6 +15,11 @@ import time
 from typing import Any
 
 MARK = "SENTINEL "
+# Names the Sentinel that started the proxy, by the number of its process.
+OWNER_VARIABLE = "SENTINEL_PROXY_OWNER"
+# What Windows is asked for: leave to wait for a program, and no end to it.
+_MAY_WAIT = 0x00100000
+_FOR_EVER = 0xFFFFFFFF
 BODY_LIMIT = int(os.environ.get("SENTINEL_BODY_LIMIT", "64000"))
 # The kinds of content that are text a person can read.
 _TEXT = (
@@ -30,21 +35,57 @@ _TEXT = (
 )
 
 
-def _leave_with(parent: int) -> None:
+def wait_until_gone(owner: int) -> bool:
+    """Wait until the program with this number has ended; False when it
+    cannot be watched, and so nothing is known about it.
+
+    Elsewhere a program whose parent has ended gets another parent, which is
+    seen by asking who the parent is. On Windows the answer never changes, so
+    Windows itself is asked to say when the program ends.
+    """
+    if os.name != "nt":
+        while os.getppid() == owner:
+            time.sleep(2)
+        return True
+    import ctypes  # pylint: disable=import-outside-toplevel
+
+    kernel = getattr(ctypes, "windll").kernel32
+    kernel.OpenProcess.restype = ctypes.c_void_p
+    kernel.OpenProcess.argtypes = (ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32)
+    kernel.WaitForSingleObject.argtypes = (ctypes.c_void_p, ctypes.c_uint32)
+    kernel.CloseHandle.argtypes = (ctypes.c_void_p,)
+    handle = kernel.OpenProcess(_MAY_WAIT, False, owner)
+    if not handle:
+        return False
+    kernel.WaitForSingleObject(handle, _FOR_EVER)
+    kernel.CloseHandle(handle)
+    return True
+
+
+def _leave_with(owner: int) -> None:
     """Stop when the program that started this one is gone: nobody reads on.
 
     Without this a proxy would outlive a Sentinel that was killed, and keep
     its port.
     """
-    while os.getppid() == parent:
-        time.sleep(2)
-    os.kill(os.getpid(), signal.SIGTERM)
+    if wait_until_gone(owner):
+        os.kill(os.getpid(), signal.SIGTERM)
+
+
+def owner_pid() -> int:
+    """The Sentinel this proxy reads for: the program that started it.
+
+    On Windows the proxy is started by a small program of its own, which is
+    its parent, so there Sentinel names itself.
+    """
+    named = os.environ.get(OWNER_VARIABLE, "")
+    return int(named) if os.name == "nt" and named.isdigit() else os.getppid()
 
 
 def load(loader: Any) -> None:
     """The proxy has loaded this file."""
     del loader
-    threading.Thread(target=_leave_with, args=(os.getppid(),), daemon=True).start()
+    threading.Thread(target=_leave_with, args=(owner_pid(),), daemon=True).start()
 
 
 def _write(record: dict[str, Any]) -> None:
