@@ -35,7 +35,7 @@ also be started by hand from the Actions tab.
 | `bump-version.yml` | A labelled pull request is merged, or by hand | Version, changelog, tag, GitHub Release, package on PyPI |
 | `pr-version-check.yml` | Every pull request | Fails if the version would go backwards |
 | `auto-assign-author.yml` | A pull request is opened | Assigns it to its author |
-| `tests.yml` | Every pull request and push to `main` | Style, lint, security checks, the full tests, the example cards, a fresh install of the built package |
+| `tests.yml` | Every pull request and push to `main` | On Linux: style, lint, security checks, the full tests, the example cards, a fresh install of the built package. On Windows: the full tests, the commands printing into a file, the example cards |
 
 **Publishing to PyPI stores no password or token.** PyPI is told once, under
 the project's *Publishing* settings, to trust this repository's
