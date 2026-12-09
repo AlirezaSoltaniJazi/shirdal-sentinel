@@ -156,7 +156,7 @@ Kommandot avslutas med 1 när något behöver rättas. En plattform som aldrig
 konfigurerats räknas bara när den nämns: på en dator utan Android SDK
 avslutas `sentinel health android` med 1 och `sentinel health` inte.
 
-Kontrollen känner macOS först. På Linux och Windows letar den efter samma
-saker, och det den säger för att installera dem är skrivet för en Mac. Provat
-här på en Mac som har allt, och på samma Mac startad med en tom miljö; inte
-provat på Linux eller Windows.
+Kontrollen fungerar på macOS, Linux och Windows, och det den säger för att
+installera något passar systemet den körs på. På Linux letar den också efter
+KVM, som Android-emulatorn behöver. Provat för hand bara på en Mac: för Linux
+och Windows står tester i stället för de systemen.

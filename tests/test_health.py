@@ -77,6 +77,7 @@ class Mac:
         self.jdk = root / "jdk"
         self.browsers = root / "browsers"
         self.up = False  # does Appium answer at its address
+        self.may_use_kvm = True
         self.asked: list[str] = []
         for name in BUILDS:
             _file(self.browsers / name / "INSTALLATION_COMPLETE")
@@ -154,8 +155,9 @@ class Mac:
         self.asked.append(key)
         return self.said.get(key, (1, ""))
 
-    def computer(self, system: str = "darwin") -> Computer:
-        """The computer the checks ask."""
+    def computer(self, system: str = "darwin", machine: str = "x86_64") -> Computer:
+        """The computer the checks ask: this one, as a Mac or as another system."""
+        apps = {"darwin": "Applications", "win32": "Program Files"}.get(system, "opt")
         return Computer(
             run=self.run,
             which=self.programs.get,
@@ -163,8 +165,11 @@ class Mac:
             home=self.home,
             system=system,
             python=str(self.root / "venv" / "bin" / "python"),
-            apps=(self.root / "Applications",),
+            apps=(self.root / apps,),
             answers=lambda _url: self.up,
+            machine=machine,
+            kvm=self.root / "dev" / "kvm",
+            usable=lambda _path: self.may_use_kvm,
         )
 
 
@@ -319,6 +324,52 @@ class TestWeb:
         assert (chrome.state, chrome.version) == (READY, "158.0.2")
         assert _named(section, "Microsoft Edge").state == MISSING
 
+    def test_chrome_has_no_build_for_linux_on_arm(
+        self, mac: Mac, settings: Settings
+    ) -> None:
+        section = health.web(settings, mac.computer("linux", "aarch64"))
+        chrome = section.items[0]
+        assert (chrome.state, chrome.found) == (
+            MISSING,
+            "It has no build for Linux on ARM",
+        )
+        # Nothing installs it there, so nothing is said to.
+        assert not chrome.fix and not chrome.command
+        assert _named(section, "Chromium").state == READY
+        assert health.web(settings, mac.computer("darwin", "arm64")).state == READY
+
+    def test_chrome_on_windows(self, mac: Mac, settings: Settings) -> None:
+        section = health.web(settings, mac.computer("win32"))
+        assert section.items[0].state == MISSING
+        assert section.items[0].found == "Not installed"
+        # Asked for its version, Chrome on Windows opens a window: the folder
+        # beside the program names it.
+        folder = mac.root / "Program Files" / "Google" / "Chrome" / "Application"
+        program = _file(folder / "chrome.exe")
+        (folder / "158.0.7000.9").mkdir()
+        (folder / "158.0.7000.86").mkdir()
+        (folder / "SetupMetrics").mkdir()
+        chrome = health.web(settings, mac.computer("win32")).items[0]
+        assert (chrome.state, chrome.version) == (READY, "158.0.7000.86")
+        assert chrome.found == str(program)
+        assert not [key for key in mac.asked if "chrome" in key]
+
+    def test_the_command_is_quoted_for_the_system(
+        self, mac: Mac, settings: Settings
+    ) -> None:
+        (mac.browsers / "firefox" / "INSTALLATION_COMPLETE").unlink()
+        spaced = replace(mac.computer("win32"), python=r"C:\My Tools\python.exe")
+        firefox = _named(health.web(settings, spaced), "Firefox")
+        assert firefox.command == (
+            r'''"C:\My Tools\python.exe" -m playwright install firefox'''
+        )
+        plain = replace(mac.computer("win32"), python=r"C:\venv\python.exe")
+        firefox = _named(health.web(settings, plain), "Firefox")
+        assert firefox.command == r"C:\venv\python.exe -m playwright install firefox"
+        unix = replace(mac.computer("linux"), python="/my tools/python")
+        firefox = _named(health.web(settings, unix), "Firefox")
+        assert firefox.command == "'/my tools/python' -m playwright install firefox"
+
 
 class TestAndroid:
     def test_everything_in_place(self, mac: Mac, settings: Settings) -> None:
@@ -355,6 +406,21 @@ class TestAndroid:
         assert section.summary == "1 thing to put right"
         # Sentinel itself finds the tools in the usual place.
         assert _named(section, "adb").state == READY
+
+    def test_a_variable_is_set_as_the_system_sets_it(
+        self, mac: Mac, settings: Settings
+    ) -> None:
+        mac.env.pop("ANDROID_HOME")
+        linux = _named(health.android(settings, mac.computer("linux")), "Android SDK")
+        assert linux.command == f'export ANDROID_HOME="{mac.sdk}"'
+        assert "~/.bashrc" in linux.fix and "zshrc" not in linux.fix
+        windows = _named(health.android(settings, mac.computer("win32")), "Android SDK")
+        assert windows.command == f'setx ANDROID_HOME "{mac.sdk}"'
+        assert windows.fix.endswith(
+            "Run it once, then start Sentinel from a new terminal."
+        )
+        on_a_mac = _named(health.android(settings, mac.computer()), "Android SDK")
+        assert "~/.zshrc" in on_a_mac.fix
 
     def test_android_home_that_names_nothing(
         self, mac: Mac, settings: Settings
@@ -448,10 +514,76 @@ class TestAndroid:
         home = studio / "jbr" / "Contents" / "Home"
         assert java.command == f'export JAVA_HOME="{home}"'
 
+    def test_java_on_windows(self, mac: Mac, settings: Settings) -> None:
+        # Its program is java.exe there: the one under JAVA_HOME is found.
+        (mac.jdk / "bin" / "java").rename(mac.jdk / "bin" / "java.exe")
+        mac.said["java.exe -XshowSettings:properties -version"] = mac.said[
+            "java -XshowSettings:properties -version"
+        ]
+        java = _named(health.android(settings, mac.computer("win32")), "Java")
+        assert (java.state, java.version) == (READY, "21.0.1")
+        assert _named(health.android(settings, mac.computer()), "Java").state == MISSING
+
+    def test_no_java_on_another_system(self, mac: Mac, settings: Settings) -> None:
+        mac.env.pop("JAVA_HOME")
+        linux = _named(health.android(settings, mac.computer("linux")), "Java")
+        # No one command installs a Java on every Linux: none is given.
+        assert (linux.state, linux.command) == (MISSING, "")
+        assert linux.fix.startswith("Install a Java development kit")
+        windows = _named(health.android(settings, mac.computer("win32")), "Java")
+        assert windows.command == "winget install EclipseAdoptium.Temurin.17.JDK"
+
+    def test_the_java_of_android_studio_on_another_system(
+        self, mac: Mac, settings: Settings
+    ) -> None:
+        mac.env.pop("JAVA_HOME")
+        on_linux = mac.root / "opt" / "android-studio" / "jbr"
+        _file(on_linux / "bin" / "java")
+        java = _named(health.android(settings, mac.computer("linux")), "Java")
+        assert java.fix.startswith("Android Studio brings a Java")
+        assert java.command == f'export JAVA_HOME="{on_linux}"'
+        on_windows = mac.root / "Program Files" / "Android" / "Android Studio" / "jbr"
+        _file(on_windows / "bin" / "java.exe")
+        java = _named(health.android(settings, mac.computer("win32")), "Java")
+        assert java.command == f'setx JAVA_HOME "{on_windows}"'
+
+    def test_kvm_is_looked_for_on_linux_only(
+        self, mac: Mac, settings: Settings
+    ) -> None:
+        names = [item.name for item in health.android(settings, mac.computer()).items]
+        assert "KVM" not in names
+        names = [
+            item.name for item in health.android(settings, mac.computer("win32")).items
+        ]
+        assert "KVM" not in names
+        section = health.android(settings, mac.computer("linux"))
+        kvm = _named(section, "KVM")
+        assert (kvm.state, kvm.found) == (
+            MISSING,
+            f"{mac.root / 'dev' / 'kvm'} is not there",
+        )
+        assert kvm.fix.startswith("Switch on virtualisation")
+        # A phone runs cards without it, so the platform is ready all the same.
+        assert kvm.optional and section.state == READY
+
+    def test_kvm_this_user_may_not_use(self, mac: Mac, settings: Settings) -> None:
+        _file(mac.root / "dev" / "kvm")
+        kvm = _named(health.android(settings, mac.computer("linux")), "KVM")
+        assert (kvm.state, kvm.found) == (READY, str(mac.root / "dev" / "kvm"))
+        mac.may_use_kvm = False
+        kvm = _named(health.android(settings, mac.computer("linux")), "KVM")
+        assert kvm.state == ATTENTION and kvm.found.endswith("you may not use it")
+        assert kvm.command == "sudo gpasswd -a $USER kvm"
+
     def test_no_appium(self, mac: Mac, settings: Settings) -> None:
         del mac.programs["appium"], mac.programs["node"]
         section = health.android(settings, mac.computer())
         assert _named(section, "Node.js").command == "brew install node"
+        linux = health.android(settings, mac.computer("linux"))
+        assert _named(linux, "Node.js").command == ""
+        windows = health.android(settings, mac.computer("win32"))
+        assert _named(windows, "Node.js").command == "winget install OpenJS.NodeJS.LTS"
+        assert _named(windows, "Appium").command == "npm install -g appium"
         assert _named(section, "Appium").command == "npm install -g appium"
         driver = _named(section, "Appium driver uiautomator2")
         assert (driver.state, driver.found) == (MISSING, "Needs Appium first")
@@ -614,6 +746,14 @@ class TestExtras:
     def test_no_iphone_log_off_a_mac(self, mac: Mac, settings: Settings) -> None:
         section = health.extras(settings, mac.computer("linux"))
         assert [item.name for item in section.items] == ["mitmproxy"]
+
+    def test_the_proxy_is_installed_without_brew_off_a_mac(
+        self, mac: Mac, settings: Settings
+    ) -> None:
+        del mac.programs["mitmdump"]
+        for system in ("linux", "win32"):
+            proxy = health.extras(settings, mac.computer(system)).items[0]
+            assert proxy.command == 'pip install "shirdal-sentinel[network]"'
 
 
 class TestAllOfIt:

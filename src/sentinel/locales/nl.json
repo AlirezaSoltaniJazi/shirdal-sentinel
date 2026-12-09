@@ -142,7 +142,6 @@
  "Fatal": "Fataal",
  "The Android SDK was not found. Install Android Studio, or set ANDROID_HOME to the folder of the SDK.": "De Android SDK is niet gevonden. Installeer Android Studio, of zet ANDROID_HOME op de map van de SDK.",
  "Common": "Gemeenschappelijk",
- "The health check knows macOS first. On this system it looks for the same things, and what it says about installing them may not fit.": "De gezondheidscheck kent vooral macOS. Op dit systeem zoekt hij naar dezelfde dingen, maar wat hij zegt over installeren past misschien niet.",
  "Add the line to ~/.zshrc, then start Sentinel from a new terminal.": "Voeg de regel toe aan ~/.zshrc en start Sentinel daarna vanuit een nieuwe terminal.",
  "In Android Studio: Settings, Languages & Frameworks, Android SDK, SDK Tools. Tick {what}.": "In Android Studio: Settings, Languages & Frameworks, Android SDK, SDK Tools. Vink {what} aan.",
  "Settings › Phones, tablets and emulators": "Instellingen › Telefoons, tablets en emulators",
@@ -1474,5 +1473,12 @@
  "Cut": "Knippen",
  "Keep a picture of the screen in the Captures library": "Een afbeelding van het scherm bewaren in de bibliotheek Schermopnamen",
  "A picture of the page": "Een afbeelding van de pagina",
- "A picture of the screen": "Een afbeelding van het scherm"
+ "A picture of the screen": "Een afbeelding van het scherm",
+ "Add the line to the start file of your shell, such as ~/.bashrc, then start Sentinel from a new terminal.": "Voeg de regel toe aan het opstartbestand van je shell, zoals ~/.bashrc, en start Sentinel daarna vanuit een nieuwe terminal.",
+ "Run it once, then start Sentinel from a new terminal.": "Voer het één keer uit en start Sentinel daarna vanuit een nieuwe terminal.",
+ "It has no build for Linux on ARM": "Er is geen versie voor Linux op ARM",
+ "On Linux the Android emulator runs its devices with it.": "Op Linux draait de Android-emulator zijn apparaten ermee.",
+ "Switch on virtualisation in the firmware of the computer. In a virtual machine or a container, the computer that runs it has to pass it in.": "Schakel virtualisatie in de firmware van de computer in. In een virtuele machine of een container moet de computer die deze draait het doorgeven.",
+ "Add yourself to the kvm group, then sign in again.": "Voeg jezelf toe aan de groep kvm en meld je daarna opnieuw aan.",
+ "{path} is there, and you may not use it": "{path} bestaat, en je mag het niet gebruiken"
 }

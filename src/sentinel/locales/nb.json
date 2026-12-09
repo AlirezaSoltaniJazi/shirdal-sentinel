@@ -142,7 +142,6 @@
  "Fatal": "Kritisk feil",
  "The Android SDK was not found. Install Android Studio, or set ANDROID_HOME to the folder of the SDK.": "Android SDK ble ikke funnet. Installer Android Studio, eller sett ANDROID_HOME til mappen for SDK-en.",
  "Common": "Felles",
- "The health check knows macOS first. On this system it looks for the same things, and what it says about installing them may not fit.": "Helsesjekken kjenner macOS først. På dette systemet ser den etter de samme tingene, og det den sier om å installere dem passer kanskje ikke.",
  "Add the line to ~/.zshrc, then start Sentinel from a new terminal.": "Legg linjen til i ~/.zshrc, og start Sentinel fra en ny terminal.",
  "In Android Studio: Settings, Languages & Frameworks, Android SDK, SDK Tools. Tick {what}.": "I Android Studio: Settings, Languages & Frameworks, Android SDK, SDK Tools. Kryss av for {what}.",
  "Settings › Phones, tablets and emulators": "Innstillinger › Telefoner, nettbrett og emulatorer",
@@ -1474,5 +1473,12 @@
  "Cut": "Klipp",
  "Keep a picture of the screen in the Captures library": "Ta vare på et bilde av skjermen i Skjermklipp-biblioteket",
  "A picture of the page": "Et bilde av siden",
- "A picture of the screen": "Et bilde av skjermen"
+ "A picture of the screen": "Et bilde av skjermen",
+ "Add the line to the start file of your shell, such as ~/.bashrc, then start Sentinel from a new terminal.": "Legg linjen til i oppstartsfilen til skallet ditt, for eksempel ~/.bashrc, og start Sentinel fra en ny terminal.",
+ "Run it once, then start Sentinel from a new terminal.": "Kjør den én gang, og start Sentinel fra en ny terminal.",
+ "It has no build for Linux on ARM": "Det finnes ingen utgave for Linux på ARM",
+ "On Linux the Android emulator runs its devices with it.": "På Linux kjører Android-emulatoren enhetene sine med den.",
+ "Switch on virtualisation in the firmware of the computer. In a virtual machine or a container, the computer that runs it has to pass it in.": "Slå på virtualisering i fastvaren til datamaskinen. I en virtuell maskin eller en container må datamaskinen som kjører den, sende den videre.",
+ "Add yourself to the kvm group, then sign in again.": "Legg deg selv til i gruppen kvm, og logg inn på nytt.",
+ "{path} is there, and you may not use it": "{path} finnes, og du har ikke lov til å bruke den"
 }

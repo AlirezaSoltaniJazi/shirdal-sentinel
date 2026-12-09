@@ -162,8 +162,7 @@ die nie eingerichtet wurde, zählt nur, wenn sie genannt wird: Auf einem Compute
 ohne Android SDK endet `sentinel health android` mit 1 und `sentinel health`
 nicht.
 
-Die Prüfung kennt zuerst macOS. Unter Linux und Windows sucht sie nach
-denselben Dingen, und was sie über deren Installation sagt, ist für einen Mac
-geschrieben. Hier ausprobiert auf einem Mac, der alles hat, und auf demselben
-Mac, gestartet mit einer leeren Umgebung; nicht ausprobiert unter Linux oder
-Windows.
+Die Prüfung läuft unter macOS, Linux und Windows, und was sie über die
+Installation sagt, passt zu dem System, auf dem sie läuft. Unter Linux sucht
+sie außerdem nach KVM, das der Android-Emulator braucht. Von Hand nur auf
+einem Mac ausprobiert: Für Linux und Windows stehen Tests an deren Stelle.

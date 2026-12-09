@@ -142,7 +142,6 @@
  "Fatal": "Kritická chyba",
  "The Android SDK was not found. Install Android Studio, or set ANDROID_HOME to the folder of the SDK.": "Android SDK nebylo nalezeno. Nainstalujte Android Studio, nebo nastavte ANDROID_HOME na složku SDK.",
  "Common": "Společné",
- "The health check knows macOS first. On this system it looks for the same things, and what it says about installing them may not fit.": "Kontrola stavu zná především macOS. V tomto systému hledá stejné věci, ale co říká o jejich instalaci, nemusí sedět.",
  "Add the line to ~/.zshrc, then start Sentinel from a new terminal.": "Přidejte řádek do ~/.zshrc a pak spusťte Sentinel z nového terminálu.",
  "In Android Studio: Settings, Languages & Frameworks, Android SDK, SDK Tools. Tick {what}.": "V Android Studiu: Settings, Languages & Frameworks, Android SDK, SDK Tools. Zaškrtněte {what}.",
  "Settings › Phones, tablets and emulators": "Nastavení › Telefony, tablety a emulátory",
@@ -1474,5 +1473,12 @@
  "Cut": "Stříhat",
  "Keep a picture of the screen in the Captures library": "Uložit obrázek obrazovky do knihovny Záznamy obrazovky",
  "A picture of the page": "Obrázek stránky",
- "A picture of the screen": "Obrázek obrazovky"
+ "A picture of the screen": "Obrázek obrazovky",
+ "Add the line to the start file of your shell, such as ~/.bashrc, then start Sentinel from a new terminal.": "Přidejte řádek do spouštěcího souboru svého shellu, například ~/.bashrc, a pak spusťte Sentinel z nového terminálu.",
+ "Run it once, then start Sentinel from a new terminal.": "Spusťte jej jednou a pak spusťte Sentinel z nového terminálu.",
+ "It has no build for Linux on ARM": "Pro Linux na ARM neexistuje žádné sestavení",
+ "On Linux the Android emulator runs its devices with it.": "V Linuxu s ním emulátor Androidu spouští svá zařízení.",
+ "Switch on virtualisation in the firmware of the computer. In a virtual machine or a container, the computer that runs it has to pass it in.": "Zapněte virtualizaci ve firmwaru počítače. Ve virtuálním stroji nebo kontejneru ji musí předat počítač, který jej spouští.",
+ "Add yourself to the kvm group, then sign in again.": "Přidejte se do skupiny kvm a pak se znovu přihlaste.",
+ "{path} is there, and you may not use it": "{path} existuje a nesmíte jej používat"
 }

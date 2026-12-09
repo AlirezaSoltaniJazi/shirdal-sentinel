@@ -154,7 +154,7 @@ was never set up counts only when it is named: on a computer without the
 Android SDK, `sentinel health android` ends with 1 and `sentinel health` does
 not.
 
-The check knows macOS first. On Linux and Windows it looks for the same
-things, and what it says about installing them is written for a Mac. Tried
-here on a Mac that has everything, and on the same Mac started with an empty
-environment; not tried on Linux or Windows.
+The check runs on macOS, Linux and Windows, and what it says about installing
+a thing fits the system it runs on. On Linux it also looks for KVM, which the
+Android emulator needs. Tried by hand on a Mac only: for Linux and Windows,
+tests stand in for those systems.

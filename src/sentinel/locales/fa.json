@@ -142,7 +142,6 @@
  "Fatal": "مهلک",
  "The Android SDK was not found. Install Android Studio, or set ANDROID_HOME to the folder of the SDK.": "Android SDK پیدا نشد. Android Studio را نصب کنید، یا ANDROID_HOME را روی پوشهٔ SDK تنظیم کنید.",
  "Common": "مشترک",
- "The health check knows macOS first. On this system it looks for the same things, and what it says about installing them may not fit.": "بررسی سلامت پیش از همه macOS را می‌شناسد. روی این سیستم همان چیزها را می‌جوید، و آنچه دربارهٔ نصبشان می‌گوید شاید مناسب نباشد.",
  "Add the line to ~/.zshrc, then start Sentinel from a new terminal.": "این خط را به ‎~/.zshrc‎ بیفزایید، سپس Sentinel را از یک ترمینال تازه اجرا کنید.",
  "In Android Studio: Settings, Languages & Frameworks, Android SDK, SDK Tools. Tick {what}.": "در Android Studio: ‏Settings، Languages & Frameworks، Android SDK، SDK Tools. گزینهٔ {what} را تیک بزنید.",
  "Settings › Phones, tablets and emulators": "تنظیمات › گوشی‌ها، تبلت‌ها و شبیه‌سازها",
@@ -1474,5 +1473,12 @@
  "Cut": "برش",
  "Keep a picture of the screen in the Captures library": "نگه‌داشتن تصویری از صفحه در کتابخانهٔ نماگرفت‌ها و ضبط‌ها",
  "A picture of the page": "تصویری از صفحهٔ وب",
- "A picture of the screen": "تصویری از صفحه"
+ "A picture of the screen": "تصویری از صفحه",
+ "Add the line to the start file of your shell, such as ~/.bashrc, then start Sentinel from a new terminal.": "این خط را به فایل آغازین پوستهٔ خود، مانند ‎~/.bashrc‎، بیفزایید، سپس Sentinel را از یک ترمینال تازه اجرا کنید.",
+ "Run it once, then start Sentinel from a new terminal.": "آن را یک بار اجرا کنید، سپس Sentinel را از یک ترمینال تازه اجرا کنید.",
+ "It has no build for Linux on ARM": "برای Linux روی ARM نسخه‌ای ندارد",
+ "On Linux the Android emulator runs its devices with it.": "در Linux شبیه‌ساز Android دستگاه‌هایش را با آن اجرا می‌کند.",
+ "Switch on virtualisation in the firmware of the computer. In a virtual machine or a container, the computer that runs it has to pass it in.": "مجازی‌سازی را در میان‌افزار رایانه روشن کنید. در یک ماشین مجازی یا کانتینر، رایانه‌ای که آن را اجرا می‌کند باید آن را در اختیارش بگذارد.",
+ "Add yourself to the kvm group, then sign in again.": "خود را به گروه ‎kvm‎ بیفزایید، سپس دوباره وارد شوید.",
+ "{path} is there, and you may not use it": "{path} وجود دارد، ولی اجازهٔ استفاده از آن را ندارید"
 }

@@ -142,7 +142,6 @@
  "Fatal": "Fatal",
  "The Android SDK was not found. Install Android Studio, or set ANDROID_HOME to the folder of the SDK.": "O Android SDK não foi encontrado. Instale o Android Studio ou defina ANDROID_HOME como a pasta do SDK.",
  "Common": "Comum",
- "The health check knows macOS first. On this system it looks for the same things, and what it says about installing them may not fit.": "A verificação de saúde conhece primeiro o macOS. Neste sistema ela procura as mesmas coisas, e o que diz sobre instalá-las pode não se aplicar.",
  "Add the line to ~/.zshrc, then start Sentinel from a new terminal.": "Adicione a linha ao ~/.zshrc e inicie o Sentinel em um novo terminal.",
  "In Android Studio: Settings, Languages & Frameworks, Android SDK, SDK Tools. Tick {what}.": "No Android Studio: Settings, Languages & Frameworks, Android SDK, SDK Tools. Marque {what}.",
  "Settings › Phones, tablets and emulators": "Configurações › Telefones, tablets e emuladores",
@@ -1474,5 +1473,12 @@
  "Cut": "Cortar",
  "Keep a picture of the screen in the Captures library": "Guardar uma imagem da tela na biblioteca de Capturas",
  "A picture of the page": "Uma imagem da página",
- "A picture of the screen": "Uma imagem da tela"
+ "A picture of the screen": "Uma imagem da tela",
+ "Add the line to the start file of your shell, such as ~/.bashrc, then start Sentinel from a new terminal.": "Adicione a linha ao arquivo de inicialização do seu shell, como ~/.bashrc, e inicie o Sentinel em um novo terminal.",
+ "Run it once, then start Sentinel from a new terminal.": "Execute-o uma vez e inicie o Sentinel em um novo terminal.",
+ "It has no build for Linux on ARM": "Não tem versão para Linux em ARM",
+ "On Linux the Android emulator runs its devices with it.": "No Linux, o emulador do Android executa seus dispositivos com ele.",
+ "Switch on virtualisation in the firmware of the computer. In a virtual machine or a container, the computer that runs it has to pass it in.": "Ative a virtualização no firmware do computador. Em uma máquina virtual ou um contêiner, o computador que o executa precisa repassá-la.",
+ "Add yourself to the kvm group, then sign in again.": "Adicione-se ao grupo kvm e entre de novo.",
+ "{path} is there, and you may not use it": "{path} existe, e você não pode usá-lo"
 }

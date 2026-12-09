@@ -156,7 +156,6 @@ Příkaz skončí s 1, když je potřeba něco opravit. Platforma, která nikdy 
 nastavena, se počítá, jen když je jmenována: na počítači bez Android SDK
 skončí `sentinel health android` s 1 a `sentinel health` ne.
 
-Kontrola zná především macOS. Na Linuxu a Windows hledá tytéž věci a to, co
-říká k jejich instalaci, je psáno pro Mac. Vyzkoušeno zde na Macu, který má
-všechno, a na stejném Macu spuštěném s prázdným prostředím; nevyzkoušeno na
-Linuxu ani Windows.
+Kontrola běží na macOS, Linuxu i Windows a to, co říká k instalaci, odpovídá
+systému, na kterém běží. Na Linuxu hledá také KVM, které potřebuje emulátor
+Androidu. Ručně vyzkoušeno jen na Macu: Linux a Windows zastupují testy.

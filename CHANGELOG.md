@@ -17,6 +17,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   still runs through an Appium that answers, such as one on a Mac.
 - The package no longer says it runs on every operating system. It names
   macOS and Linux, and the README has a table of what runs where.
+- **The health check speaks for the system it runs on.** On Linux and Windows
+  it gave a Mac's commands (`brew install`, `export`, "add the line to
+  ~/.zshrc") under a warning that they might not fit. It now names what works
+  there: `setx` on Windows, the start file of the shell on Linux, `winget` for
+  Node.js and Java on Windows, and no command where no single one fits every
+  Linux. The warning is gone.
+- On Windows the health check finds Chrome and Edge where Windows installs
+  them and reads their version from the folder beside the program. It finds
+  `java.exe` under `JAVA_HOME`, and the Java of an Android Studio installed
+  on Windows or Linux. A command it gives is quoted for the Windows command
+  line.
+- On Linux the health check looks for KVM, which the Android emulator needs,
+  and says when it is missing or when the user may not use it. It says that
+  Chrome and Edge have no build for Linux on ARM, in place of "not installed".
+- An Android emulator started on a Linux machine with no screen is started
+  without its window. Asked for a window there, it ended at once and only its
+  log said why.
 
 ## [1.39.0] - 2026-12-07
 

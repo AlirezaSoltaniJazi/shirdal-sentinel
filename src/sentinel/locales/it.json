@@ -142,7 +142,6 @@
  "Fatal": "Fatale",
  "The Android SDK was not found. Install Android Studio, or set ANDROID_HOME to the folder of the SDK.": "Android SDK non trovato. Installa Android Studio, oppure imposta ANDROID_HOME sulla cartella dell'SDK.",
  "Common": "Comune",
- "The health check knows macOS first. On this system it looks for the same things, and what it says about installing them may not fit.": "Il controllo di salute conosce prima di tutto macOS. Su questo sistema cerca le stesse cose, ma ciò che dice su come installarle potrebbe non adattarsi.",
  "Add the line to ~/.zshrc, then start Sentinel from a new terminal.": "Aggiungi la riga a ~/.zshrc, poi avvia Sentinel da un nuovo terminale.",
  "In Android Studio: Settings, Languages & Frameworks, Android SDK, SDK Tools. Tick {what}.": "In Android Studio: Settings, Languages & Frameworks, Android SDK, SDK Tools. Spunta {what}.",
  "Settings › Phones, tablets and emulators": "Impostazioni › Telefoni, tablet ed emulatori",
@@ -1474,5 +1473,12 @@
  "Cut": "Taglia",
  "Keep a picture of the screen in the Captures library": "Conserva un'immagine dello schermo nella libreria Catture",
  "A picture of the page": "Un'immagine della pagina",
- "A picture of the screen": "Un'immagine dello schermo"
+ "A picture of the screen": "Un'immagine dello schermo",
+ "Add the line to the start file of your shell, such as ~/.bashrc, then start Sentinel from a new terminal.": "Aggiungi la riga al file di avvio della tua shell, ad esempio ~/.bashrc, poi avvia Sentinel da un nuovo terminale.",
+ "Run it once, then start Sentinel from a new terminal.": "Eseguilo una volta, poi avvia Sentinel da un nuovo terminale.",
+ "It has no build for Linux on ARM": "Non ha una versione per Linux su ARM",
+ "On Linux the Android emulator runs its devices with it.": "Su Linux l'emulatore Android esegue i suoi dispositivi con esso.",
+ "Switch on virtualisation in the firmware of the computer. In a virtual machine or a container, the computer that runs it has to pass it in.": "Attiva la virtualizzazione nel firmware del computer. In una macchina virtuale o in un container, deve passarla il computer che li esegue.",
+ "Add yourself to the kvm group, then sign in again.": "Aggiungiti al gruppo kvm, poi accedi di nuovo.",
+ "{path} is there, and you may not use it": "{path} esiste, e non ti è permesso usarlo"
 }

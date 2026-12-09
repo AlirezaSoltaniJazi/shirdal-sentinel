@@ -156,7 +156,7 @@ Kommandoen avslutter med 1 når noe må rettes. En plattform som aldri er satt
 opp, teller bare når den nevnes: på en datamaskin uten Android SDK avslutter
 `sentinel health android` med 1, og `sentinel health` gjør det ikke.
 
-Sjekken kjenner macOS først. På Linux og Windows ser den etter de samme
-tingene, og det den sier for å installere dem, er skrevet for en Mac. Prøvd
-her på en Mac som har alt, og på samme Mac startet med et tomt miljø; ikke
-prøvd på Linux eller Windows.
+Sjekken kjører på macOS, Linux og Windows, og det den sier for å installere
+noe, passer til systemet den kjører på. På Linux ser den også etter KVM, som
+Android-emulatoren trenger. Prøvd for hånd bare på en Mac: for Linux og
+Windows står tester i stedet for disse systemene.

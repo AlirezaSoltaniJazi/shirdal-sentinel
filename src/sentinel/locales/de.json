@@ -142,7 +142,6 @@
  "Fatal": "Schwerwiegend",
  "The Android SDK was not found. Install Android Studio, or set ANDROID_HOME to the folder of the SDK.": "Das Android SDK wurde nicht gefunden. Installieren Sie Android Studio oder setzen Sie ANDROID_HOME auf den Ordner des SDK.",
  "Common": "Gemeinsam",
- "The health check knows macOS first. On this system it looks for the same things, and what it says about installing them may not fit.": "Der Systemcheck kennt vor allem macOS. Auf diesem System sucht er nach denselben Dingen, doch seine Hinweise zur Installation passen vielleicht nicht.",
  "Add the line to ~/.zshrc, then start Sentinel from a new terminal.": "Fügen Sie die Zeile zu ~/.zshrc hinzu und starten Sie Sentinel dann aus einem neuen Terminal.",
  "In Android Studio: Settings, Languages & Frameworks, Android SDK, SDK Tools. Tick {what}.": "In Android Studio: Settings, Languages & Frameworks, Android SDK, SDK Tools. Haken Sie {what} an.",
  "Settings › Phones, tablets and emulators": "Einstellungen › Smartphones, Tablets und Emulatoren",
@@ -1474,5 +1473,12 @@
  "Cut": "Schneiden",
  "Keep a picture of the screen in the Captures library": "Ein Bild des Bildschirms in der Bibliothek der Bildschirmaufnahmen behalten",
  "A picture of the page": "Ein Bild der Seite",
- "A picture of the screen": "Ein Bild des Bildschirms"
+ "A picture of the screen": "Ein Bild des Bildschirms",
+ "Add the line to the start file of your shell, such as ~/.bashrc, then start Sentinel from a new terminal.": "Fügen Sie die Zeile zur Startdatei Ihrer Shell hinzu, etwa ~/.bashrc, und starten Sie Sentinel dann aus einem neuen Terminal.",
+ "Run it once, then start Sentinel from a new terminal.": "Führen Sie es einmal aus und starten Sie Sentinel dann aus einem neuen Terminal.",
+ "It has no build for Linux on ARM": "Es gibt keinen Build für Linux auf ARM",
+ "On Linux the Android emulator runs its devices with it.": "Unter Linux führt der Android-Emulator seine Geräte damit aus.",
+ "Switch on virtualisation in the firmware of the computer. In a virtual machine or a container, the computer that runs it has to pass it in.": "Schalten Sie die Virtualisierung in der Firmware des Computers ein. In einer virtuellen Maschine oder einem Container muss der Computer, der sie ausführt, sie durchreichen.",
+ "Add yourself to the kvm group, then sign in again.": "Fügen Sie sich zur Gruppe kvm hinzu und melden Sie sich dann neu an.",
+ "{path} is there, and you may not use it": "{path} ist vorhanden, und Sie dürfen es nicht verwenden"
 }

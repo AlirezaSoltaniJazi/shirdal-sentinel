@@ -1,7 +1,5 @@
 """The platform health check as the System page shows it."""
 
-import sys
-
 from sentinel import health
 from sentinel.health import ATTENTION, MISSING, OFF, READY, Item, Section
 from sentinel.i18n import t
@@ -169,8 +167,6 @@ def health_check() -> None:
                 "check only looks: it installs nothing and changes nothing."
             )
         ).classes("text-sm s-muted pb-1")
-        if sys.platform != "darwin":
-            ui.label(t(health.OTHER_SYSTEM)).classes("text-sm text-warning pb-1")
         for key in health.SECTIONS:
             places[key] = ui.column().classes("w-full gap-0")
     ui.timer(0.1, look, once=True)

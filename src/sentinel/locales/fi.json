@@ -142,7 +142,6 @@
  "Fatal": "Vakava virhe",
  "The Android SDK was not found. Install Android Studio, or set ANDROID_HOME to the folder of the SDK.": "Android SDK:ta ei löytynyt. Asenna Android Studio tai aseta ANDROID_HOME osoittamaan SDK:n kansioon.",
  "Common": "Yhteinen",
- "The health check knows macOS first. On this system it looks for the same things, and what it says about installing them may not fit.": "Kuntotarkistus tuntee ensisijaisesti macOS:n. Tässä järjestelmässä se etsii samoja asioita, mutta sen asennusohjeet eivät välttämättä sovi.",
  "Add the line to ~/.zshrc, then start Sentinel from a new terminal.": "Lisää rivi tiedostoon ~/.zshrc ja käynnistä Sentinel sitten uudesta päätteestä.",
  "In Android Studio: Settings, Languages & Frameworks, Android SDK, SDK Tools. Tick {what}.": "Android Studiossa: Settings, Languages & Frameworks, Android SDK, SDK Tools. Valitse {what}.",
  "Settings › Phones, tablets and emulators": "Asetukset › Puhelimet, tabletit ja emulaattorit",
@@ -1474,5 +1473,12 @@
  "Cut": "Leikkaa",
  "Keep a picture of the screen in the Captures library": "Tallenna kuva näytöstä Kaappaukset-kirjastoon",
  "A picture of the page": "Kuva sivusta",
- "A picture of the screen": "Kuva näytöstä"
+ "A picture of the screen": "Kuva näytöstä",
+ "Add the line to the start file of your shell, such as ~/.bashrc, then start Sentinel from a new terminal.": "Lisää rivi komentotulkkisi aloitustiedostoon, esimerkiksi ~/.bashrc, ja käynnistä Sentinel sitten uudesta päätteestä.",
+ "Run it once, then start Sentinel from a new terminal.": "Suorita se kerran ja käynnistä Sentinel sitten uudesta päätteestä.",
+ "It has no build for Linux on ARM": "Siitä ei ole versiota ARM-pohjaiselle Linuxille",
+ "On Linux the Android emulator runs its devices with it.": "Linuxissa Android-emulaattori ajaa laitteitaan sen avulla.",
+ "Switch on virtualisation in the firmware of the computer. In a virtual machine or a container, the computer that runs it has to pass it in.": "Ota virtualisointi käyttöön tietokoneen laiteohjelmistossa. Virtuaalikoneessa tai kontissa sitä ajavan tietokoneen on välitettävä se.",
+ "Add yourself to the kvm group, then sign in again.": "Lisää itsesi ryhmään kvm ja kirjaudu sitten uudelleen sisään.",
+ "{path} is there, and you may not use it": "{path} on olemassa, eikä sinulla ole lupaa käyttää sitä"
 }
