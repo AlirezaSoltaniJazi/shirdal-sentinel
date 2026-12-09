@@ -3,6 +3,7 @@
 import asyncio
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -398,7 +399,10 @@ class TestOnlyItsOwnAddress:
             return {}
 
         guarded = own_address.OwnAddressOnly(inside, self.NAMES)
-        asyncio.run(guarded(scope, receive, send))
+        # In a thread of its own: this thread may already be running a loop,
+        # which another test left behind.
+        with ThreadPoolExecutor(max_workers=1) as worker:
+            worker.submit(asyncio.run, guarded(scope, receive, send)).result()
         return sent
 
     def test_what_is_refused_reaches_nothing_of_the_web_app(self) -> None:
