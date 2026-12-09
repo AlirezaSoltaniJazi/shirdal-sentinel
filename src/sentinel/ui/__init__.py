@@ -252,11 +252,21 @@ def _storage_secret(data_dir: Path) -> str:
     return path.read_text(encoding="utf-8").strip()
 
 
-def run_ui(host: str = "127.0.0.1", port: int = 8080, show: bool = True) -> None:
-    """Start the web app and block until it is stopped."""
+def run_ui(
+    host: str = "127.0.0.1",
+    port: int = 8080,
+    show: bool = True,
+    allowed: tuple[str, ...] = (),
+) -> None:
+    """Start the web app and block until it is stopped.
+
+    ``allowed`` are names the web app also answers to, beside this
+    computer's own: the name a proxy in front of it is reached by, say.
+    """
     from nicegui import app, ui
 
     from sentinel.ui.capture_routes import add_capture_routes
+    from sentinel.ui.own_address import OwnAddressOnly, own_names
 
     # Importing a page module registers its routes.
     from sentinel.ui.pages import (  # noqa: F401
@@ -284,6 +294,9 @@ def run_ui(host: str = "127.0.0.1", port: int = 8080, show: bool = True) -> None
     del app_data, board, card_editor, dashboard, device_log, devices, guide, locators
     del distribution, page_checks, captures, capture_editor
     add_capture_routes()
+    # Before everything else: a request not meant for this computer, or a
+    # change asked for by a page from elsewhere, reaches no page and no file.
+    app.add_middleware(OwnAddressOnly, names=own_names(host, allowed))
     app.on_shutdown(inspector.close_all)
     del profiles, runs
     del settings_page

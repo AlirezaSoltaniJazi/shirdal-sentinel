@@ -78,7 +78,12 @@ def _ui(args: argparse.Namespace) -> int:
         note = "is served" if started else "was not started: the port is in use"
         sys.stdout.write(f"Demo site {note} (http://{DEMO_HOST}:{DEMO_PORT})\n")
     sys.stdout.flush()
-    run_ui(host=args.host, port=port, show=not args.no_browser)
+    run_ui(
+        host=args.host,
+        port=port,
+        show=not args.no_browser,
+        allowed=tuple(args.allow_host or ()),
+    )
     return 0
 
 
@@ -901,6 +906,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-demo",
         action="store_true",
         help="Do not serve the demo site that the example cards run against",
+    )
+    ui.add_argument(
+        "--allow-host",
+        action="append",
+        metavar="NAME",
+        help=(
+            "Also answer to this name, such as the one a proxy in front of the "
+            "web app is reached by. Without it the web app answers only to "
+            "this computer's own names and addresses. Can be given more than once"
+        ),
     )
     ui.set_defaults(handler=_ui)
 
