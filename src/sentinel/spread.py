@@ -21,7 +21,6 @@ last runs; a card never run is estimated from its steps), ``steps`` (its
 steps, times its data rows), or ``count`` (every card the same).
 """
 
-import os
 import statistics
 import subprocess
 import sys
@@ -37,6 +36,7 @@ from sentinel.config import BROWSERS, Settings
 from sentinel.engine.appium import Appium, start_server, stop_server
 from sentinel.models import Card
 from sentinel.platforms import DEVICES, Platform
+from sentinel.programs import python_environment
 
 SEQUENTIAL, PARALLEL, SPREAD = "sequential", "parallel", "spread"
 MODES = (SEQUENTIAL, PARALLEL, SPREAD)
@@ -319,8 +319,9 @@ def _launch(command: list[str], root: Path, label: str, say: Say) -> int:
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
+        encoding="utf-8",
         errors="replace",
-        env={**os.environ, "PYTHONUNBUFFERED": "1"},
+        env=python_environment(PYTHONUNBUFFERED="1"),
     ) as running:
         assert running.stdout is not None
         for line in running.stdout:

@@ -25,6 +25,7 @@ from sentinel.ui.components.profile_form import profile_form
 from sentinel.ui.layout import header, named, page_body, page_title
 from sentinel.ui.list_filters import PROFILE_USES, filter_profiles
 from sentinel.ui.services import get_cards, get_settings
+from sentinel.programs import python_environment
 
 _Handler = Callable[[Profile], Awaitable[None]]
 # Sign-in browser windows that are currently open, by profile id.
@@ -79,6 +80,7 @@ async def start_browser(
         cwd=root,
         stdout=asyncio.subprocess.DEVNULL,
         stderr=asyncio.subprocess.PIPE,
+        env=python_environment(),
     )
     said: list[str] = []
     reader = asyncio.create_task(_collect(process.stderr, said))

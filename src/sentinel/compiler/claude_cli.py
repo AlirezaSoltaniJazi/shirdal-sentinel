@@ -185,6 +185,10 @@ class ClaudeCli:
                 input=prompt,
                 capture_output=True,
                 text=True,
+                # Claude reads and writes UTF-8 on every system. Left to the
+                # code page of Windows, a step in Persian could not be sent.
+                encoding="utf-8",
+                errors="replace",
                 timeout=self._settings.timeout_s,
                 cwd=self._workdir,
                 check=False,

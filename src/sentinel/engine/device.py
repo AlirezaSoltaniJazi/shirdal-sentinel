@@ -91,6 +91,8 @@ def running_simulators() -> list[dict[str, str]]:
             [program, "simctl", "list", "devices", "booted", "--json"],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=30,
             check=False,
         )

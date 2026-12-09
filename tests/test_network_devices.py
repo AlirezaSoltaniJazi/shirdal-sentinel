@@ -391,6 +391,28 @@ class TestTheScripts:
         )
         assert done.returncode == 0, done.stderr
 
+    def test_a_script_reaches_the_device_with_the_line_ends_of_the_device(
+        self,
+    ) -> None:
+        # Written as Windows writes a text, each line would end in a return,
+        # which the shell of the device takes for a letter of the command.
+        pushed: list[bytes] = []
+
+        def run(command: list[str], timeout_s: float = 20) -> tuple[int, str]:
+            del timeout_s
+            if "push" in command:
+                pushed.append(Path(command[command.index("push") + 1]).read_bytes())
+            return 0, "trusted\n"
+
+        device = Device(
+            Platform.ANDROID, EMULATOR, "Pixel_9", "Pixel 9", state=RUNNING, serial="e"
+        )
+        script = network_devices._TRUST  # pylint: disable=protected-access
+        # pylint: disable-next=protected-access
+        said = network_devices._run_script(Tools(adb="adb"), run, device, script, "a.0")
+        assert said == "trusted" and len(pushed) == 1
+        assert b"\r" not in pushed[0] and pushed[0] == script.encode()
+
     def test_a_copy_that_fails_leaves_the_system_as_it_was(self) -> None:
         script = network_devices._TRUST  # pylint: disable=protected-access
         failed = script[script.index("if ! {") : script.index("rm -rf $COPY\nif")]

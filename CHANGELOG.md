@@ -41,6 +41,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with npm is a script there, `claude.cmd`, which the compiler could not
   start though it said Claude was installed: it now starts what the script
   starts, and says plainly when it cannot.
+- **Text to and from other programs is UTF-8 on every system.** On Windows
+  `sentinel health` and `sentinel devices` ended with an error when their
+  output went to a file or to another program, as it does in CI: the code
+  page of Windows has no tick. A step written in Persian, Arabic or with an
+  emoji could not be sent to Claude. The name of an app or a phone that `adb`
+  gave came back as other letters, or ended the listing. All of these now
+  read and write UTF-8, and a run started from the web app does too.
+- On Windows, trusting the proxy's certificate on an Android emulator failed:
+  the script sent to the device was written with the line ends of Windows,
+  which the shell of the device does not take.
 
 ## [1.39.0] - 2026-12-07
 

@@ -9,6 +9,7 @@ from typing import Any
 from sentinel.accessibility import STANDARDS
 from sentinel.config import BROWSERS, DEVICES, load_settings
 from sentinel.demo import DEMO_HOST, DEMO_PORT
+from sentinel.programs import utf8_output
 from sentinel.system_info import sentinel_version
 
 _LOOPBACK = ("127.0.0.1", "localhost", "::1")
@@ -953,6 +954,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     """Entry point of the ``sentinel`` command."""
+    utf8_output()
     args = build_parser().parse_args(argv)
     return int(args.handler(args))
 
