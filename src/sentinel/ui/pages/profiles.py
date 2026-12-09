@@ -103,7 +103,7 @@ def _remove(settings: Any, profile: Profile) -> None:
         # A run has it open in a browser: Windows removes no file in use.
         gone = False
         ui.notify(t("Close that profile's browser window first"), type="warning")
-    if gone and sys.platform == "darwin":
+    if gone:
         remove_app_shortcuts(folder)
 
 

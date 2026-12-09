@@ -60,6 +60,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On Windows, **Pause** and **Stop** no longer fail when the run reads their
   file at that moment, and deleting a profile whose browser a run still has
   open says to close it first.
+- On Windows, a file of an app whose name has a colon, a question mark or a
+  backslash can be copied from an Android device: the copy gets a name
+  Windows can keep, and stays inside the folder of the copies.
+- The web-app shortcuts a company-managed Chrome leaves behind for a
+  throwaway profile are cleared on Linux and Windows too, from the
+  applications of the desktop and from the Start menu. Not tried against a
+  managed Chrome on either system.
 
 ## [1.39.0] - 2026-12-07
 
