@@ -204,6 +204,10 @@ class VariableStore:
         """Make a key, write it to its file and note the file's name in ``data``."""
         key_id = random.token_hex(8)
         path = (self._keys or keys_folder()) / f"{key_id}.key"
+        # Only this person may read the key. The modes say so on macOS and
+        # Linux. Windows takes no modes: there the key is kept from others
+        # by where it lies, in the person's own folder, which Windows opens
+        # to nobody else.
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         key = Fernet.generate_key()
         path.touch(mode=0o600)

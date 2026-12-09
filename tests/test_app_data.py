@@ -399,6 +399,28 @@ class TestCopying:
                 "That is not a file of the app",
             )
 
+    def test_a_name_windows_cannot_keep(self) -> None:
+        # Elsewhere a copy has the folders and names of the device.
+        kept = app_data.local_path("files/a:b?.txt", windows=False)
+        assert kept == Path("files") / "a:b?.txt"
+        # Windows takes no colon or question mark in a name.
+        named = app_data.local_path("files/a:b?.txt", windows=True)
+        assert named == Path("files") / "a_b_.txt"
+        # To Windows a backslash is a step into a folder, and two dots a step
+        # out of one: a name with them would leave the folder of the copies.
+        out = app_data.local_path("cache/..\\..\\outside.db", windows=True)
+        assert out == Path("cache") / ".._.._outside.db"
+        assert app_data.local_path("C:\\Windows\\x", windows=True) == Path(
+            "C__Windows_x"
+        )
+        # Names Windows keeps for itself, and a name that ends in a dot.
+        assert app_data.local_path("NUL", windows=True) == Path("_NUL")
+        assert app_data.local_path("logs/con.txt", windows=True) == Path(
+            "logs/_con.txt"
+        )
+        assert app_data.local_path("notes. ", windows=True) == Path("notes")
+        assert app_data.local_path("...", windows=True) == Path("_")
+
     def test_a_file_too_large_to_copy(self, tmp_path: Path) -> None:
         big = Entry("files/film.mp4", app_data.COPY_LIMIT + 1)
         local, problem = fetch(Reach(PIXEL, SHOP, RUN_AS), TOOLS, big, tmp_path)

@@ -261,13 +261,52 @@ class TestWindowAndProfiles:
         broken = apps / "Broken.app" / "Contents"
         broken.mkdir(parents=True)
         (broken / "Info.plist").write_text("not a plist", encoding="utf-8")
-        assert remove_app_shortcuts(profile, apps) == 1
+        assert remove_app_shortcuts(profile, apps, "darwin") == 1
         assert sorted(path.name for path in apps.iterdir()) == [
             "Broken.app",
             "Lookalike.app",
             "Real Chrome.app",
         ]
-        assert remove_app_shortcuts(profile, tmp_path / "missing") == 0
+        assert remove_app_shortcuts(profile, tmp_path / "missing", "darwin") == 0
+
+    def test_the_shortcuts_of_a_linux_desktop(self, tmp_path: Path) -> None:
+        # There a shortcut is one file, which names the profile it opens.
+        apps, profile = tmp_path / "applications", tmp_path / "throwaway"
+        apps.mkdir()
+        starts = "[Desktop Entry]\nExec=/opt/google/chrome/google-chrome "
+        owners = {
+            "chrome-abc-Default": f'"--user-data-dir={profile}" --app-id=abc',
+            "chrome-def-Default": f"--user-data-dir={profile} --app-id=def",
+            "chrome-real-Default": "--profile-directory=Default --app-id=abc",
+            "chrome-like-Default": f"--user-data-dir={profile}-2 --app-id=abc",
+            "firefox": f"--profile {profile}",
+        }
+        for name, how in owners.items():
+            (apps / f"{name}.desktop").write_text(starts + how + "\n", "utf-8")
+        assert remove_app_shortcuts(profile, apps, "linux") == 2
+        assert sorted(path.stem for path in apps.iterdir()) == [
+            "chrome-like-Default",
+            "chrome-real-Default",
+            "firefox",
+        ]
+        assert remove_app_shortcuts(profile, tmp_path / "missing", "linux") == 0
+
+    def test_the_shortcuts_of_the_start_menu(self, tmp_path: Path) -> None:
+        # Windows writes a shortcut's words two bytes to the letter.
+        menu, profile = tmp_path / "Programs", tmp_path / "throwaway"
+        (menu / "Chrome Apps").mkdir(parents=True)
+        mine = f"--user-data-dir={profile}".encode("utf-16-le")
+        like = f"--user-data-dir={profile}-2 --app-id=x".encode("utf-16-le")
+        (menu / "Chrome Apps" / "Shop.lnk").write_bytes(b"L\x00\x01" + mine)
+        (menu / "Chrome Apps" / "Other.lnk").write_bytes(b"L\x00\x01" + like)
+        (menu / "Editor.lnk").write_bytes(
+            b"L\x00\x01" + "C:\\editor".encode("utf-16-le")
+        )
+        assert remove_app_shortcuts(profile, menu, "win32") == 1
+        assert sorted(path.name for path in menu.rglob("*.lnk")) == [
+            "Editor.lnk",
+            "Other.lnk",
+        ]
 
     def test_unknown_browser_is_reported(self, tmp_path: Path) -> None:
         save_settings(tmp_path, {"capture": {"video": False}})

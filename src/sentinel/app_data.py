@@ -17,6 +17,7 @@ How the folder is reached depends on the device:
 import csv
 import io
 import json
+import os
 import plistlib
 import re
 import shlex
@@ -270,6 +271,33 @@ def listing(way: Reach, tools: Tools, run: Run = run_program) -> Listing:
     return _android_listing(way, tools, run)
 
 
+# What Windows takes in no file name, and the names it keeps for itself.
+_NOT_ON_WINDOWS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+_KEPT_BY_WINDOWS = {"CON", "PRN", "AUX", "NUL"} | {
+    f"{port}{number}" for port in ("COM", "LPT") for number in range(1, 10)
+}
+
+
+def _on_windows(name: str) -> str:
+    """One name of a path as Windows can keep it."""
+    name = _NOT_ON_WINDOWS.sub("_", name).rstrip(" .") or "_"
+    return f"_{name}" if name.split(".")[0].upper() in _KEPT_BY_WINDOWS else name
+
+
+def local_path(path: str, windows: bool | None = None) -> Path:
+    """Where a file of an app lies in its copy on this computer.
+
+    The same folders and names as on the device. A device takes letters in a
+    name that Windows does not, a colon or a question mark, and to Windows a
+    backslash in a name is a step into a folder: there each name is written
+    without them, so every copy stays inside the folder of the copies.
+    """
+    parts = PurePosixPath(path).parts
+    if not (os.name == "nt" if windows is None else windows):
+        return Path(*parts)
+    return Path(*(_on_windows(part) for part in parts))
+
+
 def _safe(path: str) -> bool:
     """True for a path that stays inside the app's folder."""
     parts = PurePosixPath(path).parts
@@ -328,7 +356,7 @@ def fetch(
         return None, "That is not a file of the app"
     if entry.size > COPY_LIMIT:
         return None, f"{entry.name} is {size_text(entry.size)}: too large to copy"
-    target = into / entry.path
+    target = into / local_path(entry.path)
     done, said = _fetch_one(way, tools, entry.path, target, copy)
     if done and way.mode != FOLDER:
         said = _refusal(target, entry.size)

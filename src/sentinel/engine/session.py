@@ -1,6 +1,7 @@
 """Opening the browser: which one, visible or hidden, clean or a saved profile."""
 
 import json
+import os
 import plistlib
 import shutil
 import sys
@@ -269,7 +270,7 @@ def session_folder(
         try:
             yield folder
         finally:
-            if browser == "chrome" and sys.platform == "darwin":
+            if browser == "chrome":
                 remove_app_shortcuts(folder)
 
 
@@ -316,16 +317,56 @@ def restore_session_cookies(context: BrowserContext, folder: Path) -> int:
     return restored
 
 
-def remove_app_shortcuts(profile: Path, apps_dir: Path | None = None) -> int:
+def _names(written: bytes, folder: Path) -> bool:
+    """True when what a shortcut's file holds names this folder itself, and
+    not one whose name only starts the same."""
+    for encoding, width in (("utf-8", 1), ("utf-16-le", 2)):
+        wanted = str(folder).encode(encoding)
+        start = written.find(wanted)
+        while start >= 0:
+            end = start + len(wanted)
+            after = written[end : end + width].decode(encoding, "replace")
+            if not after or not (after.isalnum() or after in "-_."):
+                return True
+            start = written.find(wanted, start + 1)
+    return False
+
+
+def _shortcut_files(system: str, apps_dir: Path | None) -> list[Path]:
+    """The files Chrome writes its web-app shortcuts into, on Linux and on
+    Windows: there a shortcut is one file that names the profile it opens."""
+    if system == "win32":
+        roaming = os.environ.get("APPDATA") or str(Path.home() / "AppData" / "Roaming")
+        menu = Path(roaming) / "Microsoft" / "Windows" / "Start Menu" / "Programs"
+        apps = apps_dir or menu
+        return [*apps.glob("*.lnk"), *apps.glob("*/*.lnk")]
+    shared = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
+    return list((apps_dir or Path(shared) / "applications").glob("chrome-*.desktop"))
+
+
+def remove_app_shortcuts(
+    profile: Path, apps_dir: Path | None = None, system: str = sys.platform
+) -> int:
     """Delete the web-app shortcuts Chrome made for one profile folder.
 
     A company-managed Chrome installs its forced web apps into every new
-    profile and puts a shortcut for each one in the user's Applications folder.
-    With a throwaway profile these would pile up, one per run. Only shortcuts
-    that point into ``profile`` are removed; the number removed is returned.
+    profile and puts a shortcut for each one among the user's programs: the
+    Applications folder of a Mac, the Start menu of Windows, the applications
+    of a Linux desktop. With a throwaway profile these would pile up, one per
+    run. Only shortcuts that point into ``profile`` are removed; the number
+    removed is returned.
     """
-    apps = apps_dir or Path.home() / "Applications" / "Chrome Apps.localized"
     removed = 0
+    if system != "darwin":
+        for file in _shortcut_files(system, apps_dir):
+            try:
+                if _names(file.read_bytes(), profile):
+                    file.unlink()
+                    removed += 1
+            except OSError:
+                continue
+        return removed
+    apps = apps_dir or Path.home() / "Applications" / "Chrome Apps.localized"
     for plist in apps.glob("*.app/Contents/Info.plist"):
         try:
             with plist.open("rb") as handle:
