@@ -145,6 +145,9 @@ def project(
         parent for parent in executable.parents if parent.name == "ms-playwright"
     )
     monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", str(cache))
+    # What a run prints is read here as UTF-8. Windows would have it print in
+    # its code page; the web app and the lanes of a run ask for UTF-8 as well.
+    monkeypatch.setenv("PYTHONUTF8", "1")
     # Bundled Chromium and no window: the suite must not depend on an installed
     # Chrome or pop browser windows up.
     pytester.makepyprojecttoml(

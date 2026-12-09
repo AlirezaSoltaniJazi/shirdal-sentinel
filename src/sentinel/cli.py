@@ -709,10 +709,11 @@ def _ci(args: argparse.Namespace) -> int:
     done = write_workflows(settings.root, args.platform or None, args.force)
     say = sys.stdout.write
     for path in done.written:
-        say(f"Written: {path.relative_to(settings.root)}\n")
+        say(f"Written: {path.relative_to(settings.root).as_posix()}\n")
     for path in done.kept:
         say(
-            f"Already there, left as it is: {path.relative_to(settings.root)} "
+            "Already there, left as it is: "
+            f"{path.relative_to(settings.root).as_posix()} "
             "(--force writes over it)\n"
         )
     say(

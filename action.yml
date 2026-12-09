@@ -81,9 +81,13 @@ runs:
             esac
           fi
           # The action may run twice in one job (install, then run): the
-          # environment of the first time is used again.
-          uv venv --allow-existing "$RUNNER_TEMP/sentinel"
-          VIRTUAL_ENV="$RUNNER_TEMP/sentinel" uv pip install "$WANTED"
+          # environment of the first time is used again, as it is. Windows
+          # writes over no program that is running, and the demo shop that
+          # was started from this environment may still be.
+          if [ ! -d "$RUNNER_TEMP/sentinel" ]; then
+            uv venv "$RUNNER_TEMP/sentinel"
+            VIRTUAL_ENV="$RUNNER_TEMP/sentinel" uv pip install "$WANTED"
+          fi
           bin="$RUNNER_TEMP/sentinel/$commands"
         fi
         echo "$bin" >> "$GITHUB_PATH"

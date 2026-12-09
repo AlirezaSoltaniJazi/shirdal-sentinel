@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Sentinel runs on Windows.** Web and API cards run there as they do on
+  macOS and Linux, and every change is now tested on a Windows machine too:
+  the tests, and the example cards in a real browser. Android cards need
+  nothing more than the Android SDK and Appium; their code is tested on
+  Windows with stand-ins for a device. iOS cards need a Mac on every system.
+  The README has a table of what runs where.
+- The GitHub action runs on a Windows runner: `runs-on: windows-latest` in a
+  workflow that `sentinel ci` wrote is all it takes.
+
 ### Fixed
 
 - **iOS says that it needs a Mac.** On Linux and Windows the Devices page and
@@ -16,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   there and run on a Mac or on a macOS runner. A card that names its device
   still runs through an Appium that answers, such as one on a Mac.
 - The package no longer says it runs on every operating system. It names
-  macOS and Linux, and the README has a table of what runs where.
+  the three it is tested on.
 - **The health check speaks for the system it runs on.** On Linux and Windows
   it gave a Mac's commands (`brew install`, `export`, "add the line to
   ~/.zshrc") under a warning that they might not fit. It now names what works
@@ -67,6 +78,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   throwaway profile are cleared on Linux and Windows too, from the
   applications of the desktop and from the Start menu. Not tried against a
   managed Chrome on either system.
+- `sentinel ci` names the files it wrote with `/` on Windows too, as they are
+  written everywhere else.
 
 ## [1.39.0] - 2026-12-07
 
