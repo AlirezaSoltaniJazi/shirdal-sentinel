@@ -18,6 +18,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
+from sentinel.programs import stop_all
+
 DEFAULT_URL = "http://127.0.0.1:4723"
 # Warm, Appium answers in seconds. Its first start on a fresh machine, such as
 # a CI runner, loads Node and the driver, and can take a minute or more.
@@ -92,6 +94,9 @@ def _refusal(error: HTTPError) -> str:
         value = {}
     message = value.get("message") if isinstance(value, dict) else ""
     return _first_line(message or f"Appium answered {error.code}")
+
+
+_ON_WINDOWS = os.name == "nt"
 
 
 def on_this_computer(url: str) -> bool:
@@ -169,7 +174,12 @@ def stop_server(running: subprocess.Popen[bytes] | None) -> None:
     """Stop a server this run started."""
     if running is None or running.poll() is not None:
         return
-    running.terminate()
+    if _ON_WINDOWS:
+        # Appium is a script there, and what was started is the shell that
+        # reads it: ended alone, it leaves the server running at its port.
+        stop_all(running.pid)
+    else:
+        running.terminate()
     try:
         running.wait(timeout=10)
     except subprocess.TimeoutExpired:

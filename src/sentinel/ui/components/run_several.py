@@ -3,8 +3,6 @@ once, or spread between them: the form of the Test distribution page, and of
 a card's own page for that card alone."""
 
 import asyncio
-import os
-import signal
 import sys
 from pathlib import Path
 
@@ -14,7 +12,7 @@ from sentinel.i18n import later, t
 from sentinel.models import Card
 from sentinel.platforms import PLATFORMS, Platform
 from sentinel.spread import API, BALANCES, BY_TIME, MODES, PARALLEL, SEQUENTIAL, SPREAD
-from sentinel.programs import python_environment
+from sentinel.programs import python_environment, stop_all, with_its_own
 
 MODE_LABELS = {
     "sequential": later("Sequential"),
@@ -193,7 +191,7 @@ class RunSeveral:
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.STDOUT,
             env=python_environment(PYTHONUNBUFFERED="1"),
-            start_new_session=True,  # so Stop ends its lanes too
+            **with_its_own(),  # so Stop ends its lanes too
         )
         assert self.process.stdout is not None
         try:
@@ -215,10 +213,7 @@ class RunSeveral:
     def stop(self) -> None:
         """End the run and every lane it started."""
         if self.process is not None and self.process.returncode is None:
-            try:
-                os.killpg(self.process.pid, signal.SIGTERM)
-            except ProcessLookupError:
-                pass
+            stop_all(self.process.pid)
 
 
 async def run_card_on_several(root: Path, card: Card) -> None:

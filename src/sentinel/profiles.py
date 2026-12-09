@@ -149,7 +149,12 @@ def update_profile(
 
 
 def delete_profile(settings: Settings, profile_id: str) -> bool:
-    """Remove a profile with its cookies and logins; False when it is not there."""
+    """Remove a profile with its cookies and logins; False when it is not there.
+
+    Raises:
+        OSError: When a file of it cannot be removed. Windows removes no file
+            that a browser still has open.
+    """
     if not _is_profile_folder(settings, profile_id):
         return False
     shutil.rmtree(settings.profiles_dir / profile_id)

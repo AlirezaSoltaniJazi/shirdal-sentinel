@@ -94,6 +94,19 @@ async def start_browser(
     return process, launch_problem(process.returncode, said)
 
 
+def _remove(settings: Any, profile: Profile) -> None:
+    """Delete a profile, and say so when a file of it is still in use."""
+    folder = profile_dir(settings, profile.id).resolve()
+    try:
+        gone = delete_profile(settings, profile.id)
+    except OSError:
+        # A run has it open in a browser: Windows removes no file in use.
+        gone = False
+        ui.notify(t("Close that profile's browser window first"), type="warning")
+    if gone and sys.platform == "darwin":
+        remove_app_shortcuts(folder)
+
+
 async def _open_browser(profile: Profile, button: Any = None) -> None:
     """Open a visible browser on the profile's start page, as a separate process.
 
@@ -262,9 +275,7 @@ def page_profiles() -> None:
             )
         with dialogs:
             if await confirm(t("Delete profile '{name}'?", name=profile.name), note):
-                folder = profile_dir(settings, profile.id).resolve()
-                if delete_profile(settings, profile.id) and sys.platform == "darwin":
-                    remove_app_shortcuts(folder)
+                _remove(settings, profile)
                 profile_list.refresh()
 
     chosen: dict[str, Any] = {"text": "", "uses": []}

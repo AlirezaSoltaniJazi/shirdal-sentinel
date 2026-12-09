@@ -612,6 +612,37 @@ class TestAppium:
         assert started is None and "not on this computer" in problem
         appium.stop_server(None)
 
+    def test_stopping_a_server_this_run_started(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        class Running:
+            pid, ended, asked = 77, False, 0
+
+            def poll(self) -> int | None:
+                return 0 if self.ended else None
+
+            def terminate(self) -> None:
+                self.asked += 1
+
+            def wait(self, timeout: float) -> int:
+                del timeout
+                return 0
+
+        stopped: list[int] = []
+        monkeypatch.setattr(appium, "stop_all", stopped.append)
+        monkeypatch.setattr(appium, "_ON_WINDOWS", False)
+        server = Running()
+        appium.stop_server(server)  # type: ignore[arg-type]
+        assert server.asked == 1 and not stopped
+        # On Windows what was started is the shell that reads Appium's script:
+        # ended alone, it leaves the server at its port.
+        monkeypatch.setattr(appium, "_ON_WINDOWS", True)
+        appium.stop_server(server)  # type: ignore[arg-type]
+        assert server.asked == 1 and stopped == [77]
+        server.ended = True
+        appium.stop_server(server)  # type: ignore[arg-type]
+        assert stopped == [77]
+
     def test_an_appium_started_here_is_lent_ffmpeg_when_there_is_none(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:

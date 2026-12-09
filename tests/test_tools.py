@@ -1,9 +1,12 @@
 """Test data, the system page, the search and the page filters (no browser)."""
 
 import io
+import os
 import random
 import re
+import subprocess
 import sys
+import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -627,3 +630,62 @@ class TestTextOfOtherPrograms:
         )
         programs.utf8_output()
         assert sys.stdout.encoding == "latin-1"
+
+
+class TestStoppingOtherPrograms:
+    def test_how_a_program_is_started_on_each_system(self) -> None:
+        assert programs.with_its_own(windows=False) == {"start_new_session": True}
+        assert programs.left_running(windows=False) == {"start_new_session": True}
+        # Windows has no sessions: a group of its own, and for a program that
+        # goes on by itself no tie to the terminal either.
+        assert programs.with_its_own(windows=True) == {"creationflags": 0x200}
+        assert programs.left_running(windows=True) == {"creationflags": 0x208}
+
+    @pytest.mark.skipif(os.name == "nt", reason="the way of the other systems")
+    def test_a_program_ends_with_everything_it_started(self, tmp_path: Path) -> None:
+        # A program that starts another and writes the number of that one.
+        note = tmp_path / "child"
+        starts = (
+            "import subprocess, sys, time\n"
+            "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
+            f"open({str(note)!r}, 'w').write(str(child.pid))\n"
+            "time.sleep(60)\n"
+        )
+        # pylint: disable-next=consider-using-with
+        parent = subprocess.Popen(
+            [sys.executable, "-c", starts], **programs.with_its_own()
+        )
+        for _ in range(200):
+            if note.is_file() and note.read_text(encoding="utf-8").strip():
+                break
+            time.sleep(0.05)
+        child = int(note.read_text(encoding="utf-8"))
+        programs.stop_all(parent.pid)
+        assert parent.wait(timeout=10) != 0
+        for _ in range(200):
+            try:
+                os.kill(child, 0)
+            except ProcessLookupError:
+                break
+            time.sleep(0.05)
+        else:
+            pytest.fail("what the program started is still running")
+        programs.stop_all(parent.pid)  # one that is gone is left alone
+
+    def test_on_windows_its_own_tool_ends_them(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        asked: list[list[str]] = []
+        monkeypatch.setenv("SystemRoot", "W:")
+        monkeypatch.setattr(
+            programs.subprocess, "run", lambda command, **how: asked.append(command)
+        )
+        programs.stop_all(4321, windows=True)
+        assert asked[0][1:] == ["/PID", "4321", "/T", "/F"]
+        assert asked[0][0].startswith("W:") and asked[0][0].endswith("taskkill.exe")
+
+        def fails(command: list[str], **how: Any) -> None:
+            raise OSError("no such tool")
+
+        monkeypatch.setattr(programs.subprocess, "run", fails)
+        programs.stop_all(4321, windows=True)  # says nothing, as elsewhere
