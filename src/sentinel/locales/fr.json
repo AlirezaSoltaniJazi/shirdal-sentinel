@@ -142,7 +142,6 @@
  "Fatal": "Fatal",
  "The Android SDK was not found. Install Android Studio, or set ANDROID_HOME to the folder of the SDK.": "Le SDK Android est introuvable. Installez Android Studio, ou définissez ANDROID_HOME sur le dossier du SDK.",
  "Common": "Commun",
- "The health check knows macOS first. On this system it looks for the same things, and what it says about installing them may not fit.": "Le bilan de santé connaît d'abord macOS. Sur ce système, il cherche les mêmes choses, mais ses conseils d'installation peuvent ne pas convenir.",
  "Add the line to ~/.zshrc, then start Sentinel from a new terminal.": "Ajoutez la ligne à ~/.zshrc, puis lancez Sentinel depuis un nouveau terminal.",
  "In Android Studio: Settings, Languages & Frameworks, Android SDK, SDK Tools. Tick {what}.": "Dans Android Studio : Settings, Languages & Frameworks, Android SDK, SDK Tools. Cochez {what}.",
  "Settings › Phones, tablets and emulators": "Paramètres › Téléphones, tablettes et émulateurs",
@@ -1474,5 +1473,12 @@
  "Cut": "Couper",
  "Keep a picture of the screen in the Captures library": "Garder une image de l'écran dans la bibliothèque des Captures",
  "A picture of the page": "Une image de la page",
- "A picture of the screen": "Une image de l'écran"
+ "A picture of the screen": "Une image de l'écran",
+ "Add the line to the start file of your shell, such as ~/.bashrc, then start Sentinel from a new terminal.": "Ajoutez la ligne au fichier de démarrage de votre shell, par exemple ~/.bashrc, puis lancez Sentinel depuis un nouveau terminal.",
+ "Run it once, then start Sentinel from a new terminal.": "Exécutez-la une fois, puis lancez Sentinel depuis un nouveau terminal.",
+ "It has no build for Linux on ARM": "Il n'existe pas de version pour Linux sur ARM",
+ "On Linux the Android emulator runs its devices with it.": "Sous Linux, l'émulateur Android fait tourner ses appareils avec lui.",
+ "Switch on virtualisation in the firmware of the computer. In a virtual machine or a container, the computer that runs it has to pass it in.": "Activez la virtualisation dans le micrologiciel de l'ordinateur. Dans une machine virtuelle ou un conteneur, c'est l'ordinateur qui l'exécute qui doit la transmettre.",
+ "Add yourself to the kvm group, then sign in again.": "Ajoutez-vous au groupe kvm, puis reconnectez-vous.",
+ "{path} is there, and you may not use it": "{path} existe, et vous n'avez pas le droit de l'utiliser"
 }

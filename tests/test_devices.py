@@ -654,6 +654,11 @@ class TestStartingAndStopping:
             ([EMU, "-avd", "Pixel_9", "-no-window"], None),
         ]
         assert logs.is_dir()
+        # With no screen there is no window to open: one is not asked for.
+        launched.clear()
+        monkeypatch.setattr(devices, "has_display", lambda: False)
+        assert devices.start(off, tools, True, None, fake.run).success
+        assert launched == [([EMU, "-avd", "Pixel_9", "-no-window"], None)]
         monkeypatch.setattr(devices, "_launch", lambda command, log: "no such file")
         assert devices.start(off, tools, run=fake.run) == Done(
             False, "Pixel 9 did not start: no such file"

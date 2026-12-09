@@ -6,26 +6,23 @@ simulator, and Appium with its iOS driver. Every item says whether it is in
 place, which version it is, and how to put it right.
 
 Nothing is installed or changed here: the check only reads. How to put a
-thing right is written for a Mac, the first system the check knows; on
-another system the same things are looked for.
+thing right is said for the system the check runs on: macOS, Linux or
+Windows.
 """
 
 import json
-import os
 import plistlib
 import re
-import shlex
-import shutil
-import sys
 from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any, Self
 
 from sentinel import devices
+from sentinel.computer import Computer
 from sentinel.config import BROWSERS, BrowserInfo, Settings
-from sentinel.devices import Device, Run, Tools, run_program
+from sentinel.devices import Device, Tools
 from sentinel.engine import appium
 from sentinel.i18n import later
 from sentinel.network import PROGRAM as PROXY_PROGRAM
@@ -42,23 +39,34 @@ TITLES = {
     IOS: PLATFORMS[Platform.IOS].label,
     EXTRAS: later("Extras"),
 }
-OTHER_SYSTEM = later(
-    "The health check knows macOS first. On this system it looks for the same "
-    "things, and what it says about installing them may not fit."
-)
-_NEW_TERMINAL = later(
-    "Add the line to ~/.zshrc, then start Sentinel from a new terminal."
-)
 _SDK_TOOLS = later(
     "In Android Studio: Settings, Languages & Frameworks, Android SDK, SDK "
     "Tools. Tick {what}."
 )
 _MOBILE_SETTINGS = later("Settings › Phones, tablets and emulators")
 _NOT_FOUND = later("Not installed, or not on the PATH")
+# What a branded browser is called on Linux, where it is a program on the PATH.
 _BRANDED = {
     "chrome": ("google-chrome", "google-chrome-stable"),
+    "chrome-beta": ("google-chrome-beta",),
+    "chrome-canary": ("google-chrome-canary", "google-chrome-unstable"),
     "msedge": ("microsoft-edge", "microsoft-edge-stable"),
+    "msedge-beta": ("microsoft-edge-beta",),
+    "msedge-dev": ("microsoft-edge-dev",),
 }
+# Where one is on Windows, under a folder that holds programs: its maker, its
+# own folder and its program.
+_WINDOWS_APPS = {
+    "chrome": ("Google", "Chrome", "chrome.exe"),
+    "chrome-beta": ("Google", "Chrome Beta", "chrome.exe"),
+    "chrome-canary": ("Google", "Chrome SxS", "chrome.exe"),
+    "msedge": ("Microsoft", "Edge", "msedge.exe"),
+    "msedge-beta": ("Microsoft", "Edge Beta", "msedge.exe"),
+    "msedge-dev": ("Microsoft", "Edge Dev", "msedge.exe"),
+}
+# What a processor of the ARM family calls itself. Chrome and Edge have no
+# build for Linux on one.
+_ARM = ("aarch64", "arm64", "armv7l", "armv8l")
 _BUILD = re.compile(r"^(?P<title>\S.*?) \(playwright (?P<name>[\w-]+) v\d+\)\s*$")
 _PLACE = re.compile(r"^\s+Install location:\s+(?P<path>.+?)\s*$")
 _NUMBER = re.compile(r"\d+(?:\.\d+)+")
@@ -161,38 +169,6 @@ class Section:
         )
 
 
-def _answers(url: str) -> bool:
-    return appium.Appium(url).ready()
-
-
-@dataclass
-class Computer:  # pylint: disable=too-many-instance-attributes
-    """What the checks ask of this computer. A test gives its own answers."""
-
-    run: Run = run_program
-    which: Callable[[str], str | None] = shutil.which
-    env: dict[str, str] = field(default_factory=lambda: dict(os.environ))
-    home: Path = field(default_factory=Path.home)
-    system: str = sys.platform
-    python: str = sys.executable
-    apps: tuple[Path, ...] = (Path("/Applications"),)
-    answers: Callable[[str], bool] = _answers  # does Appium answer at an address
-    _said: dict[tuple[str, ...], tuple[int, str]] = field(default_factory=dict)
-
-    def ask(self, *command: str, timeout_s: float = 20.0) -> tuple[int, str]:
-        """Run a program once: who asks the same again gets the first answer."""
-        if command not in self._said:
-            self._said[command] = self.run(list(command), timeout_s)
-        return self._said[command]
-
-    def short(self, path: str | Path) -> str:
-        """A path with the home folder written as ``~``."""
-        text, home = str(path), str(self.home)
-        if text == home or text.startswith(home + os.sep):
-            return "~" + text[len(home) :]
-        return text
-
-
 def _first_line(text: str) -> str:
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     return lines[0][:200] if lines else later("It gave no answer")
@@ -251,7 +227,7 @@ def playwright_builds(output: str) -> dict[str, tuple[str, Path]]:
 
 
 def _install(computer: Computer, name: str) -> str:
-    return f"{shlex.quote(computer.python)} -m playwright install {name}"
+    return f"{computer.quoted(computer.python)} -m playwright install {name}"
 
 
 def _bundled(
@@ -284,6 +260,26 @@ def _app_version(folder: Path) -> str | None:
         return None
 
 
+def _on_windows(info: BrowserInfo, computer: Computer) -> Item | None:
+    """Chrome or Edge as Windows has it; None when it is not installed.
+
+    Its version is the name of the folder beside the program: asked for its
+    version, a browser on Windows opens a window and says nothing.
+    """
+    parts = _WINDOWS_APPS.get(info.install)
+    for apps in computer.apps or () if parts else ():
+        folder = apps / parts[0] / parts[1] / "Application"
+        if not (folder / parts[2]).is_file():
+            continue
+        versions = sorted(
+            (entry.name for entry in folder.iterdir() if _NUMBER.fullmatch(entry.name)),
+            key=lambda name: [int(part) for part in name.split(".")],
+        )
+        where = computer.short(folder / parts[2])
+        return Item(info.label, READY, versions[-1] if versions else "", where)
+    return None
+
+
 def _branded(info: BrowserInfo, computer: Computer) -> Item:
     """Chrome or Edge as installed on this computer."""
     item = Item(
@@ -293,11 +289,17 @@ def _branded(info: BrowserInfo, computer: Computer) -> Item:
         ),
         command=_install(computer, info.install),
     )
+    if computer.linux and computer.machine.lower() in _ARM:
+        found = later("It has no build for Linux on ARM")
+        return replace(item, state=MISSING, found=found, fix="", command="")
+    if computer.windows:
+        there = _on_windows(info, computer)
+        return there or replace(item, state=MISSING, found=later("Not installed"))
     if computer.system != "darwin":
         names = _BRANDED.get(info.install, ())
         program = next(filter(None, map(computer.which, names)), None)
         return _program(computer, item, program, "--version")
-    for apps in computer.apps:
+    for apps in computer.apps or ():
         version = _app_version(apps / f"{info.label}.app")
         if version is not None:
             where = computer.short(apps / f"{info.label}.app")
@@ -361,7 +363,9 @@ def _node(computer: Computer) -> Item:
         "Node.js",
         about=later("Appium runs on it."),
         fix=later("Install Node.js. It brings npm, which installs Appium."),
-        command="brew install node",
+        command=computer.by_system(
+            "brew install node", windows="winget install OpenJS.NodeJS.LTS"
+        ),
     )
     return _program(computer, item, computer.which("node"), "--version")
 
@@ -525,8 +529,10 @@ def _sdk(computer: Computer) -> tuple[Item, Path | None]:
         found = Text(
             later("ANDROID_HOME names {folder}, which is not there"), folder=named
         )
-    fix = _both(later("Appium looks for the SDK under ANDROID_HOME."), _NEW_TERMINAL)
-    command = f'export ANDROID_HOME="{usual}"'
+    fix = _both(
+        later("Appium looks for the SDK under ANDROID_HOME."), computer.new_terminal()
+    )
+    command = computer.set_variable("ANDROID_HOME", usual)
     item = replace(item, state=ATTENTION, found=found, fix=fix, command=command)
     return item, usual
 
@@ -579,22 +585,40 @@ def _android_device(computer: Computer, tools: Tools) -> Item:
     return item
 
 
+def _studio_java(computer: Computer) -> Path | None:
+    """The Java that Android Studio brings, where Android Studio is installed."""
+    homes: list[Path] = []
+    for apps in computer.apps or ():
+        if computer.system == "darwin":
+            inside = apps / "Android Studio.app" / "Contents" / "jbr" / "Contents"
+            homes.append(inside / "Home")
+        elif computer.windows:
+            homes.append(apps / "Android" / "Android Studio" / "jbr")
+        else:
+            studio = apps / "android-studio"
+            homes += [studio / "jbr", studio / "current" / "jbr"]
+    program = computer.program("java")
+    return next((home for home in homes if (home / "bin" / program).is_file()), None)
+
+
 def _java_fix(computer: Computer) -> tuple[str, str]:
     """How to get a Java: the one Android Studio brings, or a new one."""
-    for apps in computer.apps:
-        inside = apps / "Android Studio.app" / "Contents" / "jbr" / "Contents" / "Home"
-        if (inside / "bin" / "java").is_file():
-            fix = _both(
-                later("Android Studio brings a Java: point JAVA_HOME at it."),
-                _NEW_TERMINAL,
-            )
-            return fix, f'export JAVA_HOME="{inside}"'
+    inside = _studio_java(computer)
+    if inside is not None:
+        fix = _both(
+            later("Android Studio brings a Java: point JAVA_HOME at it."),
+            computer.new_terminal(),
+        )
+        return fix, computer.set_variable("JAVA_HOME", inside)
     fix = _both(
         later("Install a Java development kit and point JAVA_HOME at it."),
-        _NEW_TERMINAL,
+        computer.new_terminal(),
     )
     home = "$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home"
-    return fix, f'brew install openjdk@17\nexport JAVA_HOME="{home}"'
+    return fix, computer.by_system(
+        f'brew install openjdk@17\nexport JAVA_HOME="{home}"',
+        windows="winget install EclipseAdoptium.Temurin.17.JDK",
+    )
 
 
 def _java(computer: Computer) -> Item:
@@ -603,7 +627,7 @@ def _java(computer: Computer) -> Item:
         "Java", about=later("Appium's Android driver signs its helper app with it.")
     )
     named = computer.env.get("JAVA_HOME", "")
-    inside = Path(named) / "bin" / "java" if named else None
+    inside = Path(named) / "bin" / computer.program("java") if named else None
     held = inside is not None and inside.is_file()
     program = str(inside) if held else computer.which("java")
     asked = (program or "", "-XshowSettings:properties", "-version")
@@ -634,10 +658,43 @@ def _java(computer: Computer) -> Item:
             later("JAVA_HOME names {folder}, which holds no Java"), folder=named
         ),
         fix=_both(
-            later("Point JAVA_HOME at the Java that is installed."), _NEW_TERMINAL
+            later("Point JAVA_HOME at the Java that is installed."),
+            computer.new_terminal(),
         ),
-        command=f'export JAVA_HOME="{home}"',
+        command=computer.set_variable("JAVA_HOME", home),
     )
+
+
+def _kvm(computer: Computer) -> Item:
+    """On Linux: what the emulator runs its devices with, and whether this
+    user may use it. A phone runs cards without it."""
+    item = Item(
+        "KVM",
+        about=later("On Linux the Android emulator runs its devices with it."),
+        optional=True,
+    )
+    if not computer.kvm.exists():
+        return replace(
+            item,
+            state=MISSING,
+            found=Text(later("{path} is not there"), path=str(computer.kvm)),
+            fix=later(
+                "Switch on virtualisation in the firmware of the computer. In a "
+                "virtual machine or a container, the computer that runs it has "
+                "to pass it in."
+            ),
+        )
+    if not computer.usable(computer.kvm):
+        return replace(
+            item,
+            state=ATTENTION,
+            found=Text(
+                later("{path} is there, and you may not use it"), path=str(computer.kvm)
+            ),
+            fix=later("Add yourself to the kvm group, then sign in again."),
+            command="sudo gpasswd -a $USER kvm",
+        )
+    return replace(item, found=str(computer.kvm))
 
 
 def android(settings: Settings, computer: Computer) -> Section:
@@ -662,6 +719,7 @@ def android(settings: Settings, computer: Computer) -> Section:
         _program(computer, adb, tools.adb, "version", r"Version (\d+(?:\.\d+)+)"),
         _build_tools(computer, sdk),
         _program(computer, emulator, tools.emulator, "-version"),
+        *([_kvm(computer)] if computer.linux else []),
         _android_device(computer, tools),
         _java(computer),
         *_appium(settings, computer, "uiautomator2"),
@@ -799,7 +857,10 @@ def extras(_settings: Settings, computer: Computer) -> Section:
         fix=later(
             "Install it, or add the extra 'shirdal-sentinel[network]' to the project."
         ),
-        command="brew install mitmproxy",
+        command=computer.by_system(
+            "brew install mitmproxy",
+            *(2 * ['pip install "shirdal-sentinel[network]"']),
+        ),
         optional=True,
     )
     found = str(beside) if beside.is_file() else computer.which(PROXY_PROGRAM)

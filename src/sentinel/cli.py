@@ -678,8 +678,6 @@ def _health(args: argparse.Namespace) -> int:
     if args.json:
         sys.stdout.write(json.dumps(health.as_dicts(found), indent=2) + "\n")
     else:
-        if sys.platform != "darwin":
-            sys.stdout.write(health.OTHER_SYSTEM + "\n\n")
         sys.stdout.write(health.format_sections(found) + "\n")
     return 0 if health.healthy(found, bool(args.platform)) else 1
 

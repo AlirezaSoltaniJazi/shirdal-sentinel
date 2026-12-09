@@ -163,7 +163,7 @@ nooit is ingesteld, telt alleen mee als het wordt genoemd: op een computer
 zonder Android SDK eindigt `sentinel health android` met 1 en
 `sentinel health` niet.
 
-De check kent eerst macOS. Op Linux en Windows zoekt hij dezelfde dingen, en
-wat hij zegt om ze te installeren, is voor een Mac geschreven. Hier geprobeerd
-op een Mac die alles heeft, en op dezelfde Mac gestart met een lege omgeving;
-niet geprobeerd op Linux of Windows.
+De check werkt op macOS, Linux en Windows, en wat hij zegt om iets te
+installeren, past bij het systeem waarop hij draait. Op Linux zoekt hij ook
+naar KVM, dat de Android-emulator nodig heeft. Met de hand alleen op een Mac
+geprobeerd: voor Linux en Windows nemen tests de plaats van die systemen in.

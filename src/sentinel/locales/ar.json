@@ -142,7 +142,6 @@
  "Fatal": "فادح",
  "The Android SDK was not found. Install Android Studio, or set ANDROID_HOME to the folder of the SDK.": "لم يُعثر على Android SDK. ثبّت Android Studio، أو اضبط ANDROID_HOME على مجلد SDK.",
  "Common": "مشترك",
- "The health check knows macOS first. On this system it looks for the same things, and what it says about installing them may not fit.": "يعرف فحص السلامة نظام macOS أولًا. على هذا النظام يبحث عن الأشياء نفسها، وقد لا يناسب ما يقوله عن تثبيتها.",
  "Add the line to ~/.zshrc, then start Sentinel from a new terminal.": "أضف السطر إلى ‎~/.zshrc‎، ثم شغّل Sentinel من طرفية جديدة.",
  "In Android Studio: Settings, Languages & Frameworks, Android SDK, SDK Tools. Tick {what}.": "في Android Studio: ‏Settings، Languages & Frameworks، Android SDK، SDK Tools. حدّد {what}.",
  "Settings › Phones, tablets and emulators": "الإعدادات › الهواتف والأجهزة اللوحية والمحاكيات",
@@ -1474,5 +1473,12 @@
  "Cut": "قصّ",
  "Keep a picture of the screen in the Captures library": "احفظ صورة للشاشة في مكتبة اللقطات",
  "A picture of the page": "صورة للصفحة",
- "A picture of the screen": "صورة للشاشة"
+ "A picture of the screen": "صورة للشاشة",
+ "Add the line to the start file of your shell, such as ~/.bashrc, then start Sentinel from a new terminal.": "أضف السطر إلى ملف بدء الصدَفة لديك، مثل ‎~/.bashrc‎، ثم شغّل Sentinel من طرفية جديدة.",
+ "Run it once, then start Sentinel from a new terminal.": "شغّله مرة واحدة، ثم شغّل Sentinel من طرفية جديدة.",
+ "It has no build for Linux on ARM": "لا توجد له نسخة لنظام Linux على ARM",
+ "On Linux the Android emulator runs its devices with it.": "على Linux يشغّل محاكي Android أجهزته به.",
+ "Switch on virtualisation in the firmware of the computer. In a virtual machine or a container, the computer that runs it has to pass it in.": "فعّل المحاكاة الافتراضية في البرنامج الثابت للحاسوب. في آلة افتراضية أو حاوية، يجب أن يمرّرها الحاسوب الذي يشغّلها.",
+ "Add yourself to the kvm group, then sign in again.": "أضف نفسك إلى مجموعة ‎kvm‎، ثم سجّل الدخول من جديد.",
+ "{path} is there, and you may not use it": "{path} موجود، ولا يُسمح لك باستخدامه"
 }

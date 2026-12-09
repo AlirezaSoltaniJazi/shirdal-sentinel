@@ -143,6 +143,13 @@ def on_a_mac() -> bool:
     return sys.platform == "darwin"
 
 
+def has_display() -> bool:
+    """False on a Linux machine with no screen, where a window cannot open."""
+    if not sys.platform.startswith("linux"):
+        return True
+    return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+
+
 def no_xcode() -> str:
     """Why there is no Xcode: what to install on a Mac, and elsewhere that
     there is none to install."""
@@ -573,6 +580,9 @@ def start(
             log_dir.mkdir(parents=True, exist_ok=True)
         log = log_dir / f"emulator-{device.id}.log" if log_dir else None
         command = [tools.emulator, "-avd", device.id]
+        # With no screen to open a window on, an emulator asked for one ends
+        # at once: it is started without.
+        window = window and has_display()
         problem = _launch(command + ([] if window else ["-no-window"]), log)
         if problem:
             return Done(False, f"{device.name} did not start: {problem}")

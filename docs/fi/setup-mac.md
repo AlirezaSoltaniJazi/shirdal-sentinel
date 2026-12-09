@@ -160,7 +160,7 @@ koskaan määritetty, lasketaan vain, kun se nimetään: tietokoneella ilman
 Android SDK:ta `sentinel health android` päättyy koodiin 1 ja
 `sentinel health` ei.
 
-Tarkistus tuntee ensisijaisesti macOS:n. Linuxissa ja Windowsissa se etsii
-samoja asioita, ja sen asennusohjeet on kirjoitettu Macille. Kokeiltu täällä
-Macilla, jossa on kaikki, ja samalla Macilla tyhjällä ympäristöllä
-käynnistettynä; ei kokeiltu Linuxissa eikä Windowsissa.
+Tarkistus toimii macOS:ssä, Linuxissa ja Windowsissa, ja sen asennusohjeet
+sopivat järjestelmään, jossa se ajetaan. Linuxissa se etsii myös KVM:ää, jota
+Android-emulaattori tarvitsee. Käsin kokeiltu vain Macilla: Linuxin ja
+Windowsin osalta testit toimivat näiden järjestelmien sijaisina.

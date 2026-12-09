@@ -164,7 +164,7 @@ plateforme jamais configurée ne compte que si elle est nommée : sur un
 ordinateur sans SDK Android, `sentinel health android` se termine par 1 et
 `sentinel health` non.
 
-Le bilan connaît d'abord macOS. Sous Linux et Windows, il cherche les mêmes
-choses, et ce qu'il dit pour les installer est écrit pour un Mac. Essayé ici
-sur un Mac qui a tout, et sur le même Mac lancé avec un environnement vide ;
-pas essayé sous Linux ni Windows.
+Le bilan fonctionne sous macOS, Linux et Windows, et ce qu'il dit pour
+installer une chose convient au système sur lequel il tourne. Sous Linux, il
+cherche aussi KVM, dont l'émulateur Android a besoin. Essayé à la main sur un
+Mac seulement : pour Linux et Windows, des tests tiennent lieu de ces systèmes.

@@ -1,7 +1,6 @@
 """Opening the browser: which one, visible or hidden, clean or a saved profile."""
 
 import json
-import os
 import plistlib
 import shutil
 import sys
@@ -26,6 +25,7 @@ from sentinel.config import (
     BrowserInfo,
     Settings,
 )
+from sentinel.devices import has_display
 from sentinel.engine.driver import PlaywrightDriver
 from sentinel.models import Card, Language, Localization, SessionConfig
 from sentinel.profiles import profile_dir
@@ -46,13 +46,6 @@ class SessionOpen:
     error: str | None = None
     video: str | None = None
     saved_folder: Path | None = None
-
-
-def has_display() -> bool:
-    """False on a Linux machine with no screen, where a window cannot open."""
-    if not sys.platform.startswith("linux"):
-        return True
-    return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
 
 
 def resolve_headless(card_headless: bool, forced: bool | None = None) -> bool:

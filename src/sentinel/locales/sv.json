@@ -142,7 +142,6 @@
  "Fatal": "Allvarligt fel",
  "The Android SDK was not found. Install Android Studio, or set ANDROID_HOME to the folder of the SDK.": "Android SDK hittades inte. Installera Android Studio, eller sätt ANDROID_HOME till SDK:ns mapp.",
  "Common": "Gemensam",
- "The health check knows macOS first. On this system it looks for the same things, and what it says about installing them may not fit.": "Hälsokontrollen känner främst till macOS. På det här systemet letar den efter samma saker, och det den säger om att installera dem kanske inte passar.",
  "Add the line to ~/.zshrc, then start Sentinel from a new terminal.": "Lägg till raden i ~/.zshrc och starta sedan Sentinel från en ny terminal.",
  "In Android Studio: Settings, Languages & Frameworks, Android SDK, SDK Tools. Tick {what}.": "I Android Studio: Settings, Languages & Frameworks, Android SDK, SDK Tools. Kryssa i {what}.",
  "Settings › Phones, tablets and emulators": "Inställningar › Telefoner, surfplattor och emulatorer",
@@ -1474,5 +1473,12 @@
  "Cut": "Klipp",
  "Keep a picture of the screen in the Captures library": "Spara en bild av skärmen i biblioteket Skärmklipp",
  "A picture of the page": "En bild av sidan",
- "A picture of the screen": "En bild av skärmen"
+ "A picture of the screen": "En bild av skärmen",
+ "Add the line to the start file of your shell, such as ~/.bashrc, then start Sentinel from a new terminal.": "Lägg till raden i startfilen för ditt skal, till exempel ~/.bashrc, och starta sedan Sentinel från en ny terminal.",
+ "Run it once, then start Sentinel from a new terminal.": "Kör det en gång och starta sedan Sentinel från en ny terminal.",
+ "It has no build for Linux on ARM": "Det finns ingen version för Linux på ARM",
+ "On Linux the Android emulator runs its devices with it.": "På Linux kör Android-emulatorn sina enheter med den.",
+ "Switch on virtualisation in the firmware of the computer. In a virtual machine or a container, the computer that runs it has to pass it in.": "Slå på virtualisering i datorns fasta programvara. I en virtuell maskin eller en container måste datorn som kör den skicka den vidare.",
+ "Add yourself to the kvm group, then sign in again.": "Lägg till dig själv i gruppen kvm och logga sedan in igen.",
+ "{path} is there, and you may not use it": "{path} finns, och du får inte använda den"
 }

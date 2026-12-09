@@ -142,7 +142,6 @@
  "Fatal": "Fatal",
  "The Android SDK was not found. Install Android Studio, or set ANDROID_HOME to the folder of the SDK.": "No se encontró el Android SDK. Instala Android Studio, o establece ANDROID_HOME en la carpeta del SDK.",
  "Common": "Común",
- "The health check knows macOS first. On this system it looks for the same things, and what it says about installing them may not fit.": "La comprobación de salud conoce sobre todo macOS. En este sistema busca las mismas cosas, pero lo que dice sobre instalarlas puede no encajar.",
  "Add the line to ~/.zshrc, then start Sentinel from a new terminal.": "Añade la línea a ~/.zshrc y luego inicia Sentinel desde un terminal nuevo.",
  "In Android Studio: Settings, Languages & Frameworks, Android SDK, SDK Tools. Tick {what}.": "En Android Studio: Settings, Languages & Frameworks, Android SDK, SDK Tools. Marca {what}.",
  "Settings › Phones, tablets and emulators": "Configuración › Teléfonos, tabletas y emuladores",
@@ -1474,5 +1473,12 @@
  "Cut": "Recortar",
  "Keep a picture of the screen in the Captures library": "Guarda una imagen de la pantalla en la biblioteca de Capturas",
  "A picture of the page": "Una imagen de la página",
- "A picture of the screen": "Una imagen de la pantalla"
+ "A picture of the screen": "Una imagen de la pantalla",
+ "Add the line to the start file of your shell, such as ~/.bashrc, then start Sentinel from a new terminal.": "Añade la línea al archivo de inicio de tu shell, por ejemplo ~/.bashrc, y luego inicia Sentinel desde un terminal nuevo.",
+ "Run it once, then start Sentinel from a new terminal.": "Ejecútalo una vez y luego inicia Sentinel desde un terminal nuevo.",
+ "It has no build for Linux on ARM": "No tiene versión para Linux en ARM",
+ "On Linux the Android emulator runs its devices with it.": "En Linux, el emulador de Android ejecuta sus dispositivos con él.",
+ "Switch on virtualisation in the firmware of the computer. In a virtual machine or a container, the computer that runs it has to pass it in.": "Activa la virtualización en el firmware del ordenador. En una máquina virtual o un contenedor, tiene que cederla el ordenador que lo ejecuta.",
+ "Add yourself to the kvm group, then sign in again.": "Añádete al grupo kvm y vuelve a iniciar sesión.",
+ "{path} is there, and you may not use it": "{path} existe, y no tienes permiso para usarlo"
 }

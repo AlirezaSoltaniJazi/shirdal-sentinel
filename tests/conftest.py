@@ -56,6 +56,16 @@ def as_on_a_mac(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(device_opener, "on_a_mac", lambda: True)
 
 
+@pytest.fixture(autouse=True)
+def with_a_screen(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Have a device be started as on a computer with a screen.
+
+    The tests run on a Linux machine without one too, where an emulator is
+    started without its window. A test of that says so itself.
+    """
+    monkeypatch.setattr(devices, "has_display", lambda: True)
+
+
 @pytest.fixture
 def off_a_mac(monkeypatch: pytest.MonkeyPatch) -> None:
     """Run a test as on Linux or Windows, where there is no Xcode to install."""

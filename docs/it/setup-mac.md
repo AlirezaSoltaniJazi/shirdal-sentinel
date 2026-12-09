@@ -161,7 +161,7 @@ Il comando termina con 1 quando qualcosa va sistemato. Una piattaforma mai
 configurata conta solo se nominata: su un computer senza SDK Android,
 `sentinel health android` termina con 1 e `sentinel health` no.
 
-Il controllo conosce prima di tutto macOS. Su Linux e Windows cerca le stesse
-cose, e ciò che dice per installarle è scritto per un Mac. Provato qui su un
-Mac che ha tutto, e sullo stesso Mac avviato con un ambiente vuoto; non
-provato su Linux né su Windows.
+Il controllo funziona su macOS, Linux e Windows, e ciò che dice per
+installare una cosa è adatto al sistema su cui gira. Su Linux cerca anche KVM,
+di cui l'emulatore Android ha bisogno. Provato a mano solo su un Mac: per
+Linux e Windows, dei test fanno le veci di quei sistemi.

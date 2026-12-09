@@ -150,6 +150,6 @@ uv run sentinel health web --json      # as JSON, for another program
 حين تُسمّى: على حاسوب بلا Android SDK ينتهي `sentinel health android` بـ 1 ولا
 ينتهي `sentinel health` بذلك.
 
-يعرف الفحص macOS أولًا. على Linux وWindows يبحث عن الأشياء نفسها، وما يقوله
-لتثبيتها مكتوب لجهاز Mac. جُرِّب هنا على Mac فيه كل شيء، وعلى الجهاز نفسه وقد
-شُغِّل ببيئة فارغة؛ لم يُجرَّب على Linux ولا Windows.
+يعمل الفحص على macOS وLinux وWindows، وما يقوله لتثبيت شيء يناسب النظام
+الذي يعمل عليه. على Linux يبحث أيضًا عن KVM الذي يحتاج إليه محاكي Android.
+جُرِّب باليد على Mac فقط: أما Linux وWindows فتقوم مقامهما اختبارات.
