@@ -10,6 +10,7 @@ from sentinel.cards import load_card, save_card
 from sentinel.check import check_card
 from sentinel.compiler.compiler import Compiler
 from sentinel.config import DEFAULT_LOCATOR_ORDER, Settings, load_settings
+from sentinel.devices import NEEDS_A_MAC
 from sentinel.engine import device
 from sentinel.engine.app import Screen
 from sentinel.engine.device import (
@@ -359,6 +360,29 @@ class TestOpeningTheApp:
             assert done[0][1]["app"].endswith("demo_app/record-shop-ios.zip")
             assert done[1][1] == {"bundleId": PACKAGE}
             assert opened.driver.count(_id("search_button")) == 1
+            sessions.close()
+
+    @pytest.mark.usefixtures("off_a_mac")
+    def test_off_a_mac_a_run_says_that_ios_needs_one(
+        self, shop: FakeShop, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(device, "running_simulators", lambda: [])
+        # Nothing answers at this address, and no Appium started here would
+        # reach an iPhone: said in place of how to install Appium.
+        settings = self._settings(tmp_path, "http://127.0.0.1:9")
+        opened = DeviceSessions(settings, _card(), Platform.IOS).open()
+        assert opened.error == NEEDS_A_MAC and opened.driver is None
+        android = DeviceSessions(settings, _card(), Platform.ANDROID).open()
+        assert android.error != NEEDS_A_MAC
+        with fake_appium(shop) as server:
+            # An Appium that answers and no device named: nothing runs here.
+            settings = self._settings(tmp_path, server.url)
+            nothing = DeviceSessions(settings, _card(), Platform.IOS).open()
+            assert nothing.error == NEEDS_A_MAC and not shop.calls
+            # A device that Appium knows by name is reached from any computer.
+            named = self._settings(tmp_path, server.url, ios_device='"SIM-1"')
+            sessions = DeviceSessions(named, _card(), Platform.IOS)
+            assert sessions.open().error is None
             sessions.close()
 
     def test_a_named_device_needs_no_running_simulator(

@@ -9,6 +9,7 @@ import pytest
 from playwright.sync_api import Browser, Playwright, sync_playwright
 
 from sentinel.compiler.claude_cli import LlmResult
+from sentinel import devices
 from sentinel.config import Settings, load_settings
 from sentinel.demo import demo_server
 from sentinel.devices import Done
@@ -42,6 +43,24 @@ def no_real_devices(monkeypatch: pytest.MonkeyPatch) -> None:
         lambda platform, wanted, **more: Done(serial=wanted.strip()),
     )
     monkeypatch.setattr(device_opener, "connected_iphones", lambda: [])
+
+
+@pytest.fixture(autouse=True)
+def as_on_a_mac(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Have every test run as on a Mac, whatever system the tests run on.
+
+    The tests of iOS give their own answers in place of Xcode's, so they hold
+    on Linux too. A test of another system says so itself, with ``off_a_mac``.
+    """
+    monkeypatch.setattr(devices, "on_a_mac", lambda: True)
+    monkeypatch.setattr(device_opener, "on_a_mac", lambda: True)
+
+
+@pytest.fixture
+def off_a_mac(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Run a test as on Linux or Windows, where there is no Xcode to install."""
+    monkeypatch.setattr(devices, "on_a_mac", lambda: False)
+    monkeypatch.setattr(device_opener, "on_a_mac", lambda: False)
 
 
 @pytest.fixture(scope="session")

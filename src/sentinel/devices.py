@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from collections.abc import Callable
@@ -54,6 +55,11 @@ NO_ANDROID_SDK = later(
 NO_XCODE = (
     "Xcode was not found. Install Xcode from the App Store, open it once, and "
     "install an iOS simulator under Settings, Components."
+)
+# Said in place of NO_XCODE on Linux and Windows, where no Xcode can be installed.
+NEEDS_A_MAC = (
+    "iOS devices need a Mac: Xcode, which runs them, runs nowhere else. Cards "
+    "for iOS can be written here, and run on a Mac or in CI on a macOS runner."
 )
 # The Android version of each API level, for the levels still in use.
 _ANDROID: dict[int, str] = {
@@ -130,6 +136,17 @@ class Tools:
     emulator: str | None = None
     xcrun: str | None = None
     avd_home: Path | None = None
+
+
+def on_a_mac() -> bool:
+    """True on macOS, the only system Xcode and so iOS devices run on."""
+    return sys.platform == "darwin"
+
+
+def no_xcode() -> str:
+    """Why there is no Xcode: what to install on a Mac, and elsewhere that
+    there is none to install."""
+    return NO_XCODE if on_a_mac() else NEEDS_A_MAC
 
 
 def run_program(command: list[str], timeout_s: float = 20.0) -> tuple[int, str]:
@@ -360,7 +377,7 @@ def android_devices(tools: Tools, run: Run = run_program) -> Listing:
 def ios_devices(tools: Tools, run: Run = run_program) -> Listing:
     """Every iOS simulator of this computer."""
     if tools.xcrun is None:
-        return Listing(problem=NO_XCODE)
+        return Listing(problem=no_xcode())
     code, output = run([tools.xcrun, "simctl", "list", "devices", "--json"], 30)
     try:
         listed = json.loads(output if code == 0 else "{}").get("devices", {})
@@ -690,7 +707,7 @@ def to_network(
 def pair_iphone(device: Device, tools: Tools, run: Run = run_program) -> Done:
     """Pair this computer with an iPhone that asked whether to trust it."""
     if tools.xcrun is None:
-        return Done(False, NO_XCODE)
+        return Done(False, no_xcode())
     command = [tools.xcrun, "devicectl", "manage", "pair", "--device", device.id]
     code, output = run(command, 60)
     if code == 0:

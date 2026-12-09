@@ -106,6 +106,25 @@ a section of its own.
 | **Android** | The Android app on a device or an emulator: tap, type and check | Available |
 | **iOS** | The iOS app on a simulator: tap, type and check | Available |
 
+### The computer Sentinel runs on
+
+| | macOS | Linux | Windows |
+|---|---|---|---|
+| Web and API cards | Yes | Yes | Not supported yet |
+| Android cards | Yes | Yes | Not supported yet |
+| iOS cards | Yes | No | No |
+
+Sentinel is written on macOS, and every change is tested on Linux (Ubuntu on
+x64). On Windows it installs, and parts of it do not work yet.
+
+iOS cards run only on a Mac, because Xcode, which runs the simulators and
+talks to an iPhone, runs nowhere else. They can be written on any computer and
+run on a Mac, or in CI on a macOS runner.
+
+On Linux, the Android emulator needs KVM. Google Chrome and Microsoft Edge
+have no build for Linux on ARM, and the WebKit that Playwright downloads is
+made for Debian and Ubuntu.
+
 **New card** asks which platform the card is of: Web, API, Android or iOS.
 The platform is a field of the card
 file. A card without it is a web card, so

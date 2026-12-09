@@ -22,6 +22,7 @@ from sentinel.devices import (
     NOT_ANSWERING,
     PAIR_IPHONE,
     USB,
+    NEEDS_A_MAC,
     NO_XCODE,
     OFF,
     PHONE,
@@ -331,6 +332,14 @@ class TestIos:
         assert devices.ios_devices(Tools(), fake.run).problem == NO_XCODE
         broken = devices.ios_devices(Tools(xcrun=XCRUN), lambda command, t: (1, "boom"))
         assert broken.devices == [] and broken.problem.endswith("(boom)")
+
+    @pytest.mark.usefixtures("off_a_mac")
+    def test_off_a_mac_it_says_that_ios_needs_one(self, fake: FakeTools) -> None:
+        # Nothing to install puts it right there, so nothing is named to install.
+        listing = devices.ios_devices(Tools(), fake.run)
+        assert listing.problem == NEEDS_A_MAC and "App Store" not in listing.problem
+        phone = Device(Platform.IOS, PHONE, "PHONE-1", "iPhone")
+        assert devices.pair_iphone(phone, Tools(), fake.run).message == NEEDS_A_MAC
 
     def test_both_platforms_at_once(self, tools: Tools, fake: FakeTools) -> None:
         found = devices.list_devices(tools, fake.run)

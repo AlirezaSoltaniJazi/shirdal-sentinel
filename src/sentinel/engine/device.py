@@ -10,13 +10,21 @@ from pathlib import Path
 from typing import Any
 
 from sentinel.config import Settings
-from sentinel.devices import PHONE, find_tools, iphones, ready_for_run
+from sentinel.devices import (
+    NEEDS_A_MAC,
+    PHONE,
+    find_tools,
+    iphones,
+    on_a_mac,
+    ready_for_run,
+)
 from sentinel.engine.android import AndroidDriver
 from sentinel.engine.app import AppDriver
 from sentinel.engine.appium import (
     Appium,
     AppiumError,
     DeviceSession,
+    on_this_computer,
     start_server,
     stop_server,
 )
@@ -286,6 +294,11 @@ class DeviceSessions:
         mobile = self._settings.mobile
         server = Appium(mobile.appium_url)
         if not server.ready():
+            if self._ios and not on_a_mac() and on_this_computer(mobile.appium_url):
+                # No Appium started here could reach an iOS device: said in
+                # place of how to install one. An Appium that answers, such
+                # as one on a Mac, is used from any computer.
+                return None, DeviceOpen(error=NEEDS_A_MAC)
             if not mobile.start_appium:
                 return None, DeviceOpen(
                     error=f"Appium is not answering at {mobile.appium_url}. Start "
@@ -317,7 +330,8 @@ class DeviceSessions:
             running = running_simulators()
             phones = [] if device or running else connected_iphones()
             if not device and not running and not phones:
-                return None, DeviceOpen(error=NO_SIMULATOR)
+                error = NO_SIMULATOR if on_a_mac() else NEEDS_A_MAC
+                return None, DeviceOpen(error=error)
             # With no device named: the simulator that is running, and with
             # none running an iPhone that is plugged in.
             real = real or bool(phones)
