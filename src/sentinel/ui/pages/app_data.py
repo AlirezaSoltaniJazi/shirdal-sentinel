@@ -15,6 +15,19 @@ from sentinel.ui.layout import header, named, page_body, page_title
 from sentinel.i18n import later, t, t_n
 
 EVERY_S = 5.0  # how often the page looks again when it is told to keep looking
+# The folders that hold the copies of an app's files, one for each open page.
+# A page throws its own away when its tab is closed; what is left when the
+# web app stops is thrown away then, since the files of an app are nobody
+# else's to find in the folder for temporary files.
+_WORK: set[Path] = set()
+
+
+def forget_copies() -> None:
+    """Throw away every copy of an app's files that is still kept."""
+    while _WORK:
+        shutil.rmtree(_WORK.pop(), ignore_errors=True)
+
+
 CELL_LIMIT = 300  # how many characters of one value a row shows
 GROUPS = (
     (DATABASE, later("Databases"), "storage"),
@@ -118,6 +131,7 @@ class AppDataPage:  # pylint: disable=too-many-instance-attributes
         self.sql = ""
         self.result: Result | None = None
         self.work = Path(tempfile.mkdtemp(prefix="sentinel-app-data-"))
+        _WORK.add(self.work)
         self.pickers: dict[str, Any] = {}
 
     @property
@@ -251,6 +265,7 @@ class AppDataPage:  # pylint: disable=too-many-instance-attributes
     def close(self) -> None:
         """Throw the copies away."""
         shutil.rmtree(self.work, ignore_errors=True)
+        _WORK.discard(self.work)
 
     # The page -----------------------------------------------------------------
 

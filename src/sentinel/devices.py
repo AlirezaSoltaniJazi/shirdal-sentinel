@@ -564,19 +564,25 @@ def find(devices: list[Device], wanted: str) -> Device | None:
 
 def _launch(command: list[str], log: Path | None) -> str:
     """Start a program that goes on by itself; returns why it did not start."""
+    written = None
     try:
-        output = subprocess.DEVNULL if log is None else log.open("ab")
+        written = None if log is None else log.open("ab")
         # A fixed program with a fixed list of arguments, and no shell. It is
         # left running on purpose: a device outlives the page that started it.
         subprocess.Popen(  # pylint: disable=consider-using-with
             command,
-            stdout=output,
+            stdout=subprocess.DEVNULL if written is None else written,
             stderr=subprocess.STDOUT,
             stdin=subprocess.DEVNULL,
             **left_running(),
         )
     except OSError as error:
         return str(error)
+    finally:
+        # The program holds the file itself now: kept open here too, one
+        # more would stay open with every device that is started.
+        if written is not None:
+            written.close()
     return ""
 
 

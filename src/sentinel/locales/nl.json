@@ -1480,5 +1480,7 @@
  "On Linux the Android emulator runs its devices with it.": "Op Linux draait de Android-emulator zijn apparaten ermee.",
  "Switch on virtualisation in the firmware of the computer. In a virtual machine or a container, the computer that runs it has to pass it in.": "Schakel virtualisatie in de firmware van de computer in. In een virtuele machine of een container moet de computer die deze draait het doorgeven.",
  "Add yourself to the kvm group, then sign in again.": "Voeg jezelf toe aan de groep kvm en meld je daarna opnieuw aan.",
- "{path} is there, and you may not use it": "{path} bestaat, en je mag het niet gebruiken"
+ "{path} is there, and you may not use it": "{path} bestaat, en je mag het niet gebruiken",
+ "Runs to keep": "Te bewaren runs",
+ "After each run, all but this many of the newest runs are deleted, with their videos, pictures and logs. 0 keeps every run.": "Na elke run worden alle runs verwijderd behalve dit aantal van de nieuwste, met hun video's, afbeeldingen en logs. 0 bewaart elke run."
 }

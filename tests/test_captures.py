@@ -50,6 +50,7 @@ from sentinel.config import (
 from sentinel.devices import EMULATOR, PHONE, SIMULATOR, Device, Tools
 from sentinel.platforms import Platform
 from sentinel.ui import capture_routes
+from starlette.requests import ClientDisconnect
 
 
 def _picture(folder: Path) -> bytes:
@@ -437,6 +438,26 @@ class TestAddresses:
         assert said["name"].startswith("image-") and said["name"].endswith(".png")
         assert slug(this_computer()) in said["name"]
         assert find_capture(self.folder, said["name"]) is not None
+        assert list((self.folder / captures.WORK).iterdir()) == []
+
+    def test_an_upload_that_is_cut_off_leaves_nothing_behind(self) -> None:
+        # The tab was closed while the browser was sending a recording.
+        sent = [b"half of a recording"]
+
+        async def receive() -> dict[str, Any]:
+            if sent:
+                return {"type": "http.request", "body": sent.pop(), "more_body": True}
+            return {"type": "http.disconnect"}
+
+        scope = {
+            "type": "http",
+            "method": "POST",
+            "path": "/captures/upload",
+            "headers": [(b"content-type", b"video/webm")],
+            "query_string": b"",
+        }
+        with pytest.raises(ClientDisconnect):
+            _answer(capture_routes.capture_upload(Request(scope, receive), VIDEO))
         assert list((self.folder / captures.WORK).iterdir()) == []
 
     def test_a_recording_of_the_screen_is_converted(self, tmp_path: Path) -> None:

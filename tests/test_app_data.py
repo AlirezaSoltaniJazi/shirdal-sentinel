@@ -37,6 +37,7 @@ from sentinel.app_data import (
 from sentinel.cli import main
 from sentinel.devices import EMULATOR, PHONE, RUNNING, SIMULATOR, Device, Tools
 from sentinel.platforms import Platform
+from sentinel.ui.pages import app_data as app_data_page
 from sentinel.ui.pages.app_data import answer_note, as_rows, grouped, matching
 
 ADB, XCRUN = "/sdk/platform-tools/adb", "/usr/bin/xcrun"
@@ -412,6 +413,15 @@ class TestCopying:
                 None,
                 "That is not a file of the app",
             )
+
+    def test_copies_still_kept_go_when_the_web_app_stops(self, tmp_path: Path) -> None:
+        # pylint: disable=protected-access
+        kept = tmp_path / "copies-of-one-page"
+        (kept / "databases").mkdir(parents=True)
+        (kept / "databases" / "shop.db").write_bytes(b"SQLite")
+        app_data_page._WORK.add(kept)
+        app_data_page.forget_copies()
+        assert not kept.exists() and not app_data_page._WORK
 
     def test_a_name_windows_cannot_keep(self) -> None:
         # Elsewhere a copy has the folders and names of the device.

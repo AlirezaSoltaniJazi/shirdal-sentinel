@@ -705,6 +705,31 @@ class TestStartingAndStopping:
             "Pixel 8 cannot be switched off from here"
         )
 
+    def test_the_log_of_a_started_device_is_not_kept_open_here(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        handed: list[Any] = []
+        monkeypatch.setattr(
+            devices.subprocess, "Popen", lambda command, **how: handed.append(how)
+        )
+        log = tmp_path / "emulator.log"
+        # pylint: disable-next=protected-access
+        assert devices._launch(["emulator", "-avd", "Pixel_9"], log) == ""
+        # The program was handed the file, and it is closed on this side.
+        assert handed[0]["stdout"].name == str(log) and handed[0]["stdout"].closed
+        # pylint: disable-next=protected-access
+        assert devices._launch(["emulator"], None) == ""
+        assert handed[1]["stdout"] == devices.subprocess.DEVNULL
+
+        def refuses(command: list[str], **how: Any) -> None:
+            handed.append(how)
+            raise OSError("no such file")
+
+        monkeypatch.setattr(devices.subprocess, "Popen", refuses)
+        # pylint: disable-next=protected-access
+        assert devices._launch(["emulator"], log) == "no such file"
+        assert handed[2]["stdout"].closed
+
     def test_waiting_until_it_is_running(self, tools: Tools, fake: FakeTools) -> None:
         off = devices.android_devices(tools, fake.run).devices[0]
         waits: list[float] = []
