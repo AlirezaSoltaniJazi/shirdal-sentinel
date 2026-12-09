@@ -496,9 +496,13 @@ def test_the_inspector_takes_a_screenshot_and_records_its_page(
     page.get_by_role("button", name="Open", exact=True).click()
     # Playwright waits for the button to be switched on: the page is held.
     page.get_by_role("button", name="Take a screenshot").click(timeout=60_000)
-    page.get_by_text(re.compile(r"^Saved image-.*\.png$")).wait_for(timeout=30_000)
+    saved = page.get_by_text(re.compile(r"^Saved image-.*\.png$"))
+    saved.wait_for(timeout=30_000)
     page.get_by_role("button", name="Start recording").click()
     page.get_by_text("Recording 0:0").wait_for(timeout=10_000)
+    # The notice goes after a few seconds, and fades as it goes: scanned in
+    # that moment, its text is too faint to read. It is waited out.
+    saved.wait_for(state="hidden", timeout=20_000)
     _rest(page)
     assert _found(page) == []
     page.wait_for_timeout(1500)
