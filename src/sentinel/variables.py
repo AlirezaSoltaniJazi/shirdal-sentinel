@@ -246,6 +246,18 @@ class VariableStore:
         taken = {name.casefold() for name in known}
         return known + [name for name in self._shared() if name.casefold() not in taken]
 
+    def stamp(self) -> tuple[tuple[int, int], ...]:
+        """What the files of the variables look like now, without reading
+        them: it differs when one of them was written, made or removed."""
+        seen = []
+        for path in (self._path, self._permanent):
+            try:
+                facts = path.stat() if path is not None else None
+            except OSError:
+                facts = None
+            seen.append((facts.st_mtime_ns, facts.st_size) if facts else (0, 0))
+        return tuple(seen)
+
     def default(self) -> str:
         """The environment a run uses when it names none; empty when there is none."""
         chosen = self._load()["default"]
