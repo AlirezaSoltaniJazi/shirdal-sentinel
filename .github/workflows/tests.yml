@@ -83,12 +83,14 @@ jobs:
           # Output that goes to a file is written in the code page of
           # Windows, which has no tick: printing one used to end the command.
           .venv/Scripts/sentinel --version
-          .venv/Scripts/sentinel health --json > health.json
           .venv/Scripts/sentinel devices > devices.txt
           # 1 says that something is missing on this machine, which is no
           # fault of the command.
           .venv/Scripts/sentinel health > health.txt || [ $? -eq 1 ]
+          .venv/Scripts/sentinel health --json > health.json || [ $? -eq 1 ]
           cat health.txt devices.txt
+          # The browsers were installed a step ago, and the check says so.
+          .venv/Scripts/python -c "import json; found = json.load(open('health.json', encoding='utf-8')); web = found[0]; assert web['key'] == 'web', web['key']; ready = {item['name']: item['state'] for item in web['items']}; print(ready); assert ready['Chromium'] == ready['Firefox'] == 'ready', ready"
       - name: Replay the cards (no AI)
         shell: bash
         run: |
