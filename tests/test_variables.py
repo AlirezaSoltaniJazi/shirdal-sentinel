@@ -1,6 +1,7 @@
 """Variables per environment: saved on this computer, secrets encrypted."""
 
 import json
+import os
 import stat
 from pathlib import Path
 
@@ -144,9 +145,12 @@ class TestVariables:
         _staging(store)
         keys = list((tmp_path / "keys").iterdir())
         assert len(keys) == 1 and not list((tmp_path / "project").glob("*.key"))
-        assert stat.S_IMODE(keys[0].stat().st_mode) == 0o600
         data = tmp_path / "project" / "variables.json"
-        assert stat.S_IMODE(data.stat().st_mode) == 0o600
+        # Windows keeps no such modes: there the key is private by where it
+        # lies, in the person's own folder.
+        if os.name != "nt":
+            assert stat.S_IMODE(keys[0].stat().st_mode) == 0o600
+            assert stat.S_IMODE(data.stat().st_mode) == 0o600
         assert store.key_place() == str(keys[0])
 
     def test_without_the_key_a_secret_cannot_be_read(

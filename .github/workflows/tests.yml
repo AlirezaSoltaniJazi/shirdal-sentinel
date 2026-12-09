@@ -62,3 +62,47 @@ jobs:
           name: sentinel-runs
           path: .sentinel/runs
           include-hidden-files: true
+
+  windows:
+    # The same tests on Windows, where the text of a program, the names of
+    # its files and the way it is stopped all differ.
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Install dependencies
+        run: uv sync
+      - name: Install the browsers
+        run: uv run playwright install chromium firefox webkit
+      - name: Full tests (real browsers)
+        run: uv run pytest -q tests
+      - name: The commands print into a file
+        shell: bash
+        run: |
+          # Output that goes to a file is written in the code page of
+          # Windows, which has no tick: printing one used to end the command.
+          .venv/Scripts/sentinel --version
+          .venv/Scripts/sentinel devices > devices.txt
+          # 1 says that something is missing on this machine, which is no
+          # fault of the command.
+          .venv/Scripts/sentinel health > health.txt || [ $? -eq 1 ]
+          .venv/Scripts/sentinel health --json > health.json || [ $? -eq 1 ]
+          cat health.txt devices.txt
+          # The browsers were installed a step ago, and the check says so.
+          .venv/Scripts/python -c "import json; found = json.load(open('health.json', encoding='utf-8')); web = found[0]; assert web['key'] == 'web', web['key']; ready = {item['name']: item['state'] for item in web['items']}; print(ready); assert ready['Chromium'] == ready['Firefox'] == 'ready', ready"
+      - name: Replay the cards (no AI)
+        shell: bash
+        run: |
+          .venv/Scripts/sentinel check
+          .venv/Scripts/sentinel demo &
+          sleep 3
+          .venv/Scripts/pytest cards -m "not external and not android and not ios" --sentinel-headless
+          .venv/Scripts/pytest cards -m "not external and not android and not ios" --sentinel-headless --sentinel-browser firefox
+      - name: Keep failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sentinel-runs-windows
+          path: .sentinel/runs
+          include-hidden-files: true

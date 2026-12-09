@@ -760,7 +760,9 @@ class TestOpeningTheApp:
         # Nothing outside the folder of demo apps can be named this way.
         assert app_file("sentinel:../cli.py", tmp_path).parent.name == "demo_app"
         assert app_file("builds/shop.apk", tmp_path) == tmp_path / "builds" / "shop.apk"
-        assert app_file("/tmp/shop.apk", tmp_path) == Path("/tmp/shop.apk")
+        # A whole path is kept as it is, whatever folder the project is in.
+        elsewhere = tmp_path.parent / "builds" / "shop.apk"
+        assert app_file(str(elsewhere), tmp_path) == elsewhere
 
     def test_what_appium_is_asked_for(self) -> None:
         asked = capabilities(AppConfig(id=PACKAGE), "")

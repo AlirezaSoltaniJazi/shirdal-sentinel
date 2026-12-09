@@ -1,6 +1,7 @@
 """Settings on disk, browser/window choices, run history and report numbers."""
 
 import json
+import os
 import plistlib
 import sqlite3
 from typing import Any
@@ -361,7 +362,8 @@ class TestSessionCookies:
         save_session_cookies(FakeContext([SESSION, LASTING], []), tmp_path)  # type: ignore[arg-type]
         saved = tmp_path / SESSION_COOKIES
         assert json.loads(saved.read_text(encoding="utf-8")) == [SESSION]
-        assert saved.stat().st_mode & 0o077 == 0  # readable by the owner only
+        if os.name != "nt":  # Windows keeps no such modes
+            assert saved.stat().st_mode & 0o077 == 0  # readable by the owner only
         fresh = FakeContext([], [])
         assert restore_session_cookies(fresh, tmp_path) == 1  # type: ignore[arg-type]
         assert fresh.added == [SESSION]

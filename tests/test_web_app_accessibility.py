@@ -120,14 +120,35 @@ def _rest(page: Page) -> None:
     page.wait_for_timeout(300)
 
 
-def _found(page: Page) -> list[str]:
-    """What a scan of the page finds, each as a rule and the element."""
+def _scan(page: Page) -> list[str]:
     scan = Axe().run(page, options={"runOnly": {"type": "tag", "values": _RULES}})
     return [
         f"{item['id']}: {node['html'][:140]}"
         for item in scan.response.get("violations", [])
         for node in item["nodes"]
     ]
+
+
+def _found(page: Page) -> list[str]:
+    """What a scan of the page finds, each as a rule and the element.
+
+    A notice fades as it comes and as it goes, and for that moment its text
+    is too faint to read. A scan that caught nothing but that is made again
+    once the notice has had time to settle or to be gone: a notice that
+    really is too faint is found every time.
+    """
+    found = _scan(page)
+    for _ in range(3):
+        fading = [
+            item
+            for item in found
+            if item.startswith("color-contrast:") and "q-notification" in item
+        ]
+        if not fading or fading != found:
+            break
+        page.wait_for_timeout(800)
+        found = _scan(page)
+    return found
 
 
 @pytest.mark.parametrize("dark", (False, True), ids=("light", "dark"))
@@ -496,9 +517,13 @@ def test_the_inspector_takes_a_screenshot_and_records_its_page(
     page.get_by_role("button", name="Open", exact=True).click()
     # Playwright waits for the button to be switched on: the page is held.
     page.get_by_role("button", name="Take a screenshot").click(timeout=60_000)
-    page.get_by_text(re.compile(r"^Saved image-.*\.png$")).wait_for(timeout=30_000)
+    saved = page.get_by_text(re.compile(r"^Saved image-.*\.png$"))
+    saved.wait_for(timeout=30_000)
     page.get_by_role("button", name="Start recording").click()
     page.get_by_text("Recording 0:0").wait_for(timeout=10_000)
+    # The notice goes after a few seconds, and fades as it goes: scanned in
+    # that moment, its text is too faint to read. It is waited out.
+    saved.wait_for(state="hidden", timeout=20_000)
     _rest(page)
     assert _found(page) == []
     page.wait_for_timeout(1500)

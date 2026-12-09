@@ -110,12 +110,15 @@ a section of its own.
 
 | | macOS | Linux | Windows |
 |---|---|---|---|
-| Web and API cards | Yes | Yes | Not supported yet |
-| Android cards | Yes | Yes | Not supported yet |
+| Web and API cards | Yes | Yes | Yes |
+| Android cards | Yes | Yes | Yes, not tested on a device |
 | iOS cards | Yes | No | No |
 
-Sentinel is written on macOS, and every change is tested on Linux (Ubuntu on
-x64). On Windows it installs, and parts of it do not work yet.
+Sentinel is written on macOS. Every change is tested on Linux (Ubuntu on
+x64) and on Windows: the tests, and the example web and API cards in a real
+browser. Android cards run on an emulator on the Linux runner; on Windows the
+code for devices is tested with stand-ins for `adb` and Appium, not with a
+device.
 
 iOS cards run only on a Mac, because Xcode, which runs the simulators and
 talks to an iPhone, runs nowhere else. They can be written on any computer and

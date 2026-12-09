@@ -357,7 +357,8 @@ class TestOpeningTheApp:
                 "terminateApp",
                 "launchApp",
             ]
-            assert done[0][1]["app"].endswith("demo_app/record-shop-ios.zip")
+            sent = Path(done[0][1]["app"])
+            assert sent.parts[-2:] == ("demo_app", "record-shop-ios.zip")
             assert done[1][1] == {"bundleId": PACKAGE}
             assert opened.driver.count(_id("search_button")) == 1
             sessions.close()

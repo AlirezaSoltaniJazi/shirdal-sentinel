@@ -259,7 +259,8 @@ class TestTheCertificate:
         assert authority.key.read_bytes().endswith(first)
         assert b"PRIVATE KEY" in authority.key.read_bytes()
         assert b"PRIVATE KEY" not in first
-        assert authority.key.stat().st_mode & 0o077 == 0
+        if os.name != "nt":  # Windows keeps no such modes
+            assert authority.key.stat().st_mode & 0o077 == 0
         assert authority.ensure() == ""
         assert authority.certificate.read_bytes() == first
 

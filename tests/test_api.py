@@ -494,7 +494,8 @@ class TestSending:
         assert slow.status is Status.FAILED
         assert slow.message == f"Could not reach {odd_url}/slow: no answer came in time"
         nobody = CompiledRequest(url="http://127.0.0.1:9/x")
-        refused = execute_api(ApiSession(), nobody, 2000)
+        # Windows tries for two seconds before it says that nobody is there.
+        refused = execute_api(ApiSession(), nobody, 10_000)
         assert refused.status is Status.FAILED
         assert "nothing is answering at that address" in refused.message
         for url in ("/orders", "file:///etc/hosts"):

@@ -1,6 +1,7 @@
 """The platform health check: what each platform needs, and what is missing."""
 
 import json
+import os
 import plistlib
 from dataclasses import replace
 from pathlib import Path
@@ -230,7 +231,7 @@ class TestComputer:
 
     def test_the_home_folder_is_written_short(self, mac: Mac) -> None:
         computer = mac.computer()
-        assert computer.short(mac.home / "Library") == "~/Library"
+        assert computer.short(mac.home / "Library") == f"~{os.sep}Library"
         assert computer.short("/opt/tools") == "/opt/tools"
         assert computer.short(f"{mac.home}-other") == f"{mac.home}-other"
 
@@ -275,7 +276,8 @@ class TestWeb:
             MISSING,
             "Not downloaded",
         )
-        assert firefox.command.endswith("python -m playwright install firefox")
+        assert "python" in firefox.command
+        assert firefox.command.endswith(" -m playwright install firefox")
         assert section.state == MISSING
         assert _named(section, "Google Chrome").optional
 
@@ -376,7 +378,7 @@ class TestAndroid:
         section = health.android(settings, mac.computer())
         assert (section.state, section.summary) == (READY, "Ready")
         found = {item.name: (item.version, item.found) for item in section.items}
-        assert found["Android SDK"] == ("", "~/Library/Android/sdk")
+        assert found["Android SDK"] == ("", str(Path("~/Library/Android/sdk")))
         assert found["adb"][0] == "37.0.3"
         assert found["SDK build tools"][0] == "36.1.0"  # the newest, by its number
         assert found["Emulator program"][0] == "37.3.10.0"
@@ -401,7 +403,8 @@ class TestAndroid:
         section = health.android(settings, mac.computer())
         sdk = _named(section, "Android SDK")
         assert sdk.state == ATTENTION
-        assert sdk.found == "~/Library/Android/sdk, and ANDROID_HOME is not set"
+        usual = Path("~/Library/Android/sdk")
+        assert sdk.found == f"{usual}, and ANDROID_HOME is not set"
         assert sdk.command == f'export ANDROID_HOME="{mac.sdk}"'
         assert section.summary == "1 thing to put right"
         # Sentinel itself finds the tools in the usual place.
