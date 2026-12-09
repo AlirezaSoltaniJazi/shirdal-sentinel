@@ -37,6 +37,7 @@ from sentinel.devices import (
     stop_program,
 )
 from sentinel.network_addon import MARK, OWNER_VARIABLE
+from sentinel.tokens import hide_tokens
 
 DEFAULT_PORT = DEFAULT_PROXY_PORT
 KEPT = 1000  # how many exchanges a proxy remembers
@@ -605,14 +606,21 @@ def save(
     exchanges: Iterable[Exchange],
     path: Path,
     clean: Callable[[str], str] | None = None,
+    tokens: bool = True,
 ) -> int:
     """Write exchanges to a HAR file; returns how many were written.
 
     ``clean`` changes the text before it is written, for a run that must keep
-    the values of its secrets out of the file.
+    the values of its secrets out of the file. Without ``tokens``, what a
+    session was opened with is written as dots too: the ``Authorization`` of
+    a request, a cookie, the token a sign-in answered with. A run keeps its
+    log that way; a person who saves one by hand gets all of it.
     """
     kept = list(exchanges)
-    text = json.dumps(to_har(kept), indent=1, ensure_ascii=False)
+    har = to_har(kept)
+    if not tokens:
+        hide_tokens(har)
+    text = json.dumps(har, indent=1, ensure_ascii=False)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(clean(text) if clean else text, encoding="utf-8")
     return len(kept)

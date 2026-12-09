@@ -480,4 +480,5 @@ class RunNetwork:
         unpoint(self.device, self.tools, self.proxy.port, self.run)
         self.proxy.stop()
         kept = self.proxy.exchanges_after(0)
-        return network.save(kept, path, clean) if kept and path else 0
+        # Kept with the run, where others read it: without its tokens.
+        return network.save(kept, path, clean, tokens=False) if kept and path else 0

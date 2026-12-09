@@ -10,7 +10,7 @@ from sentinel.elements import FILE_NAME, ElementLibrary, ElementProblem
 from sentinel.cards import CARD_SUFFIX, load_card
 from sentinel.compiler.api_rules import build_api_step
 from sentinel.data_rows import placeholders
-from sentinel.engine.api import secret_fields
+from sentinel.tokens import secret_fields
 from sentinel.models import (
     BROWSER_ONLY_VERBS,
     BROWSER_VALUE_VERBS,

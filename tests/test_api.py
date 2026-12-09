@@ -15,6 +15,7 @@ from sentinel.compiler.compiler import Compiler
 from sentinel.config import Settings
 from sentinel.demo_api import ACCOUNT, RECORDS, Shop
 from sentinel.describe import describe_compiled, step_state
+from sentinel.tokens import names_secret, secret_values
 from sentinel.engine.api import (
     ABSENT,
     ApiSession,
@@ -22,11 +23,9 @@ from sentinel.engine.api import (
     differences,
     execute_api,
     full_url,
-    names_secret,
     place_problem,
     read_place,
     schema_problem,
-    secret_values,
     status_matches,
     status_problem,
     walk,
