@@ -244,11 +244,31 @@ def follow_items(
     return kept
 
 
+def program_in(folder: Path, name: str) -> Path | None:
+    """A program in a folder, by its name on any system: on Windows its file
+    is ``adb.exe``. None when the folder has no such program."""
+    for file in (name, f"{name}.exe"):
+        if (folder / file).is_file():
+            return folder / file
+    return None
+
+
 def sdk_folders(env: dict[str, str], home: Path) -> list[Path]:
     """Where the Android SDK can be: the folders the environment names, then
-    the usual ones."""
+    the usual ones of macOS, Linux and Windows."""
     named = [env.get("ANDROID_HOME"), env.get("ANDROID_SDK_ROOT")]
-    usual = [home / "Library" / "Android" / "sdk", home / "Android" / "Sdk"]
+    usual = [
+        home / "Library" / "Android" / "sdk",
+        home / "Android" / "Sdk",
+        # Windows keeps it in the user's own data. LOCALAPPDATA names that
+        # folder when it was moved away from its usual place.
+        *(
+            [Path(env["LOCALAPPDATA"]) / "Android" / "Sdk"]
+            if env.get("LOCALAPPDATA")
+            else []
+        ),
+        home / "AppData" / "Local" / "Android" / "Sdk",
+    ]
     return [Path(folder) for folder in named if folder] + usual
 
 
@@ -263,9 +283,10 @@ def find_tools(
     which = which or shutil.which
     adb, emulator = which("adb"), which("emulator")
     for sdk in sdk_folders(env, home):
-        places = (sdk / "platform-tools" / "adb", sdk / "emulator" / "emulator")
-        adb = adb or (str(places[0]) if places[0].is_file() else None)
-        emulator = emulator or (str(places[1]) if places[1].is_file() else None)
+        there = program_in(sdk / "platform-tools", "adb")
+        adb = adb or (str(there) if there else None)
+        there = program_in(sdk / "emulator", "emulator")
+        emulator = emulator or (str(there) if there else None)
     named = env.get("ANDROID_AVD_HOME")
     user = Path(env["ANDROID_USER_HOME"]) if env.get("ANDROID_USER_HOME") else None
     avd_home = Path(named) if named else (user or home / ".android") / "avd"

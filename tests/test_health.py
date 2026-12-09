@@ -422,6 +422,20 @@ class TestAndroid:
         on_a_mac = _named(health.android(settings, mac.computer()), "Android SDK")
         assert "~/.zshrc" in on_a_mac.fix
 
+    def test_the_sdk_where_windows_keeps_it(self, mac: Mac, settings: Settings) -> None:
+        mac.env.pop("ANDROID_HOME")
+        on_windows = mac.home / "AppData" / "Local" / "Android"
+        on_windows.parent.mkdir(parents=True)
+        (mac.home / "Library" / "Android").rename(on_windows)
+        (on_windows / "sdk").rename(on_windows / "Sdk")
+        sdk = on_windows / "Sdk"
+        (sdk / "platform-tools" / "adb").rename(sdk / "platform-tools" / "adb.exe")
+        mac.said["adb.exe version"] = mac.said["adb version"]
+        section = health.android(settings, mac.computer("win32"))
+        found = _named(section, "Android SDK")
+        assert found.command == f'setx ANDROID_HOME "{sdk}"'
+        assert _named(section, "adb").state == READY
+
     def test_android_home_that_names_nothing(
         self, mac: Mac, settings: Settings
     ) -> None:
@@ -742,6 +756,15 @@ class TestExtras:
         beside = _file(mac.root / "venv" / "bin" / "mitmdump")
         section = health.extras(settings, mac.computer())
         assert section.items[0].found == str(beside)
+
+    def test_the_proxy_beside_python_on_windows(
+        self, mac: Mac, settings: Settings
+    ) -> None:
+        del mac.programs["mitmdump"]
+        beside = _file(mac.root / "venv" / "bin" / "mitmdump.exe")
+        mac.said["mitmdump.exe --version"] = mac.said["mitmdump --version"]
+        proxy = health.extras(settings, mac.computer("win32")).items[0]
+        assert (proxy.state, proxy.found) == (READY, str(beside))
 
     def test_no_iphone_log_off_a_mac(self, mac: Mac, settings: Settings) -> None:
         section = health.extras(settings, mac.computer("linux"))

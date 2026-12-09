@@ -34,6 +34,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An Android emulator started on a Linux machine with no screen is started
   without its window. Asked for a window there, it ended at once and only its
   log said why.
+- **Windows: the Android SDK, mitmproxy and Claude are found.** `adb` and the
+  emulator are found in the SDK by their Windows names (`adb.exe`), and the
+  SDK is looked for where Windows keeps it, under the user's `AppData`.
+  `mitmdump.exe` is found beside Sentinel's own Python. A Claude installed
+  with npm is a script there, `claude.cmd`, which the compiler could not
+  start though it said Claude was installed: it now starts what the script
+  starts, and says plainly when it cannot.
 
 ## [1.39.0] - 2026-12-07
 

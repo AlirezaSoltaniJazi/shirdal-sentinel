@@ -231,6 +231,35 @@ class TestFindingTheTools:
         )
         assert named.adb == usual.adb and named.avd_home == Path("/my/avds")
 
+    def test_the_sdk_of_windows(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(devices.shutil, "which", lambda name: None)
+        # Windows keeps the SDK in the user's own data, and its programs end
+        # in .exe.
+        sdk = tmp_path / "AppData" / "Local" / "Android" / "Sdk"
+        for tool in ("platform-tools/adb.exe", "emulator/emulator.exe"):
+            (sdk / tool).parent.mkdir(parents=True)
+            (sdk / tool).write_text("", encoding="utf-8")
+        found = devices.find_tools({}, tmp_path)
+        assert found.adb == str(sdk / "platform-tools" / "adb.exe")
+        assert found.emulator == str(sdk / "emulator" / "emulator.exe")
+        # The folder LOCALAPPDATA names, when that data was moved elsewhere.
+        moved = tmp_path / "elsewhere"
+        (sdk.parent.parent).rename(moved)
+        assert devices.find_tools({}, tmp_path).adb is None
+        there = devices.find_tools({"LOCALAPPDATA": str(moved)}, tmp_path)
+        assert there.adb == str(
+            moved / "Android" / "Sdk" / "platform-tools" / "adb.exe"
+        )
+
+    def test_a_program_by_its_name_on_any_system(self, tmp_path: Path) -> None:
+        assert devices.program_in(tmp_path, "mitmdump") is None
+        (tmp_path / "mitmdump.exe").write_text("", encoding="utf-8")
+        assert devices.program_in(tmp_path, "mitmdump") == tmp_path / "mitmdump.exe"
+        (tmp_path / "mitmdump").write_text("", encoding="utf-8")
+        assert devices.program_in(tmp_path, "mitmdump") == tmp_path / "mitmdump"
+
     def test_a_system_version_in_words(self) -> None:
         assert devices.android_version("android-36.1") == "Android 16"
         assert devices.android_version("android-29") == "Android 10"

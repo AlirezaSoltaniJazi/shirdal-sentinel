@@ -3,7 +3,6 @@
 import json
 import platform
 import re
-import shutil
 import subprocess
 import urllib.error
 import urllib.request
@@ -11,6 +10,7 @@ from dataclasses import dataclass
 from importlib import metadata
 from pathlib import Path
 
+from sentinel.compiler.claude_cli import claude_program
 from sentinel.i18n import later
 
 PACKAGE = "shirdal-sentinel"
@@ -73,12 +73,12 @@ def axe_version() -> str:
 
 def claude_version() -> str:
     """The version of the Claude command that compiles steps; empty if it is missing."""
-    program = shutil.which("claude")
-    if program is None:
+    program, _ = claude_program()
+    if not program:
         return ""
     try:
         done = subprocess.run(  # nosec B603: a fixed program with a fixed argument
-            [program, "--version"],
+            [*program, "--version"],
             capture_output=True,
             text=True,
             timeout=10,
