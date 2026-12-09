@@ -2,6 +2,7 @@
 
 import plistlib
 import sqlite3
+from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -218,6 +219,19 @@ class TestReachingAnApp:
         assert reach(off, TOOLS, SHOP, adb) == (None, "Pixel 8 is not running")
         assert reach(PIXEL, Tools(), SHOP, adb) == (None, "adb was not found")
         assert adb.asked == []
+
+    def test_only_the_id_of_an_app_reaches_the_device(self) -> None:
+        # The id goes into a line the shell of the device reads.
+        adb = FakeAdb()
+        for written in ("com.shop; reboot", "com.shop && id", "$(id)", "a b", "-rf"):
+            found, problem = reach(PIXEL, TOOLS, written, adb)
+            assert found is None and "is not the id of an app" in problem, written
+        assert adb.asked == []
+        for device in (PIXEL, IPHONE_17):
+            assert (
+                "is not the id"
+                not in reach(device, TOOLS, "com.example-shop.App_2", adb)[1]
+            )
 
     def test_the_apps_a_person_installed(self) -> None:
         assert installed(PIXEL, TOOLS, FakeAdb()) == ["com.example.notes", SHOP]
@@ -488,6 +502,16 @@ class TestADatabase:
         ):
             assert query(path, statement).problem == ONLY_READING
         assert query(path, "SELECT count(*) FROM basket").rows == [[1]]
+
+    def test_a_database_an_app_wrote_is_not_trusted(self, tmp_path: Path) -> None:
+        # What its views and triggers say is not run on trust, and its own
+        # bookkeeping is not written over.
+        path = _shop(tmp_path / "shop.db")
+        # pylint: disable-next=protected-access
+        with closing(app_data._open(path)) as book:
+            assert book.execute("PRAGMA trusted_schema").fetchone() == (0,)
+            assert book.getconfig(sqlite3.SQLITE_DBCONFIG_DEFENSIVE)
+            assert book.execute("PRAGMA query_only").fetchone() == (1,)
 
     def test_what_goes_wrong_is_said(self, tmp_path: Path) -> None:
         path = _shop(tmp_path / "shop.db")

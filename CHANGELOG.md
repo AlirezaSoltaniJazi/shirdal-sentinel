@@ -35,6 +35,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A packed answer to an API card is unpacked no further than an answer is
   read: five megabytes. A few thousand bytes from a server could unpack
   into gigabytes of memory.
+- The id of an app, written on the App data page or after `sentinel appdata`,
+  may hold only what an id is made of. It goes into a line that the shell of
+  the device reads, where anything after it would have been run as well.
+- A database copied from an app is opened as a file this computer did not
+  write: what its views and triggers say is not run on trust.
 
 ## [1.40.0] - 2026-12-09
 
