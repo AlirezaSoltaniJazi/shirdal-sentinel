@@ -6,8 +6,11 @@ our short system prompt, the step and the page outline.
 """
 
 import json
+import os
+import re
 import shutil
 import subprocess
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
@@ -36,9 +39,59 @@ class Llm(Protocol):
         """Ask one question; never raises."""
 
 
+NOT_FOUND = "The 'claude' command was not found on the PATH"
+# What the script that npm writes for a command on Windows starts: a file
+# beside the script, named after ``%dp0%``, the script's own folder.
+_SCRIPT_STARTS = re.compile(r'"%dp0%\\([^"]+)"\s+%\*')
+_NODE_FILES = (".js", ".mjs", ".cjs")
+
+
 def claude_available() -> bool:
     """True when the ``claude`` command is on the PATH."""
     return shutil.which("claude") is not None
+
+
+def _behind(script: Path, which: Callable[[str], str | None]) -> list[str]:
+    """What a script that npm wrote starts, as a program with its first
+    arguments; empty when the script does not say, or Node.js is missing."""
+    try:
+        text = script.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    found = _SCRIPT_STARTS.findall(text)
+    if not found:
+        return []
+    target = script.parent.joinpath(*found[-1].split("\\"))
+    if target.suffix.lower() not in _NODE_FILES:
+        return [str(target)]
+    node = script.parent / "node.exe"
+    program = str(node) if node.is_file() else which("node")
+    return [program, str(target)] if program else []
+
+
+def claude_program(
+    which: Callable[[str], str | None] = shutil.which, windows: bool | None = None
+) -> tuple[list[str], str]:
+    """How the Claude command is started here, or why it cannot be.
+
+    On Windows a Claude installed with npm is a script, ``claude.cmd``.
+    Windows starts no script by its bare name, and a script cannot be handed
+    a prompt of several lines: what the script starts is started in its place.
+    """
+    program = which("claude")
+    if program is None:
+        return [], NOT_FOUND
+    windows = os.name == "nt" if windows is None else windows
+    if not windows or not program.lower().endswith((".cmd", ".bat")):
+        return [program], ""
+    behind = _behind(Path(program), which)
+    if behind:
+        return behind, ""
+    return [], (
+        f"The 'claude' command here is a script ({program}) that Sentinel "
+        "cannot start. Install Claude Code with its own installer, which "
+        "brings a program, or put Node.js on the PATH."
+    )
 
 
 def _main_model(model_usage: dict[str, Any]) -> str | None:
@@ -92,9 +145,11 @@ class ClaudeCli:
         self._settings = settings
         self._workdir = workdir
 
-    def _command(self, system: str, schema: dict[str, Any]) -> list[str]:
+    def _command(
+        self, system: str, schema: dict[str, Any], program: list[str] | None = None
+    ) -> list[str]:
         command = [
-            "claude",
+            *(program or ["claude"]),
             "-p",
             "--output-format",
             "json",
@@ -120,12 +175,13 @@ class ClaudeCli:
 
     def ask(self, system: str, prompt: str, schema: dict[str, Any]) -> LlmResult:
         """Send one prompt on stdin and parse the structured answer."""
-        if not claude_available():
-            return LlmResult(error="The 'claude' command was not found on the PATH")
+        program, problem = claude_program()
+        if problem:
+            return LlmResult(error=problem)
         self._workdir.mkdir(parents=True, exist_ok=True)
         try:
             done = subprocess.run(
-                self._command(system, schema),
+                self._command(system, schema, program),
                 input=prompt,
                 capture_output=True,
                 text=True,

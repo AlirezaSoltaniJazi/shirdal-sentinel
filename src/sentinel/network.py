@@ -29,7 +29,13 @@ from urllib.parse import parse_qsl, urlsplit
 
 from sentinel.i18n import later
 from sentinel.config import DEFAULT_PROXY_PORT
-from sentinel.devices import follow_items, size_text, start_reading, stop_program
+from sentinel.devices import (
+    follow_items,
+    program_in,
+    size_text,
+    start_reading,
+    stop_program,
+)
 from sentinel.network_addon import MARK
 
 DEFAULT_PORT = DEFAULT_PROXY_PORT
@@ -343,8 +349,8 @@ def default_authority(home: Path | None = None) -> Authority:
 
 def find_program() -> str | None:
     """Where ``mitmdump`` is: beside Sentinel's own Python first, then anywhere."""
-    beside = Path(sys.executable).parent / PROGRAM
-    return str(beside) if beside.is_file() else shutil.which(PROGRAM)
+    beside = program_in(Path(sys.executable).parent, PROGRAM)
+    return str(beside) if beside else shutil.which(PROGRAM)
 
 
 def port_free(port: int, host: str = "127.0.0.1") -> bool:

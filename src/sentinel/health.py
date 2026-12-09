@@ -518,7 +518,9 @@ def _sdk(computer: Computer) -> tuple[Item, Path | None]:
     named = computer.env.get("ANDROID_HOME") or computer.env.get("ANDROID_SDK_ROOT")
     if named and Path(named).is_dir():
         return replace(item, found=computer.short(named)), Path(named)
-    folders = devices.sdk_folders({}, computer.home)
+    # The usual folders only: one the environment names was looked at above.
+    own = {"LOCALAPPDATA": computer.env.get("LOCALAPPDATA", "")}
+    folders = devices.sdk_folders(own, computer.home)
     usual = next((folder for folder in folders if folder.is_dir()), None)
     if usual is None:
         return replace(item, state=MISSING, fix=devices.NO_ANDROID_SDK), None
@@ -850,7 +852,7 @@ def ios(settings: Settings, computer: Computer) -> Section:
 
 def extras(_settings: Settings, computer: Computer) -> Section:
     """What the pages behind the Devices page use. No card needs any of it."""
-    beside = Path(computer.python).parent / PROXY_PROGRAM
+    beside = devices.program_in(Path(computer.python).parent, PROXY_PROGRAM)
     proxy = Item(
         "mitmproxy",
         about=later("The network log reads a device's traffic through it."),
@@ -863,7 +865,7 @@ def extras(_settings: Settings, computer: Computer) -> Section:
         ),
         optional=True,
     )
-    found = str(beside) if beside.is_file() else computer.which(PROXY_PROGRAM)
+    found = str(beside) if beside else computer.which(PROXY_PROGRAM)
     items = [_program(computer, proxy, found, "--version")]
     if computer.system == "darwin":
         log = Item(

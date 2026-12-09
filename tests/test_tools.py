@@ -13,7 +13,9 @@ import sentinel
 from sentinel import system_info
 from sentinel.cards import CardLoad
 from sentinel.cli import build_parser
-from sentinel.config import BROWSERS, DEVICES, NETWORKS
+from sentinel.compiler import claude_cli
+from sentinel.compiler.claude_cli import ClaudeCli, claude_program
+from sentinel.config import BROWSERS, DEVICES, NETWORKS, ClaudeSettings
 from sentinel.locator_store import ElementRow
 from sentinel.models import Card, Step, StepType
 from sentinel.profiles import Profile
@@ -475,3 +477,91 @@ class TestReadyMadeActions:
             assert not step.needs_ai(), key
         typed = Step(type=StepType.ACTION, text="click Save")
         assert ready_action_of(typed) is None and typed.needs_ai()
+
+
+# The script npm writes on Windows for a command whose program is a Node.js file.
+NPM_SCRIPT = r'''@ECHO off
+GOTO start
+:find_dp0
+SET dp0=%~dp0
+EXIT /b
+:start
+SETLOCAL
+CALL :find_dp0
+
+IF EXIST "%dp0%\node.exe" (
+  SET "_prog=%dp0%\node.exe"
+) ELSE (
+  SET "_prog=node"
+  SET PATHEXT=%PATHEXT:;.JS;=;%
+)
+
+endLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & "%_prog%"  "%dp0%\node_modules\@acme\claude\cli.js" %*
+'''
+
+
+class TestTheClaudeCommand:
+    def test_a_program_is_started_as_it_is(self) -> None:
+        found = {"claude": "/usr/local/bin/claude"}
+        assert claude_program(found.get, windows=False) == (
+            ["/usr/local/bin/claude"],
+            "",
+        )
+        native = {"claude": r"C:\Users\me\.local\bin\claude.EXE"}
+        assert claude_program(native.get, windows=True) == (
+            [r"C:\Users\me\.local\bin\claude.EXE"],
+            "",
+        )
+        assert claude_program({}.get) == ([], claude_cli.NOT_FOUND)
+
+    def test_on_windows_the_script_of_npm_is_looked_behind(
+        self, tmp_path: Path
+    ) -> None:
+        # Windows starts no script by its bare name, and a script cannot be
+        # handed a prompt of several lines: Node.js is started with the file
+        # the script names.
+        script = tmp_path / "claude.CMD"
+        script.write_text(NPM_SCRIPT, encoding="utf-8")
+        found = {"claude": str(script), "node": r"C:\node\node.exe"}
+        entry = tmp_path / "node_modules" / "@acme" / "claude" / "cli.js"
+        assert claude_program(found.get, windows=True) == (
+            [r"C:\node\node.exe", str(entry)],
+            "",
+        )
+        # A Node.js beside the script comes first, as it does for the script.
+        (tmp_path / "node.exe").write_text("", encoding="utf-8")
+        assert claude_program(found.get, windows=True)[0][0] == str(
+            tmp_path / "node.exe"
+        )
+        # On another system the same file is a program like any other.
+        assert claude_program(found.get, windows=False) == ([str(script)], "")
+
+    def test_a_script_that_starts_a_program(self, tmp_path: Path) -> None:
+        script = tmp_path / "claude.cmd"
+        script.write_text(
+            '@ECHO off\r\n"%dp0%\\node_modules\\claude\\bin\\claude.exe"   %*\r\n',
+            encoding="utf-8",
+        )
+        program, problem = claude_program({"claude": str(script)}.get, windows=True)
+        assert not problem
+        assert program == [
+            str(tmp_path / "node_modules" / "claude" / "bin" / "claude.exe")
+        ]
+
+    def test_a_script_nothing_is_known_about(self, tmp_path: Path) -> None:
+        script = tmp_path / "claude.cmd"
+        script.write_text("@ECHO off\r\nECHO hello\r\n", encoding="utf-8")
+        program, problem = claude_program({"claude": str(script)}.get, windows=True)
+        assert program == [] and "is a script" in problem and str(script) in problem
+        # With no Node.js to run its file, the script of npm cannot be used either.
+        script.write_text(NPM_SCRIPT, encoding="utf-8")
+        program, problem = claude_program({"claude": str(script)}.get, windows=True)
+        assert program == [] and "Node.js" in problem
+
+    def test_the_command_starts_with_what_was_found(self, tmp_path: Path) -> None:
+        cli = ClaudeCli(ClaudeSettings(), tmp_path)
+        # pylint: disable-next=protected-access
+        command = cli._command("system", {"type": "object"}, ["node", "cli.js"])
+        assert command[:3] == ["node", "cli.js", "-p"]
+        # pylint: disable-next=protected-access
+        assert cli._command("system", {})[0] == "claude"
