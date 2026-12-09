@@ -27,6 +27,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   keep as an artifact when a card fails. They are now written as dots as
   well. A log saved by hand, with `sentinel network --save` or from the
   Network page, is whole as before.
+- **An API card hands its token to the server it asks, and to no other.** A
+  server that was asked with an `Authorization` header, a cookie or an API
+  key could answer "ask over there", and the request sent over there took
+  them along. They now go along only when the redirect leads to the same
+  server, and a redirect that leaves the web (`ftp:`) is not followed.
+- A packed answer to an API card is unpacked no further than an answer is
+  read: five megabytes. A few thousand bytes from a server could unpack
+  into gigabytes of memory.
 
 ## [1.40.0] - 2026-12-09
 

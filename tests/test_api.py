@@ -1,10 +1,13 @@
 """API cards: requests, checks on their answers and values kept between steps."""
 
+import gzip
+import json
 import threading
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote, unquote
 
 import pytest
 
@@ -15,6 +18,7 @@ from sentinel.compiler.compiler import Compiler
 from sentinel.config import Settings
 from sentinel.demo_api import ACCOUNT, RECORDS, Shop
 from sentinel.describe import describe_compiled, step_state
+from sentinel.engine import api
 from sentinel.tokens import names_secret, secret_values
 from sentinel.engine.api import (
     ABSENT,
@@ -122,6 +126,29 @@ class _Odd(BaseHTTPRequestHandler):
             self.send_header("Location", "/new")
             self.send_header("Content-Length", "0")
             self.end_headers()
+            return
+        if self.path.startswith("/away?to="):
+            self.send_response(302)
+            self.send_header("Location", unquote(self.path.partition("=")[2]))
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        if self.path in ("/seen", "/packed"):
+            packed = self.path == "/packed"
+            said = dict(self.headers.items())
+            # Sixty megabytes of nothing, which pack into a few thousand bytes.
+            body = (
+                gzip.compress(b"0" * 60_000_000)
+                if packed
+                else json.dumps(said).encode()
+            )
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            if packed:
+                self.send_header("Content-Encoding", "gzip")
+            self.end_headers()
+            self.wfile.write(body)
             return
         if self.path == "/slow":
             threading.Event().wait(1.5)
@@ -487,6 +514,51 @@ class TestSending:
         kept = session.send(CompiledRequest(url="/old", redirects=False), 5000, odd_url)
         assert kept.answer is not None and kept.answer.status == 302
         assert read_place(session, "header.Location") == ("/new", "")
+
+    def test_what_signs_a_request_in_follows_a_redirect_to_the_same_server_only(
+        self, odd_url: str
+    ) -> None:
+        other = ThreadingHTTPServer(("127.0.0.1", 0), _Odd)
+        threading.Thread(target=other.serve_forever, daemon=True).start()
+        elsewhere = f"http://127.0.0.1:{other.server_address[1]}/seen"
+        signed = {"Authorization": "Bearer abc", "X-Api-Key": "k", "X-Plain": "p"}
+        try:
+            away = CompiledRequest(url=f"/away?to={quote(elsewhere)}", headers=signed)
+            got = ApiSession().send(away, 5000, odd_url).answer
+            assert got is not None and got.url == elsewhere
+            seen = {name.lower() for name in json.loads(got.body)}
+            # Another server is handed no token; what is no secret goes along.
+            assert "authorization" not in seen and "x-api-key" not in seen
+            assert "x-plain" in seen
+        finally:
+            other.shutdown()
+        same = CompiledRequest(url=f"/away?to={quote('/seen')}", headers=signed)
+        got = ApiSession().send(same, 5000, odd_url).answer
+        assert got is not None
+        seen = {name.lower() for name in json.loads(got.body)}
+        assert {"authorization", "x-api-key", "x-plain"} <= seen
+
+    def test_a_redirect_that_leaves_the_web_is_not_followed(self, odd_url: str) -> None:
+        away = CompiledRequest(url=f"/away?to={quote('ftp://127.0.0.1/x')}")
+        got = ApiSession().send(away, 5000, odd_url).answer
+        assert got is not None and got.status == 302
+
+    def test_a_packed_answer_is_unpacked_no_further_than_it_is_read(
+        self, odd_url: str
+    ) -> None:
+        got = ApiSession().send(CompiledRequest(url="/packed"), 20_000, odd_url).answer
+        assert got is not None and got.cut
+        assert len(got.body) == api.MAX_BODY and set(got.body) == {"0"}
+        small = gzip.compress(b'{"records": 3}')
+        assert api._unpacked(small) == (
+            b'{"records": 3}',
+            False,
+        )  # pylint: disable=protected-access
+        # Said to be packed and is not: left as it came.
+        assert api._unpacked(b"plain") == (
+            b"plain",
+            False,
+        )  # pylint: disable=protected-access
 
     def test_no_answer_is_a_failure_that_says_why(self, odd_url: str) -> None:
         slow = execute_api(ApiSession(), CompiledRequest(url="/slow"), 300, odd_url)
