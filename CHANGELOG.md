@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **iOS says that it needs a Mac.** On Linux and Windows the Devices page and
+  `sentinel devices` told a person to install Xcode from the App Store, and a
+  run of an iOS card asked for Appium or a running simulator. All three now
+  say that iOS devices need a Mac, and that the cards can still be written
+  there and run on a Mac or on a macOS runner. A card that names its device
+  still runs through an Appium that answers, such as one on a Mac.
+- The package no longer says it runs on every operating system. It names
+  macOS and Linux, and the README has a table of what runs where.
+
 ## [1.39.0] - 2026-12-07
 
 ### Added
