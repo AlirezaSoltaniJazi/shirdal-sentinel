@@ -301,7 +301,9 @@ def _run_script(
     """Run a script on a device as root; returns what it printed last."""
     with tempfile.TemporaryDirectory() as folder:
         written = Path(folder) / "script.sh"
-        written.write_text(script, encoding="utf-8")
+        # With the line ends of the device, not the ones Windows would write:
+        # its shell takes the return at the end of each line for a letter.
+        written.write_text(script, encoding="utf-8", newline="\n")
         _adb(tools, run, device, "push", str(written), SCRIPT_ON_DEVICE)
     _, said = _adb(tools, run, device, "shell", "sh", SCRIPT_ON_DEVICE, *given)
     _adb(tools, run, device, "shell", "rm", "-f", SCRIPT_ON_DEVICE, ON_DEVICE)

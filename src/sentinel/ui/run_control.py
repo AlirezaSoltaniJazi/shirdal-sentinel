@@ -11,6 +11,7 @@ from sentinel.config import Settings
 from sentinel.engine.control import RUN, write_request
 from sentinel.i18n import t
 from sentinel.runs import new_run_id
+from sentinel.programs import python_environment
 
 
 @dataclass
@@ -103,7 +104,11 @@ async def start_run(
     command += ["--sentinel-keep", keep] if keep is not None else []
     with handle.log_path.open("wb") as log:
         handle.process = await asyncio.create_subprocess_exec(
-            *command, cwd=settings.root, stdout=log, stderr=asyncio.subprocess.STDOUT
+            *command,
+            cwd=settings.root,
+            stdout=log,
+            stderr=asyncio.subprocess.STDOUT,
+            env=python_environment(),
         )
     ACTIVE[card_id] = handle
     return handle

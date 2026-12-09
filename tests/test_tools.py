@@ -1,7 +1,9 @@
 """Test data, the system page, the search and the page filters (no browser)."""
 
+import io
 import random
 import re
+import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -10,7 +12,7 @@ import pytest
 from faker import Faker
 
 import sentinel
-from sentinel import system_info
+from sentinel import devices, programs, system_info
 from sentinel.cards import CardLoad
 from sentinel.cli import build_parser
 from sentinel.compiler import claude_cli
@@ -565,3 +567,63 @@ class TestTheClaudeCommand:
         assert command[:3] == ["node", "cli.js", "-p"]
         # pylint: disable-next=protected-access
         assert cli._command("system", {})[0] == "claude"
+
+
+class TestTextOfOtherPrograms:
+    def test_what_a_program_wrote_is_read_as_utf8(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        assert programs.decoded("پیکسل ✓".encode()) == "پیکسل ✓"
+        assert programs.decoded(None) == ""
+        # The line ends of Windows, and a bare return, are those of Python.
+        assert programs.decoded(b"one\r\ntwo\rthree\n") == "one\ntwo\nthree\n"
+        # A program that wrote in the code page of Windows is read in that,
+        # and what fits neither is shown as a mark: nothing is refused.
+        monkeypatch.setattr(programs.locale, "getencoding", lambda: "cp1252")
+        assert programs.decoded("Zugriff verweigert für José".encode("cp1252")) == (
+            "Zugriff verweigert für José"
+        )
+        assert programs.decoded(b"caf\xe9 \x81") == "café \ufffd"
+
+    def test_a_program_is_read_in_utf8_whatever_the_system(self) -> None:
+        wrote = "import sys; sys.stdout.buffer.write('Pixel پیکسل ✓\\r\\n'.encode())"
+        code, said = devices.run_program([sys.executable, "-c", wrote])
+        assert (code, said) == (0, "Pixel پیکسل ✓\n")
+        code, said = devices.run_program([sys.executable, "-c", "print(b'\\xff')"])
+        assert code == 0 and said.strip() == "b'\\xff'"
+        # Bytes that are no text at all end no listing of devices.
+        raw = "import sys; sys.stdout.buffer.write(b'\\xff\\xfe ok')"
+        assert devices.run_program([sys.executable, "-c", raw])[1].endswith(" ok")
+
+    def test_a_python_started_here_writes_utf8(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("SENTINEL_TEST", "kept")
+        made = programs.python_environment(PYTHONUNBUFFERED="1")
+        assert (made["PYTHONUTF8"], made["PYTHONUNBUFFERED"]) == ("1", "1")
+        assert made["SENTINEL_TEST"] == "kept"
+
+    def test_a_tick_is_printed_where_the_system_has_none(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # Output that goes to a file is written in the code page of Windows,
+        # which has no tick: printing one ended the command.
+        monkeypatch.delenv("PYTHONIOENCODING", raising=False)
+        raw = io.BytesIO()
+        monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(raw, encoding="cp1252"))
+        with pytest.raises(UnicodeEncodeError):
+            sys.stdout.write("✓ adb")
+        programs.utf8_output()
+        sys.stdout.write("✓ adb")
+        sys.stdout.flush()
+        assert raw.getvalue() == "✓ adb".encode()
+
+    def test_an_encoding_that_was_asked_for_is_left(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("PYTHONIOENCODING", "latin-1")
+        monkeypatch.setattr(
+            sys, "stdout", io.TextIOWrapper(io.BytesIO(), encoding="latin-1")
+        )
+        programs.utf8_output()
+        assert sys.stdout.encoding == "latin-1"

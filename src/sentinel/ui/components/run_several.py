@@ -14,6 +14,7 @@ from sentinel.i18n import later, t
 from sentinel.models import Card
 from sentinel.platforms import PLATFORMS, Platform
 from sentinel.spread import API, BALANCES, BY_TIME, MODES, PARALLEL, SEQUENTIAL, SPREAD
+from sentinel.programs import python_environment
 
 MODE_LABELS = {
     "sequential": later("Sequential"),
@@ -191,7 +192,7 @@ class RunSeveral:
             cwd=self.root,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.STDOUT,
-            env={**os.environ, "PYTHONUNBUFFERED": "1"},
+            env=python_environment(PYTHONUNBUFFERED="1"),
             start_new_session=True,  # so Stop ends its lanes too
         )
         assert self.process.stdout is not None

@@ -9,6 +9,7 @@ from typing import Any
 from sentinel.config import Settings
 from sentinel.profiles import list_profiles
 from sentinel.i18n import later, t
+from sentinel.programs import decoded, python_environment
 
 _CLEAN = ""
 _HOW = later(
@@ -66,11 +67,12 @@ async def _record(
         cwd=settings.root,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
+        env=python_environment(),
     )
     running["process"] = process
     out, err = await process.communicate()
     running.pop("process", None)
-    return read_outcome(process.returncode, out.decode(), err.decode())
+    return read_outcome(process.returncode, decoded(out), decoded(err))
 
 
 def _form(settings: Settings, groups: list[str]) -> dict[str, Any]:

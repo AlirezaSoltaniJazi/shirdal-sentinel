@@ -21,6 +21,7 @@ from typing import Any
 
 from sentinel.i18n import later
 from sentinel.platforms import Platform
+from sentinel.programs import decoded
 
 RUNNING, STARTING, OFF = "running", "starting", "off"
 # A device asked to switch off that the system's tools still list.
@@ -160,11 +161,13 @@ def run_program(command: list[str], timeout_s: float = 20.0) -> tuple[int, str]:
     """Run a program with a fixed list of arguments, and no shell."""
     try:
         done = subprocess.run(
-            command, capture_output=True, text=True, timeout=timeout_s, check=False
+            command, capture_output=True, timeout=timeout_s, check=False
         )
     except (OSError, subprocess.SubprocessError) as error:
         return 1, str(error)
-    return done.returncode, (done.stdout or "") + (done.stderr or "")
+    # Read as UTF-8 on every system: the name of an app or of a phone is
+    # written in it, whatever the code page of this computer.
+    return done.returncode, decoded(done.stdout) + decoded(done.stderr)
 
 
 def start_reading(
