@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **The web app answers only to its own address, and only to its own pages.**
+  It has no sign-in and listens on this computer only, yet a page from
+  anywhere, open in the same browser, could still reach it. By pointing a
+  name of its own at this computer, such a page could drive the whole web
+  app: run cards, read what the runs kept, export the secrets. And any page
+  could send it a file of up to 4 GB to keep. A request sent to a name that
+  is not this computer's is now refused, and so is one that changes
+  something, or opens the line the pages talk over, and comes from another
+  address. To reach the web app by another name, such as that of a proxy in
+  front of it, start it with `sentinel ui --allow-host <name>`.
+
 ## [1.40.0] - 2026-12-09
 
 ### Added

@@ -1,7 +1,9 @@
 """Web-app logic that needs no browser: summaries, time formatting, run events."""
 
+import asyncio
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -39,6 +41,7 @@ from sentinel.ui.components.accessibility_form import (
 from sentinel.runs import pass_to_show, run_passes
 from sentinel.ui.formatting import local_time, time_ago
 from sentinel.ui.guide import anchor_of, guide_sections, split_sections
+from sentinel.ui import own_address
 from sentinel.ui.layout import NAV_FOOT, NAV_GROUPS, NAV_ITEMS, version_label
 from sentinel.ui.run_control import ACTIVE, RunHandle, poll
 
@@ -335,3 +338,95 @@ class TestPoll:
         handle.log_path.write_text("ERROR: file not found")
         assert poll(handle)
         assert handle.failure is not None and "file not found" in handle.failure
+
+
+class TestOnlyItsOwnAddress:
+    NAMES = own_address.own_names("127.0.0.1", ["tests.example"])
+
+    def test_the_name_in_a_host(self) -> None:
+        assert own_address.host_name("127.0.0.1:8080") == "127.0.0.1"
+        assert own_address.host_name("LocalHost:8080") == "localhost"
+        assert own_address.host_name("localhost") == "localhost"
+        assert own_address.host_name("[::1]:8080") == "::1"
+        assert own_address.host_name("[::1]") == "::1"
+
+    def test_a_number_of_the_network_and_its_own_names_are_this_computer(
+        self,
+    ) -> None:
+        for name in ("127.0.0.1", "192.168.1.20", "::1", "localhost", "tests.example"):
+            assert own_address.is_own(name, self.NAMES), name
+        # A name from elsewhere can be made to point here; it is still not ours.
+        for name in ("evil.example", "127.0.0.1.evil.example", "localhost.evil", ""):
+            assert not own_address.is_own(name, self.NAMES), name
+
+    def test_a_request_to_another_name_is_refused(self) -> None:
+        refusal = own_address.refusal
+        assert refusal("GET", "127.0.0.1:8080", "", self.NAMES) == ""
+        assert refusal("GET", "localhost:8080", "", self.NAMES) == ""
+        assert refusal("GET", "tests.example", "", self.NAMES) == ""
+        assert refusal("GET", "evil.example:8080", "", self.NAMES) == (
+            own_address.REFUSED
+        )
+        assert refusal("GET", "", "", self.NAMES) == own_address.REFUSED
+
+    def test_a_change_asked_for_by_another_page_is_refused(self) -> None:
+        refusal = own_address.refusal
+        ours, theirs = "http://127.0.0.1:8080", "https://evil.example"
+        assert refusal("POST", "127.0.0.1:8080", ours, self.NAMES) == ""
+        assert refusal("POST", "127.0.0.1:8080", "", self.NAMES) == ""  # no browser
+        assert refusal("POST", "127.0.0.1:8080", theirs, self.NAMES)
+        assert refusal("DELETE", "127.0.0.1:8080", theirs, self.NAMES)
+        assert refusal("POST", "127.0.0.1:8080", "null", self.NAMES)
+        # Another port of this computer is another place too.
+        assert refusal("POST", "127.0.0.1:8080", "http://127.0.0.1:9000", self.NAMES)
+        # Reading is refused nobody: a browser hands the answer to no other page.
+        assert refusal("GET", "127.0.0.1:8080", theirs, self.NAMES) == ""
+        # The line the pages talk over is held to the rule of a change.
+        assert refusal("GET", "127.0.0.1:8080", theirs, self.NAMES, line=True)
+        assert refusal("GET", "127.0.0.1:8080", ours, self.NAMES, line=True) == ""
+
+    def _ask(self, scope: dict[str, Any]) -> list[dict[str, Any]]:
+        sent: list[dict[str, Any]] = []
+
+        async def inside(scope: Any, receive: Any, send: Any) -> None:
+            del scope, receive
+            await send({"type": "reached"})
+
+        async def send(message: Any) -> None:
+            sent.append(dict(message))
+
+        async def receive() -> dict[str, Any]:
+            return {}
+
+        guarded = own_address.OwnAddressOnly(inside, self.NAMES)
+        # In a thread of its own: this thread may already be running a loop,
+        # which another test left behind.
+        with ThreadPoolExecutor(max_workers=1) as worker:
+            worker.submit(asyncio.run, guarded(scope, receive, send)).result()
+        return sent
+
+    def test_what_is_refused_reaches_nothing_of_the_web_app(self) -> None:
+        def request(host: str, origin: str = "", **more: Any) -> dict[str, Any]:
+            headers = [(b"host", host.encode())]
+            headers += [(b"origin", origin.encode())] if origin else []
+            return (
+                {"type": "http", "method": "GET", "path": "/"}
+                | more
+                | {"headers": headers}
+            )
+
+        assert self._ask(request("127.0.0.1:8080")) == [{"type": "reached"}]
+        refused = self._ask(request("evil.example"))
+        assert refused[0]["status"] == 403 and b"allow-host" in refused[1]["body"]
+        posted = request("127.0.0.1:8080", "https://evil.example", method="POST")
+        assert self._ask(posted)[0]["status"] == 403
+        line = request(
+            "127.0.0.1:8080", "https://evil.example", path="/_nicegui_ws/socket.io/"
+        )
+        assert self._ask(line)[0]["status"] == 403
+        socket = request("127.0.0.1:8080", "https://evil.example", type="websocket")
+        assert self._ask(socket) == [{"type": "websocket.close", "code": 1008}]
+        own = request("127.0.0.1:8080", "http://127.0.0.1:8080", type="websocket")
+        assert self._ask(own) == [{"type": "reached"}]
+        # What is neither a request nor a line is passed on as it is.
+        assert self._ask({"type": "lifespan"}) == [{"type": "reached"}]

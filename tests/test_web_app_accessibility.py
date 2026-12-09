@@ -5,6 +5,8 @@ import os
 import re
 import socket
 import subprocess
+import urllib.error
+import urllib.request
 import sys
 import time
 from collections.abc import Iterator
@@ -533,3 +535,28 @@ def test_the_inspector_takes_a_screenshot_and_records_its_page(
     tiles = page.get_by_role("button", name=re.compile(r"^Open (image|video)-"))
     tiles.first.wait_for()
     assert page.get_by_role("button", name=re.compile(r"^Open video-.*\.mp4$")).count()
+
+
+def test_the_web_app_answers_only_to_its_own_address(app_url: str) -> None:
+    """A page from elsewhere reaches nothing: neither by a name of its own
+    that points at this computer, nor by sending the web app a file."""
+
+    def ask(path: str, method: str = "GET", **headers: str) -> int:
+        asked = urllib.request.Request(  # nosec B310: the web app's own address
+            app_url + path,
+            method=method,
+            headers=headers,
+            data=b"" if method == "POST" else None,
+        )
+        try:
+            with urllib.request.urlopen(asked, timeout=20) as reply:  # nosec B310
+                return int(reply.status)
+        except urllib.error.HTTPError as error:
+            return error.code
+
+    assert ask("/") == 200
+    assert ask("/", Host="evil.example") == 403
+    upload = "/captures/upload?kind=image"
+    assert ask(upload, "POST", Origin="https://evil.example") == 403
+    # From its own page the same request is taken up, and found empty.
+    assert ask(upload, "POST", Origin=app_url) != 403
