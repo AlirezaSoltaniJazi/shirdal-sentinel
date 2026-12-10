@@ -68,10 +68,12 @@ class TestTheNetworkLog:
         hide = lambda text: text.replace("hunter2", "•••")  # noqa: E731
         assert tidy_har(path, hide, limit=100) == 4
         written = path.read_text(encoding="utf-8")
-        assert "hunter2" not in written and written.count("•••") == 2
+        assert "hunter2" not in written
+        entries = json.loads(written)["log"]["entries"]
+        # A password is hidden by the name of its field, whatever the card names.
+        assert entries[0]["request"]["postData"]["text"] == '{"pass": "••••••"}'
         first, picture, long, empty = (
-            entry["response"]["content"]
-            for entry in json.loads(written)["log"]["entries"]
+            entry["response"]["content"] for entry in entries
         )
         assert first["text"] == '{"token": "•••"}' and "comment" not in first
         assert "text" not in picture and "encoding" not in picture
@@ -80,6 +82,59 @@ class TestTheNetworkLog:
             len(long["text"]) == 100 and long["comment"] == "cut after 100 characters"
         )
         assert empty == {"mimeType": "text/css"}
+
+    def test_what_a_session_was_opened_with_is_not_kept(self, tmp_path: Path) -> None:
+        # No card names these: the token a sign-in answers with, the cookie
+        # of the session, the Authorization of every request after it.
+        token = "eyJhbGciOiJIUzI1NiJ9.blue-train"
+        entry = {
+            "request": {
+                "method": "POST",
+                "url": f"https://shop.example/api?access_token={token}&genre=jazz",
+                "headers": [
+                    {"name": "Authorization", "value": f"Bearer {token}"},
+                    {"name": "Cookie", "value": "session=abc123"},
+                    {"name": "Accept", "value": "application/json"},
+                ],
+                "cookies": [{"name": "session", "value": "abc123"}],
+                "queryString": [
+                    {"name": "access_token", "value": token},
+                    {"name": "genre", "value": "jazz"},
+                ],
+                "postData": {
+                    "mimeType": "application/json",
+                    "text": '{"user": "miles", "password": "kind-of-blue"}',
+                },
+            },
+            "response": {
+                "status": 200,
+                "headers": [{"name": "Set-Cookie", "value": "session=def456; Path=/"}],
+                "cookies": [{"name": "session", "value": "def456"}],
+                "content": {
+                    "mimeType": "application/json",
+                    "text": json.dumps({"access_token": token, "token_type": "Bearer"}),
+                },
+            },
+        }
+        path = tmp_path / "browser.har"
+        path.write_text(json.dumps({"log": {"entries": [entry]}}), encoding="utf-8")
+        assert tidy_har(path) == 1
+        written = path.read_text(encoding="utf-8")
+        for secret in (token, "abc123", "def456", "kind-of-blue"):
+            assert secret not in written, secret
+        kept = json.loads(written)["log"]["entries"][0]
+        # What is no secret stays, so the log still says what was asked.
+        assert kept["request"]["url"] == (
+            "https://shop.example/api?access_token=••••••&genre=jazz"
+        )
+        assert {"name": "Accept", "value": "application/json"} in kept["request"][
+            "headers"
+        ]
+        assert json.loads(kept["response"]["content"]["text"]) == {
+            "access_token": "••••••",
+            "token_type": "Bearer",
+        }
+        assert '"user": "miles"' in kept["request"]["postData"]["text"]
 
     def test_a_file_that_cannot_be_read_is_removed(self, tmp_path: Path) -> None:
         broken = tmp_path / "browser.har"

@@ -403,6 +403,26 @@ class TestTheProxy:
 
 
 class TestKeeping:
+    def test_a_run_keeps_its_log_without_its_tokens(self, tmp_path: Path) -> None:
+        token = "eyJhbGciOiJIUzI1NiJ9.blue-train"
+        signed_in = _read(
+            _line(
+                request_headers=[["authorization", f"Bearer {token}"], ["x-shop", "1"]],
+                headers=[["set-cookie", "session=abc123"]],
+                body=json.dumps({"refresh_token": token}),
+            )
+        )
+        # Saved by hand, the log is whole: the person asked for it.
+        whole = tmp_path / "whole.har"
+        assert network.save([signed_in], whole) == 1
+        assert token in whole.read_text(encoding="utf-8")
+        # Kept with a run, where others read it, it has no tokens.
+        kept = tmp_path / "run.har"
+        assert network.save([signed_in], kept, tokens=False) == 1
+        written = kept.read_text(encoding="utf-8")
+        assert token not in written and "abc123" not in written
+        assert '"x-shop"' in written and "••••••" in written
+
     def test_a_har_file_that_other_tools_open(self) -> None:
         har = to_har([_read(_line()), _read(_untrusted("pay.example"))], "1.2.3")
         log = har["log"]

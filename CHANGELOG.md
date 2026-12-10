@@ -19,6 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   something, or opens the line the pages talk over, and comes from another
   address. To reach the web app by another name, such as that of a proxy in
   front of it, start it with `sentinel ui --allow-host <name>`.
+- **A network log kept with a run has no tokens in it.** The values of a
+  card's own secrets were already written as dots. What no card names was
+  not: the `Authorization` of every request, the cookies, the token a
+  sign-in answered with, a token in an address. They stood in the log of
+  the browser and of the device, in the run's folder, which the CI workflows
+  keep as an artifact when a card fails. They are now written as dots as
+  well. A log saved by hand, with `sentinel network --save` or from the
+  Network page, is whole as before.
 
 ## [1.40.0] - 2026-12-09
 

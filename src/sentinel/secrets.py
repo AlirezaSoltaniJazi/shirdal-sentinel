@@ -14,10 +14,10 @@ from typing import Any
 from sentinel.compiler.claude_cli import Llm, LlmResult
 from sentinel.data_rows import Row, placeholders
 from sentinel.models import LANGUAGE_COLUMNS, Card
+from sentinel.tokens import MASK
 from sentinel.variables import ENVIRONMENT_VARIABLE, VariableStore
 
 ENV_FILE = ".env"
-MASK = "••••••"
 # A shorter value would be hidden inside ordinary words and numbers too.
 _SHORTEST_HIDDEN = 3
 _LINE = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$")

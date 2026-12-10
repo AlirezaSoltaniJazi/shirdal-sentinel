@@ -37,32 +37,13 @@ from sentinel.models import (
     Verb,
 )
 from sentinel.results import Status
-from sentinel.secrets import MASK
+from sentinel.tokens import HIDDEN_HEADERS, MASK, secret_values
 from sentinel.system_info import sentinel_version
 
 MAX_BODY = 5_000_000  # bytes of an answer that are read
 SHOWN_BODY = 20_000  # characters of a body that are kept in a report
 PLACES = "status, time, size, url, header.<name>, cookie.<name>, body or body.<field>"
 SHOWN_DIFFERENCES = 5  # how many ways a body differs from its schema are listed
-# Headers whose value is never written into a report.
-_HIDDEN_HEADERS = frozenset(
-    {
-        "authorization",
-        "proxy-authorization",
-        "cookie",
-        "set-cookie",
-        "x-api-key",
-        "x-auth-token",
-    }
-)
-# A field of a JSON body with such a name holds a secret: a password
-# whatever its length, anything else when its value is long, since
-# "token_type": "Bearer" is no secret and an access token is.
-_PASSWORD_FIELD = re.compile(r"pass(word|wd|phrase|code)$|(^|[_-])pass$", re.IGNORECASE)
-_SECRET_FIELD = re.compile(
-    r"pass|secret|token|credential|api_?key|private_?key", re.IGNORECASE
-)
-_SECRET_LENGTH = 16
 _PLACE = re.compile(
     r"^(status|time|size|url|header|cookie|body)\b\.?(.*)$", re.IGNORECASE
 )
@@ -199,41 +180,9 @@ def _shown_headers(pairs: Any) -> dict[str, str]:
     """Headers as a report shows them: the value of a secret one as dots."""
     shown: dict[str, str] = {}
     for name, value in pairs:
-        text = MASK if name.lower() in _HIDDEN_HEADERS else str(value)
+        text = MASK if name.lower() in HIDDEN_HEADERS else str(value)
         shown[name] = f"{shown[name]}, {text}" if name in shown else text
     return shown
-
-
-def names_secret(name: str, value: Any) -> bool:
-    """True when a field holds a secret, judged by its name and its value."""
-    if not isinstance(value, str) or not value:
-        return False
-    if _PASSWORD_FIELD.search(name):
-        return True
-    return len(value) >= _SECRET_LENGTH and bool(_SECRET_FIELD.search(name))
-
-
-def secret_fields(data: Any) -> list[tuple[str, str]]:
-    """The fields of JSON data that hold a secret: each name with its value."""
-    found: list[tuple[str, str]] = []
-    if isinstance(data, list):
-        for item in data:
-            found += secret_fields(item)
-    elif isinstance(data, dict):
-        for name, item in data.items():
-            if names_secret(str(name), item):
-                found.append((str(name), item))
-            else:
-                found += secret_fields(item)
-    return found
-
-
-def secret_values(text: str) -> list[str]:
-    """The values in a JSON text that are secrets by the name of their field."""
-    try:
-        return [value for _, value in secret_fields(json.loads(text))]
-    except ValueError:
-        return []
 
 
 def _shown_body(answer: Answer) -> str:

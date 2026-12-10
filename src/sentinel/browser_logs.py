@@ -3,8 +3,9 @@ its console.
 
 The network log is the HAR file Playwright writes for a browser. It is made
 fit to keep before it stays with the run: the values of the card's secrets
-are written as dots, a body that is not text is noted and not kept, and a
-long one is cut, as in the network log of a device.
+are written as dots, and so are the tokens and cookies the session was
+opened with; a body that is not text is noted and not kept, and a long one is
+cut, as in the network log of a device.
 """
 
 import json
@@ -16,6 +17,7 @@ from typing import Any
 
 from sentinel.i18n import later
 from sentinel.network import BODY_LIMIT
+from sentinel.tokens import hide_tokens
 
 NETWORK_FILE = "browser.har"
 CONSOLE_FILE = "console.log"
@@ -98,6 +100,8 @@ def tidy_har(path: Path, clean: Clean | None = None, limit: int = BODY_LIMIT) ->
     except OSError, ValueError, KeyError, TypeError:
         path.unlink(missing_ok=True)
         return 0
+    # Before a long body is cut: a token is found in a body that is whole.
+    hide_tokens(har)
     for entry in entries:
         _tidy_body(entry.get("response", {}).get("content", {}), limit)
         _tidy_body(entry.get("request", {}).get("postData", {}), limit)
