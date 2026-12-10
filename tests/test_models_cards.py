@@ -1,6 +1,9 @@
 """Card files: round trip, staleness and the store."""
 
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+import pytest
 
 from sentinel import cards
 from sentinel.cards import (
@@ -350,3 +353,92 @@ class TestPermanentAndPersonalCards:
             save_card(card, path)
             loaded = load_card(path).card
             assert loaded is not None and loaded.session.video is choice
+
+
+class TestCardsReadOnceAtTheEdges:
+    def test_a_file_that_is_gone_is_forgotten(self, tmp_path: Path) -> None:
+        store = CardStore(tmp_path / "cards", tmp_path / "cards" / "local")
+        for name in ("One", "Two", "Three"):
+            store.save(Card(name=name))
+        store.list()
+        kept = cards._READ  # pylint: disable=protected-access
+        here = [path for path in kept if tmp_path in path.parents]
+        assert len(here) == 3
+        # Deleted, and moved to the other folder: neither old file is kept.
+        store.delete("one")
+        assert store.set_permanent("two", True).success
+        listed = store.list()
+        assert sorted(load.card.id for load in listed if load.card) == ["three", "two"]
+        here = sorted(path for path in kept if tmp_path in path.parents)
+        assert [path.name for path in here] == ["three.card.yaml", "two.card.yaml"]
+        assert here[1].parent == tmp_path / "cards"
+        # What another project read is not this store's to forget.
+        other = CardStore(tmp_path / "elsewhere")
+        other.save(Card(name="Far"))
+        other.list()
+        store.list()
+        assert any(path.name == "far.card.yaml" for path in kept)
+
+    def test_where_a_card_lies_is_said_anew_each_time(self, tmp_path: Path) -> None:
+        store = CardStore(tmp_path / "cards", tmp_path / "cards" / "local")
+        store.save(Card(name="Mine"))
+        first = store.get("mine")
+        assert first.card is not None and not first.permanent and first.created > 0
+        assert store.set_permanent("mine", True).success
+        moved = store.get("mine")
+        assert moved.permanent and moved.card is not None
+        # The answer of before is the asker's own, and says what was true then.
+        assert not first.permanent
+
+    def test_a_card_that_does_not_exist(self, tmp_path: Path) -> None:
+        store = CardStore(tmp_path / "cards")
+        assert store.get("nothing").error == "No card named 'nothing'"
+        assert store.list() == []
+        # pylint: disable-next=protected-access
+        missing = cards._loaded(tmp_path / "cards" / "ghost.card.yaml")
+        assert missing.card is None and "Cannot read" in (missing.error or "")
+
+    def test_many_askers_at_once(self, tmp_path: Path) -> None:
+        store = CardStore(tmp_path / "cards")
+        for number in range(8):
+            store.save(Card(name=f"Card {number}"))
+
+        def ask(turn: int) -> int:
+            if turn % 5 == 0:
+                changed = store.get("card-0").card
+                assert changed is not None
+                changed.description = f"turn {turn}"
+                store.save(changed, permanent=True)
+            return len([load for load in store.list() if load.card])
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            assert set(pool.map(ask, range(80))) == {8}
+        assert (store.get("card-0").card.description or "").startswith("turn ")  # type: ignore[union-attr]
+
+    def test_a_file_caught_while_it_is_written_is_read_again(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        store = CardStore(tmp_path / "cards")
+        store.save(Card(name="Blue Train"))
+        path = store.path_for("blue-train")
+        whole = path.read_text(encoding="utf-8")
+        really, reads = cards.load_card, [0]
+
+        def while_it_is_written(asked: Path) -> CardLoad:
+            # The first two readers come at the wrong moment: the file is
+            # empty, then half there. The third finds it whole.
+            reads[0] += 1
+            asked.write_text(["", whole[:12], whole][min(reads[0], 3) - 1], "utf-8")
+            return really(asked)
+
+        monkeypatch.setattr(cards, "load_card", while_it_is_written)
+        monkeypatch.setattr(cards.time, "sleep", lambda seconds: None)
+        found = store.get("blue-train")
+        assert found.card is not None and found.card.name == "Blue Train"
+        assert reads[0] >= 3
+        # A file that stays empty, or broken, says so after a few looks.
+        monkeypatch.setattr(cards, "load_card", really)
+        path.write_text("", encoding="utf-8")
+        assert "is not a card" in (store.get("blue-train").error or "")
+        path.write_text("name: [broken\n", encoding="utf-8")
+        assert "Cannot read" in (store.get("blue-train").error or "")

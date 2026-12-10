@@ -724,3 +724,31 @@ class TestPlatforms:
         assert "orders" not in web.stdout.str() and "passing" in web.stdout.str()
         api = project.runpytest_subprocess("cards", "-m", "api", "--collect-only", "-q")
         assert "orders" in api.stdout.str() and "passing" not in api.stdout.str()
+
+
+class TestKeepingOnlyTheNewestRuns:
+    def test_the_oldest_run_makes_room_with_its_folder(
+        self, project: pytest.Pytester
+    ) -> None:
+        """A real run after each of which the limit of the settings is kept."""
+        with (project.path / "pyproject.toml").open("a", encoding="utf-8") as file:
+            file.write("\n[tool.sentinel.capture]\nkeep_runs = 2\n")
+        folders = project.path / ".sentinel" / "runs"
+        for number in (1, 2, 3):
+            # A card that fails keeps a picture, so every run has a folder.
+            run = project.runpytest_subprocess(
+                "cards/failing.card.yaml", "--sentinel-run-id", f"run-{number}"
+            )
+            run.assert_outcomes(failed=1)
+            assert (folders / f"run-{number}").is_dir()
+        history = RunStore(project.path / ".sentinel" / "runs.db")
+        assert [record.id for record in history.recent()] == ["run-3", "run-2"]
+        assert sorted(path.name for path in folders.iterdir()) == ["run-2", "run-3"]
+
+    def test_with_no_limit_every_run_is_kept(self, project: pytest.Pytester) -> None:
+        for number in (1, 2, 3):
+            project.runpytest_subprocess(
+                "cards/passing.card.yaml", "--sentinel-run-id", f"run-{number}"
+            ).assert_outcomes(passed=1)
+        history = RunStore(project.path / ".sentinel" / "runs.db")
+        assert len(history.recent()) == 3

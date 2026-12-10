@@ -48,6 +48,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the device reads, where anything after it would have been run as well.
 - A database copied from an app is opened as a file this computer did not
   write: what its views and triggers say is not run on trust.
+- A sign-in form's password is hidden in a kept network log like one sent as
+  JSON: most sign-in pages send a form.
+- What is sent to the web app as a picture and is none is refused, where it
+  was kept under a picture's name.
 - The workflow that publishes Sentinel to PyPI names the actions it uses by
   their commit and not by a tag, which can be moved to other code. The
   workflows that test a pull request run with a token that can only read.
@@ -69,6 +73,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The tables of the run history are looked at once, and not with every
   question, and every open page looks at the file of the variables only
   when it was written.
+- A card that is read in the moment it is being saved is read again, where
+  the page could be handed an empty or a half card.
+- On Windows a Claude installed with pnpm, yarn or an older npm is started
+  too: their script names its folder another way than npm's does.
+- An API card's redirect to the same server keeps its token when one address
+  names the usual port and the other does not.
 - A recording that the browser was still sending when its tab was closed
   left its half file, of up to 4 GB, in the folder of the captures for good.
   It is removed.

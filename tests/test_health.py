@@ -928,3 +928,71 @@ class TestOnThePage:
         assert section_look(extras)[0] == "remove_circle_outline"
         there = Section(EXTRAS, "Extras", "extension", "", (Item("B", optional=True),))
         assert section_look(there)[0] == "check_circle"
+
+
+class TestTheComputerAtTheEdges:
+    def test_where_programs_are_looked_for_on_each_system(self, tmp_path: Path) -> None:
+        env = {
+            "PROGRAMFILES": r"C:\Program Files",
+            "PROGRAMFILES(X86)": r"C:\Program Files (x86)",
+        }
+        windows = Computer(env=env, home=tmp_path, system="win32")
+        assert windows.apps == (
+            Path(env["PROGRAMFILES"]),
+            Path(env["PROGRAMFILES(X86)"]),
+        )
+        # A Windows that names none of them has nowhere to look, and says so.
+        assert Computer(env={}, home=tmp_path, system="win32").apps == ()
+        linux = Computer(env={}, home=tmp_path, system="linux")
+        assert linux.apps is not None and linux.apps[0] == tmp_path
+        assert Path("/opt") in linux.apps
+        assert Computer(env={}, home=tmp_path, system="darwin").apps == (
+            Path("/Applications"),
+        )
+        own = (tmp_path / "apps",)
+        assert Computer(env=env, system="win32", apps=own).apps == own
+
+    def test_a_system_it_has_no_name_for_is_read_as_linux(self, tmp_path: Path) -> None:
+        other = Computer(env={}, home=tmp_path, system="freebsd14")
+        assert not other.windows and not other.linux
+        assert other.by_system("mac", "linux", "windows") == "linux"
+        assert other.program("java") == "java"
+        assert other.set_variable("JAVA_HOME", "/jdk") == 'export JAVA_HOME="/jdk"'
+        assert "bashrc" in other.new_terminal()
+        windows = Computer(env={}, home=tmp_path, system="win32")
+        assert windows.by_system("mac", "linux") == ""
+        assert windows.quoted(r"C:\a b\python.exe") == r'"C:\a b\python.exe"'
+        assert windows.quoted(r"C:\ab\python.exe") == r"C:\ab\python.exe"
+
+    def test_windows_with_nowhere_to_look(self, mac: Mac, settings: Settings) -> None:
+        nowhere = replace(mac.computer("win32"), apps=())
+        section = health.web(settings, nowhere)
+        assert section.items[0].state == MISSING
+        mac.env.pop("JAVA_HOME")
+        java = _named(health.android(settings, nowhere), "Java")
+        assert java.command == "winget install EclipseAdoptium.Temurin.17.JDK"
+
+    def test_a_browser_on_windows_whose_version_cannot_be_told(
+        self, mac: Mac, settings: Settings
+    ) -> None:
+        folder = mac.root / "Program Files" / "Microsoft" / "Edge" / "Application"
+        _file(folder / "msedge.exe")
+        (folder / "not-a-version").mkdir()
+        edge = _named(health.web(settings, mac.computer("win32")), "Microsoft Edge")
+        assert (edge.state, edge.version) == (READY, "")
+        # The newest by its numbers, not by how its name sorts.
+        (folder / "99.0.1").mkdir()
+        (folder / "158.0.4370.45").mkdir()
+        edge = _named(health.web(settings, mac.computer("win32")), "Microsoft Edge")
+        assert edge.version == "158.0.4370.45"
+
+    def test_arm_by_any_of_its_names(self, mac: Mac, settings: Settings) -> None:
+        for machine in ("AARCH64", "arm64", "armv7l"):
+            chrome = health.web(settings, mac.computer("linux", machine)).items[0]
+            assert chrome.found == "It has no build for Linux on ARM", machine
+        for machine in ("x86_64", "AMD64", ""):
+            chrome = health.web(settings, mac.computer("linux", machine)).items[0]
+            assert chrome.found != "It has no build for Linux on ARM", machine
+        # On Windows and on a Mac, ARM has its Chrome.
+        windows = health.web(settings, mac.computer("win32", "ARM64")).items[0]
+        assert windows.found == "Not installed"

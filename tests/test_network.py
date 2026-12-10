@@ -607,3 +607,25 @@ class TestTheCommand:
         assert "The proxy reads at 127.0.0.1:" in said.err
         assert len(json.loads(saved.read_text())["log"]["entries"]) == 1
         assert not made.running
+
+
+class TestLeavingWithSentinelAtTheEdges:
+    def test_a_name_that_is_no_number_is_not_used(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        for odd in ("", "sentinel", "-1", "12 34", "1.5"):
+            monkeypatch.setenv(network_addon.OWNER_VARIABLE, odd)
+            assert network_addon.owner_pid() == os.getppid(), odd
+        monkeypatch.delenv(network_addon.OWNER_VARIABLE)
+        assert network_addon.owner_pid() == os.getppid()
+
+    @pytest.mark.skipif(os.name == "nt", reason="the way of the other systems")
+    def test_the_proxy_waits_for_as_long_as_its_parent_is_there(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        asked = iter([7, 7, 7, 1])
+        waited: list[float] = []
+        monkeypatch.setattr(network_addon.os, "getppid", lambda: next(asked))
+        monkeypatch.setattr(network_addon.time, "sleep", waited.append)
+        assert network_addon.wait_until_gone(7)
+        assert waited == [2, 2, 2]

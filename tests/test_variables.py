@@ -580,3 +580,24 @@ class TestPermanentVariables:
         )
         assert settings.permanent_variables_path.is_file()
         assert find_cards([tmp_path / "cards"]) == []
+
+
+class TestWhetherAnythingChangedAtTheEdges:
+    def test_either_file_changes_the_stamp(
+        self, store: VariableStore, tmp_path: Path
+    ) -> None:
+        nothing = store.stamp()
+        assert nothing == ((0, 0), (0, 0))
+        shared = tmp_path / "project" / "cards" / "variables.yaml"
+        shared.parent.mkdir(parents=True)
+        shared.write_text("Live:\n  url: https://shop.example.org\n", "utf-8")
+        with_shared = store.stamp()
+        assert with_shared[0] == (0, 0) and with_shared[1] != (0, 0)
+        _staging(store)
+        assert store.stamp()[0] != (0, 0)
+
+    def test_a_store_with_personal_variables_only(self, tmp_path: Path) -> None:
+        alone = VariableStore(tmp_path / "variables.json", tmp_path / "keys")
+        assert alone.stamp() == ((0, 0), (0, 0))
+        (tmp_path / "variables.json").write_text("{}", encoding="utf-8")
+        assert alone.stamp()[0][1] == 2 and alone.stamp()[1] == (0, 0)

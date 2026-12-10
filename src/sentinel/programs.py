@@ -108,5 +108,6 @@ def stop_all(pid: int, windows: bool | None = None) -> None:
         return
     try:
         os.killpg(pid, signal.SIGTERM)
-    except ProcessLookupError:
+    except ProcessLookupError, PermissionError:
+        # Gone; or gone long enough for its number to be another's by now.
         pass

@@ -475,3 +475,41 @@ class TestAddresses:
             capture_routes.capture_upload(_request(b"x", "text/plain"), "music")
         )
         assert answer.status_code == 400
+
+
+class TestUploadsAtTheEdges:
+    @pytest.fixture(autouse=True)
+    def _folder(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        settings = load_settings(tmp_path)
+        monkeypatch.setattr(capture_routes, "get_settings", lambda: settings)
+        self.folder = settings.captures_dir
+
+    def test_a_recording_too_large_is_refused_and_not_kept(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(capture_routes, "MOST_BYTES", 10)
+        answer = _answer(
+            capture_routes.capture_upload(_request(b"x" * 40, "video/webm"), VIDEO)
+        )
+        said = json.loads(answer.body)
+        assert said == {"name": "", "error": "The recording is too large to keep."}
+        assert list((self.folder / captures.WORK).iterdir()) == []
+        assert list_captures(self.folder) == []
+
+    def test_something_that_is_no_capture_is_refused_before_it_is_read(self) -> None:
+        read: list[int] = []
+
+        async def receive() -> dict[str, Any]:
+            read.append(1)
+            return {"type": "http.request", "body": b"x", "more_body": False}
+
+        scope = {"type": "http", "method": "POST", "path": "/", "headers": []}
+        answer = _answer(capture_routes.capture_upload(Request(scope, receive), "song"))
+        assert answer.status_code == 400 and not read
+        assert not (self.folder / captures.WORK).exists()
+
+    def test_bytes_that_are_no_picture_leave_nothing_behind(self) -> None:
+        request = _request(b"this is not a picture at all", "image/png")
+        said = json.loads(_answer(capture_routes.capture_upload(request, IMAGE)).body)
+        assert said["name"] == "" and said["error"]
+        assert list((self.folder / captures.WORK).iterdir()) == []

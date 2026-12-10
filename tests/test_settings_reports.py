@@ -691,3 +691,113 @@ class TestChartHelpers:
             "Wed 18 Nov: 1 passed, 0 could not run, 0 failed"
         )
         assert day_summary(report.daily[0]).endswith("no runs")
+
+
+class TestRunsAtTheEdges:
+    def test_a_limit_that_removes_nothing(self, tmp_path: Path) -> None:
+        store, folders = RunStore(tmp_path / "runs.db"), tmp_path / "runs"
+        assert store.prune(5, folders) == []  # no run yet
+        for number in range(3):
+            run = _result()
+            run.started_at = f"2026-11-18T12:00:0{number}+00:00"
+            store.save(f"r{number}", run)
+            (folders / f"r{number}").mkdir(parents=True)
+        for keep in (3, 4, 1000, 0, -1):
+            assert store.prune(keep, folders) == [], keep
+        assert len(store.recent()) == 3 and len(list(folders.iterdir())) == 3
+
+    def test_without_a_folder_only_the_history_is_shortened(
+        self, tmp_path: Path
+    ) -> None:
+        store, folders = RunStore(tmp_path / "runs.db"), tmp_path / "runs"
+        for number in range(3):
+            run = _result()
+            run.started_at = f"2026-11-18T12:00:0{number}+00:00"
+            store.save(f"r{number}", run)
+            (folders / f"r{number}").mkdir(parents=True)
+        assert store.prune(1) == ["r1", "r0"]
+        assert len(list(folders.iterdir())) == 3
+        # A run whose folder was never made, or is gone, is removed all the same.
+        run = _result()
+        run.started_at = "2026-11-18T12:00:09+00:00"
+        store.save("no-folder", run)
+        assert store.prune(1, folders) == ["r2"] and not (folders / "r2").exists()
+
+    def test_runs_started_in_the_same_moment(self, tmp_path: Path) -> None:
+        store = RunStore(tmp_path / "runs.db")
+        for run_id in ("b", "c", "a"):
+            store.save(run_id, _result())  # all at NOW
+        # The same order every time: by id, where the time says nothing.
+        assert [record.id for record in store.recent()] == ["c", "b", "a"]
+        assert store.last_by_card()["c"].id == "c"
+        assert store.prune(1) == ["b", "a"]
+
+    def test_the_latest_run_is_the_one_saved_again(self, tmp_path: Path) -> None:
+        store = RunStore(tmp_path / "runs.db")
+        store.save("r1", _result(Status.FAILED))
+        store.save("r1", _result(Status.PASSED))  # the same run, written again
+        latest = store.last_by_card()
+        assert len(latest) == 1 and latest["c"].status == "passed"
+        assert len(store.recent()) == 1
+
+
+class TestShortcutsAtTheEdges:
+    def test_a_file_names_a_folder_only_when_it_names_all_of_it(
+        self, tmp_path: Path
+    ) -> None:
+        names = session._names  # pylint: disable=protected-access
+        profile = tmp_path / "sentinel-clean-ab12"
+        text = str(profile)
+        assert names(f"--user-data-dir={text}".encode(), profile)  # at the very end
+        assert names(f"{text}/Default".encode(), profile)
+        assert names(f'"{text}" --app-id=x'.encode(), profile)
+        # A look-alike first, the folder itself after it: found.
+        assert names(f"{text}-2 and {text} ".encode(), profile)
+        for longer in (f"{text}2", f"{text}-2", f"{text}.bak", f"{text}_old"):
+            assert not names(longer.encode(), profile), longer
+        assert not names(b"", profile) and not names(b"\x00\xff\x00", profile)
+        # Two bytes to the letter, as Windows writes a shortcut.
+        assert names(f"{text} ".encode("utf-16-le"), profile)
+        assert not names(f"{text}-2".encode("utf-16-le"), profile)
+
+    def test_a_shortcut_that_cannot_be_read_is_left(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        apps, profile = tmp_path / "applications", tmp_path / "throwaway"
+        apps.mkdir()
+        mine = apps / "chrome-abc-Default.desktop"
+        mine.write_text(f"Exec=chrome --user-data-dir={profile}\n", encoding="utf-8")
+        (apps / "chrome-dir.desktop").mkdir()  # a folder of that name
+        assert remove_app_shortcuts(profile, apps, "linux") == 1
+        mine.write_text(f"Exec=chrome --user-data-dir={profile}\n", encoding="utf-8")
+
+        def locked(self: Path, missing_ok: bool = False) -> None:
+            raise PermissionError(self)
+
+        monkeypatch.setattr(Path, "unlink", locked)
+        assert remove_app_shortcuts(profile, apps, "linux") == 0
+        assert mine.is_file()
+
+    def test_where_the_shortcuts_of_each_system_are(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        files = session._shortcut_files  # pylint: disable=protected-access
+        monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "share"))
+        (tmp_path / "share" / "applications").mkdir(parents=True)
+        (tmp_path / "share" / "applications" / "chrome-a-Default.desktop").touch()
+        (tmp_path / "share" / "applications" / "firefox.desktop").touch()
+        assert [path.name for path in files("linux", None)] == [
+            "chrome-a-Default.desktop"
+        ]
+        menu = (
+            tmp_path / "Roaming" / "Microsoft" / "Windows" / "Start Menu" / "Programs"
+        )
+        (menu / "Chrome Apps").mkdir(parents=True)
+        (menu / "Chrome Apps" / "Shop.lnk").touch()
+        (menu / "Editor.lnk").touch()
+        (menu / "Chrome Apps" / "deeper" / "no").mkdir(parents=True)
+        monkeypatch.setenv("APPDATA", str(tmp_path / "Roaming"))
+        assert sorted(path.name for path in files("win32", None)) == [
+            "Editor.lnk",
+            "Shop.lnk",
+        ]

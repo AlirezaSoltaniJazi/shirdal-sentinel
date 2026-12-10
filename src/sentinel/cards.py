@@ -2,6 +2,7 @@
 
 import re
 import threading
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -132,12 +133,19 @@ def dump_card(card: Card) -> str:
 def save_card(card: Card, path: Path) -> None:
     """Write a card file, creating the folder if needed."""
     path.parent.mkdir(parents=True, exist_ok=True)
+    # Written where it lies, so the file stays the one it was: when it was
+    # made is read from it. One who reads it in this moment looks again.
     path.write_text(dump_card(card), encoding="utf-8")
     # Read afresh the next time, even where the file's time is kept coarsely.
     with _READ_LOCK:
         _READ.pop(path, None)
 
 
+# How often a file is read again when it changed while it was read, or was
+# empty: a run saves a card while the web app reads it, and writing a file
+# takes a moment in which it is empty, then half there.
+_READ_TRIES = 10
+_READ_AGAIN_SECONDS = 0.02
 # Each card file as it was last read, with what the file looked like then.
 # The pages ask for every card again and again: the board, the search, the
 # dashboard. A file is read and checked again only when it has changed.
@@ -145,25 +153,53 @@ _READ: dict[Path, tuple[tuple[int, int], CardLoad]] = {}
 _READ_LOCK = threading.Lock()
 
 
+def _looks(path: Path) -> tuple[int, int] | None:
+    """What a file looks like without reading it: when it was written and
+    how long it is. None when it is not there."""
+    try:
+        facts = path.stat()
+    except OSError:
+        return None
+    return facts.st_mtime_ns, facts.st_size
+
+
 def _loaded(path: Path) -> CardLoad:
     """A card file as ``load_card`` reads it, read again only when the file
     changed. Each asker gets a card of its own, to change as it likes."""
-    try:
-        facts = path.stat()
-        seen = (facts.st_mtime_ns, facts.st_size)
-    except OSError:
+    seen = _looks(path)
+    if seen is None:
         with _READ_LOCK:
             _READ.pop(path, None)
         return load_card(path)
     with _READ_LOCK:
         kept = _READ.get(path)
     if kept is None or kept[0] != seen:
-        kept = (seen, load_card(path))
+        load = load_card(path)
+        for _ in range(_READ_TRIES):
+            after = _looks(path)
+            # Whole when it did not change while it was read, and was not
+            # caught empty between being emptied and being written.
+            if after == seen and (load.card is not None or seen[1] > 0):
+                break
+            time.sleep(_READ_AGAIN_SECONDS)
+            seen = _looks(path) or seen
+            load = load_card(path)
+        kept = (seen, load)
         with _READ_LOCK:
             _READ[path] = kept
     load = kept[1]
     card = load.card.model_copy(deep=True) if load.card is not None else None
     return CardLoad(card=card, error=load.error)
+
+
+def _forget_gone(folders: tuple[Path | None, ...], there: list[Path]) -> None:
+    """Let go of what was read from files that are no longer in these
+    folders: a card that was deleted, renamed or moved."""
+    kept = set(there)
+    with _READ_LOCK:
+        for path in [path for path in _READ if path.parent in folders]:
+            if path not in kept:
+                del _READ[path]
 
 
 def _made_at(path: Path) -> float:
@@ -221,7 +257,9 @@ class CardStore:
 
     def list(self) -> list[CardLoad]:
         """Load every card; broken files come back with an error instead."""
-        return [self._load(path) for path in self.paths()]
+        paths = self.paths()
+        _forget_gone((self.cards_dir, self.local_dir), paths)
+        return [self._load(path) for path in paths]
 
     def _load(self, path: Path) -> CardLoad:
         loaded = _loaded(path)

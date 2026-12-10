@@ -131,22 +131,26 @@ def _scan(page: Page) -> list[str]:
     ]
 
 
+def _passing(item: str) -> bool:
+    """True for what a scan finds only because of the moment it was made: a
+    notice that is fading in or out, whose text is too faint for that
+    moment, and Quasar's loading bar, which is a progress bar without a name
+    for as long as something loads."""
+    if item.startswith("color-contrast:"):
+        return "q-notification" in item
+    return item.startswith("aria-progressbar-name:") and "q-loading-bar" in item
+
+
 def _found(page: Page) -> list[str]:
     """What a scan of the page finds, each as a rule and the element.
 
-    A notice fades as it comes and as it goes, and for that moment its text
-    is too faint to read. A scan that caught nothing but that is made again
-    once the notice has had time to settle or to be gone: a notice that
-    really is too faint is found every time.
+    A scan that caught nothing but what passes by itself is made again once
+    that has had time to settle or to be gone. What really is wrong, a notice
+    that stays too faint or a bar that never ends, is found every time.
     """
     found = _scan(page)
     for _ in range(3):
-        fading = [
-            item
-            for item in found
-            if item.startswith("color-contrast:") and "q-notification" in item
-        ]
-        if not fading or fading != found:
+        if not found or not all(_passing(item) for item in found):
             break
         page.wait_for_timeout(800)
         found = _scan(page)

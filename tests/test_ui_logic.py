@@ -430,3 +430,85 @@ class TestOnlyItsOwnAddress:
         assert self._ask(own) == [{"type": "reached"}]
         # What is neither a request nor a line is passed on as it is.
         assert self._ask({"type": "lifespan"}) == [{"type": "reached"}]
+
+
+class TestOnlyItsOwnAddressAtTheEdges:
+    NAMES = own_address.own_names("127.0.0.1")
+
+    def test_a_host_written_in_odd_ways(self) -> None:
+        assert own_address.host_name("  LOCALHOST:8080 ") == "localhost"
+        assert own_address.host_name("localhost:") == "localhost"
+        assert own_address.host_name("localhost.:8080") == "localhost."
+        assert own_address.is_own("localhost.", self.NAMES)
+        # An address of the newer kind without its brackets has no port to cut.
+        assert own_address.host_name("::1") == "::1"
+        assert own_address.host_name("[fe80::1%eth0]:8080") == "fe80::1%eth0"
+        assert own_address.host_name("") == ""
+
+    def test_what_only_looks_like_a_number_of_the_network_is_not_one(self) -> None:
+        # A browser reads 2130706433 as 127.0.0.1; a name server can be asked
+        # for it too. It is let through only when it is written as an address.
+        for name in ("2130706433", "127.1", "0x7f.0.0.1", "127.0.0.1.", "999.1.1.1"):
+            assert own_address.is_own(name, self.NAMES) == (name == "127.0.0.1."), name
+        assert own_address.is_own("10.0.0.7", self.NAMES)
+        assert own_address.is_own("fe80::1", self.NAMES)
+
+    def test_the_names_of_this_computer(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(own_address.socket, "gethostname", lambda: "Studio.lan")
+        monkeypatch.setattr(own_address.socket, "getfqdn", lambda: "studio.lan.")
+        names = own_address.own_names("0.0.0.0", ["  Tests.Example. ", ""])
+        assert {
+            "localhost",
+            "0.0.0.0",
+            "studio.lan",
+            "studio.local",
+            "tests.example",
+        } <= names
+        assert "" not in names
+        # A computer that cannot say what it is called still knows localhost.
+
+        def unknown() -> str:
+            raise OSError("no name")
+
+        monkeypatch.setattr(own_address.socket, "gethostname", unknown)
+        assert own_address.own_names() == frozenset({"localhost"})
+
+    def test_where_a_request_says_it_comes_from(self) -> None:
+        refusal = own_address.refusal
+        host = "LocalHost:8080"
+        # The same place, written in other letters or asked another way.
+        assert refusal("POST", host, "http://localhost:8080", self.NAMES) == ""
+        assert refusal("POST", host, "https://LOCALHOST:8080", self.NAMES) == ""
+        # The same computer by another of its names is another place to a browser.
+        assert refusal("POST", host, "http://127.0.0.1:8080", self.NAMES)
+        assert refusal("POST", host, "http://localhost", self.NAMES)
+        assert refusal("PUT", host, "http://localhost:8080.evil.example", self.NAMES)
+        assert refusal("PATCH", host, "file://", self.NAMES)
+        # Reading stays open to all, in any spelling of the word.
+        for method in ("get", "HEAD", "Options"):
+            assert refusal(method, host, "https://evil.example", self.NAMES) == ""
+        # A name that is not ours is refused before anything else is looked at.
+        assert refusal("GET", "evil.example", "http://localhost:8080", self.NAMES) == (
+            own_address.REFUSED
+        )
+
+    def test_a_request_that_names_no_host_is_refused(self) -> None:
+        sent: list[dict[str, Any]] = []
+
+        async def inside(scope: Any, receive: Any, send: Any) -> None:
+            del scope, receive
+            await send({"type": "reached"})
+
+        async def send(message: Any) -> None:
+            sent.append(dict(message))
+
+        async def receive() -> dict[str, Any]:
+            return {}
+
+        guarded = own_address.OwnAddressOnly(inside, self.NAMES)
+        with ThreadPoolExecutor(max_workers=1) as worker:
+            scope = {"type": "http", "method": "GET", "path": "/", "headers": []}
+            worker.submit(asyncio.run, guarded(scope, receive, send)).result()
+        assert sent[0]["status"] == 403
+        length = dict(sent[0]["headers"])[b"content-length"]
+        assert int(length) == len(sent[1]["body"])

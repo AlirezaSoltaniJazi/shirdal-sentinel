@@ -11,6 +11,7 @@ import pytest
 from sentinel import profiles
 from sentinel.config import Settings
 from sentinel.profiles import (
+    Profile,
     META_NAME,
     create_profile,
     delete_profile,
@@ -248,3 +249,36 @@ class TestTheProfilesPage:
         assert asked == []
         assert sorted(look[1] for look in looked) == ["Home", "Work"]
         assert not any(look[3] for look in looked)  # no browser window is open
+
+
+class TestTheProfilesPageAtTheEdges:
+    def test_whose_cards_are_whose(
+        self, settings: Settings, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        first = create_profile(settings, "Work").profile
+        assert first is not None
+        # A second profile whose name is the id of the first: the id wins.
+        named_like_an_id = Profile("p2", first.id, "")
+        twin = Profile("p3", "work", "")
+        store = CardStore(settings.cards_dir)
+        for name, wanted in (
+            ("By id", first.id),
+            ("By name, in capitals", "WORK"),
+            ("Of nobody", "retired"),
+            ("With no profile named", ""),
+        ):
+            session_of = SessionConfig(mode="profile", profile=wanted or None)
+            store.save(Card(name=name, session=session_of), permanent=True)
+        store.save(Card(name="Clean"), permanent=True)
+        (settings.cards_dir / "broken.card.yaml").write_text("- no card\n", "utf-8")
+        monkeypatch.setattr(page, "get_cards", lambda: CardStore(settings.cards_dir))
+        users = page._users(
+            [first, named_like_an_id, twin]
+        )  # pylint: disable=protected-access
+        # Of two profiles with one name, the first has the cards.
+        assert users == {
+            first.id: ["By id", "By name, in capitals"],
+            "p2": [],
+            "p3": [],
+        }
+        assert page._users([]) == {}  # pylint: disable=protected-access
