@@ -4,10 +4,10 @@ No browser and no AI are involved. One session lasts for one card and keeps
 cookies between its requests, as a client of the API would.
 """
 
-import gzip
 import json
 import re
 import time
+import zlib
 from dataclasses import dataclass, field
 from http.client import HTTPException
 from http.cookiejar import CookieJar
@@ -89,6 +89,36 @@ class Sent:
     url: str = ""
     exchange: dict[str, Any] = field(default_factory=dict)  # both sides, for reports
     hidden: list[str] = field(default_factory=list)  # values reports must not show
+
+
+def _server(url: str) -> tuple[str, str, int | None]:
+    """Who an address is asked of: how, which computer, and at which port."""
+    parts = urlsplit(url)
+    return parts.scheme.lower(), (parts.hostname or "").lower(), parts.port
+
+
+class _SameServerOnly(HTTPRedirectHandler):
+    """Follows a redirect, and hands what signs a request in to nobody else.
+
+    A server that is asked with a token can answer "ask over there". Asked
+    over there with the same headers, another server would be handed the
+    token. What signs a request in goes along only when the redirect leads
+    to the same server; and a redirect that leaves the web is not followed.
+    """
+
+    def redirect_request(
+        self, req: Request, *args: Any, **kwargs: Any
+    ) -> Request | None:
+        again = super().redirect_request(req, *args, **kwargs)
+        if again is None:
+            return None
+        if urlsplit(again.full_url).scheme not in ("http", "https"):
+            return None  # handed back as the answer, like any redirect not followed
+        if _server(again.full_url) != _server(req.full_url):
+            for kept in (again.headers, again.unredirected_hdrs):
+                for name in [name for name in kept if name.lower() in HIDDEN_HEADERS]:
+                    del kept[name]
+        return again
 
 
 class _NoRedirect(HTTPRedirectHandler):
@@ -193,6 +223,18 @@ def _shown_body(answer: Answer) -> str:
     return answer.body[:SHOWN_BODY]
 
 
+def _unpacked(raw: bytes) -> tuple[bytes, bool]:
+    """A packed body unpacked, as far as a body is read at all; and whether
+    there was more. A few bytes can unpack into gigabytes: they are not
+    unpacked past the limit. What is not packed after all is left as it is."""
+    unpack = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    try:
+        whole = unpack.decompress(raw, MAX_BODY + 1)
+    except zlib.error:
+        return raw, False
+    return whole[:MAX_BODY], len(whole) > MAX_BODY
+
+
 def _read(reply: Any, started: float) -> Answer:
     """Read what came back, an error status included."""
     try:
@@ -202,10 +244,8 @@ def _read(reply: Any, started: float) -> Answer:
     cut = len(raw) > MAX_BODY
     raw = raw[:MAX_BODY]
     if (reply.headers.get("Content-Encoding") or "").lower() == "gzip":
-        try:
-            raw = gzip.decompress(raw)
-        except OSError, EOFError:
-            pass
+        raw, longer = _unpacked(raw)
+        cut = cut or longer
     try:
         text = raw.decode(reply.headers.get_content_charset() or "utf-8", "replace")
     except LookupError:
@@ -267,8 +307,7 @@ class ApiSession:
         }
         sent.hidden = secret_values(shown)
         handlers: list[Any] = [HTTPCookieProcessor(self._jar)]
-        if not request.redirects:
-            handlers.append(_NoRedirect())
+        handlers.append(_SameServerOnly() if request.redirects else _NoRedirect())
         # Only http and https get this far: the scheme was checked above.
         asked = Request(url, data=data, headers=headers, method=request.method)
         started = time.monotonic()
