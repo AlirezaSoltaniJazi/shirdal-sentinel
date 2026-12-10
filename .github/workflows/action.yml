@@ -13,6 +13,10 @@ on:
       - .github/workflows/action.yml
   workflow_dispatch:
 
+# These jobs only read the repository: the token they run with can do no more.
+permissions:
+  contents: read
+
 jobs:
   web-and-api:
     runs-on: ${{ matrix.os }}

@@ -40,6 +40,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the device reads, where anything after it would have been run as well.
 - A database copied from an app is opened as a file this computer did not
   write: what its views and triggers say is not run on trust.
+- The workflow that publishes Sentinel to PyPI names the actions it uses by
+  their commit and not by a tag, which can be moved to other code. The
+  workflows that test a pull request run with a token that can only read.
 
 ## [1.40.0] - 2026-12-09
 

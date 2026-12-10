@@ -37,6 +37,11 @@ also be started by hand from the Actions tab.
 | `auto-assign-author.yml` | A pull request is opened | Assigns it to its author |
 | `tests.yml` | Every pull request and push to `main` | On Linux: style, lint, security checks, the full tests, the example cards, a fresh install of the built package. On Windows: the full tests, the commands printing into a file, the example cards |
 
+The workflow that publishes names each action it uses by its commit, with the
+version beside it as a comment, and not by a tag: a tag can be moved to other
+code, a commit cannot. To take a newer version of an action, change both. The
+other workflows only read the repository, and their token can do no more.
+
 **Publishing to PyPI stores no password or token.** PyPI is told once, under
 the project's *Publishing* settings, to trust this repository's
 `bump-version.yml` workflow in the `pypi` environment ("trusted publishing").
