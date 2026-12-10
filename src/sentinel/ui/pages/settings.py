@@ -272,12 +272,22 @@ def _evidence_card(settings: Settings) -> Reader:
                 "itself in its card settings."
             )
         ).classes("text-xs s-muted -mt-2")
+        keep_runs = _number(t("Runs to keep"), settings.capture.keep_runs, step=50)
+        keep_runs.props("min=0").style("width: 220px")
+        keep_runs.tooltip(
+            t(
+                "After each run, all but this many of the newest runs are "
+                "deleted, with their videos, pictures and logs. 0 keeps every "
+                "run."
+            )
+        )
     return lambda: {
         "screenshots": screenshots.value,
         "video": bool(video.value),
         "device_log": bool(device_log.value),
         "network_log": bool(network_log.value),
         "console_log": bool(console_log.value),
+        "keep_runs": int(keep_runs.value or 0),
     }
 
 

@@ -291,6 +291,7 @@ def run_ui(
         testdata,
     )
 
+    app.on_shutdown(app_data.forget_copies)
     del app_data, board, card_editor, dashboard, device_log, devices, guide, locators
     del distribution, page_checks, captures, capture_editor
     add_capture_routes()

@@ -1,6 +1,7 @@
 """Run history, kept in a small SQLite database."""
 
 import json
+import shutil
 import sqlite3
 import uuid
 from contextlib import closing
@@ -47,6 +48,20 @@ _COLUMNS = (
     "output_tokens, cost_usd, healed, error, steps_json, browser, headless, video, "
     "device, videos, environment, platform"
 )
+
+
+def run_folder(runs_dir: Path, run_id: str) -> Path | None:
+    """The folder a run keeps its videos, pictures and logs in; None for an
+    id that names no folder of its own.
+
+    A run can be given an id of one's own choosing. Only a plain name is a
+    folder inside the folder of the runs: an empty id would be that folder
+    itself, and ``..`` or a path would be another folder altogether.
+    """
+    plain = run_id.strip(" .") == run_id and Path(run_id).name == run_id
+    if not run_id or not plain or "\\" in run_id or ":" in run_id:
+        return None
+    return runs_dir / run_id
 
 
 def new_run_id() -> str:
@@ -241,6 +256,32 @@ class RunStore:
                 ),
             )
             connection.commit()
+
+    def prune(self, keep: int, runs_dir: Path | None = None) -> list[str]:
+        """Remove every run but the newest ``keep``; returns the ids removed.
+
+        With ``runs_dir`` the folder of each goes too: its videos, pictures
+        and logs, which are most of what a run takes on the disk. Nothing is
+        removed for a ``keep`` of 0 or less: that means every run is kept.
+        """
+        if keep <= 0:
+            return []
+        with closing(self._connect()) as connection:
+            old = [
+                str(row[0])
+                for row in connection.execute(
+                    "SELECT id FROM runs ORDER BY started_at DESC, id DESC "
+                    "LIMIT -1 OFFSET ?",
+                    (keep,),
+                )
+            ]
+            connection.executemany("DELETE FROM runs WHERE id = ?", [(i,) for i in old])
+            connection.commit()
+        for run_id in old if runs_dir is not None else []:
+            folder = run_folder(runs_dir, run_id)
+            if folder is not None:
+                shutil.rmtree(folder, ignore_errors=True)
+        return old
 
     def get(self, run_id: str) -> RunRecord | None:
         """One run by id."""

@@ -441,6 +441,57 @@ class TestRunStore:
         assert latest["c"].steps == [] and store.get("r519").steps != []  # type: ignore[union-attr]
         assert RunStore(tmp_path / "none.db").last_by_card() == {}
 
+    def test_only_the_newest_runs_are_kept_when_a_limit_is_set(
+        self, tmp_path: Path
+    ) -> None:
+        store, folders = RunStore(tmp_path / "runs.db"), tmp_path / "runs"
+        outside = tmp_path / "keep.txt"
+        outside.write_text("keep", encoding="utf-8")
+        ids = [f"r{number}" for number in range(6)] + [".."]
+        for number, run_id in enumerate(ids):
+            run = _result()
+            run.started_at = f"2026-11-18T12:00:{number:02}+00:00"
+            store.save(run_id, run)
+            if run_id != "..":
+                (folders / run_id).mkdir(parents=True)
+                (folders / run_id / "video.webm").write_bytes(b"film")
+        # No limit: every run is kept, as before.
+        assert store.prune(0, folders) == [] and len(store.recent()) == 7
+        # A run given the id "..", newest of all, is kept; then it is the
+        # oldest that go, with their folders.
+        assert store.prune(3, folders) == ["r3", "r2", "r1", "r0"]
+        assert [record.id for record in store.recent()] == ["..", "r5", "r4"]
+        assert sorted(path.name for path in folders.iterdir()) == ["r4", "r5"]
+        # An id that is no plain name removes its row and no folder.
+        assert store.prune(2, folders) == ["r4"]
+        assert store.prune(1, folders) == ["r5"]
+        last = _result()
+        last.started_at = "2026-11-18T13:00:00+00:00"
+        store.save("newest", last)
+        assert store.prune(1, folders) == [".."]
+        assert outside.read_text(encoding="utf-8") == "keep" and folders.is_dir()
+        assert load_settings(tmp_path).capture.keep_runs == 0
+
+    def test_an_id_that_names_no_folder_of_its_own_removes_none(
+        self, tmp_path: Path
+    ) -> None:
+        folders = tmp_path / "runs"
+        (folders / "kept").mkdir(parents=True)
+        assert runs.run_folder(folders, "20261118-120000-ab12cd") == (
+            folders / "20261118-120000-ab12cd"
+        )
+        # An empty id would be the folder of every run; a path, or a name
+        # Windows reads as another, would be some other folder.
+        for odd in ("", ".", "..", "a/b", "../x", "a\\b", "C:", "C:x", "run.", " run"):
+            assert runs.run_folder(folders, odd) is None, odd
+        store = RunStore(tmp_path / "runs.db")
+        for number, run_id in enumerate(["", "..", "a/b", "newest"]):
+            run = _result()
+            run.started_at = f"2026-11-18T12:00:{number:02}+00:00"
+            store.save(run_id, run)
+        assert store.prune(1, folders) == ["a/b", "..", ""]
+        assert (folders / "kept").is_dir() and tmp_path.is_dir()
+
     def test_the_tables_are_looked_at_once(self, tmp_path: Path) -> None:
         path = tmp_path / "runs.db"
         store = RunStore(path)

@@ -267,6 +267,9 @@ class CaptureSettings:
     network_log: bool = False
     # Keep what the pages of a card wrote to the browser's console.
     console_log: bool = False
+    # How many runs are kept, the newest ones: after a run, the ones before
+    # them are removed, with their videos, pictures and logs. 0: every run.
+    keep_runs: int = 0
     # True when the run itself said what to keep: a card's own choice about
     # video then gives way to it.
     for_run: bool = False
@@ -562,6 +565,7 @@ def validate_values(values: dict[str, dict[str, Any]]) -> str | None:
         ("browser", "timeout_ms", 500, 300000),
         ("browser", "viewport_width", 320, 7680),
         ("browser", "viewport_height", 240, 4320),
+        ("capture", "keep_runs", 0, 1_000_000),
         ("claude", "timeout_s", 10, 1800),
         ("claude", "snapshot_max_chars", 1000, 200000),
         ("proxy", "port", 1024, 65535),

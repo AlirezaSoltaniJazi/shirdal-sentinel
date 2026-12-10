@@ -1480,5 +1480,7 @@
  "On Linux the Android emulator runs its devices with it.": "Sous Linux, l'émulateur Android fait tourner ses appareils avec lui.",
  "Switch on virtualisation in the firmware of the computer. In a virtual machine or a container, the computer that runs it has to pass it in.": "Activez la virtualisation dans le micrologiciel de l'ordinateur. Dans une machine virtuelle ou un conteneur, c'est l'ordinateur qui l'exécute qui doit la transmettre.",
  "Add yourself to the kvm group, then sign in again.": "Ajoutez-vous au groupe kvm, puis reconnectez-vous.",
- "{path} is there, and you may not use it": "{path} existe, et vous n'avez pas le droit de l'utiliser"
+ "{path} is there, and you may not use it": "{path} existe, et vous n'avez pas le droit de l'utiliser",
+ "Runs to keep": "Exécutions à conserver",
+ "After each run, all but this many of the newest runs are deleted, with their videos, pictures and logs. 0 keeps every run.": "Après chaque exécution, toutes sont supprimées sauf ce nombre des plus récentes, avec leurs vidéos, images et journaux. 0 conserve toutes les exécutions."
 }

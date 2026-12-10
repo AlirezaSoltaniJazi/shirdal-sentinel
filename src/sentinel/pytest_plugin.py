@@ -370,6 +370,14 @@ def _control(path: str | None) -> Callable[[], str] | None:
     return read
 
 
+def _file_run(settings: Settings, run_id: str, result: CardResult) -> None:
+    """Put a run into the history. With a limit on how many runs are kept,
+    the oldest make room, with their videos, pictures and logs."""
+    history = RunStore(settings.db_path)
+    history.save(run_id, result)
+    history.prune(settings.capture.keep_runs, settings.runs_dir)
+
+
 def _book(config: pytest.Config, result: CardResult) -> None:
     """Add a finished card to the session totals and the list of repairs."""
     totals = config.stash[_TOTALS_KEY]
@@ -657,7 +665,7 @@ class CardItem(pytest.Item):
             result.device = result.device or settings.browser.device_label()
         result.environment = source.environment if card.outside() else ""
         result.headless = headless
-        RunStore(settings.db_path).save(run_id, result)
+        _file_run(settings, run_id, result)
         _book(config, result)
         if options.learner is not None:
             config.stash[_REPAIRS_KEY] += options.learner.proposed

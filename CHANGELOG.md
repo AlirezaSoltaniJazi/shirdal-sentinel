@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Runs to keep**, under Settings › Evidence. Runs were never removed: their
+  folders, with videos, pictures and logs, and the run history only grew.
+  With a number there, all but that many of the newest runs are deleted
+  after each run. It is 0 at first, which keeps every run as before; in
+  `pyproject.toml` it is `keep_runs` under `[tool.sentinel.capture]`.
+
 ### Security
 
 - **The web app answers only to its own address, and only to its own pages.**
@@ -61,6 +69,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The tables of the run history are looked at once, and not with every
   question, and every open page looks at the file of the variables only
   when it was written.
+- A recording that the browser was still sending when its tab was closed
+  left its half file, of up to 4 GB, in the folder of the captures for good.
+  It is removed.
+- Starting an emulator left its log file open in Sentinel, one more with
+  each start. And the copies of an app's files that the App data page keeps
+  while it is open are thrown away when the web app stops, not only when
+  the tab is closed.
 
 ## [1.40.0] - 2026-12-09
 

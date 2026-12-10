@@ -1480,5 +1480,7 @@
  "On Linux the Android emulator runs its devices with it.": "Linuxissa Android-emulaattori ajaa laitteitaan sen avulla.",
  "Switch on virtualisation in the firmware of the computer. In a virtual machine or a container, the computer that runs it has to pass it in.": "Ota virtualisointi käyttöön tietokoneen laiteohjelmistossa. Virtuaalikoneessa tai kontissa sitä ajavan tietokoneen on välitettävä se.",
  "Add yourself to the kvm group, then sign in again.": "Lisää itsesi ryhmään kvm ja kirjaudu sitten uudelleen sisään.",
- "{path} is there, and you may not use it": "{path} on olemassa, eikä sinulla ole lupaa käyttää sitä"
+ "{path} is there, and you may not use it": "{path} on olemassa, eikä sinulla ole lupaa käyttää sitä",
+ "Runs to keep": "Säilytettävät ajot",
+ "After each run, all but this many of the newest runs are deleted, with their videos, pictures and logs. 0 keeps every run.": "Jokaisen ajon jälkeen poistetaan kaikki ajot paitsi näin monta uusinta, videoineen, kuvineen ja lokeineen. 0 säilyttää kaikki ajot."
 }

@@ -1480,5 +1480,7 @@
  "On Linux the Android emulator runs its devices with it.": "V Linuxu s ním emulátor Androidu spouští svá zařízení.",
  "Switch on virtualisation in the firmware of the computer. In a virtual machine or a container, the computer that runs it has to pass it in.": "Zapněte virtualizaci ve firmwaru počítače. Ve virtuálním stroji nebo kontejneru ji musí předat počítač, který jej spouští.",
  "Add yourself to the kvm group, then sign in again.": "Přidejte se do skupiny kvm a pak se znovu přihlaste.",
- "{path} is there, and you may not use it": "{path} existuje a nesmíte jej používat"
+ "{path} is there, and you may not use it": "{path} existuje a nesmíte jej používat",
+ "Runs to keep": "Uchovávané běhy",
+ "After each run, all but this many of the newest runs are deleted, with their videos, pictures and logs. 0 keeps every run.": "Po každém běhu se smažou všechny běhy kromě tohoto počtu nejnovějších, včetně jejich videí, obrázků a protokolů. 0 uchová všechny běhy."
 }

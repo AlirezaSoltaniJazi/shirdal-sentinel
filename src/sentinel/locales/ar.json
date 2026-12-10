@@ -1480,5 +1480,7 @@
  "On Linux the Android emulator runs its devices with it.": "على Linux يشغّل محاكي Android أجهزته به.",
  "Switch on virtualisation in the firmware of the computer. In a virtual machine or a container, the computer that runs it has to pass it in.": "فعّل المحاكاة الافتراضية في البرنامج الثابت للحاسوب. في آلة افتراضية أو حاوية، يجب أن يمرّرها الحاسوب الذي يشغّلها.",
  "Add yourself to the kvm group, then sign in again.": "أضف نفسك إلى مجموعة ‎kvm‎، ثم سجّل الدخول من جديد.",
- "{path} is there, and you may not use it": "{path} موجود، ولا يُسمح لك باستخدامه"
+ "{path} is there, and you may not use it": "{path} موجود، ولا يُسمح لك باستخدامه",
+ "Runs to keep": "عدد التشغيلات المحفوظة",
+ "After each run, all but this many of the newest runs are deleted, with their videos, pictures and logs. 0 keeps every run.": "بعد كل تشغيل، تُحذف كل التشغيلات ما عدا هذا العدد من أحدثها، مع فيديوهاتها وصورها وسجلاتها. القيمة 0 تحتفظ بكل تشغيل."
 }

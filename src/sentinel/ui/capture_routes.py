@@ -70,14 +70,19 @@ async def capture_upload(request: Request, kind: str) -> JSONResponse:
         request.headers.get("content-type", "").split(";")[0], ".webm"
     )
     received = 0
-    with tempfile.NamedTemporaryFile(dir=work, suffix=ending, delete=False) as handle:
-        path = Path(handle.name)
-        async for chunk in request.stream():
-            received += len(chunk)
-            if received > MOST_BYTES:
-                break
-            handle.write(chunk)
+    path: Path | None = None
+    # From before the first byte is taken: an upload that is cut off, as when
+    # its tab is closed, leaves no half file behind either.
     try:
+        with tempfile.NamedTemporaryFile(
+            dir=work, suffix=ending, delete=False
+        ) as handle:
+            path = Path(handle.name)
+            async for chunk in request.stream():
+                received += len(chunk)
+                if received > MOST_BYTES:
+                    break
+                handle.write(chunk)
         if received > MOST_BYTES:
             saved = Saved(error="The recording is too large to keep.")
         elif kind == IMAGE:
@@ -93,7 +98,8 @@ async def capture_upload(request: Request, kind: str) -> JSONResponse:
                 save_video, settings.screen_captures, folder, [path], this_computer()
             )
     finally:
-        path.unlink(missing_ok=True)
+        if path is not None:
+            path.unlink(missing_ok=True)
     name = saved.path.name if saved.path else ""
     return JSONResponse({"name": name, "error": saved.error})
 
