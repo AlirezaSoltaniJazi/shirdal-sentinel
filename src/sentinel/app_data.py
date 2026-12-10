@@ -68,6 +68,9 @@ ONLY_READING = (
     "the device is not changed from here."
 )
 
+# What the id of an app is made of, on Android and on iOS.
+_APP_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+
 # Copies what a program writes into a file; gives its exit code and its errors.
 Copy = Callable[[list[str], Path, float], tuple[int, str]]
 
@@ -190,6 +193,10 @@ def reach(
     app = app.strip()
     if not app:
         return None, "Choose an app"
+    if not _APP_ID.fullmatch(app):
+        # It goes into a line that the shell of the device reads: nothing
+        # but the letters an id is made of may stand in it.
+        return None, f"'{app}' is not the id of an app, such as com.example.shop"
     if not device.running:
         return None, f"{device.name} is not running"
     if device.platform is Platform.ANDROID:
@@ -442,6 +449,11 @@ def _open(path: Path) -> sqlite3.Connection:
     book = sqlite3.connect(path, timeout=3)
     # Whatever is asked, the copy stays as it was fetched.
     book.execute("PRAGMA query_only = ON")
+    # The file was written by an app, not by this computer: what its views
+    # and triggers say is not trusted to run, and its own bookkeeping is not
+    # to be written over.
+    book.execute("PRAGMA trusted_schema = OFF")
+    book.setconfig(sqlite3.SQLITE_DBCONFIG_DEFENSIVE, True)
     return book
 
 
