@@ -720,3 +720,49 @@ class TestTheCommand:
 
 def test_a_listing_starts_empty() -> None:
     assert Listing().entries == [] and Listing().paths == frozenset()
+
+
+class TestNamesAtTheEdges:
+    def test_names_windows_keeps_for_itself_and_names_it_does_not(self) -> None:
+        def on_windows(path: str) -> str:
+            return app_data.local_path(path, windows=True).as_posix()
+
+        assert on_windows("LPT9") == "_LPT9" and on_windows("com1.log") == "_com1.log"
+        assert on_windows("nul.tar.gz") == "_nul.tar.gz"
+        assert on_windows("aux ") == "_aux"
+        # Not kept: a tenth port, a longer word, a folder with such a file in it.
+        assert (
+            on_windows("COM10") == "COM10"
+            and on_windows("console.log") == "console.log"
+        )
+        assert on_windows("nul/data.db") == "_nul/data.db"
+        # Other alphabets, spaces inside a name and dots in front stay.
+        assert on_windows("پرونده/my file.db") == "پرونده/my file.db"
+        assert on_windows(".hidden/..data") == ".hidden/..data"
+        assert on_windows("tab\there") == "tab_here"
+        assert on_windows("   ") == "_"
+
+    def test_elsewhere_every_name_is_kept_as_the_device_has_it(self) -> None:
+        for path in ("a:b", "CON", "x\\y", "q?*<>|", "name. ", "databases/shop.db"):
+            assert app_data.local_path(path, windows=False) == Path(path)
+        # Nothing asked for gives the folder itself, which is never copied to:
+        # an empty path is refused before a place for it is looked up.
+        assert app_data.local_path("", windows=True) == Path()
+
+    def test_what_the_id_of_an_app_may_be(self) -> None:
+        adb = FakeAdb()
+        for good in ("a", "com.example", "com.example.Shop_2", "org.x-y.z", "9gag.app"):
+            assert "is not the id" not in reach(PIXEL, TOOLS, good, adb)[1], good
+        asked = len(adb.asked)
+        for bad in (
+            ".hidden",
+            "-n",
+            "_x",
+            "com example",
+            "com.exämple",
+            "a\nb",
+            "a'b",
+            "`id`",
+        ):
+            assert "is not the id of an app" in reach(PIXEL, TOOLS, bad, adb)[1], bad
+        assert len(adb.asked) == asked

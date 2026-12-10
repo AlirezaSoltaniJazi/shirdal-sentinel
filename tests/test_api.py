@@ -1210,3 +1210,68 @@ class TestTheForms:
         assert pretty("not json") == "not json"
         assert header_lines({"A": "1", "B": "2"}) == "A: 1\nB: 2"
         assert header_lines(None) == ""
+
+
+class TestRedirectsAndPackingAtTheEdges:
+    def test_what_counts_as_the_same_server(self) -> None:
+        server = api._server  # pylint: disable=protected-access
+        # With or without its number, the usual port is the same server.
+        assert server("http://shop.example/a") == server("http://SHOP.example:80/b")
+        assert server("https://shop.example/a") == server("https://shop.example:443")
+        # Another port, another name, or the same name asked another way.
+        assert server("http://shop.example/") != server("http://shop.example:8080/")
+        assert server("http://shop.example/") != server("http://api.shop.example/")
+        assert server("http://shop.example/") != server("https://shop.example/")
+        assert server("http://[::1]:8080/") == server("http://[::1]:8080/x?y=1")
+
+    def test_a_body_that_is_cut_short_or_is_nothing(self) -> None:
+        unpacked = api._unpacked  # pylint: disable=protected-access
+        assert unpacked(b"") == (b"", False)
+        whole = gzip.compress(b"blue train " * 1000)
+        # Cut off on its way: what came is read, and nothing is refused.
+        part, longer = unpacked(whole[: len(whole) // 2])
+        assert b"blue train".startswith(part[:10]) and not longer
+        assert unpacked(whole) == (b"blue train " * 1000, False)
+        assert unpacked(b"\x1f\x8b not packed after all") == (
+            b"\x1f\x8b not packed after all",
+            False,
+        )
+
+    def test_exactly_as_much_as_is_read_is_not_cut(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(api, "MAX_BODY", 1000)
+        unpacked = api._unpacked  # pylint: disable=protected-access
+        assert unpacked(gzip.compress(b"0" * 1000)) == (b"0" * 1000, False)
+        assert unpacked(gzip.compress(b"0" * 1001)) == (b"0" * 1000, True)
+
+    def test_a_token_does_not_come_back_once_it_was_left_behind(
+        self, odd_url: str
+    ) -> None:
+        # To another server and from there back to the first: what was left
+        # out on the way stays out.
+        other = ThreadingHTTPServer(("127.0.0.1", 0), _Odd)
+        threading.Thread(target=other.serve_forever, daemon=True).start()
+        back = f"http://127.0.0.1:{other.server_address[1]}/away?to=" + quote(
+            f"{odd_url}/seen"
+        )
+        try:
+            away = CompiledRequest(
+                url=f"/away?to={quote(back)}", headers={"Authorization": "Bearer abc"}
+            )
+            got = ApiSession().send(away, 5000, odd_url).answer
+        finally:
+            other.shutdown()
+        assert got is not None and got.url == f"{odd_url}/seen"
+        assert "authorization" not in {name.lower() for name in json.loads(got.body)}
+
+    def test_a_step_that_follows_no_redirect_sends_its_token_nowhere(
+        self, odd_url: str
+    ) -> None:
+        kept = CompiledRequest(
+            url=f"/away?to={quote('http://127.0.0.1:9/x')}",
+            headers={"Authorization": "Bearer abc"},
+            redirects=False,
+        )
+        got = ApiSession().send(kept, 5000, odd_url).answer
+        assert got is not None and got.status == 302

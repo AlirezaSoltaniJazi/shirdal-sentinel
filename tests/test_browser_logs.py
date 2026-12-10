@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 
+from sentinel import tokens
 from sentinel.browser_logs import (
     CONSOLE,
     LOG,
@@ -313,3 +314,109 @@ def test_a_browser_that_keeps_nothing_writes_nothing(
     thread.start()
     thread.join(timeout=120)
     assert not list(tmp_path.glob("**/*.har")) and not list(tmp_path.glob("**/*.log"))
+
+
+class TestTokensAtTheEdges:
+    def test_a_sign_in_form_is_hidden_like_one_sent_as_json(self) -> None:
+        # Most sign-in pages send a form, not JSON.
+        entry = {
+            "request": {
+                "method": "POST",
+                "url": "https://shop.example/login",
+                "postData": {
+                    "mimeType": "application/x-www-form-urlencoded",
+                    "text": "user=miles&password=kind+of%20blue%21&remember=1",
+                    "params": [
+                        {"name": "user", "value": "miles"},
+                        {"name": "password", "value": "kind of blue!"},
+                        {"name": "remember", "value": "1"},
+                    ],
+                },
+            },
+            "response": {"status": 302},
+        }
+        har = {"log": {"entries": [entry]}}
+        assert tokens.hide_tokens(har) == 2
+        posted = entry["request"]["postData"]
+        assert posted["text"] == "user=miles&password=••••••&remember=1"
+        assert posted["params"][1] == {"name": "password", "value": "••••••"}
+        assert posted["params"][0]["value"] == "miles"
+
+    def test_the_fields_of_a_form(self) -> None:
+        assert tokens.form_secrets("user=miles&password=blue") == ["blue", "blue"]
+        assert tokens.form_secrets("pass%77ord=a%2Bb") == ["a%2Bb", "a+b"]
+        long = "0123456789abcdef0123"
+        assert tokens.form_secrets(f"csrf_token={long}&q=jazz") == [long, long]
+        # A short token is none, a field with no value neither.
+        assert tokens.form_secrets("token=abc&password=&q=jazz") == []
+        # What is no form is left alone: JSON, a page, a plain sentence.
+        for text in (
+            '{"password": "x=1"}',
+            "<a href='?password=x'>",
+            "no form here",
+            "",
+        ):
+            assert tokens.form_secrets(text) == [], text
+
+    def test_what_is_no_log_is_left_as_it_is(self) -> None:
+        for odd in (
+            None,
+            [],
+            "text",
+            {},
+            {"log": None},
+            {"log": {}},
+            {"log": {"entries": None}},
+        ):
+            assert tokens.hide_tokens(odd) == 0
+        sparse = {"log": {"entries": [{}, {"request": None, "response": None}]}}
+        assert tokens.hide_tokens(sparse) == 0
+
+    def test_only_what_holds_a_secret_is_touched(self) -> None:
+        entry = {
+            "request": {
+                "url": "https://shop.example/records?genre=jazz&token=short",
+                "headers": [
+                    {"name": "AUTHORIZATION", "value": "Bearer abc"},
+                    {"name": "Cookie", "value": ""},
+                    {"name": "X-Shop", "value": "Authorization"},
+                    {"value": "nameless"},
+                ],
+                "cookies": [{"name": "empty", "value": ""}],
+                "postData": {"mimeType": "text/plain", "text": "password: hunter2"},
+            },
+            "response": {
+                "content": {
+                    "mimeType": "application/json",
+                    "text": json.dumps(
+                        {
+                            "rows": [{"user": {"password": "pw1"}}, {"password": None}],
+                            "password": 5,
+                            "token_type": "Bearer",
+                        }
+                    ),
+                }
+            },
+        }
+        assert tokens.hide_tokens({"log": {"entries": [entry]}}) == 2
+        asked = entry["request"]
+        assert [header.get("value") for header in asked["headers"]] == [
+            "••••••",
+            "",
+            "Authorization",
+            "nameless",
+        ]
+        # A short value in an address, and a sentence that is neither JSON
+        # nor a form, are not taken for secrets.
+        assert asked["url"].endswith("token=short")
+        assert asked["postData"]["text"] == "password: hunter2"
+        answered = json.loads(entry["response"]["content"]["text"])
+        assert answered["rows"][0]["user"]["password"] == "••••••"
+        assert answered["password"] == 5 and answered["token_type"] == "Bearer"
+
+    def test_a_secret_is_hidden_wherever_its_body_repeats_it(self) -> None:
+        secret = "s3cr3t-0123456789abcdef"
+        body = json.dumps({"api_key": secret, "note": f"use {secret} twice"})
+        entry = {"request": {}, "response": {"content": {"text": body}}}
+        tokens.hide_tokens({"log": {"entries": [entry]}})
+        assert secret not in entry["response"]["content"]["text"]

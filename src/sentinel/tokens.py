@@ -10,7 +10,7 @@ an API card and the network logs a run keeps both ask here.
 import json
 import re
 from typing import Any
-from urllib.parse import parse_qsl, urlsplit
+from urllib.parse import parse_qsl, unquote_plus, urlsplit
 
 MASK = "••••••"
 # Headers whose value is never written into a report or a kept network log.
@@ -66,6 +66,21 @@ def secret_values(text: str) -> list[str]:
         return []
 
 
+def form_secrets(text: str) -> list[str]:
+    """The values in the body of a form (``user=miles&password=...``) that
+    are secrets by the name of their field, each as it is written there and
+    as it reads. Empty for a text that is no such body."""
+    if "=" not in text or text.lstrip()[:1] in ("{", "[", "<"):
+        return []
+    found: list[str] = []
+    for pair in text.split("&"):
+        name, _, written = pair.partition("=")
+        value = unquote_plus(written)
+        if names_secret(unquote_plus(name), value):
+            found += [written, value]
+    return found
+
+
 def _hide_side(side: dict[str, Any], body: str) -> int:
     """Hide the tokens of a request or of its answer; returns how many."""
     hidden = 0
@@ -82,10 +97,16 @@ def _hide_side(side: dict[str, Any], body: str) -> int:
     content = side.get(body)
     text = content.get("text") if isinstance(content, dict) else None
     if isinstance(text, str):
-        for value in secret_values(text):
-            text = text.replace(value, MASK)
-            hidden += 1
+        for value in secret_values(text) + form_secrets(text):
+            if value and value in text:
+                text = text.replace(value, MASK)
+                hidden += 1
         content["text"] = text
+    # A form's fields are listed one by one as well, beside its text.
+    for field in (content.get("params") if isinstance(content, dict) else None) or []:
+        if names_secret(str(field.get("name", "")), field.get("value")):
+            field["value"] = MASK
+            hidden += 1
     return hidden
 
 

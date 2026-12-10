@@ -792,3 +792,28 @@ class TestSettings:
         set_app(card, "id", " com.example.shop ")
         set_app(card, "clear", True)
         assert card.app == AppConfig(id="com.example.shop", clear=True)
+
+
+class TestStoppingAppiumAtTheEdges:
+    def test_a_server_that_does_not_end_when_asked_is_ended_outright(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        class Stubborn:
+            pid, killed = 78, 0
+
+            def poll(self) -> None:
+                return None
+
+            def terminate(self) -> None:
+                """Asked, and not obeyed."""
+
+            def wait(self, timeout: float) -> int:
+                raise appium.subprocess.TimeoutExpired("appium", timeout)
+
+            def kill(self) -> None:
+                self.killed += 1
+
+        monkeypatch.setattr(appium, "_ON_WINDOWS", False)
+        server = Stubborn()
+        appium.stop_server(server)  # type: ignore[arg-type]
+        assert server.killed == 1

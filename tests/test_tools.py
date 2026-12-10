@@ -689,3 +689,171 @@ class TestStoppingOtherPrograms:
 
         monkeypatch.setattr(programs.subprocess, "run", fails)
         programs.stop_all(4321, windows=True)  # says nothing, as elsewhere
+
+
+class TestOtherProgramsAtTheEdges:
+    def test_output_that_cannot_be_changed_is_left(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv("PYTHONIOENCODING", raising=False)
+        # A program started with no terminal at all has no output to print to.
+        monkeypatch.setattr(sys, "stdout", None)
+        monkeypatch.setattr(sys, "stderr", io.StringIO())  # says no encoding
+        programs.utf8_output()
+        assert sys.stdout is None
+
+    @pytest.mark.parametrize("written", ["utf-8", "UTF-8", "utf8", "UTF_8"])
+    def test_output_that_is_utf8_already_is_not_touched(
+        self, monkeypatch: pytest.MonkeyPatch, written: str
+    ) -> None:
+        monkeypatch.delenv("PYTHONIOENCODING", raising=False)
+        stream = io.TextIOWrapper(io.BytesIO(), encoding=written, errors="strict")
+        monkeypatch.setattr(sys, "stdout", stream)
+        programs.utf8_output()
+        assert sys.stdout.errors == "strict"
+
+    def test_both_outputs_are_changed(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.delenv("PYTHONIOENCODING", raising=False)
+        out, err = io.BytesIO(), io.BytesIO()
+        monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(out, encoding="cp1252"))
+        monkeypatch.setattr(sys, "stderr", io.TextIOWrapper(err, encoding="ascii"))
+        programs.utf8_output()
+        sys.stdout.write("○ Pixel 9")
+        sys.stderr.write("پیکسل")
+        sys.stdout.flush()
+        sys.stderr.flush()
+        assert out.getvalue() == "○ Pixel 9".encode()
+        assert err.getvalue() == "پیکسل".encode()
+
+    def test_text_in_two_encodings_at_once_is_still_read(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(programs.locale, "getencoding", lambda: "cp1252")
+        mixed = "ok ✓ ".encode() + "José".encode("cp1252")
+        # No one encoding fits: read in the system's, nothing is refused.
+        assert programs.decoded(mixed).endswith("José")
+        assert programs.decoded(b"") == "" and programs.decoded(b"\r") == "\n"
+
+    def test_a_program_of_another_person_is_left_alone(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # Long gone, and its number is another person's program by now.
+        def not_ours(pid: int, signal_number: int) -> None:
+            raise PermissionError(pid, signal_number)
+
+        monkeypatch.setattr(programs.os, "killpg", not_ours, raising=False)
+        programs.stop_all(1, windows=False)
+
+    def test_what_is_asked_for_by_name_wins(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("PYTHONUTF8", "0")
+        assert programs.python_environment()["PYTHONUTF8"] == "1"
+        assert programs.python_environment(PYTHONUTF8="0")["PYTHONUTF8"] == "0"
+
+
+class TestTheClaudeCommandAtTheEdges:
+    # The script pnpm, yarn and an older npm write: the folder is named another way.
+    OLDER = (
+        '@IF EXIST "%~dp0\\node.exe" (\r\n'
+        '  "%~dp0\\node.exe"  "%~dp0\\node_modules\\@acme\\claude\\cli.mjs" %*\r\n'
+        ") ELSE (\r\n"
+        "  @SETLOCAL\r\n"
+        "  @SET PATHEXT=%PATHEXT:;.JS;=;%\r\n"
+        '  node  "%~dp0\\node_modules\\@acme\\claude\\cli.mjs" %*\r\n'
+        ")\r\n"
+    )
+
+    def test_the_script_of_another_installer(self, tmp_path: Path) -> None:
+        script = tmp_path / "claude.bat"
+        script.write_text(self.OLDER, encoding="utf-8")
+        found = {"claude": str(script), "node": "node.exe"}
+        entry = tmp_path / "node_modules" / "@acme" / "claude" / "cli.mjs"
+        assert claude_program(found.get, windows=True) == (["node.exe", str(entry)], "")
+
+    def test_a_script_in_a_folder_above_and_with_spaces(self, tmp_path: Path) -> None:
+        script = tmp_path / "bin dir" / "claude.cmd"
+        script.parent.mkdir()
+        script.write_text(
+            '@"%~dp0..\\lib\\claude code\\claude.exe"   %*\r\n', encoding="utf-8"
+        )
+        program, problem = claude_program({"claude": str(script)}.get, windows=True)
+        assert not problem
+        assert (
+            Path(program[0])
+            == script.parent / ".." / "lib" / "claude code" / "claude.exe"
+        )
+
+    def test_a_script_that_cannot_be_read(self, tmp_path: Path) -> None:
+        missing = tmp_path / "gone" / "claude.cmd"
+        program, problem = claude_program({"claude": str(missing)}.get, windows=True)
+        assert program == [] and "is a script" in problem
+
+    def test_the_last_thing_a_script_starts_is_what_it_is_for(
+        self, tmp_path: Path
+    ) -> None:
+        script = tmp_path / "claude.cmd"
+        script.write_text(
+            '"%dp0%\\setup.exe" %*\r\n"%dp0%\\real\\claude.exe" %*\r\n',
+            encoding="utf-8",
+        )
+        program, _ = claude_program({"claude": str(script)}.get, windows=True)
+        assert program == [str(tmp_path / "real" / "claude.exe")]
+
+    def test_with_no_claude_nothing_is_started(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        started: list[Any] = []
+        monkeypatch.setattr(
+            claude_cli, "claude_program", lambda: ([], claude_cli.NOT_FOUND)
+        )
+        monkeypatch.setattr(
+            claude_cli.subprocess, "run", lambda *a, **k: started.append(a)
+        )
+        answer = ClaudeCli(ClaudeSettings(), tmp_path / "work").ask("s", "p", {})
+        assert answer.error == claude_cli.NOT_FOUND and not answer.success
+        assert not started and not (tmp_path / "work").exists()
+
+    def test_the_prompt_is_sent_as_utf8_to_what_was_found(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        asked: dict[str, Any] = {}
+
+        def stands_in(command: list[str], **how: Any) -> Any:
+            asked.update(how, command=command)
+            return subprocess.CompletedProcess(command, 0, stdout="", stderr="no key")
+
+        monkeypatch.setattr(
+            claude_cli, "claude_program", lambda: (["node", "cli.js"], "")
+        )
+        monkeypatch.setattr(claude_cli.subprocess, "run", stands_in)
+        cli = ClaudeCli(ClaudeSettings(), tmp_path / "work")
+        answer = cli.ask("system", "روی دکمه بزن ✓", {"type": "object"})
+        # A step in Persian goes to Claude as it is, on every system.
+        assert asked["command"][:3] == ["node", "cli.js", "-p"]
+        assert (asked["encoding"], asked["input"]) == ("utf-8", "روی دکمه بزن ✓")
+        assert asked["cwd"] == tmp_path / "work" and (tmp_path / "work").is_dir()
+        assert answer.error == "Claude CLI produced no output: no key"
+
+        def too_slow(command: list[str], **how: Any) -> Any:
+            raise subprocess.TimeoutExpired(command, how["timeout"])
+
+        monkeypatch.setattr(claude_cli.subprocess, "run", too_slow)
+        assert "timed out" in (cli.ask("s", "p", {}).error or "")
+
+        def not_there(command: list[str], **how: Any) -> Any:
+            raise FileNotFoundError(command[0])
+
+        monkeypatch.setattr(claude_cli.subprocess, "run", not_there)
+        assert "Could not start the Claude CLI" in (cli.ask("s", "p", {}).error or "")
+
+
+class TestTheCommandLineAtTheEdges:
+    def test_names_the_web_app_also_answers_to(self) -> None:
+        parser = build_parser()
+        plain = parser.parse_args(["ui"])
+        assert plain.allow_host is None and plain.host == "127.0.0.1"
+        named = parser.parse_args(
+            ["ui", "--allow-host", "tests.example", "--allow-host", "proxy.lan"]
+        )
+        assert named.allow_host == ["tests.example", "proxy.lan"]

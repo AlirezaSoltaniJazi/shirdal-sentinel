@@ -41,8 +41,9 @@ class Llm(Protocol):
 
 NOT_FOUND = "The 'claude' command was not found on the PATH"
 # What the script that npm writes for a command on Windows starts: a file
-# beside the script, named after ``%dp0%``, the script's own folder.
-_SCRIPT_STARTS = re.compile(r'"%dp0%\\([^"]+)"\s+%\*')
+# beside the script, named after the script's own folder. npm writes that
+# folder as ``%dp0%``; pnpm, yarn and an older npm write ``%~dp0``.
+_SCRIPT_STARTS = re.compile(r'"%(?:dp0%|~dp0)\\?([^"]+)"\s+%\*')
 _NODE_FILES = (".js", ".mjs", ".cjs")
 
 

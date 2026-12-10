@@ -1028,3 +1028,57 @@ class TestTheCommand:
         assert main(["devices", "disconnect", "192.168.1.23:41851"]) == 0
         assert main(["devices", "connect", "nowhere"]) == 1
         assert capsys.readouterr().err.startswith("An address is")
+
+
+class TestFindingProgramsAtTheEdges:
+    def test_a_folder_of_that_name_is_no_program(self, tmp_path: Path) -> None:
+        (tmp_path / "adb").mkdir()
+        assert devices.program_in(tmp_path, "adb") is None
+        assert devices.program_in(tmp_path / "missing", "adb") is None
+        (tmp_path / "adb.exe").write_text("", encoding="utf-8")
+        assert devices.program_in(tmp_path, "adb") == tmp_path / "adb.exe"
+
+    def test_a_program_on_the_path_comes_before_the_one_in_the_sdk(
+        self, tmp_path: Path
+    ) -> None:
+        sdk = tmp_path / "sdk"
+        for tool in ("platform-tools/adb", "emulator/emulator"):
+            (sdk / tool).parent.mkdir(parents=True)
+            (sdk / tool).write_text("", encoding="utf-8")
+        on_path = {"adb": "/usr/local/bin/adb"}
+        found = devices.find_tools({"ANDROID_HOME": str(sdk)}, tmp_path, on_path.get)
+        assert found.adb == "/usr/local/bin/adb"
+        assert found.emulator == str(sdk / "emulator" / "emulator")
+        assert found.xcrun is None
+
+    def test_the_folders_the_sdk_is_looked_for_in(self, tmp_path: Path) -> None:
+        env = {"ANDROID_HOME": "/a", "ANDROID_SDK_ROOT": "/b", "LOCALAPPDATA": "/c"}
+        folders = devices.sdk_folders(env, tmp_path)
+        # What was named comes first, then the usual place of each system.
+        assert folders[:2] == [Path("/a"), Path("/b")]
+        assert Path("/c") / "Android" / "Sdk" in folders
+        assert tmp_path / "AppData" / "Local" / "Android" / "Sdk" in folders
+        assert tmp_path / "Library" / "Android" / "sdk" in folders
+        assert tmp_path / "Android" / "Sdk" in folders
+        bare = devices.sdk_folders({"ANDROID_HOME": "", "LOCALAPPDATA": ""}, tmp_path)
+        assert len(bare) == 3 and all(tmp_path in path.parents for path in bare)
+
+    def test_whether_a_window_can_be_opened(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # Undo what every test is given, to ask the computer itself.
+        monkeypatch.undo()
+        monkeypatch.delenv("DISPLAY", raising=False)
+        monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
+        for system in ("darwin", "win32"):
+            monkeypatch.setattr(devices.sys, "platform", system)
+            assert devices.has_display()
+        monkeypatch.setattr(devices.sys, "platform", "linux")
+        assert not devices.has_display()
+        monkeypatch.setenv("WAYLAND_DISPLAY", "wayland-0")
+        assert devices.has_display()
+        monkeypatch.delenv("WAYLAND_DISPLAY")
+        monkeypatch.setenv("DISPLAY", "")
+        assert not devices.has_display()
+        monkeypatch.setenv("DISPLAY", ":0")
+        assert devices.has_display()

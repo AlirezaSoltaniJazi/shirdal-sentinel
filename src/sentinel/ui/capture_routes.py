@@ -18,6 +18,7 @@ from nicegui import app
 from starlette.datastructures import UploadFile
 
 from sentinel.capture_edits import is_picture, read_edit, save_edit
+from sentinel.capture_sources import PNG_START
 from sentinel.captures import (
     IMAGE,
     VIDEO,
@@ -86,13 +87,19 @@ async def capture_upload(request: Request, kind: str) -> JSONResponse:
         if received > MOST_BYTES:
             saved = Saved(error="The recording is too large to keep.")
         elif kind == IMAGE:
-            saved = await asyncio.to_thread(
-                save_image,
-                settings.screen_captures,
-                folder,
-                path.read_bytes(),
-                this_computer(),
-            )
+            picture = path.read_bytes()
+            if not picture.startswith(PNG_START):
+                # The page sends a PNG. Anything else would be kept under a
+                # picture's name, and be none.
+                saved = Saved(error="What was sent is not a picture.")
+            else:
+                saved = await asyncio.to_thread(
+                    save_image,
+                    settings.screen_captures,
+                    folder,
+                    picture,
+                    this_computer(),
+                )
         else:
             saved = await asyncio.to_thread(
                 save_video, settings.screen_captures, folder, [path], this_computer()

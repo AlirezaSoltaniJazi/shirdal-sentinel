@@ -94,7 +94,10 @@ class Sent:
 def _server(url: str) -> tuple[str, str, int | None]:
     """Who an address is asked of: how, which computer, and at which port."""
     parts = urlsplit(url)
-    return parts.scheme.lower(), (parts.hostname or "").lower(), parts.port
+    scheme = parts.scheme.lower()
+    # With or without its number, the usual port is the same server.
+    port = parts.port or {"http": 80, "https": 443}.get(scheme)
+    return scheme, (parts.hostname or "").lower(), port
 
 
 class _SameServerOnly(HTTPRedirectHandler):
