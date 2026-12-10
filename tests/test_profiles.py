@@ -20,6 +20,9 @@ from sentinel.profiles import (
     profile_dir,
     update_profile,
 )
+from sentinel.cards import CardLoad, CardStore
+from sentinel.models import Card, SessionConfig
+from sentinel.ui.pages import profiles as page
 from sentinel.ui.pages.profiles import launch_problem, start_browser
 
 
@@ -210,3 +213,38 @@ class TestOpeningABrowser:
         assert launch_problem(1, ["first", "last  "]) == "last"
         assert launch_problem(0, ["noise"]) is None
         assert launch_problem(None, []) is None
+
+
+class TestTheProfilesPage:
+    def test_the_cards_are_read_once_and_the_timer_reads_none(
+        self, settings: Settings, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        work = create_profile(settings, "Work").profile
+        home = create_profile(settings, "Home").profile
+        assert work is not None and home is not None
+        store = CardStore(settings.cards_dir)
+        by_id = SessionConfig(mode="profile", profile=work.id)
+        by_name = SessionConfig(mode="profile", profile=" home ")
+        store.save(Card(name="By id", session=by_id), permanent=True)
+        store.save(Card(name="By name", session=by_name), permanent=True)
+        store.save(Card(name="Clean"), permanent=True)
+        asked: list[int] = []
+
+        class Counting(CardStore):
+            def list(self) -> list[CardLoad]:
+                asked.append(1)
+                return super().list()
+
+        monkeypatch.setattr(page, "get_cards", lambda: Counting(settings.cards_dir))
+        monkeypatch.setattr(page, "get_settings", lambda: settings)
+        # However many profiles there are, every card is read once for them all.
+        rows = page._rows()  # pylint: disable=protected-access
+        assert len(asked) == 1 and len(rows) == 2
+        users = page._users([work, home])  # pylint: disable=protected-access
+        assert users == {work.id: ["By id"], home.id: ["By name"]}
+        # What the page looks at every two seconds reads no card at all.
+        asked.clear()
+        looked = page._look()  # pylint: disable=protected-access
+        assert asked == []
+        assert sorted(look[1] for look in looked) == ["Home", "Work"]
+        assert not any(look[3] for look in looked)  # no browser window is open

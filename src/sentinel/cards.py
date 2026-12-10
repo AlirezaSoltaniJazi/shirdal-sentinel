@@ -1,6 +1,7 @@
 """Reading and writing card files (``<id>.card.yaml``)."""
 
 import re
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -132,6 +133,37 @@ def save_card(card: Card, path: Path) -> None:
     """Write a card file, creating the folder if needed."""
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(dump_card(card), encoding="utf-8")
+    # Read afresh the next time, even where the file's time is kept coarsely.
+    with _READ_LOCK:
+        _READ.pop(path, None)
+
+
+# Each card file as it was last read, with what the file looked like then.
+# The pages ask for every card again and again: the board, the search, the
+# dashboard. A file is read and checked again only when it has changed.
+_READ: dict[Path, tuple[tuple[int, int], CardLoad]] = {}
+_READ_LOCK = threading.Lock()
+
+
+def _loaded(path: Path) -> CardLoad:
+    """A card file as ``load_card`` reads it, read again only when the file
+    changed. Each asker gets a card of its own, to change as it likes."""
+    try:
+        facts = path.stat()
+        seen = (facts.st_mtime_ns, facts.st_size)
+    except OSError:
+        with _READ_LOCK:
+            _READ.pop(path, None)
+        return load_card(path)
+    with _READ_LOCK:
+        kept = _READ.get(path)
+    if kept is None or kept[0] != seen:
+        kept = (seen, load_card(path))
+        with _READ_LOCK:
+            _READ[path] = kept
+    load = kept[1]
+    card = load.card.model_copy(deep=True) if load.card is not None else None
+    return CardLoad(card=card, error=load.error)
 
 
 def _made_at(path: Path) -> float:
@@ -192,7 +224,7 @@ class CardStore:
         return [self._load(path) for path in self.paths()]
 
     def _load(self, path: Path) -> CardLoad:
-        loaded = load_card(path)
+        loaded = _loaded(path)
         loaded.permanent = path.parent == self.cards_dir
         loaded.created = _made_at(path)
         return loaded

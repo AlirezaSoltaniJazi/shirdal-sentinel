@@ -159,11 +159,43 @@ def _status(profile: Profile, cards: list[str]) -> str:
     return f"{profile.url or t('No start page')} · {used}"
 
 
+def _users(profiles: list[Profile]) -> dict[str, list[str]]:
+    """The names of the cards that run on each profile, by the profile's id:
+    the cards are read once for all of them."""
+    # As ``find_profile`` reads what a card names: an id first, then a name,
+    # and of two profiles with one name the first.
+    by_name: dict[str, str] = {}
+    for profile in profiles:
+        by_name.setdefault(profile.name.lower(), profile.id)
+    found: dict[str, list[str]] = {profile.id: [] for profile in profiles}
+    for load in get_cards().list():
+        card = load.card
+        if card is None or card.session.mode != "profile" or not card.session.profile:
+            continue
+        wanted = card.session.profile
+        owner = wanted if wanted in found else by_name.get(wanted.strip().lower())
+        if owner is not None:
+            found[owner].append(card.name)
+    return found
+
+
 def _rows(text: str = "", uses: list[str] | None = None) -> list[tuple[Profile, str]]:
     """The profiles the filters let through, each with its status line as it is now."""
-    every = [(profile, _used_by(profile)) for profile in list_profiles(get_settings())]
+    profiles = list_profiles(get_settings())
+    users = _users(profiles)
+    every = [(profile, users[profile.id]) for profile in profiles]
     kept = filter_profiles(every, text, uses or [])
     return [(profile, _status(profile, cards)) for profile, cards in kept]
+
+
+def _look() -> tuple[tuple[str, str, str, bool], ...]:
+    """What can change while the page is open and nobody touches it: which
+    profiles there are, and whose browser window is open. Looked at every two
+    seconds, so it reads no card."""
+    return tuple(
+        (profile.id, profile.name, profile.url, _is_open(profile.id))
+        for profile in list_profiles(get_settings())
+    )
 
 
 def _profile_row(
@@ -210,7 +242,9 @@ def _nothing(filtering: bool) -> None:
 
 def _filters(chosen: dict[str, Any], changed: Callable[[], None]) -> None:
     """Search and chips above the profiles; left out while there is one or none."""
-    every = [(profile, _used_by(profile)) for profile in list_profiles(get_settings())]
+    profiles = list_profiles(get_settings())
+    users = _users(profiles)
+    every = [(profile, users[profile.id]) for profile in profiles]
     if len(every) < 2:
         return
 
@@ -240,6 +274,7 @@ def page_profiles() -> None:
     header("Profiles")
     settings = get_settings()
     shown: list[tuple[Profile, str]] = []
+    looked: list[Any] = []  # what the profiles looked like when they were drawn
 
     async def create(event: Any) -> None:
         saved = create_profile(settings, new_name.value or "", new_url.value or "")
@@ -283,6 +318,7 @@ def page_profiles() -> None:
     @ui.refreshable
     def profile_list() -> None:
         shown[:] = _rows(chosen["text"], chosen["uses"])
+        looked[:] = [_look()]
         if not shown:
             _nothing(bool(chosen["text"].strip() or chosen["uses"]))
             return
@@ -291,7 +327,7 @@ def page_profiles() -> None:
 
     def refresh_if_changed() -> None:
         """Redraw only when something changed, such as a browser window closing."""
-        if _rows(chosen["text"], chosen["uses"]) != shown:
+        if [_look()] != looked:
             profile_list.refresh()
 
     with page_body():

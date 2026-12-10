@@ -27,7 +27,11 @@ CREATE TABLE IF NOT EXISTS runs (
     steps_json TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS runs_card ON runs (card_id, started_at DESC);
+CREATE INDEX IF NOT EXISTS runs_newest ON runs (started_at DESC, id DESC);
 """
+# The databases whose tables this program has already looked at: it is done
+# once for each, and not again with every question.
+_LOOKED_AT: set[Path] = set()
 # Columns added after the first release; older databases get them on open.
 _ADDED_COLUMNS: dict[str, str] = {
     "browser": "TEXT NOT NULL DEFAULT ''",
@@ -191,14 +195,20 @@ class RunStore:
         self._db_path = db_path
 
     def _connect(self) -> sqlite3.Connection:
-        self._db_path.parent.mkdir(parents=True, exist_ok=True)
+        # A file that is gone, or one not seen before, gets its tables.
+        known = self._db_path in _LOOKED_AT and self._db_path.is_file()
+        if not known:
+            self._db_path.parent.mkdir(parents=True, exist_ok=True)
         connection = sqlite3.connect(self._db_path, timeout=10)
+        if known:
+            return connection
         connection.executescript(_SCHEMA)
         existing = {row[1] for row in connection.execute("PRAGMA table_info(runs)")}
         for column, definition in _ADDED_COLUMNS.items():
             if column not in existing:
                 connection.execute(f"ALTER TABLE runs ADD COLUMN {column} {definition}")
         connection.commit()
+        _LOOKED_AT.add(self._db_path)
         return connection
 
     def save(self, run_id: str, result: CardResult) -> None:
@@ -262,8 +272,19 @@ class RunStore:
         return [_record(row) for row in rows]
 
     def last_by_card(self) -> dict[str, RunRecord]:
-        """The most recent run of every card."""
-        latest: dict[str, RunRecord] = {}
-        for record in self.recent(limit=500):
-            latest.setdefault(record.card_id, record)
-        return latest
+        """The most recent run of every card, without its steps.
+
+        One row for each card, found by the index of a card's runs: however
+        many runs there are, and however long ago a card last ran. The steps
+        are left out, which are most of what a run holds and which no list of
+        cards shows.
+        """
+        columns = _COLUMNS.replace("steps_json", "'[]'")
+        query = (
+            f"SELECT {columns} FROM runs AS run WHERE run.id = ("
+            "SELECT id FROM runs WHERE card_id = run.card_id "
+            "ORDER BY started_at DESC, id DESC LIMIT 1)"
+        )
+        with closing(self._connect()) as connection:
+            rows = connection.execute(query).fetchall()
+        return {record.card_id: record for record in map(_record, rows)}

@@ -101,11 +101,17 @@ def _environment_picker() -> None:
         ui.notify(t("Runs now read the values of {name}.", name=name), type="positive")
         shown.refresh()
 
-    seen = {"name": store.default()}
+    seen: dict[str, Any] = {"name": store.default(), "stamp": store.stamp()}
 
     def follow() -> None:
         # The default can change elsewhere: on the Test data page, by an
-        # import, in another tab. The bar must not show a stale one.
+        # import, in another tab. The bar must not show a stale one. Every
+        # open page asks every two seconds, so the files are read only when
+        # one of them was written.
+        stamp = store.stamp()
+        if stamp == seen["stamp"]:
+            return
+        seen["stamp"] = stamp
         if store.default() != seen["name"]:
             shown.refresh()
 

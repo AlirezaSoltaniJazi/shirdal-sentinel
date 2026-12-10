@@ -4,6 +4,7 @@ import json
 import os
 import plistlib
 import sqlite3
+from contextlib import closing
 from typing import Any
 from datetime import UTC, datetime
 from pathlib import Path
@@ -36,6 +37,7 @@ from sentinel.engine.session import (
 from sentinel.profiles import profile_dir
 from sentinel.reports import build_report, sort_cards
 from sentinel.results import CardResult, Status, StepResult
+from sentinel import runs
 from sentinel.runs import RunRecord, RunStore
 from sentinel.ui.components.card_video import video_choices, video_key
 from sentinel.ui.components.charts import axis_ticks, day_summary, labelled_days
@@ -419,6 +421,40 @@ class TestRunStore:
             True,
             "video.webm",
         )
+
+    def test_the_latest_run_of_every_card(self, tmp_path: Path) -> None:
+        store = RunStore(tmp_path / "runs.db")
+        long_ago = _result(Status.FAILED)
+        long_ago.card_id, long_ago.started_at = "old", "2026-01-01T10:00:00+00:00"
+        store.save("first", long_ago)
+        # More runs of another card than any list shows, all of them later.
+        for number in range(520):
+            run = _result()
+            run.started_at = f"2026-11-18T12:{number // 60:02}:{number % 60:02}+00:00"
+            store.save(f"r{number:03}", run)
+        latest = store.last_by_card()
+        assert set(latest) == {"old", "c"}
+        # A card that last ran long ago still has its result on the board.
+        assert (latest["old"].id, latest["old"].status) == ("first", "failed")
+        assert latest["c"].id == "r519"
+        # The steps are left out: no list of cards shows them.
+        assert latest["c"].steps == [] and store.get("r519").steps != []  # type: ignore[union-attr]
+        assert RunStore(tmp_path / "none.db").last_by_card() == {}
+
+    def test_the_tables_are_looked_at_once(self, tmp_path: Path) -> None:
+        path = tmp_path / "runs.db"
+        store = RunStore(path)
+        store.save("r1", _result())
+        assert path in runs._LOOKED_AT  # pylint: disable=protected-access
+        # Closed before the file is removed: Windows removes no file in use.
+        with closing(sqlite3.connect(path)) as connection:
+            listed = connection.execute("PRAGMA index_list(runs)").fetchall()
+        assert {"runs_card", "runs_newest"} <= {row[1] for row in listed}
+        # A file that was removed while the web app runs gets its tables again.
+        path.unlink()
+        assert store.recent() == []
+        store.save("r2", _result())
+        assert [record.id for record in store.recent()] == ["r2"]
 
     def test_old_database_is_upgraded(self, tmp_path: Path) -> None:
         path = tmp_path / "runs.db"

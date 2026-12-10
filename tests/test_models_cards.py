@@ -2,7 +2,15 @@
 
 from pathlib import Path
 
-from sentinel.cards import CardStore, dump_card, load_card, save_card, slugify
+from sentinel import cards
+from sentinel.cards import (
+    CardLoad,
+    CardStore,
+    dump_card,
+    load_card,
+    save_card,
+    slugify,
+)
 from sentinel.models import (
     AccessibilityWatch,
     Card,
@@ -192,6 +200,47 @@ class TestCardStore:
             "log-in",
             "log-in-2",
         ]
+
+    def test_a_file_is_read_again_only_when_it_changed(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        store = CardStore(tmp_path / "cards")
+        store.save(Card(name="Blue Train"))
+        store.save(Card(name="Kind of Blue"))
+        read: list[str] = []
+        really = cards.load_card
+
+        def counted(path: Path) -> CardLoad:
+            read.append(path.name)
+            return really(path)
+
+        monkeypatch.setattr(cards, "load_card", counted)
+        first = store.list()
+        # The board, the search and the dashboard all ask for every card.
+        for _ in range(5):
+            assert [load.card.name for load in store.list() if load.card] == [
+                "Blue Train",
+                "Kind of Blue",
+            ]
+        assert sorted(read) == ["blue-train.card.yaml", "kind-of-blue.card.yaml"]
+        # Each asker gets a card of its own: a change to one is in no other.
+        assert first[0].card is not None
+        first[0].card.name = "Changed by a page"
+        first[0].card.steps.append(Step(type=StepType.NAVIGATE, text="open shop"))
+        again = store.get("blue-train").card
+        assert again is not None and (again.name, again.steps) == ("Blue Train", [])
+        # Saved by Sentinel or written by another program, it is read again.
+        again.name = "Blue Train (mono)"
+        store.save(again)
+        assert store.get("blue-train").card.name == "Blue Train (mono)"  # type: ignore[union-attr]
+        path = store.path_for("kind-of-blue")
+        path.write_text("name: So What\nsteps: []\n", encoding="utf-8")
+        assert store.get("kind-of-blue").card.name == "So What"  # type: ignore[union-attr]
+        # A file that is broken says so each time, and one that is gone is gone.
+        path.write_text("name: [not a card\n", encoding="utf-8")
+        assert "Cannot read" in (store.get("kind-of-blue").error or "")
+        path.unlink()
+        assert [load.card.id for load in store.list() if load.card] == ["blue-train"]
 
     def test_get_and_delete(self, tmp_path: Path) -> None:
         store = CardStore(tmp_path)

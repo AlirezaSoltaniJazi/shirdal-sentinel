@@ -44,6 +44,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   their commit and not by a tag, which can be moved to other code. The
   workflows that test a pull request run with a token that can only read.
 
+### Fixed
+
+- **The Profiles page no longer freezes the web app.** Every two seconds,
+  for as long as the page was open, it read every card file once for each
+  profile. With five profiles and a hundred cards the whole web app stood
+  still for most of every two seconds, in every tab. It now looks only at
+  which profiles there are and whose browser is open, and reads no card.
+- **A card file is read again only when it changed.** The board, the search,
+  the dashboard and five other places read and checked every card file each
+  time they were asked. They now get the card as it was last read.
+- The board asks for the latest run of each card with one question that the
+  database answers from its index. It used to load the last 500 runs with
+  all their steps, and a card that last ran before those showed as never
+  run. Run lists that put the newest first have an index for that.
+- The tables of the run history are looked at once, and not with every
+  question, and every open page looks at the file of the variables only
+  when it was written.
+
 ## [1.40.0] - 2026-12-09
 
 ### Added

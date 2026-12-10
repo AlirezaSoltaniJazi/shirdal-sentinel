@@ -124,6 +124,20 @@ class TestEnvironments:
         assert store.environments() == [] and store.add_environment("QA") == ""
 
 
+class TestWhetherAnythingChanged:
+    def test_the_files_are_looked_at_without_being_read(
+        self, store: VariableStore, tmp_path: Path
+    ) -> None:
+        # Every open page asks every two seconds whether the default changed.
+        before = store.stamp()
+        assert store.stamp() == before
+        _staging(store)
+        written = store.stamp()
+        assert written != before and store.stamp() == written
+        (tmp_path / "project" / "variables.json").unlink()
+        assert store.stamp() != written
+
+
 class TestVariables:
     def test_a_secret_is_not_written_as_it_is(
         self, store: VariableStore, tmp_path: Path
