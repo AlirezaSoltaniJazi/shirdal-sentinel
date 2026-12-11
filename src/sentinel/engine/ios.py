@@ -7,7 +7,8 @@ from collections.abc import Iterator
 
 from sentinel.engine.app import AppDriver, Node, Screen
 from sentinel.engine.appium import AppiumError
-from sentinel.models import Locator, Strategy
+from sentinel.engine.driver import DriverResult
+from sentinel.models import Locator, Strategy, Verb
 
 _PREFIX = "XCUIElementType"
 _FIELDS = ("TextField", "SecureTextField", "SearchField", "TextView")
@@ -52,6 +53,10 @@ _MOVED = 0.15  # the share of a picture's lines that differ once a page moved
 # short row of pictures that is still moving is not taken for a spinner.
 _GLIDING = 0.08
 _PNG = b"\x89PNG\r\n\x1a\n"
+# What takes one character back out of a field, as the device's driver types
+# it when it empties one.
+_BACK_ONE = "\b\x7f"
+_A_WHEEL = "a wheel"  # in place of a view, where the last value went to a wheel
 _PICTURE_BYTES = 256 * 1024 * 1024  # no picture of a screen unpacks to more
 
 
@@ -113,12 +118,22 @@ def moved(
 
 def _reads(shown: str, wanted: str) -> bool:
     """Whether a wheel that shows ``shown`` stands on the value a step asked
-    for: the same words, or the words it begins with. The hour wheel of a
-    clock shows "3 o'clock" for 3, and a list of countries "Sweden, +46"."""
-    have, want = shown.strip().casefold(), wanted.strip().casefold()
-    if not want or not have.startswith(want):
+    for: the same words, whatever their capitals. A wheel that counts says
+    what it counts, so a clock's "3 o'clock" is 3 and its "05 minutes" is 5.
+
+    Nothing looser is taken. 70 is not "70.5", and a wheel left on another
+    row than the one asked for is a wrong value that looks like a right one.
+    """
+    have = " ".join(shown.split()).casefold()
+    want = " ".join(wanted.split()).casefold()
+    if not want:
         return False
-    return len(have) == len(want) or not have[len(want)].isalnum()
+    if have == want:
+        return True
+    number, _, counted = have.partition(" ")
+    if not want.isdigit() or not number.isdigit():
+        return False
+    return int(number) == int(want) and not any(sign.isdigit() for sign in counted)
 
 
 def _under(node: Node) -> Iterator[Node]:
@@ -234,7 +249,9 @@ class IosDriver(AppDriver):  # pylint: disable=too-many-public-methods
     """An iOS app on a simulator or an iPhone."""
 
     NODE = IosNode
-    _rested = b""  # the screen at rest after the last swipe, as a picture
+    _rested = b""  # the screen after the last swipe, as a picture
+    _at_rest = False  # whether the screen had come to rest in that picture
+    _wrote = ""  # the view the last text was handed to, where iOS named no field
 
     def url(self) -> str:
         """The app on the screen and the title of its current screen."""
@@ -291,8 +308,8 @@ class IosDriver(AppDriver):  # pylint: disable=too-many-public-methods
         iOS does not list the rows of a wheel, so there is none to touch. It
         turns a wheel to a row whose words it is given exactly, and leaves
         the wheel where it stands for any other words, without a complaint:
-        so what the wheel shows is read back. Words written another way, or
-        a wheel that stopped next to its row, are found row by row.
+        so what the wheel shows is read back. Words in other capitals, or a
+        wheel that stopped next to its row, are found row by row.
         """
         if not wanted.strip():
             raise AppiumError("a wheel is turned to a value, and the step has none")
@@ -301,30 +318,51 @@ class IosDriver(AppDriver):  # pylint: disable=too-many-public-methods
             self._session.write(element, wanted)
             if _reads(self._session.attribute(element, "value"), wanted):
                 return
-        began = last = self._session.attribute(element, "value")
-        away = 0  # how many rows the wheel is from where it stood
-        # The row next to it first, on either side, where a wheel that was
-        # sent to a row stops; then the rows before, then the rows after.
+        began = self._session.attribute(element, "value")
+        missing = self._search(element, began, wanted)
+        if not missing:
+            return
+        try:
+            # Back to where it stood, as far as the device takes it there.
+            self._session.write(element, began)
+        except AppiumError:
+            pass
+        raise AppiumError(missing)
+
+    def _search(self, element: str, began: str, wanted: str) -> str:
+        """Turn a wheel row by row until it shows ``wanted``. Returns why it
+        never did, or nothing.
+
+        The row next to where it stands comes first, on either side, where a
+        wheel that was sent to a row stops; then the rows before, then the
+        rows after.
+        """
+        last, away = began, 0  # how many rows the wheel is from where it stood
         passes = (("next", 1), ("previous", _WHEEL_ROWS + 1), ("next", 2 * _WHEEL_ROWS))
         for order, rows in passes:
             for _ in range(rows):
-                self._session.mobile(
-                    "selectPickerWheelValue",
-                    elementId=element,
-                    order=order,
-                    offset=0.15,
-                )
+                try:
+                    self._session.mobile(
+                        "selectPickerWheelValue",
+                        elementId=element,
+                        order=order,
+                        offset=0.15,
+                    )
+                except AppiumError:
+                    # The device waits two seconds for the wheel to show
+                    # another row and then says so: this was its last.
+                    break
                 shown = self._session.attribute(element, "value")
                 if _reads(shown, wanted):
-                    return
+                    return ""
                 if shown == last:
                     break  # the end of the wheel
                 away += 1 if order == "next" else -1
                 if away and shown == began:
                     # A wheel that goes round, such as the months: all seen.
-                    raise AppiumError(f"the wheel has no value '{wanted}'")
+                    return f"the wheel has no value '{wanted}'"
                 last = shown
-        raise AppiumError(
+        return (
             f"the wheel has no value '{wanted}' within {_WHEEL_ROWS} rows of "
             "where it stood: write the value as the wheel shows it"
         )
@@ -333,25 +371,64 @@ class IosDriver(AppDriver):  # pylint: disable=too-many-public-methods
         """Choose from a list: an option is touched, a picker wheel is turned.
 
         A field that opens a wheel is touched first, and the wheel that comes
-        up is the one that is turned.
+        up is the one that is turned. A wheel that was there before the touch
+        belongs to something else, and is left alone.
         """
         wheel = self._wheel(node)
         if wheel is None:
-            before = {seen.path for seen in self._wheels(self.look())}
+            before = {seen.path: seen.value for seen in self._wheels(self.look())}
             self._session.tap(*node.centre)
             self.settle()
             screen = self.look(fresh=True)
-            option = screen.find(Locator(strategy=Strategy.TEXT, value=label))
-            if option:
-                self._session.tap(*option[0].centre)
+            option = Locator(strategy=Strategy.TEXT, value=label)
+            # A wheel that reads so is no option to touch: touching a wheel
+            # chooses nothing.
+            options = [seen for seen in screen.find(option) if seen.kind != _WHEEL]
+            if options:
+                self._session.tap(*options[0].centre)
                 return
-            shown = self._wheels(screen)
-            came = [seen for seen in shown if seen.path not in before] or shown
-            if len(came) != 1:
+            came = [
+                seen
+                for seen in self._wheels(screen)
+                if before.get(seen.path) != seen.value
+            ]
+            if len(came) > 1:
+                raise AppiumError(
+                    f"the field opened {len(came)} wheels: point the step at one "
+                    "of them, such as (//XCUIElementTypePickerWheel)[2]"
+                )
+            if not came:
                 self._leave()
                 raise AppiumError(f"the list has no option '{label}'")
             wheel = came[0]
+            if _reads(wheel.value, label):
+                self._nudge(wheel)
         self._turn(wheel, label)
+
+    def _nudge(self, wheel: Node) -> None:
+        """Turn a wheel one row away, to be turned back.
+
+        A wheel can come up on the very row that is asked for. An app hears
+        of a choice only when the wheel is turned, so its field would stay
+        empty while the step passed.
+        """
+        element = self._element(wheel)
+        for order in ("next", "previous"):
+            try:
+                self._session.mobile(
+                    "selectPickerWheelValue",
+                    elementId=element,
+                    order=order,
+                    offset=0.15,
+                )
+            except AppiumError:
+                continue  # its last row: the other way, then
+            return
+
+    def _act(self, verb: Verb, locator: Locator, value: str) -> DriverResult:
+        if verb not in (Verb.FILL, Verb.TYPE, Verb.CLEAR):
+            self._wrote = ""  # what was typed last is no longer the last thing done
+        return super()._act(verb, locator, value)
 
     def _write(self, node: Node, text: str, clear: bool) -> None:
         """Give a view a text: a field has it typed, a wheel is turned to it.
@@ -359,22 +436,46 @@ class IosDriver(AppDriver):  # pylint: disable=too-many-public-methods
         The text goes to the field that took the keyboard when the view was
         touched. iOS names no such field for an input an app keeps out of
         sight, such as the one behind the boxes of a one-time code: the text
-        is then handed to the view the step found, and so it is for a view
-        that takes no room on the screen, which no finger can touch.
+        is then handed to the view the step found, or to the one field that
+        view holds. So it is for a view that takes no room on the screen,
+        which no finger can touch.
         """
         wheel = self._wheel(node)
         if wheel is not None:
             self._turn(wheel, text)
+            self._wrote = _A_WHEEL
             return
+        self._wrote = ""
+        holds = [inner for inner in _under(node) if inner.kind in _FIELDS]
+        aim = holds[0] if node.kind not in _FIELDS and len(holds) == 1 else node
+        # Looked up before the touch, which may put other views on the screen
+        # and so move the place of this one. Not finding it is no failure
+        # yet: the field that takes the keyboard may be all that is needed.
+        known = ""
+        if node.kind not in _FIELDS:
+            try:
+                known = self._element(aim)
+            except AppiumError:
+                known = ""
         left, top, right, bottom = node.box
-        field = ""
         if right > left and bottom > top:
             self._session.tap(*node.centre)
             try:
                 field = self._session.active()
             except AppiumError:
                 field = ""
-        self._session.write(field or self._element(node), text, clear)
+            if field:
+                self._session.write(field, text, clear)
+                return
+        element = known or self._element(node)
+        if clear and aim.kind not in _FIELDS:
+            # The device empties a view that has a text of its own. Boxes
+            # have none: what they show is taken back one key at a time.
+            shown = sum(len(inner.text) for inner in _under(aim))
+            text, clear = _BACK_ONE * shown + text, False
+        if text or clear:
+            self._session.write(element, text, clear)
+        self._wrote = element
 
     def _whole(self) -> tuple[int, int, int, int]:
         """The edges of the screen, from the last reading of it, however old.
@@ -391,11 +492,12 @@ class IosDriver(AppDriver):  # pylint: disable=too-many-public-methods
     def _still(self, within: Node | None = None) -> bytes:
         """A picture of the screen once it has come to rest, as far as it
         does; nothing when no picture can be taken. With ``within``, it is
-        that view which is watched."""
+        that view which is watched. Whether it came to rest is kept."""
         band = (0.0, 1.0)
         high = self._whole()[3]
         if within is not None and high > 0:
             band = (within.box[1] / high, within.box[3] / high)
+        self._at_rest = False
         last = self.picture()
         for _ in range(_STILL_LOOKS):
             if not last:
@@ -403,6 +505,7 @@ class IosDriver(AppDriver):  # pylint: disable=too-many-public-methods
             time.sleep(0.15 * self._pace)
             now = self.picture()
             if not moved(last, now, _GLIDING, band):
+                self._at_rest = True
                 return now
             last = now
         return last
@@ -442,19 +545,20 @@ class IosDriver(AppDriver):  # pylint: disable=too-many-public-methods
 
         Whether the screen moved is told from two pictures of it. Describing
         the screen in words, as a search for an element needs, takes seconds
-        for a long page, and that long again after every swipe.
+        for a long page, and that long again after every swipe. Where no
+        picture can be taken, or the screen never comes to rest, pictures do
+        not tell, and the screen is read after all.
         """
         before = self._still()
-        if not before:
-            super()._to_the_end(direction)
-            return
         deadline = time.monotonic() + _SCROLL_S
-        while time.monotonic() < deadline:
+        while before and self._at_rest and time.monotonic() < deadline:
             self._swipe(direction, duration_ms=_FLICK_MS)
             after = self._rested
-            if not after or not moved(before, after):
+            if after and self._at_rest and not moved(before, after):
                 return
             before = after
+        if time.monotonic() < deadline:
+            super()._to_the_end(direction)
 
     def _follow(self, link: str) -> None:
         self._session.mobile("deepLink", url=link, bundleId=self._app_id)
@@ -470,9 +574,22 @@ class IosDriver(AppDriver):  # pylint: disable=too-many-public-methods
                     return ""
         return "this screen has no back button to touch: iOS has no Back key"
 
+    def _enter(self) -> None:
+        """Press Return on the keyboard: in the field that has it, or, where
+        iOS names none, in the view the last text was handed to. A wheel has
+        no keyboard and takes no Return."""
+        if self._wrote == _A_WHEEL:
+            return
+        try:
+            self._session.type_text("\n")
+        except AppiumError:
+            if not self._wrote:
+                raise
+            self._session.write(self._wrote, "\n")
+
     def _key(self, name: str) -> str:
         if name in ("enter", "return"):
-            self._session.type_text("\n")
+            self._enter()
         elif name == "back":
             return self._back()
         elif name == "home":

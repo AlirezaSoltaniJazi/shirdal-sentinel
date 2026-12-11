@@ -443,6 +443,79 @@ class TestOpeningTheApp:
             assert slept.count(1) == 2 + 5
             sessions.close()
 
+    def test_an_app_that_cannot_be_removed_is_not_installed_over_itself(
+        self, shop: FakeShop, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(device, "running_simulators", lambda: [SIMULATOR])
+        mobile = shop.mobile
+        stays = [True]
+
+        def refusing(command: str, **arguments: Any) -> Any:
+            if command == "removeApp":
+                shop.calls.append((command, arguments))
+                if not stays[0]:
+                    shop.installed = False
+                return False  # Appium's answer to a removal that failed
+            return mobile(command, **arguments)
+
+        monkeypatch.setattr(shop, "mobile", refusing)
+        # The id of the app is given as it is meant, whatever is around it.
+        app = AppConfig(
+            id=f" {PACKAGE} ", file="sentinel:record-shop-ios.zip", clear=True
+        )
+        with fake_appium(shop) as server:
+            settings = self._settings(tmp_path, server.url)
+            sessions = DeviceSessions(settings, _card(app=app), Platform.IOS)
+            # Installed over itself, the app would start with all it has,
+            # and a card that asked for an empty app would not know.
+            assert sessions.open().error == (
+                "The app could not be made ready: the app could not be removed "
+                "from the device, and installed over itself it would keep what "
+                "it has"
+            )
+            done = [call for call in shop.calls if isinstance(call[-1], dict)]
+            assert done == [
+                ("removeApp", {"bundleId": PACKAGE}),
+                ("isAppInstalled", {"bundleId": PACKAGE}),
+            ]
+            sessions.close()
+            # An app that was not there to be removed is no problem.
+            stays[0] = False
+            shop.calls.clear()
+            sessions = DeviceSessions(settings, _card(app=app), Platform.IOS)
+            assert sessions.open().error is None
+            kinds = [call[0] for call in shop.calls if isinstance(call[-1], dict)]
+            assert kinds[:3] == ["removeApp", "isAppInstalled", "installApp"]
+            sessions.close()
+
+    def test_an_install_that_fails_says_that_the_app_is_gone(
+        self, shop: FakeShop, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(device, "running_simulators", lambda: [SIMULATOR])
+        with fake_appium(shop) as server:
+            settings = self._settings(tmp_path, server.url)
+            app = AppConfig(id=PACKAGE, file="sentinel:record-shop-ios.zip", clear=True)
+            shop.refuse_install = "the build is signed for another team"
+            sessions = DeviceSessions(settings, _card(app=app), Platform.IOS)
+            # To start empty the app was removed before it was installed:
+            # what was on the device is no longer there for the next card.
+            assert sessions.open().error == (
+                "The app could not be made ready: the build is signed for "
+                "another team. The app was removed first, to start empty, and "
+                "is no longer on the device"
+            )
+            assert not shop.installed
+            sessions.close()
+            # Without clear, nothing was removed, and nothing is said of it.
+            shop.installed, shop.refuse_install = True, "the file is no app"
+            kept = AppConfig(id=PACKAGE, file="sentinel:record-shop-ios.zip")
+            sessions = DeviceSessions(settings, _card(app=kept), Platform.IOS)
+            assert sessions.open().error == (
+                "The app could not be made ready: the file is no app"
+            )
+            assert shop.installed
+            sessions.close()
+
     def test_folders_that_cannot_be_made_stop_the_run(
         self, shop: FakeShop, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:

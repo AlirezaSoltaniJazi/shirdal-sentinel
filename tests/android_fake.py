@@ -376,6 +376,8 @@ class FakeShop:
             self.other_app = "" if app == PACKAGE else app
         elif command == "deepLink":
             self.other_app = ""
+        elif command == "isAppInstalled":
+            return self.installed
         elif command == "getCurrentPackage":
             return self.other_app or PACKAGE
         elif command == "activeAppInfo":

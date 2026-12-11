@@ -95,6 +95,11 @@ class DeviceRecording:
         names = self._video.finish()
         return [Path(self._work.name) / name for name in names]
 
+    @property
+    def problem(self) -> str:
+        """What is to be said of the video that was recorded, if anything."""
+        return self._video.problem
+
     def close(self) -> None:
         """Stop if still recording, and let the files go."""
         if self._video.started:

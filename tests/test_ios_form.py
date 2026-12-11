@@ -28,6 +28,9 @@ FORMATS = ["LP, 12 inch", "EP, 10 inch", "Single, 7 inch", "Cassette", "Compact 
 # What iOS answers when no field has the keyboard as it sees it.
 NO_FIELD = "unable to find an element using '(null)', value '(null)'"
 TURNED = "selectPickerWheelValue"
+# What it answers, after two seconds, when a wheel was asked past its end.
+NO_ROW = "Picker wheel value has not been changed after 2 seconds timeout"
+BACK_ONE = "\b\x7f"  # what takes one character back out of a field
 
 
 def _png(rows: list[bytes], passes: int = 0) -> bytes:
@@ -57,11 +60,15 @@ class Wheel:
     def value(self) -> str:
         return self.rows[self.at]
 
-    def step(self, rows: int) -> None:
+    def step(self, rows: int) -> bool:
+        """Turn by so many rows. False when it stayed where it was: at the
+        end of a wheel that does not go round."""
+        was = self.at
         if self.around:
             self.at = (self.at + rows) % len(self.rows)
         else:
             self.at = min(max(self.at + rows, 0), len(self.rows) - 1)
+        return self.at != was
 
 
 class FakeForm:  # pylint: disable=too-many-instance-attributes
@@ -84,8 +91,13 @@ class FakeForm:  # pylint: disable=too-many-instance-attributes
         self.waits: list[dict[str, Any]] = []  # what the driver was told
         self.beside = 0  # how often a wheel sent to a row stops one row on
         self.pictures = True
+        self.pictures_left: int | None = None  # after so many, none can be taken
+        self.restless = False  # every picture differs from the one before
         self.taken = 0  # pictures so far: the spinner differs in each
         self.glides = 0  # pictures in which the line of the status still moves
+        self.field_seen = True  # the field behind the boxes is on the screen
+        self.two_wheels = False  # the Format field brings up two wheels
+        self.entered = 0  # how often Return was pressed
 
     # ── the screen ────────────────────────────────────────────────────────
 
@@ -142,10 +154,11 @@ class FakeForm:  # pylint: disable=too-many-instance-attributes
             box = (16 + 60 * place, 436, 60, 45)
             view(boxes, "StaticText", box, name=f"code_{place + 1}", label=digit)
         # The field that takes the digits has no size: only the boxes are seen.
-        view(
-            boxes, "TextView", (16, 436, 0, 0), "input", name="code_input",
-            value=self.code, visible="false",
-        )  # fmt: skip
+        if self.field_seen:
+            view(
+                boxes, "TextView", (16, 436, 0, 0), "input", name="code_input",
+                value=self.code, visible="false",
+            )  # fmt: skip
         status = f"Code {self.code} accepted" if len(self.code) == 6 else "No code yet"
         view(window, "StaticText", (16, 490, 361, 20), name="code_status", label=status)
         if self.format_open:
@@ -155,6 +168,8 @@ class FakeForm:  # pylint: disable=too-many-instance-attributes
                 lone, "PickerWheel", (0, 560, WIDE, 292), "wheel:format",
                 value=self.format.value,
             )  # fmt: skip
+            if self.two_wheels:
+                view(lone, "PickerWheel", (200, 560, 193, 292), value="Mono")
         return root, names
 
     def source(self) -> str:
@@ -163,10 +178,13 @@ class FakeForm:  # pylint: disable=too-many-instance-attributes
 
     def screenshot(self) -> bytes:
         """A picture: its top line is a spinner, the rest moves with the page."""
-        if not self.pictures:
+        if not self.pictures or self.pictures_left == 0:
             raise AppiumError("no picture could be taken")
+        if self.pictures_left is not None:
+            self.pictures_left -= 1
         self.taken += 1
         moves = self.at * 7 if self.page == "terms" else 0
+        moves += self.taken * 11 if self.restless else 0
         rows = [bytes([self.taken % 256]) * 12]
         rows += [bytes([(moves + row) % 256]) * 12 for row in range(1, 40)]
         if self.glides > 0:
@@ -194,27 +212,47 @@ class FakeForm:  # pylint: disable=too-many-instance-attributes
     def write(self, element: str, text: str, clear: bool = False) -> None:
         self.calls.append(("write", element, text, clear))
         if not element.startswith("wheel:"):
-            self.code = (text if clear else self.code + text)[:6]
+            # A field is emptied when asked. Boxes have no text of their own,
+            # and the device empties nothing there: it only types.
+            held = "" if clear and element == "input" else self.code
+            for sign in text:
+                if sign == "\b":
+                    held = held[:-1]
+                elif sign == "\n":
+                    self.entered += 1
+                elif sign != "\x7f":
+                    held += sign
+            self.code = held[:6]
             return
         wheel = self._wheel(element)
         if text not in wheel.rows:
             return  # any other words leave a wheel where it stands, silently
+        was = wheel.at
         wheel.at = wheel.rows.index(text)
         if self.beside > 0:
             self.beside -= 1
             wheel.step(1)
-        self.chosen = self.format.value if element == "wheel:format" else self.chosen
+        self._heard(element, wheel.at != was)
+
+    def _heard(self, element: str, turned: bool) -> None:
+        """An app hears of a choice when its wheel was turned, and only then."""
+        if turned and element == "wheel:format":
+            self.chosen = self.format.value
 
     def active(self) -> str:
         raise AppiumError(NO_FIELD)
+
+    def type_text(self, text: str, clear: bool = False) -> None:
+        self.write(self.active(), text, clear)
 
     def mobile(self, command: str, **arguments: Any) -> Any:
         self.calls.append((command, arguments))
         if command == TURNED:
             assert arguments["offset"] == 0.15
-            self._wheel(arguments["elementId"]).step(
-                1 if arguments["order"] == "next" else -1
-            )
+            rows = 1 if arguments["order"] == "next" else -1
+            if not self._wheel(arguments["elementId"]).step(rows):
+                raise AppiumError(NO_ROW)
+            self._heard(arguments["elementId"], True)
         return {"bundleId": APP} if command == "activeAppInfo" else None
 
     def tap(self, x: int, y: int, hold_ms: int = 60) -> None:
@@ -330,19 +368,36 @@ class TestWheels:
             (TURNED, {"elementId": "wheel:day", "order": "previous", "offset": 0.15}),
         ]
 
-    def test_words_written_another_way_are_found_row_by_row(
+    def test_words_in_other_capitals_are_found_row_by_row(
         self, form: FakeForm, driver: IosDriver
     ) -> None:
         # iOS turns a wheel only to words it is given exactly, and says
         # nothing when it turned none.
         assert _do(driver, "select", _wheel(1), "march").passed
         assert form.month.value == "March" and form.said(TURNED)
+        # A wheel that does not go round cannot be turned back past its first
+        # row: the device says so after two seconds, which is the end of the
+        # wheel and no failure, and the rows after are looked at.
         form.format_open = True
-        assert _do(driver, "select", _wheel(4), "single").passed
+        form.calls.clear()
+        assert _do(driver, "select", _wheel(4), "single, 7 INCH").passed
         assert form.format.value == "Single, 7 inch"
-        # The start of a word is not the word: 1 is not 15.
+        turned = [call[1]["order"] for call in form.said(TURNED)]
+        assert turned == ["next", "previous", "previous", "next", "next"]
+
+    def test_only_the_same_words_are_the_same_value(
+        self, form: FakeForm, driver: IosDriver
+    ) -> None:
+        # A wheel that was left where it stood must not pass for the row
+        # that was asked for because its words begin the same.
         assert _do(driver, "select", _wheel(2), "1").passed
         assert form.day.value == "1"
+        short = _do(driver, "select", _wheel(3), "20")
+        assert short.status is Status.FAILED and "no value '20'" in short.message
+        assert form.year.value == "2000"
+        form.format_open = True
+        part = _do(driver, "select", _wheel(4), "single")
+        assert part.status is Status.FAILED and form.format.value == "LP, 12 inch"
 
     def test_a_value_a_wheel_has_not(self, form: FakeForm, driver: IosDriver) -> None:
         missing = _do(driver, "select", _wheel(1), "Smarch")
@@ -358,9 +413,11 @@ class TestWheels:
             "fill failed: the wheel has no value '1066' within 30 rows of where "
             "it stood: write the value as the wheel shows it"
         )
-        # The years end: back to the first of them, then on to the last.
+        # The years end: back to the first of them, then on to the last. The
+        # wheel is put back where it stood.
         turned = [call[1]["order"] for call in form.said(TURNED)]
         assert turned == ["next"] + ["previous"] * 12 + ["next"] * 21
+        assert form.year.value == "2000"
         nothing = _do(driver, "select", _wheel(1), " ")
         assert nothing.message.endswith(
             "a wheel is turned to a value, and the step has none"
@@ -389,15 +446,65 @@ class TestWheels:
         assert form.chosen == "Compact disc"
         assert driver.read(_id("format"), "value") == ["Compact disc"]
         assert (form.month.value, form.day.value) == ("January", "15")
-        # A view that opens nothing has no option to choose.
+
+    def test_a_wheel_that_comes_up_on_the_row_that_is_asked_for(
+        self, form: FakeForm, driver: IosDriver
+    ) -> None:
+        # An app hears of a choice only when its wheel is turned: left where
+        # it came up, the step would pass and the field stay empty.
+        assert _do(driver, "select", _id("format"), "LP, 12 inch").passed
+        assert form.chosen == "LP, 12 inch"
+        assert [call[1]["order"] for call in form.said(TURNED)] == ["next"]
+        assert form.said("write") == [("write", "wheel:format", "LP, 12 inch", False)]
+        # On its last row it is turned back the other way.
+        last = FakeForm()
+        last.format.at = len(FORMATS) - 1
+        turning = IosDriver(last, APP, pace=0)  # type: ignore[arg-type]
+        assert _do(turning, "select", _id("format"), "compact disc").passed
+        assert last.chosen == "Compact disc"
+        assert [call[1]["order"] for call in last.said(TURNED)][:2] == [
+            "next",
+            "previous",
+        ]
+        # A wheel a step points at itself is left alone when it stands right:
+        # turning the month of a date away can change its day.
+        assert _do(driver, "select", _wheel(1), "January").passed
+        assert [call[1]["elementId"] for call in form.said(TURNED)] == ["wheel:format"]
+
+    def test_only_a_wheel_the_touch_brought_up_is_turned(
+        self, form: FakeForm, driver: IosDriver, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        left: list[str] = []
+        monkeypatch.setattr(driver, "_leave", lambda: left.append("left"))
+        # A wheel of the date reads January. It is no option to touch, and
+        # the wheel that came up is the one asked for January.
+        month = _do(driver, "select", _id("format"), "January")
+        assert month.message.startswith("select failed: the wheel has no value")
+        assert form.said("tap") == [("tap", 196, 117, 60)]
+        assert [call[1] for call in form.said("write")] == ["wheel:format"] * 4
+        assert form.month.value == "January" and form.format.value == "LP, 12 inch"
+        # A view that opens nothing has no option to choose, and the wheels
+        # that are on the screen for something else are not turned.
         form.calls.clear()
         nowhere = _do(driver, "select", _id("code_status"), "Cassette")
         assert nowhere.message == "select failed: the list has no option 'Cassette'"
-        assert form.said("write") == []
+        assert form.said("write") == [] and left == ["left"]
+        # A field that opens several wheels cannot be given one value. The
+        # screen is not left for that: nothing was opened that needs closing.
+        several = FakeForm()
+        several.two_wheels = True
+        opening = IosDriver(several, APP, pace=0)  # type: ignore[arg-type]
+        monkeypatch.setattr(opening, "_leave", lambda: left.append("left again"))
+        both = _do(opening, "select", _id("format"), "Cassette")
+        assert both.message == (
+            "select failed: the field opened 2 wheels: point the step at one of "
+            "them, such as (//XCUIElementTypePickerWheel)[2]"
+        )
+        assert several.said("write") == [] and left == ["left"]
 
 
 class TestACodeInBoxes:
-    def test_the_text_goes_to_the_view_the_step_found(
+    def test_the_text_goes_to_the_field_the_boxes_hold(
         self, form: FakeForm, driver: IosDriver
     ) -> None:
         # The boxes are touched, which brings the keyboard up; but iOS names
@@ -406,12 +513,59 @@ class TestACodeInBoxes:
             form.active()
         assert _do(driver, "type", _id("code_boxes"), "123456").passed
         assert form.said("tap") == [("tap", 196, 458, 60)]
-        assert form.said("write") == [("write", "boxes", "123456", False)]
+        # The boxes are no field, but hold the one that takes the digits.
+        assert form.said("write") == [("write", "input", "123456", False)]
         assert driver.read(_id("code_status"), "text") == ["Code 123456 accepted"]
         # Filling empties it first.
         assert _do(driver, "fill", _id("code_boxes"), "654321").passed
-        assert form.said("write")[-1] == ("write", "boxes", "654321", True)
+        assert form.said("write")[-1] == ("write", "input", "654321", True)
         assert form.code == "654321"
+
+    def test_boxes_that_show_no_field_are_emptied_key_by_key(
+        self, form: FakeForm, driver: IosDriver
+    ) -> None:
+        form.field_seen = False
+        assert _do(driver, "type", _id("code_boxes"), "123").passed
+        assert form.said("write") == [("write", "boxes", "123", False)]
+        # The device empties a view that has a text of its own, and boxes
+        # have none: asked to empty them it does nothing, and what was
+        # filled would come after what was there. So a key is pressed for
+        # each character the six boxes show.
+        assert _do(driver, "fill", _id("code_boxes"), "654321").passed
+        emptied = BACK_ONE * 6
+        assert form.said("write")[-1] == ("write", "boxes", emptied + "654321", False)
+        assert form.code == "654321"
+        assert _do(driver, "clear", _id("code_boxes")).passed
+        assert form.said("write")[-1] == ("write", "boxes", emptied, False)
+        assert form.code == ""
+
+    def test_return_where_ios_names_no_field(
+        self, form: FakeForm, driver: IosDriver
+    ) -> None:
+        sent = CompiledAction(
+            verb=Verb.FILL,
+            target=Target(primary=_id("code_boxes")),
+            value="12345",
+            submit=True,
+        )
+        assert execute(driver, sent, 300).passed
+        # Return is pressed in the view the text was handed to.
+        assert form.said("write")[-2:] == [
+            ("write", "input", "12345", True),
+            ("write", "input", "\n", False),
+        ]
+        assert form.entered == 1
+        # A wheel has no keyboard: nothing is pressed after it was turned.
+        turned = CompiledAction(
+            verb=Verb.FILL, target=Target(primary=_wheel(1)), value="March", submit=True
+        )
+        assert execute(driver, turned, 300).passed
+        assert form.said("write")[-1] == ("write", "wheel:month", "March", False)
+        # After anything else was done, there is nowhere to press it.
+        assert _do(driver, "click", _id("code_status")).passed
+        nowhere = _do(driver, "press", value="enter")
+        assert nowhere.status is Status.FAILED and "(null)" in nowhere.message
+        assert form.entered == 1
 
     def test_a_view_of_no_size_is_not_touched(
         self, form: FakeForm, driver: IosDriver
@@ -439,6 +593,9 @@ class TestACodeInBoxes:
         find = form.find
 
         def noting(using: str, value: str) -> list[str]:
+            # Before the touch, which may put other views on the screen and
+            # so move the place of this one.
+            assert form.said("tap") == []
             asked.append((using, value))
             return find(using, value)
 
@@ -446,9 +603,9 @@ class TestACodeInBoxes:
         assert _do(driver, "type", _id("code_boxes"), "1").passed
         # The screen is described inside one more pair of tags than the
         # device searches: a path that kept them would find nothing.
-        assert asked == [
-            ("xpath", f"/{KIND}Application[1]/{KIND}Window[1]/{KIND}Other[1]")
-        ]
+        place = f"/{KIND}Application[1]/{KIND}Window[1]/{KIND}Other[1]"
+        assert asked == [("xpath", f"{place}/{KIND}TextView[1]")]
+        assert form.said("tap") == [("tap", 196, 458, 60)]
 
 
 class TestALongPage:
@@ -529,6 +686,27 @@ class TestALongPage:
         assert form.at == 5 and len(form.said("swipe")) == 6
         assert {call[3] for call in form.said("swipe")} == {450}
 
+    def test_a_picture_that_cannot_be_taken_on_the_way(
+        self, terms: FakeForm, driver: IosDriver
+    ) -> None:
+        # Two pictures before the first flick, two after it, then none: the
+        # page is then at screen 6 of 8, and must not pass for scrolled.
+        terms.end, terms.pictures_left = 8, 4
+        assert _do(driver, "scroll_to", value="bottom").passed
+        assert terms.at == 8
+        # The rest of the way the screen is read, swipe by swipe.
+        assert [call[3] for call in terms.said("swipe")] == [60, 60, 450, 450, 450]
+
+    def test_a_screen_that_never_rests_is_read(
+        self, terms: FakeForm, driver: IosDriver
+    ) -> None:
+        # Where something large keeps moving, two pictures always differ and
+        # tell nothing of the page: it would be flicked for two minutes.
+        terms.end, terms.restless = 3, True
+        assert _do(driver, "scroll_to", value="bottom").passed
+        assert terms.at == 3
+        assert [call[3] for call in terms.said("swipe")] == [450] * 4
+
     def test_a_driver_that_cannot_be_told_to_wait_or_not_still_swipes(
         self, terms: FakeForm, driver: IosDriver, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -584,8 +762,13 @@ class TestTwoPictures:
     def test_what_a_wheel_shows_for_what_a_step_asked(self) -> None:
         reads = ios._reads  # pylint: disable=protected-access
         assert reads("March", "March") and reads("March", " march ")
-        # A clock shows "3 o'clock" for 3, a list of countries more than a name.
-        assert reads("3 o’clock", "3") and reads("Single, 7 inch", "single")
-        assert not reads("30 minutes", "3") and not reads("15", "1")
-        assert not reads("Single, 7 inch", "Sing") and not reads("March", "May")
+        assert reads("PM", "pm") and reads("Single, 7 inch", "single,  7 INCH")
+        # A wheel that counts says what it counts: a clock shows "3 o'clock".
+        assert reads("3 o\u2019clock", "3") and reads("05 minutes", "5")
+        assert reads("05", "5") and not reads("30 minutes", "3")
+        # Words that only begin the same are another row of the wheel.
+        assert not reads("15", "1") and not reads("70.5", "70")
+        assert not reads("10:30", "10") and not reads("2 of 12 inch", "2")
+        assert not reads("Single, 7 inch", "single")
+        assert not reads("Guinea-Bissau", "Guinea") and not reads("March", "May")
         assert not reads("March", "") and not reads("", "March")
