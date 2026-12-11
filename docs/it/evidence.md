@@ -28,6 +28,10 @@ quello di Xcode per un simulatore. Non si installa nulla per questo.
   così via, ciascuna mostrata nella pagina dell'esecuzione. Una parte resta
   sul dispositivo mentre l'esecuzione continua, e poi viene rimossa.
 - Una scheda che usa un browser e un dispositivo riceve entrambi i video.
+- Il registratore di Xcode scrive un'immagine solo quando lo schermo cambia.
+  Perciò l'ultima immagine del video di un simulatore viene mantenuta fino
+  alla fine dell'esecuzione: un'esecuzione su uno schermo che non cambia mai
+  conserva un video lungo quanto lei, fatto di quell'unica immagine.
 - Lo schermo di un iPhone reale non viene ancora registrato. Quando un video
   non si può fare, l'esecuzione continua, e le sue ultime righe dicono
   perché.

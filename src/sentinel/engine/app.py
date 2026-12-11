@@ -40,6 +40,8 @@ _CONDITION = re.compile(
     r"^(?:(contains|starts-with)\(\s*@([\w-]+)\s*,\s*(['\"])(.*?)\3\s*\)"
     r"|@([\w-]+)\s*=\s*(['\"])(.*?)\6)$"
 )
+# A place counted through everything a path finds: ``(//a[@b='c'])[2]``.
+_COUNTED_PATH = re.compile(r"^\((.+)\)\[(\d+)\]$", re.DOTALL)
 DIRECTIONS = ("up", "down", "left", "right")
 
 
@@ -230,6 +232,12 @@ class Screen:
     def _by_path(self, path: str) -> list[Node]:
         """The views an XPath finds: a path with conditions on attributes, or
         one that names its way through the tree."""
+        counted = _COUNTED_PATH.match(path.strip())
+        if counted:
+            # The tree is searched one step at a time, so a place among all
+            # that a whole path finds is counted here, from 1.
+            place = int(counted.group(2))
+            return self._by_path(counted.group(1))[max(place, 1) - 1 : place]
         # A path Sentinel wrote itself asks for a text; a view keeps its text
         # in an attribute.
         path = _SAID_TEXT.sub(f"[@{self._kind.TEXT_ATTRIBUTE}=", path.strip())
@@ -346,6 +354,7 @@ class AppDriver:  # pylint: disable=too-many-public-methods
         # How long the app is given to react, as a share of the usual time.
         self._pace = pace
         self._screen: Screen | None = None
+        self._said = ""  # the screen as the device last described it
         self._read_at = 0.0
         self._refs: dict[str, Node] = {}
         self._outlined: Screen | None = None  # the screen the refs belong to
@@ -357,9 +366,10 @@ class AppDriver:  # pylint: disable=too-many-public-methods
         stale = time.monotonic() - self._read_at > _FRESH_S
         if fresh or stale or self._screen is None:
             try:
-                self._screen = Screen(self._session.source(), self.NODE)
+                self._said = self._session.source()
             except AppiumError:
-                self._screen = Screen("<hierarchy/>", self.NODE)
+                self._said = "<hierarchy/>"
+            self._screen = Screen(self._said, self.NODE)
             self._read_at = time.monotonic()
         return self._screen
 
@@ -606,12 +616,18 @@ class AppDriver:  # pylint: disable=too-many-public-methods
         self._changed()
         return DriverResult()
 
-    def _swipe(self, direction: str, within: Node | None = None) -> None:
-        """Move the content of the screen, or of one list. ``up`` moves it
-        up, which shows what is below."""
+    def _whole(self) -> tuple[int, int, int, int]:
+        """The edges of the screen."""
         screen = self.look()
-        whole = screen.nodes[0].box if screen.nodes else (0, 0, 1080, 1920)
-        left, top, right, bottom = within.box if within else whole
+        return screen.nodes[0].box if screen.nodes else (0, 0, 1080, 1920)
+
+    def _swipe(
+        self, direction: str, within: Node | None = None, duration_ms: int = 450
+    ) -> None:
+        """Move the content of the screen, or of one list. ``up`` moves it
+        up, which shows what is below. A shorter swipe is a flick, which
+        sends the content further."""
+        left, top, right, bottom = within.box if within else self._whole()
         across, down = (left + right) // 2, (top + bottom) // 2
         reach_x, reach_y = (right - left) * 3 // 10, (bottom - top) * 3 // 10
         ends = {
@@ -621,7 +637,7 @@ class AppDriver:  # pylint: disable=too-many-public-methods
             "right": ((across - reach_x, down), (across + reach_x, down)),
         }
         start, end = ends[direction]
-        self._session.swipe(start, end)
+        self._session.swipe(start, end, duration_ms)
         self.settle()
 
     def locator_order(self, usual: tuple[Strategy, ...]) -> tuple[Strategy, ...]:
@@ -636,18 +652,29 @@ class AppDriver:  # pylint: disable=too-many-public-methods
         A long list only holds the rows that are showing, so a view further
         down is not there to be found until the list is scrolled to it.
         """
+        self.look(fresh=True)
         for direction in ("up", "down"):
             for _ in range(MAX_SWIPES):
-                before = self._session.source()
+                # Each swipe costs one reading of the screen: a long screen
+                # takes seconds to describe itself.
+                before = self._said
                 try:
                     self._swipe(direction)
                 except AppiumError:
                     return False
                 if self.look(fresh=True).find(locator):
                     return True
-                if self._session.source() == before:
+                if self._said == before:
                     break  # the end of what can be scrolled
         return False
+
+    def _to_the_end(self, direction: str) -> None:
+        """Swipe until a swipe moves nothing: the end of what can be scrolled."""
+        for _ in range(MAX_SWIPES):
+            before = self._session.source()
+            self._swipe(direction)
+            if self._session.source() == before:
+                break
 
     def _on_screen(self, verb: Verb, value: str) -> DriverResult:
         """An action that needs no view: a key, a swipe, scrolling to an end."""
@@ -663,12 +690,7 @@ class AppDriver:  # pylint: disable=too-many-public-methods
                 )
             self._swipe(value.lower())
         elif verb is Verb.SCROLL_TO:
-            direction = "down" if value.lower() == "top" else "up"
-            for _ in range(MAX_SWIPES):
-                before = self._session.source()
-                self._swipe(direction)
-                if self._session.source() == before:
-                    break
+            self._to_the_end("down" if value.lower() == "top" else "up")
         else:
             return _no(f"'{verb.value}'")
         return DriverResult()
@@ -696,6 +718,12 @@ class AppDriver:  # pylint: disable=too-many-public-methods
             raise AppiumError(f"the list has no option '{label}'")
         self._session.tap(*found[0].centre)
 
+    def _write(self, node: Node, text: str, clear: bool) -> None:
+        """Give a view a text: it is touched, and the field that takes the
+        keyboard is typed into."""
+        self._session.tap(*node.centre)
+        self._session.type_text(text, clear=clear)
+
     def _act(self, verb: Verb, locator: Locator, value: str) -> DriverResult:
         node = self._first(locator)
         if node is None:
@@ -708,9 +736,8 @@ class AppDriver:  # pylint: disable=too-many-public-methods
         elif verb is Verb.LONG_PRESS:
             self._session.tap(*node.centre, hold_ms=900)
         elif verb in (Verb.FILL, Verb.TYPE, Verb.CLEAR):
-            self._session.tap(*node.centre)
-            self._session.type_text(
-                "" if verb is Verb.CLEAR else value, clear=verb is not Verb.TYPE
+            self._write(
+                node, "" if verb is Verb.CLEAR else value, verb is not Verb.TYPE
             )
             # The keyboard needs a moment before it takes the next key, such
             # as the Enter that sends what was typed.

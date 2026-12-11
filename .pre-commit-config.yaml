@@ -70,7 +70,7 @@ repos:
 
       - id: tests-fast
         name: fast tests (no browser)
-        entry: uv run pytest -q tests/test_models_cards.py tests/test_rules.py tests/test_ui_logic.py tests/test_check.py tests/test_settings_reports.py tests/test_recording.py tests/test_localization.py tests/test_tools.py tests/test_board.py tests/test_secrets.py tests/test_variables.py tests/test_platforms.py tests/test_api.py tests/test_android.py tests/test_ios.py tests/test_devices.py tests/test_device_logs.py tests/test_network.py tests/test_network_devices.py tests/test_app_data.py tests/test_health.py tests/test_inspector.py tests/test_app_recording.py tests/test_device_video.py tests/test_elements.py tests/test_locator_times.py tests/test_themes.py tests/test_colour_vision.py tests/test_i18n.py
+        entry: uv run pytest -q tests/test_models_cards.py tests/test_rules.py tests/test_ui_logic.py tests/test_check.py tests/test_settings_reports.py tests/test_recording.py tests/test_localization.py tests/test_tools.py tests/test_board.py tests/test_secrets.py tests/test_variables.py tests/test_platforms.py tests/test_api.py tests/test_android.py tests/test_ios.py tests/test_ios_form.py tests/test_devices.py tests/test_device_logs.py tests/test_network.py tests/test_network_devices.py tests/test_app_data.py tests/test_health.py tests/test_inspector.py tests/test_app_recording.py tests/test_device_video.py tests/test_elements.py tests/test_locator_times.py tests/test_themes.py tests/test_colour_vision.py tests/test_i18n.py
         language: system
         files: ^(src|tests)/.*\.(py|js)$
         pass_filenames: false
@@ -78,9 +78,16 @@ repos:
       # The full tests, in real browsers, take about ten minutes: they run on
       # GitHub for every pull request (tests.yml), and not before a push.
 
+      # Four advisories against orjson 3.13.0, which NiceGUI brings, are left
+      # out: there is no fixed orjson to move to yet, and with them the audit
+      # fails every push and pull request. Take them out again once there is
+      # one: issue #89.
       - id: pip-audit
         name: pip-audit (known vulnerabilities in dependencies)
-        entry: uv run pip-audit --skip-editable
+        entry: >-
+          uv run pip-audit --skip-editable
+          --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404
+          --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406
         language: system
         pass_filenames: false
         stages: [pre-push]

@@ -27,6 +27,11 @@ Xcode für einen Simulator. Dafür wird nichts installiert.
   auf der Seite des Laufs gezeigt. Ein Teil bleibt auf dem Gerät, solange der
   Lauf weitergeht, und wird danach heruntergeholt.
 - Eine Karte, die einen Browser und ein Gerät verwendet, bekommt beide Videos.
+- Der Rekorder von Xcode schreibt nur dann ein Bild, wenn sich der Bildschirm
+  ändert. Deshalb wird das letzte Bild im Video eines Simulators gehalten,
+  bis der Lauf zu Ende ist: Ein Lauf auf einem Bildschirm, der sich nie
+  ändert, behält ein Video, das so lang ist wie der Lauf und dieses eine Bild
+  zeigt.
 - Der Bildschirm eines echten iPhones wird noch nicht aufgenommen. Wenn ein
   Video nicht gemacht werden kann, geht der Lauf weiter, und seine letzten
   Zeilen sagen, warum.

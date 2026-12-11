@@ -28,6 +28,10 @@ Xcoden tallentimella simulaattorille. Mitään ei asenneta tätä varten.
   kukin näytettynä ajon sivulla. Osa jää laitteelle ajon jatkuessa, ja se
   poistetaan sieltä jälkeenpäin.
 - Kortti, joka käyttää sekä selainta että laitetta, saa molemmat videot.
+- Xcoden tallennin kirjoittaa kuvan vain, kun näyttö muuttuu. Siksi
+  simulaattorin videon viimeistä kuvaa pidetään ajon loppuun asti: ajo
+  näytöllä, joka ei koskaan muutu, saa ajon pituisen videon tuosta yhdestä
+  kuvasta.
 - Oikean iPhonen näyttöä ei vielä tallenneta. Kun videota ei voi tehdä, ajo
   jatkuu, ja sen viimeiset rivit kertovat miksi.
 - Video näyttää sen, mitä näyttö näytti: kenttään kirjoitettu salaisuus, jota

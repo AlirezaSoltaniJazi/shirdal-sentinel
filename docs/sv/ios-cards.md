@@ -50,9 +50,12 @@ ios_device = ""    # the id of a simulator, from 'xcrun simctl list devices'; em
 |---|---|
 | `app.id` | Appens bundle-id |
 | `app.file` | En `.app`-mapp byggd för simulatorn, eller en `.zip` eller `.ipa` av den |
-| `app.clear` | Fungerar på en simulator |
+| `app.clear` | Med `app.file` tas appen bort och installeras på nytt, på en simulator och på en iPhone. Utan den raderas det appen har sparat: bara på en simulator. Det appen har lagt i nyckelringen finns kvar i båda fallen |
 | `app.device` | Id för en simulator |
 | Tangenter (`verb: press`) | `enter`, `home` och `back`. En iPhone har ingen Bakåt-tangent: `back` trycker på skärmens bakåtknapp, och misslyckas på en skärm som saknar en |
+| `verb: select` | Vrider också ett väljarhjul till raden som visar värdet, skrivet så som hjulet visar det. Steget pekar på hjulet, till exempel `(//XCUIElementTypePickerWheel)[2]` för det andra hjulet i ett datum, eller på fältet som öppnar det. `verb: fill` på ett hjul vrider det också |
+| `verb: type`, `verb: fill` | Texten går till fältet som får tangentbordet när elementet vidrörs. När iOS inte anger något sådant fält, som för en kod som skrivs i rutor, går den till elementet som steget hittade |
+| `verb: scroll_to`, `value: bottom` | Sveper sidan med snabba drag tills den inte rör sig längre, i högst två minuter |
 | Kontroll `url` | Jämför `bundle id/title of the screen` |
 
 Lokatorer läser vad iOS säger om en vy:
@@ -83,6 +86,5 @@ och kör samma steg som Android-exemplet. Dess källkod och byggskript finns i
   till hands för att prova det: iOS-kort byggdes och testades på simulatorer.
 - En simulator startas av en körning bara när körningen nämner den: se
   [Enheter](devices.md).
-- Ett väljarhjul vrids inte av `select`.
 - Som på Android: inga tillgänglighetsskanningar, lokaliseringskontroller,
   Extrahera-steg eller fria kort.

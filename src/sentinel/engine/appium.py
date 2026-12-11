@@ -280,20 +280,43 @@ class DeviceSession:
         steps = (_move(*start), _DOWN, _move(*end, duration_ms=duration_ms), _UP)
         self._call("POST", "/actions", _touch(*steps))
 
-    def _focused(self) -> str:
+    def settings(self, **values: Any) -> None:
+        """Change how the device's driver works for the rest of the session."""
+        self._call("POST", "/appium/settings", {"settings": values})
+
+    def find(self, using: str, value: str) -> list[str]:
+        """The ids of the views a search of the device's own finds, in the
+        order it gives them. ``using`` names the kind of search: ``xpath``."""
+        found = self._call("POST", "/elements", {"using": using, "value": value})
+        return [
+            str(item.get(_ELEMENT) or next(iter(item.values())))
+            for item in (found if isinstance(found, list) else [])
+            if isinstance(item, dict) and item
+        ]
+
+    def attribute(self, element: str, name: str) -> str:
+        """What a view says of itself under a name, such as its ``value``."""
+        said = self._call("GET", f"/element/{element}/attribute/{name}")
+        return "" if said is None else str(said)
+
+    def active(self) -> str:
         """The id of the field that has the keyboard."""
         found = self._call("GET", "/element/active")
         if not isinstance(found, dict) or not found:
             raise AppiumError("no field has the keyboard")
         return str(found.get(_ELEMENT) or next(iter(found.values())))
 
+    def write(self, element: str, text: str, clear: bool = False) -> None:
+        """Give a view a text, emptying it first if asked. A field has it
+        typed; a wheel is turned to the row that reads so."""
+        if clear:
+            self._call("POST", f"/element/{element}/clear", {})
+        if text:
+            self._call("POST", f"/element/{element}/value", {"text": text})
+
     def type_text(self, text: str, clear: bool = False) -> None:
         """Type into the field that has the keyboard, emptying it first if asked."""
-        field = self._focused()
-        if clear:
-            self._call("POST", f"/element/{field}/clear", {})
-        if text:
-            self._call("POST", f"/element/{field}/value", {"text": text})
+        self.write(self.active(), text, clear)
 
     def press_key(self, code: int) -> None:
         """Press a key of the device by its Android key code."""

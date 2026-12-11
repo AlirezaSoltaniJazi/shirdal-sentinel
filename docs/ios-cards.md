@@ -49,9 +49,12 @@ ios_device = ""    # the id of a simulator, from 'xcrun simctl list devices'; em
 |---|---|
 | `app.id` | The app's bundle id |
 | `app.file` | An `.app` folder built for the simulator, or a `.zip` or `.ipa` of one |
-| `app.clear` | Works on a simulator |
+| `app.clear` | With `app.file`, the app is removed and installed again, on a simulator and on an iPhone. Without it, what the app kept is deleted: on a simulator only. What the app put in the keychain stays either way |
 | `app.device` | The id of a simulator |
 | Keys (`verb: press`) | `enter`, `home`, and `back`. An iPhone has no Back key: `back` touches the back button of the screen, and fails on a screen that has none |
+| `verb: select` | Also turns a picker wheel to the row that reads the value, written as the wheel shows it. Point the step at the wheel, such as `(//XCUIElementTypePickerWheel)[2]` for the second wheel of a date, or at the field that opens it. `verb: fill` on a wheel turns it too |
+| `verb: type`, `verb: fill` | The text goes to the field that takes the keyboard when the element is touched. Where iOS names no such field, as for a code typed into boxes, it goes to the element the step found |
+| `verb: scroll_to`, `value: bottom` | Flicks the page until it no longer moves, for two minutes at most |
 | `url` check | Compares `bundle id/title of the screen` |
 
 Locators read what iOS says about a view:
@@ -81,6 +84,5 @@ are in `demo_app/ios/`.
   [Real devices](devices.md#real-devices)), but no real iPhone was at hand to try it:
   iOS cards were built and tested on simulators.
 - A simulator is started by a run only when the run names it: see [Devices](devices.md).
-- A picker wheel is not turned by `select`.
 - As on Android: no accessibility scans, localization checks, extract steps,
   free cards.

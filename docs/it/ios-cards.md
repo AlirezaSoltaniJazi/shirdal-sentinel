@@ -50,9 +50,12 @@ ios_device = ""    # the id of a simulator, from 'xcrun simctl list devices'; em
 |---|---|
 | `app.id` | Il bundle id dell'app |
 | `app.file` | Una cartella `.app` costruita per il simulatore, o un `.zip` o `.ipa` di essa |
-| `app.clear` | Funziona su un simulatore |
+| `app.clear` | Con `app.file`, l'app viene rimossa e installata di nuovo, su un simulatore e su un iPhone. Senza, viene cancellato ciò che l'app ha conservato: solo su un simulatore. Ciò che l'app ha messo nel portachiavi resta in entrambi i casi |
 | `app.device` | L'id di un simulatore |
 | Tasti (`verb: press`) | `enter`, `home` e `back`. Un iPhone non ha il tasto Indietro: `back` tocca il pulsante indietro dello schermo, e fallisce su uno schermo che non ce l'ha |
+| `verb: select` | Gira anche una rotella di selezione fino alla riga che mostra il valore, scritto come lo mostra la rotella. Il passo punta alla rotella, per esempio `(//XCUIElementTypePickerWheel)[2]` per la seconda rotella di una data, o al campo che la apre. Anche `verb: fill` su una rotella la gira |
+| `verb: type`, `verb: fill` | Il testo va nel campo che prende la tastiera quando l'elemento viene toccato. Quando iOS non indica alcun campo, come per un codice digitato in caselle, va all'elemento trovato dal passo |
+| `verb: scroll_to`, `value: bottom` | Scorre la pagina a colpi finché non si muove più, per due minuti al massimo |
 | Controllo `url` | Confronta `bundle id/title of the screen` |
 
 I localizzatori leggono quello che iOS dice di una vista:
@@ -84,6 +87,5 @@ script di build sono in `demo_app/ios/`.
   testate su simulatori.
 - Un simulatore viene avviato da un'esecuzione solo quando l'esecuzione lo
   nomina: vedi [Dispositivi](devices.md).
-- Una rotella di selezione non viene girata da `select`.
 - Come su Android: niente scansioni di accessibilità, controlli di
   localizzazione, passi di estrazione, schede libere.

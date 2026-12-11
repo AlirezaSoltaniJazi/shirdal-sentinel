@@ -51,9 +51,12 @@ ios_device = ""    # the id of a simulator, from 'xcrun simctl list devices'; em
 |---|---|
 | `app.id` | O bundle id do aplicativo |
 | `app.file` | Uma pasta `.app` construída para o simulador, ou um `.zip` ou `.ipa` dela |
-| `app.clear` | Funciona num simulador |
+| `app.clear` | Com `app.file`, o aplicativo é removido e instalado de novo, num simulador e num iPhone. Sem ele, o que o aplicativo guardou é apagado: só num simulador. O que o aplicativo pôs nas chaves do sistema (keychain) fica nos dois casos |
 | `app.device` | O id de um simulador |
 | Teclas (`verb: press`) | `enter`, `home` e `back`. Um iPhone não tem tecla Voltar: `back` toca o botão de voltar da tela, e falha numa tela que não tem um |
+| `verb: select` | Também gira uma roda de seleção até a linha que mostra o valor, escrito como a roda o mostra. O passo aponta para a roda, por exemplo `(//XCUIElementTypePickerWheel)[2]` para a segunda roda de uma data, ou para o campo que a abre. `verb: fill` numa roda também a gira |
+| `verb: type`, `verb: fill` | O texto vai para o campo que recebe o teclado quando o elemento é tocado. Quando o iOS não indica nenhum campo, como num código digitado em caixas, vai para o elemento que o passo encontrou |
+| `verb: scroll_to`, `value: bottom` | Desliza a página com impulsos até ela parar de se mover, por dois minutos no máximo |
 | Verificação `url` | Compara `bundle id/title of the screen` |
 
 Os localizadores leem o que o iOS diz de uma view:
@@ -85,6 +88,5 @@ Android. O código-fonte e o script de build dele estão em `demo_app/ios/`.
   construídos e testados em simuladores.
 - Um simulador só é iniciado por uma execução quando a execução o cita: veja
   [Dispositivos](devices.md).
-- Uma roda de seleção não é girada por `select`.
 - Como no Android: sem verificações de acessibilidade, verificações de
   localização, passos de extração nem cartões livres.

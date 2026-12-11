@@ -29,6 +29,10 @@ y el de Xcode para un simulador. No se instala nada para ello.
   queda en el dispositivo mientras la ejecución sigue, y después se borra de
   él.
 - Una tarjeta que usa un navegador y un dispositivo recibe los dos vídeos.
+- El grabador de Xcode solo escribe una imagen cuando la pantalla cambia. Por
+  eso la última imagen del vídeo de un simulador se mantiene hasta que
+  termina la ejecución: una ejecución en una pantalla que nunca cambia
+  conserva un vídeo tan largo como ella, con esa única imagen.
 - La pantalla de un iPhone real todavía no se graba. Cuando no se puede hacer
   un vídeo, la ejecución continúa, y sus últimas líneas dicen por qué.
 - Un vídeo muestra lo que mostraba la pantalla: un secreto escrito en un campo

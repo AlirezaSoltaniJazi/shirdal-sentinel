@@ -29,6 +29,10 @@ Xcode pour un simulateur. Rien n'est installé pour cela.
   l'exécution. Une partie reste sur l'appareil pendant que l'exécution
   continue, et en est retirée ensuite.
 - Une fiche qui utilise un navigateur et un appareil reçoit les deux vidéos.
+- L'enregistreur de Xcode n'écrit une image que lorsque l'écran change. La
+  dernière image de la vidéo d'un simulateur est donc maintenue jusqu'à la
+  fin de l'exécution : une exécution sur un écran qui ne change jamais garde
+  une vidéo aussi longue qu'elle, faite de cette seule image.
 - L'écran d'un vrai iPhone n'est pas encore enregistré. Quand une vidéo ne peut
   pas être faite, l'exécution continue, et ses dernières lignes disent
   pourquoi.

@@ -14,6 +14,7 @@ from sentinel.devices import NEEDS_A_MAC
 from sentinel.engine import device
 from sentinel.engine.app import Screen
 from sentinel.engine.device import (
+    IOS_FOLDERS,
     NO_SIMULATOR,
     DeviceSessions,
     app_file,
@@ -351,16 +352,117 @@ class TestOpeningTheApp:
             assert (asked["platformName"], asked["appium:udid"]) == ("iOS", "SIM-1")
             assert asked["appium:automationName"] == "XCUITest"
             done = [call for call in shop.calls if isinstance(call[-1], dict)]
+            # With its file at hand the app is removed and installed anew:
+            # the one sure way iOS has to make an app start empty.
             assert [call[0] for call in done[:4]] == [
+                "removeApp",
                 "installApp",
-                "clearApp",
                 "terminateApp",
                 "launchApp",
             ]
-            sent = Path(done[0][1]["app"])
+            assert done[0][1] == {"bundleId": PACKAGE}
+            sent = Path(done[1][1]["app"])
             assert sent.parts[-2:] == ("demo_app", "record-shop-ios.zip")
-            assert done[1][1] == {"bundleId": PACKAGE}
             assert opened.driver.count(_id("search_button")) == 1
+            sessions.close()
+
+    def test_an_app_with_no_file_is_emptied_and_keeps_its_folders(
+        self, shop: FakeShop, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(device, "running_simulators", lambda: [SIMULATOR])
+        _searched(shop)
+        with fake_appium(shop) as server:
+            settings = self._settings(tmp_path, server.url)
+            app = AppConfig(id=PACKAGE, clear=True)
+            sessions = DeviceSessions(settings, _card(app=app), Platform.IOS)
+            assert sessions.open().error is None and shop.query is None
+            done = [call for call in shop.calls if isinstance(call[-1], dict)]
+            assert done[0] == ("clearApp", {"bundleId": PACKAGE})
+            # Emptying an app on a simulator deletes the folders it was given
+            # when it was installed, and an app that keeps a file under
+            # Documents then stops as it starts. Each is made again by
+            # writing a file into it, which is deleted.
+            made = [call for call in done if call[0] in ("pushFile", "deleteFile")]
+            assert [(kind, sent["remotePath"]) for kind, sent in made] == [
+                (kind, f"@{PACKAGE}:data/{folder}/.sentinel")
+                for folder in IOS_FOLDERS
+                for kind in ("pushFile", "deleteFile")
+            ]
+            assert IOS_FOLDERS[0] == "Documents" and "tmp" in IOS_FOLDERS
+            assert all(sent.get("payload") for kind, sent in made if kind == "pushFile")
+            assert [call[0] for call in done[9:11]] == ["terminateApp", "launchApp"]
+            assert not any(call[0] in ("removeApp", "installApp") for call in done)
+            sessions.close()
+            # An app that is left as it is has nothing done to its folders.
+            shop.calls.clear()
+            kept = DeviceSessions(settings, _card(), Platform.IOS)
+            assert kept.open().error is None
+            assert [call[0] for call in shop.calls if isinstance(call[-1], dict)][
+                :2
+            ] == ["terminateApp", "launchApp"]
+            kept.close()
+
+    def test_an_app_installed_a_moment_ago_is_given_time_to_be_listed(
+        self, shop: FakeShop, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(device, "running_simulators", lambda: [SIMULATOR])
+        slept: list[float] = []
+        monkeypatch.setattr(device.time, "sleep", slept.append)
+        unknown = (
+            'Error Domain=FBSOpenApplicationServiceErrorDomain Code=1 "The request '
+            f'to open "{PACKAGE}" failed." (Unknown application display identifier)'
+        )
+        refusals = [unknown, unknown]
+        mobile = shop.mobile
+
+        def not_yet(command: str, **arguments: Any) -> Any:
+            if command == "launchApp" and refusals:
+                raise AppiumError(refusals.pop())
+            return mobile(command, **arguments)
+
+        monkeypatch.setattr(shop, "mobile", not_yet)
+        with fake_appium(shop) as server:
+            settings = self._settings(tmp_path, server.url)
+            app = AppConfig(id=PACKAGE, file="sentinel:record-shop-ios.zip")
+            sessions = DeviceSessions(settings, _card(app=app), Platform.IOS)
+            # iOS does not list an app the moment it was installed for the
+            # first time: opening it is tried again, a second apart.
+            # (The driver's own short waits are slept through as well.)
+            assert sessions.open().error is None and slept.count(1) == 2
+            sessions.close()
+            # An app the run did not install is not waited for.
+            refusals += [unknown]
+            sessions = DeviceSessions(settings, _card(), Platform.IOS)
+            assert sessions.open().error == f"The app {PACKAGE} did not open: {unknown}"
+            assert slept.count(1) == 2
+            sessions.close()
+            # Nor is it waited for without end.
+            refusals += [unknown] * 9
+            sessions = DeviceSessions(settings, _card(app=app), Platform.IOS)
+            assert unknown in (sessions.open().error or "")
+            assert slept.count(1) == 2 + 5
+            sessions.close()
+
+    def test_folders_that_cannot_be_made_stop_the_run(
+        self, shop: FakeShop, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(device, "running_simulators", lambda: [SIMULATOR])
+        mobile = shop.mobile
+
+        def refusing(command: str, **arguments: Any) -> Any:
+            if command == "pushFile":
+                raise AppiumError("the container is not there")
+            return mobile(command, **arguments)
+
+        monkeypatch.setattr(shop, "mobile", refusing)
+        with fake_appium(shop) as server:
+            settings = self._settings(tmp_path, server.url)
+            app = AppConfig(id=PACKAGE, clear=True)
+            sessions = DeviceSessions(settings, _card(app=app), Platform.IOS)
+            opened = sessions.open()
+            assert opened.driver is None and opened.error == (
+                "The app could not be made ready: the container is not there"
+            )
             sessions.close()
 
     @pytest.mark.usefixtures("off_a_mac")

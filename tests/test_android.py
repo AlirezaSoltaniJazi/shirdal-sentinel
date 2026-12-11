@@ -276,6 +276,13 @@ class TestTouching:
         assert opened.passed and small.record is not None
         assert small.record["title"] == "Kind of Blue"
         assert [call[0] for call in small.calls].count("swipe") == 3
+        # A search costs one reading of the screen for each swipe, after the
+        # one it starts from: a long screen takes seconds to describe.
+        small.clear()
+        _searched(small, "")
+        before = small.reads
+        assert scrolled.reveal(_by("text", "Kind of Blue"))
+        assert small.reads - before == 4
         # What may be missing is not searched the whole screen for.
         small.clear()
         _searched(small, "")
@@ -583,6 +590,16 @@ class TestAppium:
                 session.type_text("box")
             session.tap(500, 180)  # the search field
             session.type_text("box", clear=True)
+            # A view can be looked up the device's own way, read and written.
+            assert session.find("xpath", "//*[@resource-id='none']") == []
+            field = session.find("xpath", "//*[@resource-id='search']")
+            assert field == [session.active()] == ["field"]
+            assert session.attribute(field[0], "value") == "box"
+            session.write(field[0], "es")
+            assert shop.typed == "boxes"
+            session.write(field[0], "box", clear=True)
+            session.settings(animationCoolOffTimeout=0)
+            assert shop.waits == [{"animationCoolOffTimeout": 0}]
             session.press_key(66)
             assert shop.query == "box"
             session.swipe((500, 900), (500, 300))

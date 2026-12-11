@@ -52,9 +52,12 @@ ios_device = ""    # the id of a simulator, from 'xcrun simctl list devices'; em
 |---|---|
 | `app.id` | De bundle-id van de app |
 | `app.file` | Een voor de simulator gebouwde map `.app`, of een `.zip` of `.ipa` daarvan |
-| `app.clear` | Werkt op een simulator |
+| `app.clear` | Met `app.file` wordt de app verwijderd en opnieuw geïnstalleerd, op een simulator en op een iPhone. Zonder wordt gewist wat de app heeft bewaard: alleen op een simulator. Wat de app in de sleutelhanger heeft gezet, blijft in beide gevallen |
 | `app.device` | De id van een simulator |
 | Toetsen (`verb: press`) | `enter`, `home` en `back`. Een iPhone heeft geen Terug-toets: `back` tikt op de terugknop van het scherm, en mislukt op een scherm dat er geen heeft |
+| `verb: select` | Draait ook een keuzewiel naar de rij die de waarde toont, geschreven zoals het wiel die toont. De stap wijst naar het wiel, bijvoorbeeld `(//XCUIElementTypePickerWheel)[2]` voor het tweede wiel van een datum, of naar het veld dat het opent. `verb: fill` op een wiel draait het ook |
+| `verb: type`, `verb: fill` | De tekst gaat naar het veld dat het toetsenbord krijgt wanneer het element wordt aangeraakt. Noemt iOS geen veld, zoals bij een code die in vakjes wordt getypt, dan gaat hij naar het element dat de stap vond |
+| `verb: scroll_to`, `value: bottom` | Veegt de pagina met korte halen verder tot ze niet meer beweegt, hooguit twee minuten lang |
 | Controle `url` | Vergelijkt `bundle id/title of the screen` |
 
 Locators lezen wat iOS over een view zegt:
@@ -86,6 +89,5 @@ buildscript staan in `demo_app/ios/`.
   simulators gebouwd en getest.
 - Een simulator wordt alleen door een run gestart als de run hem noemt: zie
   [Apparaten](devices.md).
-- Een keuzewiel wordt niet gedraaid door `select`.
 - Net als op Android: geen toegankelijkheidsscans, lokalisatiecontroles,
   extractiestappen of vrije kaarten.

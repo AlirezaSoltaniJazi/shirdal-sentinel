@@ -25,6 +25,10 @@ Nic se kvůli tomu neinstaluje.
   běhu. Část zůstává na zařízení, zatímco běh pokračuje, a poté se z něj
   odstraní.
 - Karta, která používá prohlížeč i zařízení, dostane obě videa.
+- Nahrávač Xcode zapíše obrázek jen tehdy, když se obrazovka změní. Poslední
+  obrázek videa ze simulátoru se proto podrží až do konce běhu: běh na
+  obrazovce, která se nikdy nezmění, si ponechá video dlouhé jako běh, z toho
+  jediného obrázku.
 - Obrazovka skutečného iPhonu se zatím nenahrává. Když video nejde pořídit,
   běh pokračuje a jeho poslední řádky řeknou proč.
 - Video ukazuje, co ukazovala obrazovka: tajemství napsané do pole, které ho
