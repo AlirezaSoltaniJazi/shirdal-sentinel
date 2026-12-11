@@ -429,6 +429,8 @@ def _run_card(
                 _keep(log, net, options)
                 if video is not None:
                     filmed = video.finish()
+                    if video.problem:
+                        _note(video.problem)
             # Beside the videos of the browser, when the card used one too.
             result.videos = [
                 *result.videos,

@@ -27,6 +27,10 @@ installeras för detta.
   på körningens sida. En del ligger kvar på enheten medan körningen
   fortsätter, och tas bort därifrån efteråt.
 - Ett kort som använder både en webbläsare och en enhet får båda videorna.
+- Xcodes inspelare skriver bara en bild när skärmen ändras. Därför hålls den
+  sista bilden i videon från en simulator kvar tills körningen är över: en
+  körning på en skärm som aldrig ändras behåller en video som är lika lång
+  som körningen, av den enda bilden.
 - Skärmen på en riktig iPhone spelas inte in än. När en video inte kan göras
   fortsätter körningen, och dess sista rader säger varför.
 - En video visar det skärmen visade: en hemlighet som skrivs i ett fält som

@@ -43,6 +43,8 @@ class FakeShop:
         # The box Android shows over everything: whose turn it is not to answer.
         self.not_responding = ""
         self.filming = False  # the screen is being recorded
+        self.reads = 0  # how often the screen was described
+        self.waits: list[dict[str, Any]] = []  # what the driver was told
         self.clear()
 
     def clear(self) -> None:
@@ -209,6 +211,7 @@ class FakeShop:
 
     def source(self) -> str:
         """The screen as the XML a device describes it with."""
+        self.reads += 1
         if self.ios:
             return self._ios_source()
         package = self.other_app or PACKAGE
@@ -317,6 +320,32 @@ class FakeShop:
             return
         self.typed = text if clear else self.typed + text
 
+    def active(self) -> str:
+        """The field that has the keyboard, as the device names it."""
+        if not self.focused:
+            raise AppiumError("no field has the keyboard")
+        return "field"
+
+    def write(self, element: str, text: str, clear: bool = False) -> None:
+        """Type into a view: the search field is the one there is."""
+        if element != "field":
+            raise AppiumError(f"no such element: {element}")
+        if clear or text:
+            self.type_text(text, clear)
+
+    def find(self, using: str, value: str) -> list[str]:
+        """The views a search of the device's own finds: the search field,
+        when it is asked for by its id."""
+        return ["field"] if using == "xpath" and "search" in value else []
+
+    def attribute(self, element: str, name: str) -> str:
+        """What the search field says of itself."""
+        return self.typed if (element, name) == ("field", "value") else ""
+
+    def settings(self, **values: Any) -> None:
+        """How the driver is told to work."""
+        self.waits.append(values)
+
     def press_key(self, code: int) -> None:
         """A key of the device: Enter sends the search, Back leaves a screen."""
         self.calls.append(("key", code))
@@ -336,6 +365,7 @@ class FakeShop:
             self.installed = True
         elif command == "removeApp":
             self.installed = False
+            self.clear()  # what an app kept goes with it
         elif command == "clearApp":
             self.clear()
         elif command == "terminateApp" and app == PACKAGE:
@@ -442,6 +472,15 @@ class _Appium(BaseHTTPRequestHandler):
             self._answer(None)
         elif path == "/element/field/value":
             shop.type_text(body["text"])
+            self._answer(None)
+        elif path == "/elements":
+            found = shop.find(body["using"], body["value"])
+            key = "element-6066-11e4-a52e-4f735466cecf"
+            self._answer([{key: name} for name in found])
+        elif path.startswith("/element/field/attribute/"):
+            self._answer(shop.attribute("field", path.rpartition("/")[2]))
+        elif path == "/appium/settings":
+            shop.settings(**body["settings"])
             self._answer(None)
         elif path == "/appium/start_recording_screen":
             shop.start_recording(int(body["options"]["timeLimit"]))

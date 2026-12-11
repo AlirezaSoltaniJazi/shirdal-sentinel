@@ -1,5 +1,7 @@
 """A video of a device's screen while a card runs: recorded, stopped and kept."""
 
+import re
+import subprocess
 import time
 from pathlib import Path
 from typing import Any
@@ -7,6 +9,7 @@ from typing import Any
 import pytest
 
 from sentinel import device_video, pytest_plugin
+from sentinel.captures import ffmpeg, run_ffmpeg, video_facts
 from sentinel.config import CaptureSettings, Settings
 from sentinel.device_video import (
     NO_ADB,
@@ -15,14 +18,16 @@ from sentinel.device_video import (
     REFUSED,
     VIDEO_NAME,
     ScreenVideo,
+    hold_last_picture,
     part_name,
 )
 from sentinel.devices import PHONE, Device, Tools
 from sentinel.engine.device import DeviceOpen
 from sentinel.engine.runner import RunOptions
-from sentinel.models import AppConfig, Card, SessionConfig
+from sentinel.models import AppConfig, Card, SessionConfig, Step, StepType
 from sentinel.platforms import Platform
-from sentinel.pytest_plugin import _device_video
+from sentinel.pytest_plugin import _device_video, _run_card
+from sentinel.results import CardResult
 from sentinel.runs import RunRecord
 
 PIXEL = Device(Platform.ANDROID, "emulator", "Pixel", "Pixel", serial="emulator-5554")
@@ -89,7 +94,23 @@ def _video(
         run=adb.run,
         opener=adb.open,
         pause=lambda seconds: time.sleep(0.05),
+        hold=lambda video, seconds: "",
     )
+
+
+def _recorded(path: Path, pictures: int) -> Path:
+    """A real H.264 video of so many pictures, fifteen to the second."""
+    source = ["-f", "lavfi", "-i", "testsrc=size=64x48:rate=15"]
+    wanted = ["-frames:v", str(pictures), "-pix_fmt", "yuv420p", str(path)]
+    code, said = run_ffmpeg([*source, *wanted])
+    assert code == 0, said
+    return path
+
+
+def _seconds(path: Path) -> float:
+    facts = video_facts(path)
+    assert facts is not None
+    return facts.seconds
 
 
 def test_the_files_of_a_video() -> None:
@@ -191,8 +212,29 @@ class TestASimulator:
             adb.recorders[0].code = 0
 
         monkeypatch.setattr(device_video.os, "kill", interrupted)
+        held: list[tuple[Path, float]] = []
+
+        def hold(written: Path, seconds: float) -> str:
+            held.append((written, seconds))
+            return "too short"
+
+        video.hold = hold
+        began = time.monotonic()
+        time.sleep(0.2)
         assert video.finish() == ["device.mp4"]
         assert not adb.recorders[0].killed
+        # Its last picture is held for as long as the recorder ran: from
+        # when it was started until it was asked to end.
+        assert [written for written, _ in held] == [target]
+        assert 0.2 <= held[0][1] <= time.monotonic() - began + 0.5
+        assert video.problem == "too short"
+
+    def test_an_android_video_is_left_as_it_was_fetched(self, tmp_path: Path) -> None:
+        adb = Adb()
+        video = _video(PIXEL, tmp_path, adb)
+        video.hold = lambda written, seconds: pytest.fail("not a simulator's")
+        assert video.begin() == ""
+        assert video.finish() == ["device.mp4"] and video.problem == ""
 
     def test_a_recorder_that_does_not_end_is_stopped(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -226,6 +268,71 @@ class TestASimulator:
         broken = _video(IPHONE, tmp_path, adb)
         broken.opener = missing
         assert broken.begin() == f"{REFUSED} (no such program)"
+
+
+class TestAScreenThatDoesNotChange:
+    """Xcode's recorder writes a picture only when the screen changes."""
+
+    def test_one_picture_lasts_as_long_as_it_was_recorded_for(
+        self, tmp_path: Path
+    ) -> None:
+        video = _recorded(tmp_path / "device.mp4", 1)
+        assert _seconds(video) < 0.1  # a video of no length
+        assert hold_last_picture(video, 31.0) == ""
+        assert 30.9 <= _seconds(video) <= 31.1
+        assert run_ffmpeg(["-i", str(video), "-f", "null", "-"])[0] == 0
+        assert [path.name for path in tmp_path.iterdir()] == ["device.mp4"]
+
+    def test_what_did_not_change_at_the_end_is_put_back(self, tmp_path: Path) -> None:
+        video = _recorded(tmp_path / "device.mp4", 45)
+        assert 2.9 <= _seconds(video) <= 3.1
+        assert hold_last_picture(video, 12.5) == ""
+        assert 12.3 <= _seconds(video) <= 12.6
+        # Every picture is still there, when it was: nothing is encoded anew.
+        said = subprocess.run(
+            [ffmpeg(), "-i", str(video), "-f", "null", "-"],
+            capture_output=True,
+            check=False,
+        ).stderr.decode(errors="replace")
+        assert re.search(r"frame=\s*45\b", said)
+
+    def test_a_video_about_as_long_as_its_recording_is_left_alone(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        video = _recorded(tmp_path / "device.mp4", 45)
+        whole = video.read_bytes()
+        monkeypatch.setattr(
+            device_video, "run_ffmpeg", lambda *asked: pytest.fail("not needed")
+        )
+        # A recorder takes a moment to start: so much is no missing end.
+        assert hold_last_picture(video, 4.5) == ""
+        assert hold_last_picture(video, 1.0) == ""
+        assert video.read_bytes() == whole
+        # What is no video is left as it is, and nothing is said of it.
+        broken = tmp_path / "broken.mp4"
+        broken.write_bytes(b"video")
+        assert hold_last_picture(broken, 30.0) == ""
+        assert broken.read_bytes() == b"video"
+
+    def test_a_video_that_stays_too_short_is_said_to_be(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        video = _recorded(tmp_path / "device.mp4", 1)
+        whole = video.read_bytes()
+
+        def failing(arguments: list[str], timeout_s: float = 0) -> tuple[int, str]:
+            Path(arguments[-1]).write_bytes(b"half a file")
+            return 1, "no such filter"
+
+        monkeypatch.setattr(device_video, "run_ffmpeg", failing)
+        said = hold_last_picture(video, 40.0)
+        assert said == (
+            "The video of the simulator shows 0.1 s of the 40 s it was recorded "
+            "for: Xcode's recorder writes a picture only when the screen "
+            "changes, and the last one could not be held to the end."
+        )
+        assert video.read_bytes() == whole
+        assert [path.name for path in tmp_path.iterdir()] == ["device.mp4"]
 
 
 class TestInARun:
@@ -289,6 +396,51 @@ class TestInARun:
         assert _device_video(on, self._card(), opened, kept) is None
         notes = pytest_plugin._NOTES  # pylint: disable=protected-access
         assert notes == [f"The screen of the device was not recorded: {NO_ADB}"]
+
+    def test_what_is_to_be_said_of_a_video_is_in_the_closing_lines(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        opened = DeviceOpen(driver=object(), device="iPhone 17", serial="A1-B2")  # type: ignore[arg-type]
+
+        class Sessions:
+            def __init__(self, *asked: Any) -> None:
+                del asked
+
+            @staticmethod
+            def open() -> DeviceOpen:
+                return opened
+
+            @staticmethod
+            def close() -> None:
+                return None
+
+        class Filmed:
+            problem = "The video of the simulator shows 0.1 s of the 40 s"
+
+            @staticmethod
+            def finish() -> list[str]:
+                return ["device.mp4"]
+
+        ran = CardResult(card_id="shop", name="Shop")
+        monkeypatch.setattr(pytest_plugin, "DeviceSessions", Sessions)
+        monkeypatch.setattr(pytest_plugin, "_device_log", lambda *asked: None)
+        monkeypatch.setattr(pytest_plugin, "_network_log", lambda *asked: None)
+        monkeypatch.setattr(pytest_plugin, "_device_video", lambda *asked: Filmed())
+        monkeypatch.setattr(pytest_plugin, "_in_browser", lambda *asked: ran)
+        monkeypatch.setattr(pytest_plugin, "_NOTES", [])
+
+        class Compiling:
+            settings = self._settings(tmp_path, True)
+
+        card = self._card()
+        card.steps = [
+            Step(type=StepType.ACTION, options={"verb": "press", "value": "back"})
+        ]
+        result = _run_card(card, Compiling(), RunOptions(), True, lambda event: None)  # type: ignore[arg-type]
+        assert result.videos == [{"device": "iPhone 17", "file": "device.mp4"}]
+        assert pytest_plugin._NOTES == [  # pylint: disable=protected-access
+            Filmed.problem
+        ]
 
     def test_the_run_knows_the_files_of_the_device(self) -> None:
         record = RunRecord(

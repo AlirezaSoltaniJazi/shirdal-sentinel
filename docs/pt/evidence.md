@@ -28,6 +28,10 @@ um simulador. Nada é instalado para isso.
   por diante, cada uma mostrada na página da execução. Uma parte fica no
   dispositivo enquanto a execução continua, e depois é apagada dele.
 - Um cartão que usa um navegador e um dispositivo recebe os dois vídeos.
+- O gravador do Xcode só escreve uma imagem quando a tela muda. Por isso a
+  última imagem do vídeo de um simulador é mantida até o fim da execução: uma
+  execução numa tela que nunca muda fica com um vídeo tão longo quanto ela,
+  feito dessa única imagem.
 - A tela de um iPhone real ainda não é gravada. Quando um vídeo não pode ser
   feito, a execução continua, e as suas últimas linhas dizem por quê.
 - Um vídeo mostra o que a tela mostrava: um segredo digitado num campo que não

@@ -6,6 +6,12 @@ program is installed for it.
 
 Android's recorder ends a file by itself after three minutes, so the video of
 a longer run comes in parts: ``device.mp4``, ``device-2.mp4`` and so on.
+
+Xcode's recorder writes a picture only when the screen changes. What a
+simulator showed without a change until the run was over is missing from the
+end of its file, and a screen that never changed leaves one picture, a video
+of no length. So the last picture of a simulator's video is held until the
+recording was stopped.
 """
 
 import os
@@ -18,6 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from sentinel.captures import ffmpeg_time, run_ffmpeg, video_facts
 from sentinel.devices import PHONE, Device, Run, Tools, run_program
 from sentinel.platforms import Platform
 
@@ -30,11 +37,49 @@ REFUSED = "The device's screen recorder did not start."
 _ON_DEVICE = "/data/local/tmp"  # where a part is kept until the run is over
 _STARTS_IN_S = 1.5  # a recorder that is gone by then never started
 _ENDS_IN_S = 20.0  # how long a recorder gets to finish its file
+# A video this much shorter than its recording has its last picture held.
+# Less than that is the moment a recorder takes to start.
+_SHORT_BY_S = 2.0
+# What FFmpeg is told: the file as it is, with only the time its last
+# picture lasts changed, so that the video ends when the recording did.
+_HELD = (
+    "setts=pts=PTS:dts=DTS:duration=if(eq(NEXT_DTS\\,NOPTS)\\,"
+    "max(DURATION\\,{seconds:.3f}/TB-(DTS-STARTDTS))\\,DURATION)"
+)
 
 
 def part_name(number: int) -> str:
     """The file of a part: ``device.mp4``, then ``device-2.mp4``."""
     return VIDEO_NAME if number <= 1 else f"device-{number}.mp4"
+
+
+def hold_last_picture(video: Path, seconds: float) -> str:
+    """Make a video last the ``seconds`` it was recorded for, by holding its
+    last picture. Nothing is done to one that is about that long already.
+
+    Returns what is to be said of a video that stays too short; else nothing.
+    """
+    facts = video_facts(video)
+    if facts is None or seconds - facts.seconds < _SHORT_BY_S:
+        return ""
+    whole = video.with_name(f"whole-{video.name}")
+    arguments = ["-i", str(video), "-map", "0", "-c", "copy"]
+    arguments += ["-bsf:v", _HELD.format(seconds=seconds)]
+    arguments += ["-movflags", "+faststart", str(whole)]
+    code, _ = run_ffmpeg(arguments, ffmpeg_time(video))
+    try:
+        if code == 0 and whole.stat().st_size:
+            whole.replace(video)
+            return ""
+    except OSError:
+        pass
+    whole.unlink(missing_ok=True)
+    return (
+        f"The video of the simulator shows {facts.seconds:.1f} s of the "
+        f"{seconds:.0f} s it was recorded for: Xcode's recorder writes a "
+        "picture only when the screen changes, and the last one could not be "
+        "held to the end."
+    )
 
 
 def _end(process: Any, interrupt: Callable[[], None]) -> None:
@@ -59,8 +104,11 @@ class ScreenVideo:  # pylint: disable=too-many-instance-attributes
     run: Run = run_program
     opener: Callable[..., Any] = subprocess.Popen
     pause: Callable[[float], None] = time.sleep
+    hold: Callable[[Path, float], str] = hold_last_picture
     started: bool = False
+    problem: str = ""  # what is to be said of the video that was kept
     _process: Any = None
+    _began: float = 0.0
     _filming: threading.Thread | None = None
     _over: threading.Event = field(default_factory=threading.Event)
     _parts: list[str] = field(default_factory=list)  # the files on the device
@@ -108,6 +156,7 @@ class ScreenVideo:  # pylint: disable=too-many-instance-attributes
             self._process = self._start(command)
         except OSError as error:
             return f"{REFUSED} ({error})"
+        self._began = time.monotonic()
         self.pause(_STARTS_IN_S)
         return REFUSED if self._process.poll() is not None else ""
 
@@ -115,8 +164,12 @@ class ScreenVideo:  # pylint: disable=too-many-instance-attributes
         process = self._process
         # Asked with Ctrl-C, Xcode's recorder writes the end of the file.
         _end(process, lambda: os.kill(process.pid, signal.SIGINT))
+        recorded = time.monotonic() - self._began
         written = self.folder / VIDEO_NAME
-        return [VIDEO_NAME] if written.is_file() and written.stat().st_size else []
+        if not written.is_file() or not written.stat().st_size:
+            return []
+        self.problem = self.hold(written, recorded)
+        return [VIDEO_NAME]
 
     # ── Android: recorded on the device in parts, fetched afterwards ──────
 

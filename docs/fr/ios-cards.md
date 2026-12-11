@@ -52,9 +52,12 @@ ios_device = ""    # the id of a simulator, from 'xcrun simctl list devices'; em
 |---|---|
 | `app.id` | Le bundle id de l'application |
 | `app.file` | Un dossier `.app` construit pour le simulateur, ou un `.zip` ou `.ipa` de celui-ci |
-| `app.clear` | Fonctionne sur un simulateur |
+| `app.clear` | Avec `app.file`, l'application est supprimée puis réinstallée, sur un simulateur comme sur un iPhone. Sans lui, ce que l'application a conservé est effacé : sur un simulateur seulement. Ce que l'application a mis dans le trousseau reste dans les deux cas |
 | `app.device` | L'id d'un simulateur |
 | Touches (`verb: press`) | `enter`, `home` et `back`. Un iPhone n'a pas de touche Retour : `back` touche le bouton retour de l'écran, et échoue sur un écran qui n'en a pas |
+| `verb: select` | Tourne aussi une roue de sélection jusqu'à la ligne qui affiche la valeur, écrite comme la roue l'affiche. L'étape vise la roue, par exemple `(//XCUIElementTypePickerWheel)[2]` pour la deuxième roue d'une date, ou le champ qui l'ouvre. `verb: fill` sur une roue la tourne aussi |
+| `verb: type`, `verb: fill` | Le texte va dans le champ qui prend le clavier quand l'élément est touché. Quand iOS ne désigne aucun champ, comme pour un code saisi dans des cases, il va à l'élément que l'étape a trouvé |
+| `verb: scroll_to`, `value: bottom` | Fait défiler la page par à-coups jusqu'à ce qu'elle ne bouge plus, pendant deux minutes au plus |
 | Vérification `url` | Compare `bundle id/title of the screen` |
 
 Les localisateurs lisent ce qu'iOS dit d'une vue :
@@ -87,6 +90,5 @@ l'exemple Android. Son code source et son script de construction sont dans
   construites et testées sur des simulateurs.
 - Un simulateur n'est démarré par une exécution que si l'exécution le nomme :
   voir [Appareils](devices.md).
-- Une roue de sélection n'est pas tournée par `select`.
 - Comme sur Android : pas d'analyses d'accessibilité, de vérifications de
   localisation, d'étapes d'extraction, ni de fiches libres.

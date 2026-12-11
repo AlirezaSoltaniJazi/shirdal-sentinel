@@ -27,6 +27,11 @@ voor een simulator. Hiervoor wordt niets geïnstalleerd.
   getoond op de pagina van de run. Een deel blijft op het apparaat terwijl de
   run doorgaat, en wordt er daarna van verwijderd.
 - Een kaart die een browser en een apparaat gebruikt, krijgt beide video's.
+- De recorder van Xcode schrijft alleen een beeld wanneer het scherm
+  verandert. Daarom wordt het laatste beeld van de video van een simulator
+  vastgehouden tot de run voorbij is: een run op een scherm dat nooit
+  verandert, houdt een video over die even lang is als de run, van dat ene
+  beeld.
 - Het scherm van een echte iPhone wordt nog niet opgenomen. Als een video niet
   gemaakt kan worden, gaat de run door, en de laatste regels ervan zeggen
   waarom.

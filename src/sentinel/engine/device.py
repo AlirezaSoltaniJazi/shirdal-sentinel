@@ -1,5 +1,6 @@
 """Opens the app a card tests on a device, and closes everything again."""
 
+import base64
 import json
 import shutil
 import subprocess
@@ -52,6 +53,16 @@ NO_APP = (
     "of the app on Android, or its bundle id on iOS, such as com.example.shop."
 )
 
+
+# The folders an iOS app is given when it is installed, and counts on.
+IOS_FOLDERS = ("Documents", "Library/Caches", "Library/Preferences", "tmp")
+# What is written into a folder, and deleted again, to have it made.
+_MARKER = ".sentinel"
+
+# What iOS answers when it is asked to open an app it has not listed yet,
+# which takes it a moment after an app was installed for the first time.
+_NOT_LISTED = "Unknown application"
+_LISTED_IN_S = 5  # how long an app that was just installed gets to be listed
 
 # An app file written this way is one that comes with Sentinel: the demo app.
 BUNDLED = "sentinel:"
@@ -227,18 +238,41 @@ class DeviceSessions:
 
     def _prepare(self, session: DeviceSession, app: AppConfig) -> str:
         """Install, empty and open the card's app. Returns what went wrong."""
+        path: Path | None = None
+        if app.file.strip():
+            path = app_file(app.file.strip(), self._settings.root)
+            if not path.exists():
+                return f"The app file {app.file} is not there"
+        # iOS has one sure way to make an app as it is after it was installed:
+        # to install it. So with its file at hand, an app that is to start
+        # empty is removed first, on a simulator and on an iPhone alike.
+        anew = self._ios and app.clear and path is not None
         try:
-            if app.file.strip():
-                path = app_file(app.file.strip(), self._settings.root)
-                if not path.exists():
-                    return f"The app file {app.file} is not there"
+            if anew:
+                session.mobile("removeApp", bundleId=app.id)
+            if path is not None:
                 self._install(session, app, path)
-            if app.clear:
-                key = "bundleId" if self._ios else "appId"
-                session.mobile("clearApp", **{key: app.id})
+            if app.clear and not anew:
+                self._empty(session, app)
         except AppiumError as error:
             return f"The app could not be made ready: {error}"
         return ""
+
+    def _empty(self, session: DeviceSession, app: AppConfig) -> None:
+        """Delete what an app that is installed has kept."""
+        if not self._ios:
+            session.mobile("clearApp", appId=app.id)
+            return
+        # On a simulator this deletes the folders the app was given when it
+        # was installed along with what is in them, and iOS makes only
+        # Library anew: an app that keeps a file under Documents then stops
+        # as it starts. A file written into a folder makes the folder.
+        session.mobile("clearApp", bundleId=app.id)
+        nothing = base64.b64encode(b"\n").decode()
+        for folder in IOS_FOLDERS:
+            marker = f"@{app.id}:data/{folder}/{_MARKER}"
+            session.mobile("pushFile", remotePath=marker, payload=nothing)
+            session.mobile("deleteFile", remotePath=marker)
 
     def _install(self, session: DeviceSession, app: AppConfig, path: Path) -> None:
         """Install an app file. A device refuses a build signed with another
@@ -268,6 +302,16 @@ class DeviceSessions:
         kind = IosDriver if self._ios else AndroidDriver
         driver: AppDriver = kind(session, app.id.strip())
         opened = driver.goto("")
+        waited = 0
+        while (
+            not opened.success
+            and app.file.strip()
+            and _NOT_LISTED in (opened.error or "")
+            and waited < _LISTED_IN_S
+        ):
+            time.sleep(1)
+            waited += 1
+            opened = driver.goto("")
         if not opened.success:
             return DeviceOpen(
                 error=f"The app {app.id} did not open: {opened.error}",

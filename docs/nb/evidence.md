@@ -27,6 +27,10 @@ Ingenting installeres for dette.
   siden til kjøringen. En del blir liggende på enheten mens kjøringen
   fortsetter, og fjernes derfra etterpå.
 - Et kort som bruker både en nettleser og en enhet, får begge videoene.
+- Xcodes opptaker skriver bare et bilde når skjermen endrer seg. Derfor
+  holdes det siste bildet i videoen fra en simulator til kjøringen er over:
+  en kjøring på en skjerm som aldri endrer seg, beholder en video som er like
+  lang som kjøringen, av det ene bildet.
 - Skjermen på en ekte iPhone tas ikke opp ennå. Når en video ikke kan lages,
   fortsetter kjøringen, og de siste linjene sier hvorfor.
 - En video viser det skjermen viste: en hemmelighet skrevet inn i et felt som

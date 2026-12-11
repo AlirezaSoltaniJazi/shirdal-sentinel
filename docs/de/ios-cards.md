@@ -52,9 +52,12 @@ ios_device = ""    # the id of a simulator, from 'xcrun simctl list devices'; em
 |---|---|
 | `app.id` | Die Bundle-ID der App |
 | `app.file` | Ein für den Simulator gebauter `.app`-Ordner, oder ein `.zip` oder `.ipa` davon |
-| `app.clear` | Funktioniert auf einem Simulator |
+| `app.clear` | Mit `app.file` wird die App entfernt und neu installiert, auf einem Simulator und auf einem iPhone. Ohne wird gelöscht, was die App gespeichert hat: nur auf einem Simulator. Was die App im Schlüsselbund abgelegt hat, bleibt in beiden Fällen |
 | `app.device` | Die ID eines Simulators |
 | Tasten (`verb: press`) | `enter`, `home` und `back`. Ein iPhone hat keine Zurück-Taste: `back` tippt auf die Zurück-Schaltfläche des Bildschirms und schlägt auf einem Bildschirm fehl, der keine hat |
+| `verb: select` | Dreht auch ein Auswahlrad auf die Zeile mit dem Wert, geschrieben, wie das Rad ihn zeigt. Der Schritt zeigt auf das Rad, etwa `(//XCUIElementTypePickerWheel)[2]` für das zweite Rad eines Datums, oder auf das Feld, das es öffnet. `verb: fill` auf einem Rad dreht es ebenfalls |
+| `verb: type`, `verb: fill` | Der Text geht in das Feld, das die Tastatur bekommt, wenn das Element berührt wird. Nennt iOS kein solches Feld, wie bei einem Code, der in Kästchen getippt wird, geht er an das Element, das der Schritt gefunden hat |
+| `verb: scroll_to`, `value: bottom` | Wischt die Seite weiter, bis sie sich nicht mehr bewegt, höchstens zwei Minuten lang |
 | Prüfung `url` | Vergleicht `bundle id/title of the screen` |
 
 Locators lesen, was iOS über eine Ansicht sagt:
@@ -86,6 +89,5 @@ Android-Beispiel. Ihr Quellcode und ihr Build-Skript liegen in `demo_app/ios/`.
   Simulatoren gebaut und getestet.
 - Ein Simulator wird von einem Lauf nur gestartet, wenn der Lauf ihn nennt:
   siehe [Geräte](devices.md).
-- Ein Auswahlrad wird von `select` nicht gedreht.
 - Wie bei Android: keine Barrierefreiheitsprüfungen, Lokalisierungsprüfungen,
   Extrahieren-Schritte, freien Karten.

@@ -49,9 +49,12 @@ ios_device = ""    # the id of a simulator, from 'xcrun simctl list devices'; em
 |---|---|
 | `app.id` | Bundle id aplikace |
 | `app.file` | Složka `.app` sestavená pro simulátor, nebo její `.zip` či `.ipa` |
-| `app.clear` | Funguje na simulátoru |
+| `app.clear` | S `app.file` se aplikace odebere a nainstaluje znovu, na simulátoru i na iPhonu. Bez něj se smaže, co si aplikace uložila: jen na simulátoru. Co aplikace uložila do klíčenky, zůstává v obou případech |
 | `app.device` | Id simulátoru |
 | Klávesy (`verb: press`) | `enter`, `home` a `back`. iPhone nemá klávesu Zpět: `back` klepne na tlačítko zpět na obrazovce a selže na obrazovce, která žádné nemá |
+| `verb: select` | Otočí také výběrové kolečko na řádek, který ukazuje hodnotu, zapsanou tak, jak ji kolečko ukazuje. Krok míří na kolečko, například `(//XCUIElementTypePickerWheel)[2]` pro druhé kolečko data, nebo na pole, které ho otevírá. `verb: fill` na kolečku ho otočí také |
+| `verb: type`, `verb: fill` | Text jde do pole, které dostane klávesnici, když se na prvek klepne. Když iOS žádné takové pole neuvádí, jako u kódu psaného do políček, jde do prvku, který krok našel |
+| `verb: scroll_to`, `value: bottom` | Posouvá stránku švihy, dokud se nepřestane hýbat, nejdéle dvě minuty |
 | Kontrola `url` | Porovnává `bundle id/title of the screen` |
 
 Lokátory čtou, co iOS říká o pohledu:
@@ -83,6 +86,5 @@ skript jsou v `demo_app/ios/`.
   simulátorech.
 - Simulátor běh spustí jen tehdy, když ho běh jmenuje: viz
   [Zařízení](devices.md).
-- Výběrové kolečko se pomocí `select` neotočí.
 - Jako na Androidu: žádné kontroly přístupnosti, kontroly lokalizace, kroky
   Vytáhnout ani volné karty.

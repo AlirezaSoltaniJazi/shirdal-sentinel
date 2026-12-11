@@ -23,6 +23,10 @@ simulator. Nothing is installed for it.
   parts, `device.mp4`, `device-2.mp4` and so on, each shown on the run's page.
   A part is kept on the device while the run goes on, and taken off it after.
 - A card that uses a browser and a device gets both videos.
+- Xcode's recorder writes a picture only when the screen changes. So the last
+  picture of a simulator's video is held until the run is over: a run on a
+  screen that never changes keeps a video as long as the run, of that one
+  picture.
 - The screen of a real iPhone is not recorded yet. When a video cannot be made
   the run goes on, and its closing lines say why.
 - A video shows what the screen showed: a secret typed into a field that does

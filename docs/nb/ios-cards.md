@@ -49,9 +49,12 @@ ios_device = ""    # the id of a simulator, from 'xcrun simctl list devices'; em
 |---|---|
 | `app.id` | Appens bundle-id |
 | `app.file` | En `.app`-mappe bygget for simulatoren, eller en `.zip` eller `.ipa` av den |
-| `app.clear` | Virker på en simulator |
+| `app.clear` | Med `app.file` fjernes appen og installeres på nytt, på en simulator og på en iPhone. Uten slettes det appen har lagret: bare på en simulator. Det appen har lagt i nøkkelringen, blir værende i begge tilfeller |
 | `app.device` | Id-en til en simulator |
 | Taster (`verb: press`) | `enter`, `home` og `back`. En iPhone har ingen Tilbake-tast: `back` trykker på tilbakeknappen på skjermen, og feiler på en skjerm som ikke har en |
+| `verb: select` | Dreier også et velgerhjul til raden som viser verdien, skrevet slik hjulet viser den. Trinnet peker på hjulet, for eksempel `(//XCUIElementTypePickerWheel)[2]` for det andre hjulet i en dato, eller på feltet som åpner det. `verb: fill` på et hjul dreier det også |
+| `verb: type`, `verb: fill` | Teksten går til feltet som får tastaturet når elementet berøres. Når iOS ikke oppgir noe slikt felt, som for en kode som skrives i bokser, går den til elementet trinnet fant |
+| `verb: scroll_to`, `value: bottom` | Sveiper siden med raske drag til den ikke beveger seg lenger, i høyst to minutter |
 | Sjekk `url` | Sammenligner `bundle id/title of the screen` |
 
 Lokatorer leser det iOS sier om en visning:
@@ -82,6 +85,5 @@ ligger i `demo_app/ios/`.
   hånden til å prøve det: iOS-kort ble bygget og testet på simulatorer.
 - En simulator startes av en kjøring bare når kjøringen nevner den: se
   [Enheter](devices.md).
-- Et velgerhjul dreies ikke av `select`.
 - Som på Android: ingen tilgjengelighetsskanninger, lokaliseringssjekker, Hent
   ut-trinn eller frie kort.

@@ -52,9 +52,12 @@ ios_device = ""    # the id of a simulator, from 'xcrun simctl list devices'; em
 |---|---|
 | `app.id` | Sovelluksen bundle id |
 | `app.file` | Simulaattorille käännetty `.app`-kansio, tai sen `.zip` tai `.ipa` |
-| `app.clear` | Toimii simulaattorissa |
+| `app.clear` | Kun `app.file` on annettu, sovellus poistetaan ja asennetaan uudelleen, simulaattorissa ja iPhonessa. Ilman sitä poistetaan se, mitä sovellus on tallentanut: vain simulaattorissa. Se, mitä sovellus on pannut avainnippuun, säilyy kummassakin tapauksessa |
 | `app.device` | Simulaattorin tunniste |
 | Näppäimet (`verb: press`) | `enter`, `home` ja `back`. iPhonessa ei ole Takaisin-näppäintä: `back` napauttaa näytön takaisin-painiketta ja epäonnistuu näytöllä, jolla sitä ei ole |
+| `verb: select` | Pyörittää myös valintarullan riville, joka näyttää arvon, kirjoitettuna niin kuin rulla sen näyttää. Vaihe osoittaa rullaan, esimerkiksi `(//XCUIElementTypePickerWheel)[2]` päivämäärän toiselle rullalle, tai kenttään, joka avaa sen. Myös `verb: fill` rullalla pyörittää sitä |
+| `verb: type`, `verb: fill` | Teksti menee kenttään, joka saa näppäimistön, kun elementtiä kosketetaan. Kun iOS ei nimeä sellaista kenttää, kuten ruutuihin kirjoitettavassa koodissa, se menee elementtiin, jonka vaihe löysi |
+| `verb: scroll_to`, `value: bottom` | Sipaisee sivua nopein vedoin, kunnes se ei enää liiku, enintään kaksi minuuttia |
 | Tarkistus `url` | Vertaa `bundle id/title of the screen` |
 
 Paikantimet lukevat, mitä iOS kertoo näkymästä:
@@ -87,6 +90,5 @@ Android-esimerkki. Sen lähdekoodi ja käännösskripti ovat kansiossa
   simulaattoreilla.
 - Ajo käynnistää simulaattorin vain, kun ajo nimeää sen: katso
   [Laitteet](devices.md).
-- `select` ei pyöritä valintarullaa.
 - Kuten Androidilla: ei saavutettavuusskannauksia, lokalisointitarkistuksia,
   Poimi-vaiheita eikä vapaita kortteja.
