@@ -11,7 +11,9 @@ import pytest
 from sentinel import device_video, pytest_plugin
 from sentinel.captures import ffmpeg, run_ffmpeg, video_facts
 from sentinel.config import CaptureSettings, Settings
+from sentinel.capture_sources import DeviceRecording
 from sentinel.device_video import (
+    ENDED_EARLY,
     NO_ADB,
     NO_XCODE,
     REAL_IPHONE,
@@ -228,6 +230,55 @@ class TestASimulator:
         assert [written for written, _ in held] == [target]
         assert 0.2 <= held[0][1] <= time.monotonic() - began + 0.5
         assert video.problem == "too short"
+
+    def test_a_recorder_that_was_gone_before_the_end(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(
+            device_video.os, "kill", lambda pid, sign: pytest.fail("gone already")
+        )
+        adb = Adb()
+        video = _video(IPHONE, tmp_path, adb)
+        video.hold = lambda written, seconds: pytest.fail("for how long is not known")
+        assert video.begin() == ""
+        (tmp_path / "run" / "device.mp4").write_bytes(b"video")
+        adb.recorders[0].code = 1  # the simulator was restarted, say
+        # Its last picture is not held to the end of the run: the recorder
+        # saw only the start of it, and the video would show a still screen
+        # for steps that moved it.
+        assert video.finish() == ["device.mp4"]
+        assert video.problem == ENDED_EARLY and "only up to then" in ENDED_EARLY
+
+    def test_a_video_that_cannot_be_looked_at_is_kept_as_it_is(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        target = tmp_path / "run" / "device.mp4"
+
+        def interrupted(pid: int, sign: int) -> None:
+            target.write_bytes(b"video")
+            adb.recorders[0].code = 0
+
+        def broken(written: Path, seconds: float) -> str:
+            raise RuntimeError("no FFmpeg program was found")
+
+        monkeypatch.setattr(device_video.os, "kill", interrupted)
+        adb = Adb()
+        video = _video(IPHONE, tmp_path, adb)
+        video.hold = broken
+        assert video.begin() == ""
+        # The end of a card does not hang on FFmpeg: the video is kept.
+        assert video.finish() == ["device.mp4"] and target.read_bytes() == b"video"
+        assert video.problem == (
+            "The video of the simulator is kept as it was recorded, and may "
+            "end before the run did: no FFmpeg program was found"
+        )
+
+    def test_a_recording_on_the_captures_page_says_the_same(self) -> None:
+        recording = DeviceRecording(IPHONE, TOOLS)
+        assert recording.problem == ""
+        recording._video.problem = ENDED_EARLY  # pylint: disable=protected-access
+        assert recording.problem == ENDED_EARLY
+        recording.close()
 
     def test_an_android_video_is_left_as_it_was_fetched(self, tmp_path: Path) -> None:
         adb = Adb()

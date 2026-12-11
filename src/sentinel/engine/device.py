@@ -247,30 +247,55 @@ class DeviceSessions:
         # to install it. So with its file at hand, an app that is to start
         # empty is removed first, on a simulator and on an iPhone alike.
         anew = self._ios and app.clear and path is not None
+        name = app.id.strip()
         try:
             if anew:
-                session.mobile("removeApp", bundleId=app.id)
+                self._remove(session, name)
             if path is not None:
-                self._install(session, app, path)
+                try:
+                    self._install(session, app, path)
+                except AppiumError as error:
+                    if not anew:
+                        raise
+                    # The run cannot go on, and what it found on the device
+                    # is gone as well: that is said.
+                    raise AppiumError(
+                        f"{error}. The app was removed first, to start empty, "
+                        "and is no longer on the device"
+                    ) from error
             if app.clear and not anew:
-                self._empty(session, app)
+                self._empty(session, name)
         except AppiumError as error:
             return f"The app could not be made ready: {error}"
         return ""
 
-    def _empty(self, session: DeviceSession, app: AppConfig) -> None:
+    @staticmethod
+    def _remove(session: DeviceSession, name: str) -> None:
+        """Remove an iOS app with what it kept. An app that was not there is
+        no problem; one that stays is, for installed over itself it would
+        start with all it has. Appium only answers no to that, and raises
+        nothing."""
+        if session.mobile("removeApp", bundleId=name) is not False:
+            return
+        if session.mobile("isAppInstalled", bundleId=name):
+            raise AppiumError(
+                "the app could not be removed from the device, and installed "
+                "over itself it would keep what it has"
+            )
+
+    def _empty(self, session: DeviceSession, name: str) -> None:
         """Delete what an app that is installed has kept."""
         if not self._ios:
-            session.mobile("clearApp", appId=app.id)
+            session.mobile("clearApp", appId=name)
             return
         # On a simulator this deletes the folders the app was given when it
         # was installed along with what is in them, and iOS makes only
         # Library anew: an app that keeps a file under Documents then stops
         # as it starts. A file written into a folder makes the folder.
-        session.mobile("clearApp", bundleId=app.id)
+        session.mobile("clearApp", bundleId=name)
         nothing = base64.b64encode(b"\n").decode()
         for folder in IOS_FOLDERS:
-            marker = f"@{app.id}:data/{folder}/{_MARKER}"
+            marker = f"@{name}:data/{folder}/{_MARKER}"
             session.mobile("pushFile", remotePath=marker, payload=nothing)
             session.mobile("deleteFile", remotePath=marker)
 

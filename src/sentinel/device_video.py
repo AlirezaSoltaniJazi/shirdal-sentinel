@@ -34,6 +34,10 @@ NO_ADB = "adb was not found, so the screen of the device is not recorded."
 NO_XCODE = "Xcode's tools were not found, so the simulator is not recorded."
 REAL_IPHONE = "The screen of a real iPhone is not recorded yet."
 REFUSED = "The device's screen recorder did not start."
+ENDED_EARLY = (
+    "The recorder of the simulator had stopped before the run was over: its "
+    "video shows the run only up to then."
+)
 _ON_DEVICE = "/data/local/tmp"  # where a part is kept until the run is over
 _STARTS_IN_S = 1.5  # a recorder that is gone by then never started
 _ENDS_IN_S = 20.0  # how long a recorder gets to finish its file
@@ -162,13 +166,28 @@ class ScreenVideo:  # pylint: disable=too-many-instance-attributes
 
     def _finish_simulator(self) -> list[str]:
         process = self._process
+        # How long it recorded: until it is asked to end, not until it has
+        # written its file. A recorder that is gone already recorded for a
+        # time nobody knows.
+        gone = process.poll() is not None
+        recorded = time.monotonic() - self._began
         # Asked with Ctrl-C, Xcode's recorder writes the end of the file.
         _end(process, lambda: os.kill(process.pid, signal.SIGINT))
-        recorded = time.monotonic() - self._began
         written = self.folder / VIDEO_NAME
         if not written.is_file() or not written.stat().st_size:
             return []
-        self.problem = self.hold(written, recorded)
+        if gone:
+            self.problem = ENDED_EARLY
+            return [VIDEO_NAME]
+        try:
+            self.problem = self.hold(written, recorded)
+        except (OSError, RuntimeError, ValueError) as error:
+            # The video is kept as it was recorded: a card's result does not
+            # hang on FFmpeg.
+            self.problem = (
+                "The video of the simulator is kept as it was recorded, and "
+                f"may end before the run did: {error}"
+            )
         return [VIDEO_NAME]
 
     # ── Android: recorded on the device in parts, fetched afterwards ──────

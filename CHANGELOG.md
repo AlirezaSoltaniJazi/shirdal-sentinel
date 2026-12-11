@@ -16,24 +16,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   start until it was installed again. With an app file, the app is now
   removed and installed again, which makes `clear` work on a real iPhone as
   well. Without one, the folders are put back after the app was emptied.
-  What an app put in the keychain stays either way.
+  What an app put in the keychain stays either way. An app that cannot be
+  removed is not installed over itself, where it would keep what it has, and
+  an install that fails says that the app was removed first.
 - **A picker wheel is turned.** `select` and `fill` on a picker wheel of an
   iOS app set its value: a country, the month of a date. iOS lists no rows
   to touch, so `select` said the list had no such option, and `fill` typed
   into whatever field had the keyboard. The wheel is now handed its value
   and read back, because iOS leaves a wheel where it stands, without a
-  complaint, for words it does not know. A value written another way than
-  the wheel shows it is found row by row, and so is the row of a wheel that
-  stopped next to it. `select` on a field that opens a wheel turns that
-  wheel.
+  complaint, for words it does not know. A value written in other capitals
+  than the wheel shows it is found row by row, and so is the row of a wheel
+  that stopped next to it. Only the same words are the same value: a wheel
+  left on `70.5` does not pass for `70`, though a clock's "3 o'clock" is
+  `3`. `select` on a field that opens a wheel turns that wheel, also when
+  it comes up on the row that is asked for, of which an app hears nothing
+  until the wheel is turned.
 - An XPath that counts through everything it finds, such as
   `(//XCUIElementTypePickerWheel)[2]`, finds it in an app. It found nothing.
 - **A code typed into boxes is typed.** `type` and `fill` failed on iOS with
   "unable to find an element using '(null)'" where an app keeps its input
   out of sight, as behind the six boxes of a one-time code: iOS names no
   field as having the keyboard there. The text now goes to the element the
-  step found, and an element that takes no room on the screen is not touched
-  first.
+  step found, or to the one field it holds, and an element that takes no
+  room on the screen is not touched first. `fill` empties boxes that have
+  no text of their own key by key, and Return after it is pressed in the
+  same element.
 - **A long page no longer makes a swipe take nine seconds, and `scroll_to`
   reaches its end.** An iOS screen with a long web document takes five
   seconds and more to describe itself. A swipe read it only to learn how
@@ -43,6 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   when it had not stopped after two. A swipe now reads nothing and watches
   the screen come to rest in pictures of it, and `scroll_to` flicks the page
   until a picture shows that it no longer moves, for two minutes at most.
+  Where no picture can be taken, or the screen never comes to rest, the
+  screen is read as before.
   On a page 58 screens long, on a simulator: a swipe step takes 4 s where it
   took 9, and the bottom is reached in 44 s where three minutes did not
   reach it.
@@ -53,8 +62,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stayed the same kept a `device.mp4` of one picture, 0.07 s long, and every
   run lost what the screen showed unchanged at its end. The last picture is
   now held until the recording was stopped, with nothing encoded anew. When
-  that cannot be done, the closing lines of the run say how much of it the
-  video shows.
+  that cannot be done, or the recorder had stopped before the run was over,
+  the closing lines of the run say so, and so does the Captures page.
 - An iOS app that a run installed a moment ago is given five seconds to be
   listed before opening it fails. On a simulator that had never held the
   app, iOS once answered "Unknown application" to that.

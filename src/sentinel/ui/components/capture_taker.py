@@ -339,6 +339,8 @@ class CaptureTaker:  # pylint: disable=too-many-instance-attributes
         elif self.recording is not None:
             recording, self.recording = self.recording, None
             parts = await run.io_bound(recording.finish)
+            if recording.problem:
+                self._warn(recording.problem)
             about = about_device(recording.device)
             self._done(await run.io_bound(save_video, choices, folder, parts, about))
             await run.io_bound(recording.close)
