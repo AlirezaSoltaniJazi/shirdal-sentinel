@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **NiceGUI 4.2, which no longer reads what a browser sends with orjson.**
+  The web app is built on NiceGUI, and NiceGUI read every message of a
+  browser with orjson. orjson has four known flaws and no release that
+  mends them (PYSEC-2026-4403 to 4406): among them two that write past the
+  end of a buffer. NiceGUI's own advisory, rated high, says that every such
+  message reaches them (GHSA-v8r2-w4jh-4x2g). NiceGUI 4.2.0 reads them with
+  meteorjson, a fork of orjson by Trail of Bits with the flaws mended.
+  Sentinel now asks for NiceGUI 4.2.0 or newer, which also mends two more
+  flaws of NiceGUI's own. Start `sentinel ui` again after upgrading.
+- **No version with a known flaw is accepted any more.** Sentinel asked for
+  `cryptography` 46 or newer and NiceGUI 2.0 or newer, and for `mitmproxy`
+  12 or newer with the `network` extra. An install that already held such
+  old versions kept them, with the 13, 24 and 3 advisories known against
+  them. It now asks for `cryptography` 50.0.0, NiceGUI 4.2.0 and
+  `mitmproxy` 12.2.2, the first of each that has none.
+- The audit of what Sentinel is built on leaves nothing out again. Since
+  1.41.2 it had passed over the four flaws of orjson, which could not be
+  mended from here.
+
 ## [1.41.2] - 2026-12-11
 
 ### Fixed
