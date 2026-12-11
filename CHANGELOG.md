@@ -7,8 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.41.1] - 2026-12-11
-
 ### Fixed
 
 - **An iOS app that is emptied before a run starts again.** On a simulator,
@@ -60,6 +58,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An iOS app that a run installed a moment ago is given five seconds to be
   listed before opening it fails. On a simulator that had never held the
   app, iOS once answered "Unknown application" to that.
+
+## [1.41.1] - 2026-12-11
+
+Tagged, but never published. GitHub stopped answering while this release
+was being made, so it has no release page and did not reach PyPI. What it
+was to bring is in 1.41.2.
 
 ## [1.41.0] - 2026-12-10
 
