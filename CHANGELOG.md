@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.41.3] - 2026-12-11
+
 ### Security
 
 - **NiceGUI 4.2, which no longer reads what a browser sends with orjson.**
