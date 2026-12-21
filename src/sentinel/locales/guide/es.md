@@ -747,6 +747,10 @@ grabaciones de la pantalla y las guarda en una biblioteca.
 - **Recortar**, en un vídeo de la biblioteca, acorta el principio y el final y
   quita partes, con o sin sonido. **Guardar** guarda un vídeo nuevo con
   `-edited` en el nombre; el original queda como estaba.
+- Un atajo de teclado hace una captura de pantalla desde cualquier página de
+  Sentinel: defínelo en **Configuración › Capturas de pantalla**, púlsalo y
+  después arrastra sobre la zona que quieres conservar, o pulsa `Enter` para
+  conservar la imagen entera.
 - **Configuración › Capturas de pantalla** elige la carpeta,
   `.sentinel/captures` al principio, y los formatos: PNG, JPEG o WebP para las
   imágenes, y MP4, WebM o GIF para los vídeos.

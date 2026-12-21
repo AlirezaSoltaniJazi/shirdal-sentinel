@@ -110,7 +110,6 @@
  "Android device (optional)": "دستگاه Android (اختیاری)",
  "iOS simulator or iPhone (optional)": "شبیه‌ساز iOS یا iPhone (اختیاری)",
  "Apple developer team, for a real iPhone (optional)": "تیم توسعه‌دهندهٔ Apple، برای iPhone واقعی (اختیاری)",
- "The project": "پروژه",
  "Saved in pyproject.toml, so the web app, pytest and CI all use them.": "این تنظیمات در pyproject.toml ذخیره می‌شوند تا برنامهٔ وب، pytest و CI همگی از آن‌ها استفاده کنند.",
  "Fill in every field first": "ابتدا همهٔ فیلدها را پر کنید",
  "/path/to/the/browser/program": "/مسیر/برنامه/مرورگر",
@@ -1482,5 +1481,14 @@
  "Add yourself to the kvm group, then sign in again.": "خود را به گروه ‎kvm‎ بیفزایید، سپس دوباره وارد شوید.",
  "{path} is there, and you may not use it": "{path} وجود دارد، ولی اجازهٔ استفاده از آن را ندارید",
  "Runs to keep": "اجراهایی که نگه داشته می‌شوند",
- "After each run, all but this many of the newest runs are deleted, with their videos, pictures and logs. 0 keeps every run.": "پس از هر اجرا، همهٔ اجراها جز این تعداد از تازه‌ترین‌ها، همراه با ویدیوها، تصویرها و گزارش‌هایشان پاک می‌شوند. ۰ یعنی همهٔ اجراها نگه داشته شوند."
+ "After each run, all but this many of the newest runs are deleted, with their videos, pictures and logs. 0 keeps every run.": "پس از هر اجرا، همهٔ اجراها جز این تعداد از تازه‌ترین‌ها، همراه با ویدیوها، تصویرها و گزارش‌هایشان پاک می‌شوند. ۰ یعنی همهٔ اجراها نگه داشته شوند.",
+ "Press it on any page of Sentinel to take a screenshot. The browser asks which screen, window or tab to capture; then drag over the area to keep, or keep the whole picture. It is kept for this browser alone.": "در هر صفحهٔ Sentinel آن را بزنید تا نماگرفت گرفته شود. مرورگر می‌پرسد از کدام صفحه‌نمایش، پنجره یا زبانه گرفته شود؛ سپس روی بخشی که می‌خواهید بماند بکشید، یا همهٔ تصویر را نگه دارید. فقط برای همین مرورگر نگه داشته می‌شود.",
+ "Choose the area to keep": "انتخاب بخشی که بماند",
+ "Drag over the area to keep, or press Enter to keep the whole picture. Esc takes no screenshot.": "روی بخشی که می‌خواهید بماند بکشید، یا Enter را بزنید تا همهٔ تصویر نگه داشته شود. با Esc نماگرفتی گرفته نمی‌شود.",
+ "Keep the whole picture": "نگه داشتن همهٔ تصویر",
+ "Press the keys now. Esc leaves the shortcut as it is.": "اکنون کلیدها را بزنید. با Esc میانبر همان می‌ماند که بود.",
+ "A shortcut is Ctrl, Alt or Command held with another key, or a function key. Nothing was changed.": "میانبر یعنی Ctrl، Alt یا Command همراه با کلیدی دیگر، یا یک کلید تابعی. چیزی تغییر نکرد.",
+ "Screenshot shortcut": "میانبر نماگرفت",
+ "Remove the shortcut": "برداشتن میانبر",
+ "Click here, then press the keys": "اینجا کلیک کنید، سپس کلیدها را بزنید"
 }

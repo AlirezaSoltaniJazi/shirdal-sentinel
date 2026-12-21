@@ -700,6 +700,10 @@ obrazovky a uchovávají je v knihovně.
 - **Stříhat**, u videa v knihovně, zkrátí jeho začátek a konec a vystřihne z
   něj části, se zvukem nebo bez něj. **Uložit** uchová nové video s `-edited`
   v názvu; původní zůstane, jak bylo.
+- Klávesová zkratka pořídí snímek obrazovky z kterékoli stránky Sentinelu:
+  nastavte ji v části **Nastavení › Záznamy obrazovky**, stiskněte ji a potom
+  táhněte přes oblast, kterou chcete ponechat, nebo stiskněte `Enter` a ponechá
+  se celý obrázek.
 - **Nastavení › Záznamy obrazovky** volí složku, na začátku
   `.sentinel/captures`, a formáty: PNG, JPEG nebo WebP pro obrázky a MP4, WebM
   nebo GIF pro videa.

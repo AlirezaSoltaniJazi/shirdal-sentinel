@@ -110,7 +110,6 @@
  "Android device (optional)": "Android-enhet (valfritt)",
  "iOS simulator or iPhone (optional)": "iOS-simulator eller iPhone (valfritt)",
  "Apple developer team, for a real iPhone (optional)": "Apple-utvecklarteam, för en riktig iPhone (valfritt)",
- "The project": "Projektet",
  "Saved in pyproject.toml, so the web app, pytest and CI all use them.": "Sparas i pyproject.toml, så att webbappen, pytest och CI alla använder dem.",
  "Fill in every field first": "Fyll i alla fält först",
  "/path/to/the/browser/program": "/path/to/the/browser/program",
@@ -1482,5 +1481,14 @@
  "Add yourself to the kvm group, then sign in again.": "Lägg till dig själv i gruppen kvm och logga sedan in igen.",
  "{path} is there, and you may not use it": "{path} finns, och du får inte använda den",
  "Runs to keep": "Körningar som behålls",
- "After each run, all but this many of the newest runs are deleted, with their videos, pictures and logs. 0 keeps every run.": "Efter varje körning raderas alla körningar utom så här många av de nyaste, med deras videor, bilder och loggar. 0 behåller alla körningar."
+ "After each run, all but this many of the newest runs are deleted, with their videos, pictures and logs. 0 keeps every run.": "Efter varje körning raderas alla körningar utom så här många av de nyaste, med deras videor, bilder och loggar. 0 behåller alla körningar.",
+ "Press it on any page of Sentinel to take a screenshot. The browser asks which screen, window or tab to capture; then drag over the area to keep, or keep the whole picture. It is kept for this browser alone.": "Tryck på det på vilken sida som helst i Sentinel för att ta en skärmbild. Webbläsaren frågar vilken skärm, vilket fönster eller vilken flik som ska fångas; dra sedan över området du vill behålla, eller behåll hela bilden. Det sparas bara för den här webbläsaren.",
+ "Choose the area to keep": "Välj området som ska behållas",
+ "Drag over the area to keep, or press Enter to keep the whole picture. Esc takes no screenshot.": "Dra över området du vill behålla, eller tryck på Enter för att behålla hela bilden. Med Esc tas ingen skärmbild.",
+ "Keep the whole picture": "Behåll hela bilden",
+ "Press the keys now. Esc leaves the shortcut as it is.": "Tryck på tangenterna nu. Med Esc förblir kortkommandot som det är.",
+ "A shortcut is Ctrl, Alt or Command held with another key, or a function key. Nothing was changed.": "Ett kortkommando är Ctrl, Alt eller Command tillsammans med en annan tangent, eller en funktionstangent. Ingenting ändrades.",
+ "Screenshot shortcut": "Kortkommando för skärmbild",
+ "Remove the shortcut": "Ta bort kortkommandot",
+ "Click here, then press the keys": "Klicka här och tryck sedan på tangenterna"
 }

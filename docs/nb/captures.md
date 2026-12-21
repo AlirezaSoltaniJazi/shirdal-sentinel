@@ -35,6 +35,24 @@ viser enhetene som kjører, og **Se igjen** leser den på nytt. Android tar opp
 i deler på tre minutter, som settes sammen til én video. En ekte iPhone fanges
 fra [Inspector](inspector.md), som når den gjennom Appium.
 
+<a id="a-shortcut-for-a-screenshot"></a>
+
+## En snarvei for et skjermbilde
+
+En hurtigtast tar et skjermbilde av skjermen fra en hvilken som helst side i
+Sentinel. Angi den på siden Innstillinger, under **Skjermklipp**: klikk i
+feltet under **Snarvei for skjermbilde**, og trykk deretter tastene; feltet
+viser tastene mens du holder dem. En snarvei er `Ctrl`, `Alt` eller `Command`
+sammen med en annen tast, eller en funksjonstast. Den gjelder nettleseren du er
+i, og **Fjern snarveien** tar den bort.
+
+Trykk tastene, og nettleseren spør hvilken skjerm, hvilket vindu eller hvilken
+fane som skal fanges. Bildet som ble tatt, vises deretter over siden: dra over
+området du vil beholde, eller trykk `Enter` for å beholde hele bildet. Med
+`Esc` tas det ikke noe skjermbilde. Bildet lagres i biblioteket som alle andre.
+Tastene høres så lenge en side i Sentinel ligger fremst: en nettleser gir ikke
+en side taster som trykkes andre steder.
+
 <a id="file-names"></a>
 
 ## Filnavn

@@ -191,7 +191,6 @@ def page_captures() -> None:
     """Take screenshots and recordings, and see the ones kept."""
     header("Captures")
     ui.add_css(_CSS)
-    ui.add_body_html('<script src="/assets/capture.js"></script>')
     settings = get_settings()
     library = Library()
 

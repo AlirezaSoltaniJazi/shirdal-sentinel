@@ -35,6 +35,22 @@ Android records in parts of three minutes, which are joined into one video. A
 real iPhone is captured from the [Inspector](inspector.md), which reaches it
 through Appium.
 
+## A shortcut for a screenshot
+
+A keyboard shortcut takes a screenshot of the screen from any page of Sentinel.
+Set it on the Settings page, under **Screen captures**: click the box under
+**Screenshot shortcut**, then press the keys; the box shows them as you hold
+them. A shortcut is `Ctrl`, `Alt` or `Command` held with another key, or a
+function key. It is kept for the browser you are in, and **Remove the
+shortcut** takes it away.
+
+Press the keys, and the browser asks which screen, window or tab to capture.
+The picture it took is then shown over the page: drag over the area to keep, or
+press `Enter` to keep the whole picture. `Esc` takes no screenshot. The picture
+is saved in the library like any other. The keys are heard while a page of
+Sentinel is in front: a browser gives a page no keys that are pressed
+elsewhere.
+
 ## File names
 
 A capture is named `image` or `video`, then the time it was taken, to the

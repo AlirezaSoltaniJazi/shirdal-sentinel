@@ -15,7 +15,7 @@ from urllib.request import urlopen
 
 import pytest
 from axe_playwright_python.sync_playwright import Axe
-from playwright.sync_api import Browser, Page
+from playwright.sync_api import Browser, Page, expect
 
 from sentinel.project import set_up
 from sentinel.i18n import DEFAULT as LANGUAGE
@@ -23,6 +23,7 @@ from sentinel.i18n import LANGUAGES, catalog
 from sentinel.ui.layout import MAIN_ID, SKIP
 from sentinel.ui.components.video_cutter import VIDEO_ID
 from sentinel.ui.pages.capture_editor import STAGE_ID
+from sentinel.ui.pages.settings import OWN_TABS, TABS
 
 # WCAG 2.2 at levels A and AA, and what axe calls best practice.
 _RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
@@ -229,7 +230,7 @@ def test_a_language_is_chosen_under_settings_and_kept(page: Page, app_url: str) 
     _speak(page, "Language", "de")
     assert page.locator("html").get_attribute("dir") == "ltr"
     assert page.get_by_role("heading", name=german["Settings"], exact=True).count() == 1
-    assert page.get_by_role("button", name=german["Save settings"]).count() == 1
+    assert page.get_by_role("tab", name=german["Evidence"]).count() == 1
     # The next page speaks it too: the top bar, and the way past it.
     _open(page, app_url + "/runs")
     assert page.locator("html").get_attribute("lang") == "de"
@@ -247,6 +248,31 @@ def test_a_language_is_chosen_under_settings_and_kept(page: Page, app_url: str) 
     menu = page.get_by_role("navigation", name=persian["Menu"]).bounding_box()
     main = page.locator(f"#{MAIN_ID}").bounding_box()
     assert menu and main and main["x"] + main["width"] <= menu["x"] + 1
+
+
+def test_settings_has_a_tab_for_each_section(page: Page, app_url: str) -> None:
+    _open(page, app_url + "/settings")
+    assert page.get_by_role("tab").count() == len(TABS)
+    save = page.get_by_role("button", name="Save settings")
+    for key, name, _ in TABS:
+        page.get_by_role("tab", name=name, exact=True).click()
+        # What is kept for the browser is used at once: there is nothing to save.
+        save.wait_for(state="hidden" if key in OWN_TABS else "visible")
+        # One section is shown at a time, so the page is not scrolled.
+        shown = page.locator(".q-tab-panel > .q-card:visible")
+        shown.filter(has=page.get_by_text(name, exact=True)).wait_for()
+        expect(shown).to_have_count(1)
+        _rest(page)
+        assert _found(page) == [], name
+    # What is typed on one tab is saved with the others, from any of them.
+    page.get_by_role("tab", name="Evidence", exact=True).click()
+    page.get_by_label("Runs to keep").fill("120")
+    page.get_by_role("tab", name="Screen captures", exact=True).click()
+    save.click()
+    page.get_by_text("Saved. The next run uses these settings.").wait_for()
+    # A tab is opened by its name in the address.
+    _open(page, app_url + "/settings?tab=evidence")
+    assert page.get_by_label("Runs to keep").input_value() == "120"
 
 
 def test_a_card_page_fits_a_narrow_window(browser: Browser, app_url: str) -> None:
@@ -441,6 +467,86 @@ def test_the_screen_is_captured_kept_opened_and_deleted(
     sure.get_by_role("button", name="Delete").click()
     page.get_by_text(re.compile(r"^Deleted video-")).wait_for()
     assert tiles.count() == 1
+
+
+def _size(page: Page, name: str) -> list[int]:
+    """How wide and how high a picture of the library is."""
+    size: list[int] = page.evaluate(
+        """async (name) => {
+          const file = await fetch(`/captures/file/${name}`);
+          const picture = await createImageBitmap(await file.blob());
+          return [picture.width, picture.height];
+        }""",
+        name,
+    )
+    return size
+
+
+def test_a_shortcut_takes_a_screenshot_of_an_area_or_of_the_whole_picture(
+    page: Page, app_url: str
+) -> None:
+    page.add_init_script(script=_SCREEN)
+    _open(page, app_url + "/settings?tab=captures")
+    box = page.get_by_label("Click here, then press the keys")
+    expect(box).to_have_value("")
+    box.click()
+    page.get_by_text("Press the keys now.").wait_for()
+    # A letter alone would be taken from every box one types in.
+    page.keyboard.press("s")
+    page.get_by_text("Nothing was changed.").wait_for()
+    expect(box).to_have_value("")
+    # The box shows the keys held as they go down. A Mac's keyboard calls
+    # the key Control.
+    page.keyboard.down("Control")
+    expect(box).to_have_value(re.compile(r"^(Ctrl|Control)\+…$"))
+    page.keyboard.down("Shift")
+    expect(box).to_have_value(re.compile(r"^(Ctrl|Control)\+Shift\+…$"))
+    page.keyboard.press("s")
+    page.keyboard.up("Shift")
+    page.keyboard.up("Control")
+    expect(box).to_have_value(re.compile(r"^(Ctrl|Control)\+Shift\+S$"))
+    # Tab leaves the box, as it leaves any other.
+    page.keyboard.press("Tab")
+    expect(box).not_to_be_focused()
+    expect(box).to_have_value(re.compile(r"^(Ctrl|Control)\+Shift\+S$"))
+    _rest(page)
+    assert _found(page) == []
+    # The keys are heard on another page. Esc takes nothing.
+    _open(page, app_url + "/runs")
+    chooser = page.get_by_role("dialog", name="Choose the area to keep")
+    saved = page.get_by_text(re.compile(r"^Saved image-.*\.png$"))
+    page.keyboard.press("Control+Shift+S")
+    chooser.wait_for()
+    _rest(page)
+    assert _found(page) == []
+    page.keyboard.press("Escape")
+    chooser.wait_for(state="detached")
+    # Enter keeps the whole picture.
+    page.keyboard.press("Control+Shift+S")
+    chooser.wait_for()
+    page.keyboard.press("Enter")
+    saved.wait_for(timeout=30_000)
+    whole = saved.inner_text().removeprefix("Saved ")
+    assert _size(page, whole) == [320, 200]
+    # An area dragged on the picture is kept alone.
+    page.keyboard.press("Control+Shift+S")
+    chooser.wait_for()
+    edge = chooser.locator("canvas").bounding_box()
+    assert edge is not None
+    page.mouse.move(edge["x"] + 20, edge["y"] + 30)
+    page.mouse.down()
+    page.mouse.move(edge["x"] + 120, edge["y"] + 80, steps=6)
+    page.mouse.up()
+    part = saved.filter(has_not_text=whole)
+    part.wait_for(timeout=30_000)
+    assert _size(page, part.inner_text().removeprefix("Saved ")) == [100, 50]
+    # Removed, the keys are the browser's own again.
+    _open(page, app_url + "/settings?tab=captures")
+    page.get_by_role("button", name="Remove the shortcut").click()
+    expect(page.get_by_label("Click here, then press the keys")).to_have_value("")
+    page.keyboard.press("Control+Shift+S")
+    page.wait_for_timeout(500)
+    assert chooser.count() == 0
 
 
 def test_a_picture_is_drawn_on_and_kept_beside_the_original(

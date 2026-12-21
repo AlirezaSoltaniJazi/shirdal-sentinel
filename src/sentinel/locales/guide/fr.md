@@ -770,6 +770,10 @@ des enregistrements de l'écran et les garde dans une bibliothèque.
   et en retire des parties, avec ou sans le son. **Enregistrer** garde une
   nouvelle vidéo avec `-edited` dans son nom ; l'originale reste telle qu'elle
   était.
+- Un raccourci clavier prend une capture d'écran depuis n'importe quelle page
+  de Sentinel : définissez-le sous **Paramètres › Captures d'écran**, appuyez
+  dessus, puis faites glisser sur la zone à garder, ou appuyez sur `Enter` pour
+  garder l'image entière.
 - **Paramètres › Captures d'écran** choisit le dossier, `.sentinel/captures`
   au départ, et les formats : PNG, JPEG ou WebP pour les images, et MP4, WebM
   ou GIF pour les vidéos.

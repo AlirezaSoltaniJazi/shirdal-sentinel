@@ -783,6 +783,10 @@ Bildschirmaufnahmen auf und bewahrt sie in einer Bibliothek auf.
 - **Schneiden**, bei einem Video in der Bibliothek, kürzt Anfang und Ende und
   nimmt Teile heraus, mit oder ohne Ton. **Speichern** bewahrt ein neues Video
   mit `-edited` im Namen auf; das Original bleibt, wie es war.
+- Ein Tastenkürzel nimmt von jeder Seite von Sentinel aus einen Screenshot auf:
+  Legen Sie es unter **Einstellungen › Bildschirmaufnahmen** fest, drücken Sie
+  es und ziehen Sie dann über den Bereich, der bleiben soll, oder drücken Sie
+  `Enter`, um das ganze Bild zu behalten.
 - **Einstellungen › Bildschirmaufnahmen** wählt den Ordner, zu Beginn
   `.sentinel/captures`, und die Formate: PNG, JPEG oder WebP für Bilder und
   MP4, WebM oder GIF für Videos.

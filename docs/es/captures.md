@@ -39,6 +39,25 @@ Dispositivos; la lista muestra los dispositivos en marcha, y
 que se unen en un solo vídeo. Un iPhone real se captura desde el
 [Inspector](inspector.md), que llega a él a través de Appium.
 
+<a id="a-shortcut-for-a-screenshot"></a>
+
+## Un atajo para la captura de pantalla
+
+Un atajo de teclado hace una captura de la pantalla desde cualquier página de
+Sentinel. Defínelo en la página Configuración, en **Capturas de pantalla**: haz
+clic en el cuadro que hay bajo **Atajo de la captura de pantalla** y pulsa las
+teclas; el cuadro muestra las teclas mientras las mantienes pulsadas. Un atajo
+es `Ctrl`, `Alt` o `Command` junto con otra tecla, o una tecla de función. Se
+guarda para el navegador en el que estás, y **Quitar el atajo** lo quita.
+
+Pulsa las teclas, y el navegador pregunta qué pantalla, ventana o pestaña
+capturar. La imagen tomada se muestra entonces sobre la página: arrastra sobre
+la zona que quieres conservar, o pulsa `Enter` para conservar la imagen entera.
+Con `Esc` no se hace ninguna captura. La imagen se guarda en la biblioteca como
+cualquier otra. Las teclas se oyen mientras una página de Sentinel está
+delante: un navegador no entrega a una página las teclas que se pulsan en otro
+sitio.
+
 <a id="file-names"></a>
 
 ## Nombres de archivo

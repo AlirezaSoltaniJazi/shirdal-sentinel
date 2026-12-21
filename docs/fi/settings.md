@@ -16,7 +16,7 @@ päättää selaimen, laitteen, yhteyden, odotuksen ja user agentin.
 
 ## Ulkoasu
 
-Asetukset-sivun yläosa valitsee, miltä verkkosovellus näyttää ja mitä kieltä
+Asetukset-sivun välilehti **Ulkoasu** valitsee, miltä verkkosovellus näyttää ja mitä kieltä
 se puhuu. Valinta tallennetaan selaimelle, jossa olet, ei tiedostoon
 `pyproject.toml`, ja se tulee voimaan heti.
 

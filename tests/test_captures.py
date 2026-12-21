@@ -50,6 +50,7 @@ from sentinel.config import (
 from sentinel.devices import EMULATOR, PHONE, SIMULATOR, Device, Tools
 from sentinel.platforms import Platform
 from sentinel.ui import capture_routes
+from sentinel.ui.capture_shortcut import clean, label
 from starlette.requests import ClientDisconnect
 
 
@@ -513,3 +514,51 @@ class TestUploadsAtTheEdges:
         said = json.loads(_answer(capture_routes.capture_upload(request, IMAGE)).body)
         assert said["name"] == "" and said["error"]
         assert list((self.folder / captures.WORK).iterdir()) == []
+
+
+class TestShortcut:
+    """The keys that take a screenshot from any page."""
+
+    @pytest.mark.parametrize(
+        ("pressed", "kept"),
+        [
+            ("Ctrl+Shift+KeyS", "Ctrl+Shift+KeyS"),
+            ("Meta+Digit4", "Meta+Digit4"),
+            ("Alt+Backquote", "Alt+Backquote"),
+            # The keys held are kept in one order, whatever order they came in.
+            ("Shift+Meta+Ctrl+KeyS", "Ctrl+Shift+Meta+KeyS"),
+            # A function key needs no other key, and may have Shift.
+            ("F8", "F8"),
+            ("Shift+F12", "Shift+F12"),
+        ],
+    )
+    def test_a_shortcut_is_kept_in_one_way(self, pressed: str, kept: str) -> None:
+        assert clean(pressed) == kept
+
+    @pytest.mark.parametrize(
+        "pressed",
+        [
+            "",
+            # Taken from every box one types in.
+            "KeyS",
+            "Shift+KeyS",
+            "Digit4",
+            # Keys the keyboard needs to move about a page and leave a dialog.
+            "Ctrl+Tab",
+            "Alt+Escape",
+            # A key that is only held, a key held twice, and no key at all.
+            "Ctrl+ShiftLeft",
+            "Ctrl+Ctrl+KeyS",
+            "Ctrl+",
+            "Hyper+KeyS",
+            "Ctrl+<script>",
+        ],
+    )
+    def test_what_is_no_shortcut_is_not_kept(self, pressed: str) -> None:
+        assert clean(pressed) == ""
+
+    def test_a_shortcut_is_shown_as_its_keyboard_names_the_keys(self) -> None:
+        assert label("Ctrl+Shift+KeyS") == "Ctrl+Shift+S"
+        assert label("Ctrl+Alt+Meta+Digit4", mac=True) == "Control+Option+Command+4"
+        assert label("Shift+F8", mac=True) == "Shift+F8"
+        assert label("Alt+Backquote") == "Alt+Backquote"

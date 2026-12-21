@@ -731,6 +731,10 @@ tela e as guarda em uma biblioteca.
 - **Cortar**, em um vídeo da biblioteca, encurta o começo e o fim e tira
   partes dele, com ou sem som. **Salvar** guarda um vídeo novo com `-edited`
   no nome; o original fica como estava.
+- Um atalho de teclado faz uma captura de tela a partir de qualquer página do
+  Sentinel: defina-o em **Configurações › Capturas de tela**, pressione-o e
+  depois arraste sobre a área que quer manter, ou pressione `Enter` para manter
+  a imagem inteira.
 - **Configurações › Capturas de tela** escolhe a pasta, `.sentinel/captures`
   no início, e os formatos: PNG, JPEG ou WebP para imagens, e MP4, WebM ou GIF
   para vídeos.

@@ -17,7 +17,7 @@ le navigateur, l'appareil, la connexion, l'attente et le user agent.
 
 ## Apparence
 
-Le haut de la page Paramètres choisit l'aspect de l'application web et la
+L'onglet **Apparence** de la page Paramètres choisit l'aspect de l'application web et la
 langue qu'elle parle. Ce choix est gardé pour le navigateur dans lequel vous
 êtes, pas dans `pyproject.toml`, et s'applique tout de suite.
 

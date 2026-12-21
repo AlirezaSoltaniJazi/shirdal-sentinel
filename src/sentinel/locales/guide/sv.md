@@ -712,6 +712,9 @@ skärminspelningar och sparar dem i ett bibliotek.
 - **Klipp**, vid en video i biblioteket, kortar början och slutet och tar bort
   delar ur den, med eller utan ljud. **Spara** sparar en ny video med
   `-edited` i namnet; originalet förblir som det var.
+- Ett kortkommando tar en skärmbild från vilken sida som helst i Sentinel: ange
+  det under **Inställningar › Skärmklipp**, tryck på det och dra sedan över
+  området du vill behålla, eller tryck på `Enter` för att behålla hela bilden.
 - **Inställningar › Skärmklipp** väljer mappen, `.sentinel/captures` från
   början, och formaten: PNG, JPEG eller WebP för bilder, och MP4, WebM eller
   GIF för videor.

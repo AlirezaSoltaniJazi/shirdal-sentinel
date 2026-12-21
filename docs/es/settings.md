@@ -17,7 +17,7 @@ navegador, el dispositivo, la conexión, la espera y el user agent.
 
 ## Apariencia
 
-La parte superior de la página Configuración elige cómo se ve la app web y qué
+La pestaña **Apariencia** de la página Configuración elige cómo se ve la app web y qué
 idioma habla. Se guarda para el navegador en el que estás, no en
 `pyproject.toml`, y se aplica al momento.
 

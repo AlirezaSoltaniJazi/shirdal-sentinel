@@ -741,6 +741,10 @@ schermo e li conserva in una libreria.
 - **Taglia**, su un video della libreria, ne accorcia l'inizio e la fine e ne
   toglie delle parti, con o senza audio. **Salva** conserva un nuovo video con
   `-edited` nel nome; l'originale resta com'era.
+- Una scorciatoia da tastiera fa uno screenshot da qualsiasi pagina di
+  Sentinel: impostala sotto **Impostazioni › Catture dello schermo**, premila,
+  poi trascina sull'area da tenere, oppure premi `Enter` per tenere l'immagine
+  intera.
 - **Impostazioni › Catture dello schermo** sceglie la cartella,
   `.sentinel/captures` all'inizio, e i formati: PNG, JPEG o WebP per le
   immagini, e MP4, WebM o GIF per i video.

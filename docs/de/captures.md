@@ -40,6 +40,27 @@ neu. Android nimmt in Teilen von drei Minuten auf, die zu einem Video
 zusammengefügt werden. Ein echtes iPhone wird im [Inspector](inspector.md)
 aufgenommen, der es über Appium erreicht.
 
+<a id="a-shortcut-for-a-screenshot"></a>
+
+## Ein Tastenkürzel für einen Screenshot
+
+Ein Tastenkürzel nimmt von jeder Seite von Sentinel aus einen Screenshot des
+Bildschirms auf. Legen Sie es auf der Seite Einstellungen unter
+**Bildschirmaufnahmen** fest: Klicken Sie in das Feld unter **Tastenkürzel für
+einen Screenshot** und drücken Sie dann die Tasten; das Feld zeigt die Tasten,
+während Sie sie halten. Ein Tastenkürzel ist `Ctrl`, `Alt` oder `Command`
+zusammen mit einer weiteren Taste, oder eine Funktionstaste. Es gilt für den
+Browser, in dem Sie gerade sind, und **Tastenkürzel entfernen** nimmt es wieder
+weg.
+
+Drücken Sie die Tasten, und der Browser fragt, welcher Bildschirm, welches
+Fenster oder welcher Tab aufgenommen wird. Das aufgenommene Bild wird dann über
+der Seite gezeigt: Ziehen Sie über den Bereich, der bleiben soll, oder drücken
+Sie `Enter`, um das ganze Bild zu behalten. Mit `Esc` wird kein Screenshot
+aufgenommen. Das Bild wird wie jedes andere in der Bibliothek gespeichert. Die
+Tasten werden gehört, solange eine Seite von Sentinel vorn ist: Ein Browser
+gibt einer Seite keine Tasten, die anderswo gedrückt werden.
+
 <a id="file-names"></a>
 
 ## Dateinamen
