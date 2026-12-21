@@ -499,7 +499,9 @@ class TestRunning:
         card = _card(f"http://127.0.0.1:{_closed_port()}", [_request("GET /")])
         report = _run(card)
         assert report["failed"] == report["requests"] > 0
-        assert report["errors"][0]["kind"].startswith("no answer: nothing is answering")
+        # Refused at once on most systems; Windows tries again until the time
+        # runs out. Either way no answer came.
+        assert report["errors"][0]["kind"].startswith("no answer: ")
 
     def test_secrets_never_show_in_an_error(self, shop: tuple[str, _Shop]) -> None:
         base, _ = shop
@@ -521,7 +523,7 @@ class TestRunning:
         card = _card(
             base,
             [_request("GET /item?row={{name}}")],
-            stages=[{"duration": "0.5s", "users": 1}],
+            stages=[{"duration": 0, "users": 1}, {"duration": "2s", "users": 1}],
             think="50ms",
         )
         card.data = [{"name": "a"}, {"name": "b"}, {"name": "c"}]
