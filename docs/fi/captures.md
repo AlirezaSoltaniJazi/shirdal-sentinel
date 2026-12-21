@@ -38,6 +38,24 @@ Android tallentaa kolmen minuutin osissa, jotka yhdistetään yhdeksi videoksi.
 Oikea iPhone kaapataan [Inspectorista](inspector.md), joka tavoittaa sen
 Appiumin kautta.
 
+<a id="a-shortcut-for-a-screenshot"></a>
+
+## Pikanäppäin kuvakaappaukselle
+
+Pikanäppäin ottaa näytöstä kuvakaappauksen miltä tahansa Sentinelin sivulta.
+Aseta se Asetukset-sivulla kohdassa **Kaappaukset**: napsauta kohdan
+**Kuvakaappauksen pikanäppäin** alla olevaa kenttää ja paina sitten näppäimiä;
+kenttä näyttää näppäimet, kun pidät niitä pohjassa. Pikanäppäin on `Ctrl`,
+`Alt` tai `Command` yhdessä toisen näppäimen kanssa, tai toimintonäppäin. Se
+koskee selainta, jossa olet, ja **Poista pikanäppäin** poistaa sen.
+
+Paina näppäimiä, niin selain kysyy, mikä näyttö, ikkuna tai välilehti
+kaapataan. Otettu kuva näytetään sitten sivun päällä: vedä sen alueen yli,
+jonka haluat säilyttää, tai paina `Enter`, niin koko kuva säilytetään. `Esc` ei
+ota kuvakaappausta. Kuva tallennetaan kirjastoon kuten muutkin. Näppäimet
+kuullaan niin kauan kuin jokin Sentinelin sivu on etualalla: selain ei anna
+sivulle näppäimiä, joita painetaan muualla.
+
 <a id="file-names"></a>
 
 ## Tiedostojen nimet

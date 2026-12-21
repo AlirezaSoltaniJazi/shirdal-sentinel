@@ -16,7 +16,7 @@ Browser, Gerät, Verbindung, Wartezeit und User Agent für sich selbst festlegen
 
 ## Darstellung
 
-Der obere Teil der Seite Einstellungen wählt, wie die Web-App aussieht und
+Der Tab **Darstellung** der Seite Einstellungen wählt, wie die Web-App aussieht und
 welche Sprache sie spricht. Das wird für den Browser gespeichert, in dem Sie
 gerade sind, nicht in `pyproject.toml`, und gilt sofort.
 

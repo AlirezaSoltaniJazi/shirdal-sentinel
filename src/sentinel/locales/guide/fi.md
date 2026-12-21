@@ -726,6 +726,9 @@ näytön tallenteita ja säilyttää ne kirjastossa.
 - **Leikkaa**, kirjaston videon kohdalla, lyhentää videon alkua ja loppua ja
   poistaa siitä osia, äänen kanssa tai ilman. **Tallenna** säilyttää uuden
   videon, jonka nimessä on `-edited`; alkuperäinen jää ennalleen.
+- Pikanäppäin ottaa kuvakaappauksen miltä tahansa Sentinelin sivulta: aseta se
+  kohdassa **Asetukset › Kaappaukset**, paina sitä ja vedä sitten sen alueen
+  yli, jonka haluat säilyttää, tai paina `Enter`, niin koko kuva säilytetään.
 - **Asetukset › Kaappaukset** valitsee kansion, aluksi `.sentinel/captures`,
   ja muodot: kuville PNG, JPEG tai WebP ja videoille MP4, WebM tai GIF.
 

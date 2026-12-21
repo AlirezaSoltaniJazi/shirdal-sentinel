@@ -110,7 +110,6 @@
  "Android device (optional)": "Appareil Android (facultatif)",
  "iOS simulator or iPhone (optional)": "Simulateur iOS ou iPhone (facultatif)",
  "Apple developer team, for a real iPhone (optional)": "Équipe de développement Apple, pour un vrai iPhone (facultatif)",
- "The project": "Le projet",
  "Saved in pyproject.toml, so the web app, pytest and CI all use them.": "Enregistrés dans pyproject.toml, de sorte que l'application web, pytest et la CI les utilisent tous.",
  "Fill in every field first": "Remplissez d'abord tous les champs",
  "/path/to/the/browser/program": "/path/to/the/browser/program",
@@ -1482,5 +1481,14 @@
  "Add yourself to the kvm group, then sign in again.": "Ajoutez-vous au groupe kvm, puis reconnectez-vous.",
  "{path} is there, and you may not use it": "{path} existe, et vous n'avez pas le droit de l'utiliser",
  "Runs to keep": "Exécutions à conserver",
- "After each run, all but this many of the newest runs are deleted, with their videos, pictures and logs. 0 keeps every run.": "Après chaque exécution, toutes sont supprimées sauf ce nombre des plus récentes, avec leurs vidéos, images et journaux. 0 conserve toutes les exécutions."
+ "After each run, all but this many of the newest runs are deleted, with their videos, pictures and logs. 0 keeps every run.": "Après chaque exécution, toutes sont supprimées sauf ce nombre des plus récentes, avec leurs vidéos, images et journaux. 0 conserve toutes les exécutions.",
+ "Press it on any page of Sentinel to take a screenshot. The browser asks which screen, window or tab to capture; then drag over the area to keep, or keep the whole picture. It is kept for this browser alone.": "Appuyez dessus sur n'importe quelle page de Sentinel pour prendre une capture d'écran. Le navigateur demande quel écran, quelle fenêtre ou quel onglet capturer ; faites ensuite glisser sur la zone à garder, ou gardez l'image entière. Il est conservé pour ce navigateur uniquement.",
+ "Choose the area to keep": "Choisir la zone à garder",
+ "Drag over the area to keep, or press Enter to keep the whole picture. Esc takes no screenshot.": "Faites glisser sur la zone à garder, ou appuyez sur Enter pour garder l'image entière. Esc ne prend aucune capture d'écran.",
+ "Keep the whole picture": "Garder l'image entière",
+ "Press the keys now. Esc leaves the shortcut as it is.": "Appuyez sur les touches maintenant. Esc laisse le raccourci tel qu'il est.",
+ "A shortcut is Ctrl, Alt or Command held with another key, or a function key. Nothing was changed.": "Un raccourci, c'est Ctrl, Alt ou Command avec une autre touche, ou une touche de fonction. Rien n'a été modifié.",
+ "Screenshot shortcut": "Raccourci de capture d'écran",
+ "Remove the shortcut": "Supprimer le raccourci",
+ "Click here, then press the keys": "Cliquez ici, puis appuyez sur les touches"
 }

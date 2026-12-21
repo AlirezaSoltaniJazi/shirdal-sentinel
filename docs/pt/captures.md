@@ -38,6 +38,24 @@ outra vez. O Android grava em partes de três minutos, que são unidas em um só
 vídeo. Um iPhone de verdade é capturado no [Inspector](inspector.md), que
 chega a ele pelo Appium.
 
+<a id="a-shortcut-for-a-screenshot"></a>
+
+## Um atalho para a captura de tela
+
+Um atalho de teclado faz uma captura de tela a partir de qualquer página do
+Sentinel. Defina-o na página Configurações, em **Capturas de tela**: clique na
+caixa abaixo de **Atalho da captura de tela** e pressione as teclas; a caixa
+mostra as teclas enquanto você as segura. Um atalho é `Ctrl`, `Alt` ou
+`Command` com outra tecla, ou uma tecla de função. Ele vale para o navegador em
+que você está, e **Remover o atalho** o retira.
+
+Pressione as teclas, e o navegador pergunta qual tela, janela ou aba capturar.
+A imagem feita aparece então sobre a página: arraste sobre a área que quer
+manter, ou pressione `Enter` para manter a imagem inteira. `Esc` não faz
+captura nenhuma. A imagem é salva na biblioteca como qualquer outra. As teclas
+são ouvidas enquanto uma página do Sentinel está na frente: o navegador não
+entrega a uma página as teclas pressionadas em outro lugar.
+
 <a id="file-names"></a>
 
 ## Nomes dos arquivos

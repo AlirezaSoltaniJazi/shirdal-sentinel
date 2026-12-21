@@ -1,7 +1,8 @@
-"""Settings page: how Sentinel looks, then browser, evidence, Claude and the
-environments on offer.
+"""Settings page: a tab for each section, so none is scrolled to.
 
-The look is kept for the browser. The rest is saved to pyproject.toml.
+How Sentinel looks is kept for the browser and used at once, and so is the
+shortcut for a screenshot, under Screen captures. The rest is saved to
+pyproject.toml, all of it together.
 """
 
 from collections.abc import Callable
@@ -24,6 +25,7 @@ from sentinel.config import (
     clean_environments,
     save_settings,
 )
+from sentinel.ui.capture_shortcut import shortcut_part
 from sentinel.ui.components.appearance import appearance_card
 from sentinel.ui.layout import header, page_body, page_title
 from sentinel.ui.services import get_settings
@@ -48,6 +50,32 @@ _KINDS: dict[str, str] = {
     "phone": later("Phone"),
     "tablet": later("Tablet"),
 }
+# A tab for each section: its name in the address, what it is called, its icon.
+TABS: tuple[tuple[str, str, str], ...] = (
+    ("appearance", later("Appearance"), "palette"),
+    ("browser", later("Browser"), "public"),
+    ("device", later("Device"), "devices"),
+    ("evidence", later("Evidence"), "fact_check"),
+    ("captures", later("Screen captures"), "photo_library"),
+    ("claude", later("Claude"), "smart_toy"),
+    ("mobile", later("Phones, tablets and emulators"), "smartphone"),
+    ("environments", later("Environments"), "dns"),
+)
+# Kept for the browser and used at once: there is nothing to save.
+OWN_TABS = ("appearance",)
+# The tabs stand down the side, each name at the start of its line and on as
+# many lines as it needs; in a narrow window they stand above the section.
+_CSS = """
+.s-settings { display: flex; flex-direction: column; gap: 24px; width: 100%; }
+@media (min-width: 768px) { .s-settings { flex-direction: row; align-items: flex-start; } }
+.s-settings-tabs { flex: none; }
+@media (min-width: 768px) { .s-settings-tabs { width: 230px; } }
+.s-settings-tabs .q-tab { justify-content: flex-start; min-height: 40px; padding: 4px 12px; }
+.s-settings-tabs .q-tab__label { white-space: normal; text-align: start; }
+.s-settings-tabs .q-tab { border-radius: 8px; }
+.s-settings-tabs .q-tab--active { background: var(--s-tint); color: var(--s-accent); }
+.s-settings-tabs .q-tab__indicator { display: none; }
+"""
 
 
 def _translated(choices: dict[str, str]) -> dict[str, str]:
@@ -329,6 +357,9 @@ def _captures_card(settings: Settings) -> Reader:
                 .classes("grow")
             )
             ui.element("div").style("width: 200px")  # lines it up with Pictures
+        # Kept for the browser and used at once, where the rest is saved.
+        ui.separator()
+        shortcut_part()
 
     def read() -> dict[str, Any] | None:
         if not _whole(quality):
@@ -481,55 +512,90 @@ def _environments_card(settings: Settings) -> Reader:
     return read
 
 
+def first_tab(wanted: str) -> str:
+    """The tab to open: the one the address names, or the first."""
+    return wanted if wanted in [key for key, _, _ in TABS] else TABS[0][0]
+
+
 @ui.page("/settings")
-def page_settings() -> None:
+def page_settings(tab: str = "") -> None:
     """Edit the project's Sentinel settings."""
     header("Settings")
+    ui.add_css(_CSS)
     settings = get_settings()
-    with page_body("max-w-3xl"):
+    first = first_tab(tab)
+    with page_body():
         page_title(t("Settings"))
-        appearance_card()
-        ui.label(t("The project")).classes("text-lg font-semibold mt-2")
-        ui.label(
-            t("Saved in pyproject.toml, so the web app, pytest and CI all use them.")
-        ).classes("text-sm s-muted -mt-3")
-        browser = _browser_card(settings)
-        device = _device_card(settings)
-        capture = _evidence_card(settings)
-        captures = _captures_card(settings)
-        claude = _claude_card(settings)
-        mobile = _mobile_card(settings)
-        environments = _environments_card(settings)
+        with ui.element("div").classes("s-settings"):
+            with ui.tabs(value=first).props("vertical no-caps inline-label") as tabs:
+                tabs.classes("s-settings-tabs")
+                for key, label, icon in TABS:
+                    ui.tab(key, t(label), icon=icon)
+            with ui.column().classes("grow min-w-0 gap-4"):
+                with (
+                    ui.tab_panels(tabs, value=first)
+                    .classes("w-full bg-transparent")
+                    .props("animated=false")
+                ):
+                    with ui.tab_panel("appearance").classes("p-0"):
+                        appearance_card()
+                    with ui.tab_panel("browser").classes("p-0"):
+                        browser = _browser_card(settings)
+                    with ui.tab_panel("device").classes("p-0"):
+                        device = _device_card(settings)
+                    with ui.tab_panel("evidence").classes("p-0"):
+                        capture = _evidence_card(settings)
+                    with ui.tab_panel("captures").classes("p-0"):
+                        captures = _captures_card(settings)
+                    with ui.tab_panel("claude").classes("p-0"):
+                        claude = _claude_card(settings)
+                    with ui.tab_panel("mobile").classes("p-0"):
+                        mobile = _mobile_card(settings)
+                    with ui.tab_panel("environments").classes("p-0"):
+                        environments = _environments_card(settings)
 
-        def save() -> None:
-            parts = (
-                browser(),
-                device(),
-                capture(),
-                claude(),
-                environments(),
-                mobile(),
-                captures(),
-            )
-            if any(part is None for part in parts):
-                ui.notify(t("Fill in every field first"), type="warning")
-                return
-            values = {
-                "browser": {**(parts[0] or {}), **(parts[1] or {})},
-                "capture": parts[2] or {},
-                "claude": parts[3] or {},
-                "variables": parts[4] or {},
-                "mobile": parts[5] or {},
-                "screen_captures": parts[6] or {},
-            }
-            result = save_settings(settings.root, values)
-            if not result.success:
-                ui.notify(result.error or t("Could not save"), type="negative")
-                return
-            get_settings.cache_clear()
-            ui.notify(t("Saved. The next run uses these settings."), type="positive")
+                def save() -> None:
+                    parts = (
+                        browser(),
+                        device(),
+                        capture(),
+                        claude(),
+                        environments(),
+                        mobile(),
+                        captures(),
+                    )
+                    if any(part is None for part in parts):
+                        ui.notify(t("Fill in every field first"), type="warning")
+                        return
+                    values = {
+                        "browser": {**(parts[0] or {}), **(parts[1] or {})},
+                        "capture": parts[2] or {},
+                        "claude": parts[3] or {},
+                        "variables": parts[4] or {},
+                        "mobile": parts[5] or {},
+                        "screen_captures": parts[6] or {},
+                    }
+                    result = save_settings(settings.root, values)
+                    if not result.success:
+                        ui.notify(result.error or t("Could not save"), type="negative")
+                        return
+                    get_settings.cache_clear()
+                    ui.notify(
+                        t("Saved. The next run uses these settings."), type="positive"
+                    )
 
-        with ui.row().classes("w-full justify-end"):
-            ui.button(t("Save settings"), icon="save", on_click=save).props(
-                "unelevated"
-            )
+                # One button saves every tab of the project together.
+                with ui.row().classes("w-full items-center gap-4 no-wrap") as foot:
+                    ui.label(
+                        t(
+                            "Saved in pyproject.toml, so the web app, pytest and "
+                            "CI all use them."
+                        )
+                    ).classes("text-sm s-muted grow")
+                    ui.button(t("Save settings"), icon="save", on_click=save).props(
+                        "unelevated"
+                    ).classes("shrink-0")
+        foot.set_visibility(first not in OWN_TABS)
+        tabs.on_value_change(
+            lambda event: foot.set_visibility(event.value not in OWN_TABS)
+        )

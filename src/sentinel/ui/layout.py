@@ -161,6 +161,7 @@ def header(active: str = "") -> Callable[[], None]:
     """
     from nicegui import app, ui
 
+    from sentinel.ui.capture_shortcut import listen
     from sentinel.ui.colour_vision import chosen_set, marks_css, signals_css
     from sentinel.ui.themes import chosen, theme_css
 
@@ -181,6 +182,8 @@ def header(active: str = "") -> Callable[[], None]:
         f'<script>document.documentElement.lang = "{language.code}";'
         f'document.documentElement.dir = "{language.direction}";</script>'
     )
+    # The shortcut that takes a screenshot is heard on every page.
+    listen()
     dark = ui.dark_mode(value=app.storage.user.get("dark", False))
 
     def toggle_dark() -> None:

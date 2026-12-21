@@ -38,6 +38,26 @@ opnieuw. Android neemt op in delen van drie minuten, die tot één video worden
 samengevoegd. Een echte iPhone wordt vastgelegd vanuit de
 [Inspector](inspector.md), die hem via Appium bereikt.
 
+<a id="a-shortcut-for-a-screenshot"></a>
+
+## Een sneltoets voor een schermafbeelding
+
+Met een sneltoets maakt u vanaf elke pagina van Sentinel een schermafbeelding
+van het scherm. Stel hem in op de pagina Instellingen, onder **Schermopnamen**:
+klik in het vak onder **Sneltoets voor een schermafbeelding** en druk dan op de
+toetsen; het vak toont de toetsen terwijl u ze ingedrukt houdt. Een sneltoets
+is `Ctrl`, `Alt` of `Command` samen met een andere toets, of een functietoets.
+Hij wordt bewaard voor de browser waarin u werkt, en **Sneltoets verwijderen**
+haalt hem weg.
+
+Druk op de toetsen, en de browser vraagt welk scherm, venster of tabblad u wilt
+vastleggen. De gemaakte afbeelding verschijnt daarna over de pagina: sleep over
+het gebied dat u wilt bewaren, of druk op `Enter` om de hele afbeelding te
+bewaren. Met `Esc` wordt er geen schermafbeelding gemaakt. De afbeelding wordt
+net als elke andere in de bibliotheek opgeslagen. De toetsen worden gehoord
+zolang een pagina van Sentinel vooraan staat: een browser geeft een pagina geen
+toetsen die elders worden ingedrukt.
+
 <a id="file-names"></a>
 
 ## Bestandsnamen

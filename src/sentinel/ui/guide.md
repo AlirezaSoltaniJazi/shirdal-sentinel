@@ -691,6 +691,9 @@ recordings and keeps them in a library.
 - **Cut**, on a video in the library, trims its start and end and takes parts
   out of it, with or without its sound. **Save** keeps a new video with
   `-edited` in its name; the original stays as it was.
+- A keyboard shortcut takes a screenshot from any page of Sentinel: set it
+  under **Settings › Screen captures**, press it, then drag over the area to
+  keep, or press `Enter` to keep the whole picture.
 - **Settings › Screen captures** chooses the folder, `.sentinel/captures` at
   first, and the formats: PNG, JPEG or WebP for pictures, and MP4, WebM or GIF
   for videos.

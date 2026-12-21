@@ -16,7 +16,7 @@ souboru, zbytek nechává být. Karta si může prohlížeč, zařízení, přip
 
 ## Vzhled
 
-Horní část stránky Nastavení volí, jak webová aplikace vypadá a jakým jazykem
+Karta **Vzhled** na stránce Nastavení volí, jak webová aplikace vypadá a jakým jazykem
 mluví. Ukládá se to pro prohlížeč, ve kterém jste, ne do `pyproject.toml`, a
 platí to hned.
 

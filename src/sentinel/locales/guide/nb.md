@@ -705,6 +705,9 @@ skjermopptak og tar vare på dem i et bibliotek.
 - **Klipp**, ved en video i biblioteket, korter ned begynnelsen og slutten og
   tar ut deler av den, med eller uten lyd. **Lagre** tar vare på en ny video
   med `-edited` i navnet; originalen blir som den var.
+- En hurtigtast tar et skjermbilde fra en hvilken som helst side i Sentinel:
+  angi den under **Innstillinger › Skjermklipp**, trykk den, og dra deretter
+  over området du vil beholde, eller trykk `Enter` for å beholde hele bildet.
 - **Innstillinger › Skjermklipp** velger mappen, `.sentinel/captures` i
   starten, og formatene: PNG, JPEG eller WebP for bilder, og MP4, WebM eller
   GIF for videoer.

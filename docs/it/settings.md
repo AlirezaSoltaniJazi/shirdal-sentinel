@@ -17,7 +17,7 @@ dispositivo, connessione, attesa e user agent.
 
 ## Aspetto
 
-La parte alta della pagina Impostazioni sceglie come appare l'app web e quale
+La scheda **Aspetto** della pagina Impostazioni sceglie come appare l'app web e quale
 lingua parla. La scelta viene tenuta per il browser in cui sei, non in
 `pyproject.toml`, e vale subito.
 

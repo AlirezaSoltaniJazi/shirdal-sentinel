@@ -16,7 +16,7 @@ selv bestemme nettleser, enhet, tilkobling, ventetid og user agent.
 
 ## Utseende
 
-Øverst på Innstillinger-siden velger du hvordan webappen ser ut og hvilket
+I fanen **Utseende** på Innstillinger-siden velger du hvordan webappen ser ut og hvilket
 språk den snakker. Dette lagres for nettleseren du er i, ikke i
 `pyproject.toml`, og gjelder med én gang.
 
