@@ -2352,7 +2352,7 @@ wheels = [
 
 [[package]]
 name = "shirdal-sentinel"
-version = "1.41.3"
+version = "1.42.0"
 source = { editable = "." }
 dependencies = [
     { name = "axe-playwright-python" },
