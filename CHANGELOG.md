@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Dependabot looks once a week for newer versions of what Sentinel is built
+  on, and opens pull requests for them: the Python packages named in
+  `pyproject.toml` and held in `uv.lock`, and the actions used by the
+  workflows and by Sentinel's own action. The minor and patch versions of the
+  packages come in one pull request, each major version in one of its own,
+  and the actions in one.
+
 ## [1.42.0] - 2026-12-21
 
 ### Added

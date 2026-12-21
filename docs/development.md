@@ -42,6 +42,12 @@ version beside it as a comment, and not by a tag: a tag can be moved to other
 code, a commit cannot. To take a newer version of an action, change both. The
 other workflows only read the repository, and their token can do no more.
 
+Dependabot (`.github/dependabot.yml`) looks once a week for newer versions of
+the Python packages and of the actions, and opens pull requests for them: one
+for the minor and patch versions of the packages, one for each major version,
+and one for the actions. Merging one of its pull requests is never a release,
+whatever its label.
+
 **Publishing to PyPI stores no password or token.** PyPI is told once, under
 the project's *Publishing* settings, to trust this repository's
 `bump-version.yml` workflow in the `pypi` environment ("trusted publishing").
