@@ -110,7 +110,6 @@
  "Android device (optional)": "جهاز Android (اختياري)",
  "iOS simulator or iPhone (optional)": "محاكي iOS أو iPhone (اختياري)",
  "Apple developer team, for a real iPhone (optional)": "فريق مطوّري Apple، لجهاز iPhone حقيقي (اختياري)",
- "The project": "المشروع",
  "Saved in pyproject.toml, so the web app, pytest and CI all use them.": "تُحفظ هذه الإعدادات في pyproject.toml، ليستخدمها تطبيق الويب و pytest و CI جميعًا.",
  "Fill in every field first": "املأ كل الحقول أولًا",
  "/path/to/the/browser/program": "/مسار/برنامج/المتصفح",
@@ -1482,5 +1481,14 @@
  "Add yourself to the kvm group, then sign in again.": "أضف نفسك إلى مجموعة ‎kvm‎، ثم سجّل الدخول من جديد.",
  "{path} is there, and you may not use it": "{path} موجود، ولا يُسمح لك باستخدامه",
  "Runs to keep": "عدد التشغيلات المحفوظة",
- "After each run, all but this many of the newest runs are deleted, with their videos, pictures and logs. 0 keeps every run.": "بعد كل تشغيل، تُحذف كل التشغيلات ما عدا هذا العدد من أحدثها، مع فيديوهاتها وصورها وسجلاتها. القيمة 0 تحتفظ بكل تشغيل."
+ "After each run, all but this many of the newest runs are deleted, with their videos, pictures and logs. 0 keeps every run.": "بعد كل تشغيل، تُحذف كل التشغيلات ما عدا هذا العدد من أحدثها، مع فيديوهاتها وصورها وسجلاتها. القيمة 0 تحتفظ بكل تشغيل.",
+ "Press it on any page of Sentinel to take a screenshot. The browser asks which screen, window or tab to capture; then drag over the area to keep, or keep the whole picture. It is kept for this browser alone.": "اضغطه في أي صفحة من Sentinel لالتقاط لقطة شاشة. يسأل المتصفح عن الشاشة أو النافذة أو علامة التبويب التي تُلتقط؛ ثم اسحب فوق المنطقة التي تريد الاحتفاظ بها، أو احتفظ بالصورة كلها. يُحفظ لهذا المتصفح وحده.",
+ "Choose the area to keep": "اختيار المنطقة التي تُحفظ",
+ "Drag over the area to keep, or press Enter to keep the whole picture. Esc takes no screenshot.": "اسحب فوق المنطقة التي تريد الاحتفاظ بها، أو اضغط Enter للاحتفاظ بالصورة كلها. المفتاح Esc لا يلتقط شيئًا.",
+ "Keep the whole picture": "الاحتفاظ بالصورة كلها",
+ "Press the keys now. Esc leaves the shortcut as it is.": "اضغط المفاتيح الآن. المفتاح Esc يترك الاختصار كما هو.",
+ "A shortcut is Ctrl, Alt or Command held with another key, or a function key. Nothing was changed.": "الاختصار هو Ctrl أو Alt أو Command مع مفتاح آخر، أو مفتاح وظيفي. لم يتغير شيء.",
+ "Screenshot shortcut": "اختصار لقطة الشاشة",
+ "Remove the shortcut": "إزالة الاختصار",
+ "Click here, then press the keys": "انقر هنا ثم اضغط المفاتيح"
 }

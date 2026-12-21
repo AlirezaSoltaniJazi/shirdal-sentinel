@@ -39,6 +39,25 @@ rilegge. Android registra in parti di tre minuti, unite in un solo video. Un
 vero iPhone si cattura dall'[Inspector](inspector.md), che lo raggiunge
 tramite Appium.
 
+<a id="a-shortcut-for-a-screenshot"></a>
+
+## Una scorciatoia per lo screenshot
+
+Una scorciatoia da tastiera fa uno screenshot dello schermo da qualsiasi pagina
+di Sentinel. Impostala nella pagina Impostazioni, sotto **Catture dello
+schermo**: fai clic nella casella sotto **Scorciatoia per lo screenshot**, poi
+premi i tasti; la casella mostra i tasti mentre li tieni premuti. Una
+scorciatoia è `Ctrl`, `Alt` o `Command` insieme a un altro tasto, oppure un
+tasto funzione. Vale per il browser in cui ti trovi, e **Rimuovi la
+scorciatoia** la toglie.
+
+Premi i tasti, e il browser chiede quale schermo, finestra o scheda catturare.
+L'immagine presa viene poi mostrata sopra la pagina: trascina sull'area da
+tenere, oppure premi `Enter` per tenere l'immagine intera. Con `Esc` non viene
+fatto nessuno screenshot. L'immagine viene salvata nella libreria come tutte le
+altre. I tasti vengono sentiti finché una pagina di Sentinel è in primo piano:
+un browser non passa a una pagina i tasti premuti altrove.
+
 <a id="file-names"></a>
 
 ## Nomi dei file

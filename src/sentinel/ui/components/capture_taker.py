@@ -27,6 +27,7 @@ from sentinel.models import SessionConfig
 from sentinel.page_check import address_of
 from sentinel.platforms import Platform
 from sentinel.profiles import list_profiles
+from sentinel.ui.capture_shortcut import CANCELLED, NO_SCREEN, UNSUPPORTED
 from sentinel.ui.components.inspector_parts import CLEAN, session_choices
 from sentinel.ui.layout import named
 
@@ -39,8 +40,6 @@ SOURCES: dict[str, str] = {
 }
 _KEPT = "captures.source"  # the source chosen last, kept for the browser
 _PLATFORMS = {ANDROID: Platform.ANDROID, IOS: Platform.IOS}
-CANCELLED = "cancelled"  # the person closed the browser's dialog
-UNSUPPORTED = "unsupported"  # the browser cannot capture the screen
 
 
 def elapsed(seconds: float) -> str:
@@ -255,13 +254,7 @@ class CaptureTaker:  # pylint: disable=too-many-instance-attributes
             return True
         if error == UNSUPPORTED:
             self._say("")
-            self._warn(
-                t(
-                    "This browser cannot capture the screen. Open Sentinel at "
-                    "http://127.0.0.1 or http://localhost, in a recent Chrome, "
-                    "Edge, Firefox or Safari."
-                )
-            )
+            self._warn(t(NO_SCREEN))
             return True
         return False
 

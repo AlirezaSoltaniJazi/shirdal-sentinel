@@ -39,6 +39,26 @@ la relit. Android enregistre par parties de trois minutes, réunies en une
 seule vidéo. Un vrai iPhone se capture depuis l'[Inspector](inspector.md), qui
 l'atteint par Appium.
 
+<a id="a-shortcut-for-a-screenshot"></a>
+
+## Un raccourci pour une capture d'écran
+
+Un raccourci clavier prend une capture de l'écran depuis n'importe quelle page
+de Sentinel. Définissez-le sur la page Paramètres, sous **Captures d'écran** :
+cliquez dans la case sous **Raccourci de capture d'écran**, puis appuyez sur
+les touches ; la case montre les touches pendant que vous les tenez. Un
+raccourci, c'est `Ctrl`, `Alt` ou `Command` avec une autre touche, ou une
+touche de fonction. Il est conservé pour le navigateur où vous êtes, et
+**Supprimer le raccourci** l'enlève.
+
+Appuyez sur les touches, et le navigateur demande quel écran, quelle fenêtre ou
+quel onglet capturer. L'image prise s'affiche ensuite par-dessus la page :
+faites glisser sur la zone à garder, ou appuyez sur `Enter` pour garder l'image
+entière. `Esc` ne prend aucune capture d'écran. L'image est enregistrée dans la
+bibliothèque comme toutes les autres. Les touches sont entendues tant qu'une
+page de Sentinel est au premier plan : un navigateur ne donne pas à une page
+les touches pressées ailleurs.
+
 <a id="file-names"></a>
 
 ## Noms des fichiers

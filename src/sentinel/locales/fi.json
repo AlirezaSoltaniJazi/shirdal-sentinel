@@ -110,7 +110,6 @@
  "Android device (optional)": "Android-laite (valinnainen)",
  "iOS simulator or iPhone (optional)": "iOS-simulaattori tai iPhone (valinnainen)",
  "Apple developer team, for a real iPhone (optional)": "Applen kehittäjätiimi, aitoa iPhonea varten (valinnainen)",
- "The project": "Projekti",
  "Saved in pyproject.toml, so the web app, pytest and CI all use them.": "Tallennetaan tiedostoon pyproject.toml, joten verkkosovellus, pytest ja CI käyttävät kaikki samoja asetuksia.",
  "Fill in every field first": "Täytä ensin kaikki kentät",
  "/path/to/the/browser/program": "/path/to/the/browser/program",
@@ -1482,5 +1481,14 @@
  "Add yourself to the kvm group, then sign in again.": "Lisää itsesi ryhmään kvm ja kirjaudu sitten uudelleen sisään.",
  "{path} is there, and you may not use it": "{path} on olemassa, eikä sinulla ole lupaa käyttää sitä",
  "Runs to keep": "Säilytettävät ajot",
- "After each run, all but this many of the newest runs are deleted, with their videos, pictures and logs. 0 keeps every run.": "Jokaisen ajon jälkeen poistetaan kaikki ajot paitsi näin monta uusinta, videoineen, kuvineen ja lokeineen. 0 säilyttää kaikki ajot."
+ "After each run, all but this many of the newest runs are deleted, with their videos, pictures and logs. 0 keeps every run.": "Jokaisen ajon jälkeen poistetaan kaikki ajot paitsi näin monta uusinta, videoineen, kuvineen ja lokeineen. 0 säilyttää kaikki ajot.",
+ "Press it on any page of Sentinel to take a screenshot. The browser asks which screen, window or tab to capture; then drag over the area to keep, or keep the whole picture. It is kept for this browser alone.": "Paina sitä millä tahansa Sentinelin sivulla, niin otetaan kuvakaappaus. Selain kysyy, mikä näyttö, ikkuna tai välilehti kaapataan; vedä sitten sen alueen yli, jonka haluat säilyttää, tai säilytä koko kuva. Se koskee vain tätä selainta.",
+ "Choose the area to keep": "Valitse säilytettävä alue",
+ "Drag over the area to keep, or press Enter to keep the whole picture. Esc takes no screenshot.": "Vedä sen alueen yli, jonka haluat säilyttää, tai paina Enter, niin koko kuva säilytetään. Esc ei ota kuvakaappausta.",
+ "Keep the whole picture": "Säilytä koko kuva",
+ "Press the keys now. Esc leaves the shortcut as it is.": "Paina näppäimiä nyt. Esc jättää pikanäppäimen ennalleen.",
+ "A shortcut is Ctrl, Alt or Command held with another key, or a function key. Nothing was changed.": "Pikanäppäin on Ctrl, Alt tai Command yhdessä toisen näppäimen kanssa, tai toimintonäppäin. Mitään ei muutettu.",
+ "Screenshot shortcut": "Kuvakaappauksen pikanäppäin",
+ "Remove the shortcut": "Poista pikanäppäin",
+ "Click here, then press the keys": "Napsauta tästä ja paina sitten näppäimiä"
 }

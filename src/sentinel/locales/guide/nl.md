@@ -742,6 +742,10 @@ en schermopnamen en bewaart ze in een bibliotheek.
 - **Knippen**, bij een video in de bibliotheek, kort het begin en het einde in
   en haalt er delen uit, met of zonder geluid. **Opslaan** bewaart een nieuwe
   video met `-edited` in de naam; het origineel blijft zoals het was.
+- Met een sneltoets maakt u vanaf elke pagina van Sentinel een
+  schermafbeelding: stel hem in onder **Instellingen › Schermopnamen**, druk
+  erop en sleep dan over het gebied dat u wilt bewaren, of druk op `Enter` om
+  de hele afbeelding te bewaren.
 - **Instellingen › Schermopnamen** kiest de map, in het begin
   `.sentinel/captures`, en de formaten: PNG, JPEG of WebP voor afbeeldingen,
   en MP4, WebM of GIF voor video's.

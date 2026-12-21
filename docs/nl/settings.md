@@ -17,7 +17,7 @@ agent zelf bepalen.
 
 ## Weergave
 
-Het bovenste deel van de pagina Instellingen kiest hoe de webapp eruitziet en
+Het tabblad **Weergave** van de pagina Instellingen kiest hoe de webapp eruitziet en
 welke taal hij spreekt. Dat wordt bewaard voor de browser waarin je zit, niet
 in `pyproject.toml`, en geldt meteen.
 

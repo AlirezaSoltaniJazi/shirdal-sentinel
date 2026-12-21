@@ -37,6 +37,24 @@ visar de enheter som körs, och **Titta igen** läser den på nytt. Android
 spelar in i delar om tre minuter, som fogas ihop till en video. En riktig
 iPhone fångas från [Inspector](inspector.md), som når den genom Appium.
 
+<a id="a-shortcut-for-a-screenshot"></a>
+
+## Ett kortkommando för en skärmbild
+
+Ett kortkommando tar en skärmbild av skärmen från vilken sida som helst i
+Sentinel. Ange det på sidan Inställningar, under **Skärmklipp**: klicka i rutan
+under **Kortkommando för skärmbild** och tryck sedan på tangenterna; rutan
+visar tangenterna medan du håller dem nere. Ett kortkommando är `Ctrl`, `Alt`
+eller `Command` tillsammans med en annan tangent, eller en funktionstangent.
+Det sparas för webbläsaren du är i, och **Ta bort kortkommandot** tar bort det.
+
+Tryck på tangenterna, så frågar webbläsaren vilken skärm, vilket fönster eller
+vilken flik som ska fångas. Bilden som togs visas sedan över sidan: dra över
+området du vill behålla, eller tryck på `Enter` för att behålla hela bilden.
+Med `Esc` tas ingen skärmbild. Bilden sparas i biblioteket som alla andra.
+Tangenterna hörs så länge en sida i Sentinel ligger främst: en webbläsare ger
+inte en sida tangenter som trycks ned någon annanstans.
+
 <a id="file-names"></a>
 
 ## Filnamn

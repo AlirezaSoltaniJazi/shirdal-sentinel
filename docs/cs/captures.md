@@ -37,6 +37,24 @@ Android nahrává po tříminutových částech, které se spojí do jednoho vid
 Skutečný iPhone se zachytává v [Inspectoru](inspector.md), který se k němu
 dostane přes Appium.
 
+<a id="a-shortcut-for-a-screenshot"></a>
+
+## Zkratka pro snímek obrazovky
+
+Klávesová zkratka pořídí snímek obrazovky z kterékoli stránky Sentinelu.
+Nastavte ji na stránce Nastavení v části **Záznamy obrazovky**: klikněte do
+pole pod **Zkratka pro snímek obrazovky** a potom stiskněte klávesy; pole
+ukazuje klávesy, dokud je držíte. Zkratka je `Ctrl`, `Alt` nebo `Command` spolu
+s další klávesou, nebo funkční klávesa. Platí pro prohlížeč, ve kterém právě
+jste, a **Odebrat zkratku** ji zruší.
+
+Stiskněte klávesy a prohlížeč se zeptá, kterou obrazovku, okno nebo kartu
+zachytit. Pořízený obrázek se pak ukáže přes stránku: táhněte přes oblast,
+kterou chcete ponechat, nebo stiskněte `Enter` a ponechá se celý obrázek.
+Klávesa `Esc` žádný snímek nepořídí. Obrázek se uloží do knihovny jako každý
+jiný. Klávesy jsou slyšet, dokud je některá stránka Sentinelu v popředí:
+prohlížeč stránce nepředá klávesy stisknuté jinde.
+
 <a id="file-names"></a>
 
 ## Názvy souborů

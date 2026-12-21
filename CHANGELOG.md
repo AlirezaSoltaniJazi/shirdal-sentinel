@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A keyboard shortcut takes a screenshot from any page.** Set it on the
+  Settings page, under **Screen captures**: click the box under
+  **Screenshot shortcut**, then press the keys, which the box shows as they
+  are held. A shortcut is `Ctrl`, `Alt` or `Command` held with another key,
+  or a function key, and it is kept for the browser, as a theme is.
+  Pressed on any page of Sentinel, it makes the browser ask which screen,
+  window or tab to capture, and the picture is shown over the page: drag
+  over the area to keep, or press `Enter` to keep the whole picture. `Esc`
+  takes no screenshot. The keys are heard while a page of Sentinel is in
+  front: a browser gives a page no keys that are pressed elsewhere.
+
+### Changed
+
+- **The Settings page has a tab for each section**, so none is scrolled to:
+  Appearance, the browser, the device, evidence,
+  screen captures, Claude, phones and environments. **Save settings** still
+  saves every section of the project together, from any of their tabs, and
+  `/settings?tab=evidence` opens a tab by its name.
+
 ## [1.41.3] - 2026-12-11
 
 ### Security

@@ -16,7 +16,7 @@ kort kan själv bestämma webbläsare, enhet, anslutning, väntetid och user age
 
 ## Utseende
 
-Överst på sidan Inställningar väljer du hur webbappen ser ut och vilket språk
+På fliken **Utseende** på sidan Inställningar väljer du hur webbappen ser ut och vilket språk
 den talar. Det sparas för webbläsaren du är i, inte i `pyproject.toml`, och
 gäller direkt.
 

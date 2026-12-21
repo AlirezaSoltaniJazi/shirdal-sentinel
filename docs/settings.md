@@ -13,7 +13,7 @@ take over the browser, device, connection, wait and user agent for itself.
 
 ## Appearance
 
-The top of the Settings page chooses how the web app looks and which language
+The **Appearance** tab of the Settings page chooses how the web app looks and which language
 it speaks. This is kept for the browser you are in, not in `pyproject.toml`,
 and is used at once.
 

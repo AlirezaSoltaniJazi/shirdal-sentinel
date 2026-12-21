@@ -110,7 +110,6 @@
  "Android device (optional)": "Android-enhet (valgfritt)",
  "iOS simulator or iPhone (optional)": "iOS-simulator eller iPhone (valgfritt)",
  "Apple developer team, for a real iPhone (optional)": "Apple-utviklerteam, for en ekte iPhone (valgfritt)",
- "The project": "Prosjektet",
  "Saved in pyproject.toml, so the web app, pytest and CI all use them.": "Lagres i pyproject.toml, slik at nettappen, pytest og CI alle bruker dem.",
  "Fill in every field first": "Fyll ut alle feltene først",
  "/path/to/the/browser/program": "/path/to/the/browser/program",
@@ -1482,5 +1481,14 @@
  "Add yourself to the kvm group, then sign in again.": "Legg deg selv til i gruppen kvm, og logg inn på nytt.",
  "{path} is there, and you may not use it": "{path} finnes, og du har ikke lov til å bruke den",
  "Runs to keep": "Kjøringer som beholdes",
- "After each run, all but this many of the newest runs are deleted, with their videos, pictures and logs. 0 keeps every run.": "Etter hver kjøring slettes alle kjøringer unntatt dette antallet av de nyeste, med videoene, bildene og loggene deres. 0 beholder alle kjøringer."
+ "After each run, all but this many of the newest runs are deleted, with their videos, pictures and logs. 0 keeps every run.": "Etter hver kjøring slettes alle kjøringer unntatt dette antallet av de nyeste, med videoene, bildene og loggene deres. 0 beholder alle kjøringer.",
+ "Press it on any page of Sentinel to take a screenshot. The browser asks which screen, window or tab to capture; then drag over the area to keep, or keep the whole picture. It is kept for this browser alone.": "Trykk den på en hvilken som helst side i Sentinel for å ta et skjermbilde. Nettleseren spør hvilken skjerm, hvilket vindu eller hvilken fane som skal fanges; dra deretter over området du vil beholde, eller behold hele bildet. Den gjelder bare denne nettleseren.",
+ "Choose the area to keep": "Velg området som skal beholdes",
+ "Drag over the area to keep, or press Enter to keep the whole picture. Esc takes no screenshot.": "Dra over området du vil beholde, eller trykk Enter for å beholde hele bildet. Med Esc tas det ikke noe skjermbilde.",
+ "Keep the whole picture": "Behold hele bildet",
+ "Press the keys now. Esc leaves the shortcut as it is.": "Trykk tastene nå. Med Esc blir snarveien som den er.",
+ "A shortcut is Ctrl, Alt or Command held with another key, or a function key. Nothing was changed.": "En snarvei er Ctrl, Alt eller Command sammen med en annen tast, eller en funksjonstast. Ingenting ble endret.",
+ "Screenshot shortcut": "Snarvei for skjermbilde",
+ "Remove the shortcut": "Fjern snarveien",
+ "Click here, then press the keys": "Klikk her, og trykk deretter tastene"
 }
