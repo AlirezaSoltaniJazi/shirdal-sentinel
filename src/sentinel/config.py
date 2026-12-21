@@ -289,6 +289,18 @@ VIDEO_FORMATS: dict[str, str] = {
 DEFAULT_CAPTURES_FOLDER = ".sentinel/captures"
 
 
+DEFAULT_MAX_LOAD_USERS = 500
+
+
+@dataclass(frozen=True)
+class LoadSettings:
+    """Limits of load runs, which send many requests at once."""
+
+    # The most virtual users a load run may start at once. A card or a
+    # command that asks for more is refused, so a typo cannot flood a server.
+    max_users: int = DEFAULT_MAX_LOAD_USERS
+
+
 @dataclass(frozen=True)
 class ScreenCaptureSettings:
     """How the screenshots and recordings of the Captures page are saved."""
@@ -409,6 +421,7 @@ class Settings:
     claude: ClaudeSettings = field(default_factory=ClaudeSettings)
     mobile: MobileSettings = field(default_factory=MobileSettings)
     proxy: ProxySettings = field(default_factory=ProxySettings)
+    load: LoadSettings = field(default_factory=LoadSettings)
     screen_captures: ScreenCaptureSettings = field(
         default_factory=ScreenCaptureSettings
     )
@@ -443,6 +456,11 @@ class Settings:
         """Where the screenshots and recordings of the Captures page are kept."""
         folder = Path(self.screen_captures.folder or DEFAULT_CAPTURES_FOLDER)
         return (self.root / folder.expanduser()).resolve()
+
+    @property
+    def load_dir(self) -> Path:
+        """Where the report of every load run is kept."""
+        return self.data_dir / "load"
 
     @property
     def db_path(self) -> Path:
@@ -542,6 +560,7 @@ def load_settings(root: Path | None = None) -> Settings:
         claude=_pick(ClaudeSettings, raw.get("claude", {})),
         mobile=_pick(MobileSettings, raw.get("mobile", {})),
         proxy=_pick(ProxySettings, raw.get("proxy", {})),
+        load=_pick(LoadSettings, raw.get("load", {})),
         screen_captures=_pick(ScreenCaptureSettings, raw.get("screen_captures", {})),
         locator_order=order or DEFAULT_LOCATOR_ORDER,
         environments=clean_environments(raw.get("variables", {}).get("environments"))
@@ -569,6 +588,7 @@ def validate_values(values: dict[str, dict[str, Any]]) -> str | None:
         ("claude", "timeout_s", 10, 1800),
         ("claude", "snapshot_max_chars", 1000, 200000),
         ("proxy", "port", 1024, 65535),
+        ("load", "max_users", 1, 100_000),
     )
     for section, key, low, high in limits:
         value = values.get(section, {}).get(key)

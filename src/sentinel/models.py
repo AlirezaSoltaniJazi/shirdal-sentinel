@@ -10,6 +10,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from sentinel.accessibility import DEFAULT_STANDARD, STANDARDS
+from sentinel.load_profile import LoadProfile
 from sentinel.platforms import DEVICES, SCREENS, Platform, is_available
 
 
@@ -730,6 +731,8 @@ class Card(_Model):
     accessibility: AccessibilityWatch | None = None
     # Set: the card runs once per language and its pages are checked in each.
     localization: Localization | None = None
+    # Set: the card can be run as a load test, by many virtual users at once.
+    load: LoadProfile | None = None
     # Secrets the steps use as ``{{name}}``: the name, and the environment
     # variable its value is read from when the card runs. Only these names are
     # kept here, never a value.

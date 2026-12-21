@@ -161,6 +161,7 @@ Each part of Sentinel has a page of its own under [`docs/`][docs].
 | [Saved elements][saved-elements] | A library of locators under names, one for each platform and a common one, that steps use by name |
 | [Recording a flow][recording] | Do the flow yourself, in a browser or in an app, and get a card |
 | [API cards][api-cards] | Requests, checks on an answer, keeping values, data sets |
+| [Load testing][load-testing] | An API card run by many virtual users at once: shapes of a run, thresholds, the report, CI |
 | [Android cards][android-cards] | Testing an Android app on an emulator or a phone |
 | [iOS cards][ios-cards] | Testing an iOS app on a simulator |
 | [Devices][devices] | Emulators, simulators and phones, their logs, network and app data |
@@ -183,6 +184,7 @@ In other languages: [فارسی][docs-fa] · [العربية][docs-ar] · [Portu
 [Suomi][docs-fi] · [Čeština][docs-cs]. A page not translated yet opens in English.
 
 [api-cards]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/api-cards.md
+[load-testing]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/load-testing.md
 [android-cards]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/android-cards.md
 [ios-cards]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs/ios-cards.md
 [docs]: https://github.com/AlirezaSoltaniJazi/shirdal-sentinel/blob/main/docs

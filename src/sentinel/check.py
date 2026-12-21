@@ -125,6 +125,7 @@ def check_card(path: Path) -> CardCheck:
     _check_api(card, result)
     _check_app(card, result)
     _check_data(card, result)
+    _check_load(card, result)
     for platform in card.platforms():
         if not is_available(platform):
             what = "card" if platform is card.platform else "step"
@@ -243,6 +244,35 @@ def _check_api(card: Card, result: CardCheck) -> None:
                 "stored in the card file: name it under the card's secrets and "
                 "keep the value in an environment variable"
             )
+
+
+def _check_load(card: Card, result: CardCheck) -> None:
+    """A card with load settings must be one a load run can send."""
+    if card.load is None:
+        return
+    from sentinel.engine.load import (  # pylint: disable=import-outside-toplevel
+        load_problems,
+        request_lines,
+        stages_of,
+        total_seconds,
+    )
+
+    result.errors += [f"load: {problem}" for problem in load_problems(card)]
+    known = request_lines(card)
+    for line in card.load.requests:
+        if line not in known:
+            result.errors.append(
+                f"load: the thresholds for '{line}' name no request of the card "
+                f"(it has: {', '.join(known) or 'none'})"
+            )
+    limits = [card.load.thresholds, *card.load.requests.values()]
+    if card.load.shape.value != "smoke" and not any(item.named() for item in limits):
+        result.warnings.append(
+            "load: there are no thresholds, so a load run cannot fail on speed "
+            "or errors"
+        )
+    if total_seconds(stages_of(card.load)) <= 0:
+        result.errors.append("load: the run would last no time at all")
 
 
 def _check_kept(card: Card, columns: list[str], result: CardCheck) -> set[str]:

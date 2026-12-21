@@ -9,6 +9,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Load tests: an API card run by many virtual users at once.**
+  `sentinel load <card>` runs the card's requests and checks again and
+  again, each virtual user with its own session and kept values, and
+  reports how fast the server answered (avg, p50, p90, p95, p99, max), how
+  often it failed and how many requests a second it took, for the whole run
+  and for each request. A card's new `load:` part says how: the number of
+  users, how long, the ramp up and down, a think time between turns, and
+  one of seven shapes: `smoke`, `load`, `stress`, `spike`, `soak`,
+  `breakpoint` (more users until a threshold breaks, and how many that
+  was) or `custom` stages. Thresholds on times, the share of errors and the
+  rate, for the whole run or for one request, decide whether it passes,
+  and the command ends with `1` when one broke, so a CI job fails with it.
+  Every report is kept under `.sentinel/load/`, with the errors by kind,
+  every second of the run and each part of it, and `--json` writes it
+  where a pipeline keeps it. A run refuses an environment named
+  `Production`, `prod` or `live` unless `--allow-production` says so, and
+  starts at most 500 users unless `[tool.sentinel.load] max_users` or
+  `--max-users` allows more. `sentinel check` checks the load part of a
+  card. A new example card, **Example: Record shop API, load test**, runs
+  against the demo site. See [Load testing](docs/load-testing.md).
+
 - Dependabot looks once a week for newer versions of what Sentinel is built
   on, and opens pull requests for them: the Python packages named in
   `pyproject.toml` and held in `uv.lock`, and the actions used by the
