@@ -32,6 +32,7 @@ from sentinel.ui.services import (
 )
 from sentinel.ui.components.confirm import confirm
 from sentinel.ui.components.data_rows import data_rows_editor
+from sentinel.ui.components.load_section import LoadSection
 from sentinel.ui.components.pills import (
     STATUS_HEX,
     TYPE_HEX,
@@ -103,6 +104,7 @@ class CardEditor:
         self.card = card
         self.handle: RunHandle | None = ACTIVE.get(card.id)
         self.timer: ui.timer | None = None
+        self._load: LoadSection | None = None
         self._sync_description: Callable[[], None] | None = None
         self._data_shown: tuple[int, tuple[str, ...]] | None = None
         self._open: set[str] = set()  # steps whose Details are open
@@ -127,6 +129,8 @@ class CardEditor:
         """Write the card to disk."""
         if not self.card.name.strip():
             ui.notify(t("The card needs a name"), type="warning")
+            return False
+        if self._load is not None and not self._load.understood():
             return False
         kept = clean_rows(self.card.data)
         if kept != self.card.data:
@@ -361,6 +365,11 @@ class CardEditor:
             self.steps()
             if not self.free:
                 self._add_row()
+            if self.card.platform is Platform.API:
+                self._load = LoadSection(
+                    lambda: self.card, lambda: self.save(notify=False)
+                )
+                self._load.build()
         self.timer = ui.timer(0.4, self.tick, active=self.running)
 
     def _title_row(self) -> None:

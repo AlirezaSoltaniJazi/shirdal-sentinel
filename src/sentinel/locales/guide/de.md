@@ -157,6 +157,34 @@ shop API**: die Anmeldung und eine Bestellung, das Schema der Antwort, Zeit und
 Größe der Antwort, Query-Parameter, ein Datensatz, und die API zusammen mit dem
 Web.
 
+### Lasttests
+
+Eine API-Karte kann von vielen virtuellen Benutzern gleichzeitig ausgeführt
+werden, um zu sehen, wie schnell ihr Server unter Last antwortet und wo er an
+seine Grenze kommt. Drücken Sie **Einrichten** unter **Lasttest**, unten auf
+der Seite der Karte, und dann **Lasttest starten**.
+
+- **Die Form** sagt, wie die Benutzer kommen und gehen: gehalten bei dem, was
+  Sie erwarten (*Last*), ein Benutzer, um zu sehen, dass es funktioniert
+  (*Smoke*), über das Übliche hinaus (*Stress*), ein plötzlicher Ansturm
+  (*Spike*), stundenlang (*Soak*), immer mehr, bis etwas bricht
+  (*Breakpoint*), oder Ihre eigenen Phasen (*Eigene*). Das Diagramm zeigt den
+  Lauf, bevor er startet.
+- **Schwellenwerte** entscheiden, ob der Lauf besteht: die Zeit, unter der
+  95 % der Anfragen bleiben müssen, der Anteil, der fehlschlagen darf, oder die
+  Anfragen pro Sekunde, die erreicht werden müssen. Wählen Sie eine Anfrage
+  unter **Schwellenwerte für**, um ihr eigene zu geben.
+- **Während er läuft**, zeigt die Seite die Benutzer, die Rate, die Zeiten und
+  die Fehler. **Stopp** beendet den Lauf und behält seinen Bericht. Es läuft
+  immer nur ein Lastlauf.
+- **Der Bericht** enthält die Zeiten im Verlauf des Laufs, jede Anfrage für
+  sich und was schiefging. Die letzten stehen unter den Einstellungen.
+
+Ein Lastlauf liest die Variablen der Umgebung, die in der oberen Leiste gewählt
+ist. Er fragt vorher nach, wenn sie `Production`, `prod` oder `live` heißt: Ein
+Lasttest verlangsamt einen Dienst für die Menschen, die ihn gerade nutzen.
+Derselbe Lauf im Terminal oder in der CI ist `uv run sentinel load my-card`.
+
 ### Android-Karten
 
 Eine Android-Karte testet eine App auf einem Smartphone, Tablet oder Emulator.
@@ -989,6 +1017,7 @@ Sie installiert die Demo-App, die mit Sentinel kommt, und läuft gegen sie.
 | `uv run sentinel run --env UAT` | Läuft mit den Variablen der Umgebung UAT |
 | `uv run sentinel run my-card --keep video,network,console` | Läuft und behält ein Video, das Netzwerkprotokoll und die Konsole |
 | `uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread` | Führt die Karten auf zwei Geräten zugleich aus, jede Karte einmal |
+| `uv run sentinel load my-card` | Führt eine API-Karte als Lasttest aus, mit vielen virtuellen Benutzern gleichzeitig |
 | `uv run sentinel ci` | Schreibt GitHub-Actions-Workflows, die die Karten in der CI ausführen |
 | `uv run sentinel record "Name" --url example.com` | Nimmt einen Ablauf als neue Karte auf |
 | `uv run sentinel check` | Prüft Kartendateien, ohne sie auszuführen |

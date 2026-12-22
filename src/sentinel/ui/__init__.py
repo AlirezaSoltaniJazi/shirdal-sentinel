@@ -3,6 +3,7 @@
 import secrets
 from pathlib import Path
 
+from sentinel.load_charts import CHART_CSS
 from sentinel.ui.layout import ASSETS_DIR
 from sentinel.ui.services import get_settings
 
@@ -266,6 +267,7 @@ def run_ui(
     from nicegui import app, ui
 
     from sentinel.ui.capture_routes import add_capture_routes
+    from sentinel.ui.load_control import Loads
     from sentinel.ui.own_address import OwnAddressOnly, own_names
 
     # Importing a page module registers its routes.
@@ -281,6 +283,7 @@ def run_ui(
         distribution,
         guide,
         inspector,
+        load_report,
         locators,
         network as network_page,
         page_checks,
@@ -293,12 +296,14 @@ def run_ui(
 
     app.on_shutdown(app_data.forget_copies)
     del app_data, board, card_editor, dashboard, device_log, devices, guide, locators
+    del load_report
     del distribution, page_checks, captures, capture_editor
     add_capture_routes()
     # Before everything else: a request not meant for this computer, or a
     # change asked for by a page from elsewhere, reaches no page and no file.
     app.add_middleware(OwnAddressOnly, names=own_names(host, allowed))
     app.on_shutdown(inspector.close_all)
+    app.on_shutdown(Loads.stop)  # nobody would be left to stop it
     del profiles, runs
     del settings_page
     del system, testdata
@@ -308,7 +313,7 @@ def run_ui(
     app.add_static_files("/assets", ASSETS_DIR)
     # A device that still points at a proxy that is gone has no internet.
     app.on_shutdown(network_page.Shared.release)
-    ui.add_css(_GLOBAL_CSS, shared=True)
+    ui.add_css(_GLOBAL_CSS + CHART_CSS, shared=True)
     ui.run(
         host=host,
         port=port,

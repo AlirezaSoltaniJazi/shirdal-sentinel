@@ -149,6 +149,33 @@ Record shop API**: het inloggen en een bestelling, het schema van het antwoord,
 de tijd en grootte van het antwoord, queryparameters, een dataset, en de API
 samen met het web.
 
+### Loadtests
+
+Een API-kaart kan door veel virtuele gebruikers tegelijk worden gedraaid, om te
+zien hoe snel de server onder belasting antwoordt en waar het misgaat. Druk op
+**Instellen** onder **Loadtest**, onderaan de pagina van de kaart, en daarna op
+**Loadtest draaien**.
+
+- **De vorm** zegt hoe de gebruikers komen en gaan: vastgehouden op wat je
+  verwacht (*Load*), één gebruiker om te zien dat het werkt (*Smoke*), meer dan
+  gebruikelijk (*Stress*), een plotselinge piek (*Spike*), urenlang (*Soak*),
+  steeds meer tot er iets misgaat (*Breakpoint*), of je eigen fasen
+  (*Aangepast*). De grafiek toont de run voordat die begint.
+- **Drempelwaarden** bepalen of de run slaagt: de tijd waar 95% van de
+  verzoeken onder moet blijven, het aandeel dat mag mislukken, of het aantal
+  verzoeken per seconde dat gehaald moet worden. Kies een verzoek onder
+  **Drempelwaarden voor** om het eigen waarden te geven.
+- **Tijdens het draaien** toont de pagina de gebruikers, de snelheid, de tijden
+  en de fouten. **Stoppen** beëindigt de run en bewaart het rapport. Er draait
+  één loadrun tegelijk.
+- **Het rapport** bevat de tijden tijdens de run, elk verzoek apart, en wat er
+  misging. De laatste staan onder de instellingen.
+
+Een loadrun leest de variabelen van de omgeving die in de bovenbalk is gekozen.
+Hij vraagt het eerst als die `Production`, `prod` of `live` heet: een loadtest
+vertraagt een dienst voor de mensen die er gebruik van maken. Dezelfde run
+vanuit een terminal of in CI is `uv run sentinel load my-card`.
+
 ### Android-kaarten
 
 Een Android-kaart test een app op een telefoon, een tablet of een emulator. Je
@@ -942,6 +969,7 @@ installeert de demo-app die bij Sentinel hoort en draait ertegen.
 | `uv run sentinel run --env UAT` | Draait met de variabelen van de omgeving UAT |
 | `uv run sentinel run my-card --keep video,network,console` | Draait en bewaart een video, het netwerklog en de console |
 | `uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread` | Voert de kaarten tegelijk uit op twee apparaten, elke kaart één keer |
+| `uv run sentinel load my-card` | Draait een API-kaart als loadtest, met veel virtuele gebruikers tegelijk |
 | `uv run sentinel ci` | Schrijft GitHub Actions-workflows die de kaarten in CI uitvoeren |
 | `uv run sentinel record "Name" --url example.com` | Neemt een flow op als nieuwe kaart |
 | `uv run sentinel check` | Controleert kaartbestanden zonder ze te draaien |

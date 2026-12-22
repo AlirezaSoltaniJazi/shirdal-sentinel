@@ -222,7 +222,5 @@ which serves it. As a plain run, the card goes through its steps once.
 
 ## What load tests do not do yet
 
-- They are started from the command line only: the web app shows no load
-  runs yet.
 - The report is a JSON file: there is no HTML, CSV or JUnit file of it yet.
 - All the users run on one computer.

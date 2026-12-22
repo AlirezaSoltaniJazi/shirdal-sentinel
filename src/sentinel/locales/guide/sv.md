@@ -142,6 +142,33 @@ Sex exempelkort visar allt detta. Deras namn börjar med **Example: Record shop
 API**: inloggning och en beställning, svarets schema, svarets tid och storlek,
 frågeparametrar, en datamängd, och API:t tillsammans med webben.
 
+### Belastningstester
+
+Ett API-kort kan köras av många virtuella användare samtidigt, för att se hur
+snabbt servern svarar under belastning och var den brister. Tryck **Ställ in**
+under **Belastningstest**, längst ner på kortets sida, och sedan
+**Kör belastningstest**.
+
+- **Formen** säger hur användarna kommer och går: kvar på det du förväntar dig
+  (*Belastning*), en användare för att se att det fungerar (*Smoke*), mer än
+  det vanliga (*Stress*), en plötslig topp (*Spike*), i timmar (*Soak*), fler
+  tills något brister (*Breakpoint*), eller dina egna faser (*Anpassad*).
+  Diagrammet visar körningen innan den startar.
+- **Tröskelvärden** avgör om körningen godkänns: tiden som 95 % av begärandena
+  måste hålla sig under, andelen som får misslyckas, eller antalet begäranden
+  per sekund som måste nås. Välj en begäran under **Tröskelvärden för** för att
+  ge den egna.
+- **Medan den körs** visar sidan användarna, takten, tiderna och felen.
+  **Stoppa** avslutar körningen och behåller rapporten. Bara en
+  belastningskörning pågår åt gången.
+- **Rapporten** har tiderna under körningen, varje begäran för sig, och vad som
+  gick fel. De senaste listas under inställningarna.
+
+En belastningskörning läser variablerna för miljön som är vald i
+toppfältet. Den frågar först när miljön heter `Production`, `prod` eller `live`:
+ett belastningstest gör en tjänst långsammare för dem som använder den. Samma
+körning från en terminal eller i CI är `uv run sentinel load my-card`.
+
 ### Android-kort
 
 Ett Android-kort testar en app på en telefon, en surfplatta eller en emulator.
@@ -908,6 +935,7 @@ som följer med Sentinel och körs mot den.
 | `uv run sentinel run --env UAT` | Kör med variablerna för UAT-miljön |
 | `uv run sentinel run my-card --keep video,network,console` | Kör och behåller en video, nätverksloggen och konsolen |
 | `uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread` | Kör korten på två enheter samtidigt, varje kort en gång |
+| `uv run sentinel load my-card` | Kör ett API-kort som belastningstest, med många virtuella användare samtidigt |
 | `uv run sentinel ci` | Skriver GitHub Actions-arbetsflöden som kör korten i CI |
 | `uv run sentinel record "Name" --url example.com` | Spelar in ett flöde som ett nytt kort |
 | `uv run sentinel check` | Kontrollerar kortfilerna utan att köra dem |

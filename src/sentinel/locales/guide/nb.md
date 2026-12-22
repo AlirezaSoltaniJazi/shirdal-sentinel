@@ -143,6 +143,32 @@ shop API**: innlogging og en bestilling, skjemaet for svaret, tiden og
 størrelsen på svaret, spørringsparametere, et datasett, og API-et sammen med
 weben.
 
+### Lasttester
+
+Et API-kort kan kjøres av mange virtuelle brukere samtidig, for å se hvor raskt
+serveren svarer under last og hvor den brister. Trykk **Sett opp** under
+**Lasttest**, nederst på kortets side, og deretter **Kjør lasttest**.
+
+- **Formen** sier hvordan brukerne kommer og går: holdt på det du forventer
+  (*Last*), én bruker for å se at det virker (*Smoke*), mer enn det vanlige
+  (*Stress*), en plutselig topp (*Spike*), i timevis (*Soak*), flere til noe
+  brister (*Breakpoint*), eller dine egne faser (*Egendefinert*). Diagrammet
+  viser kjøringen før den starter.
+- **Terskler** avgjør om kjøringen består: tiden som 95 % av forespørslene må
+  holde seg under, andelen som kan feile, eller antallet forespørsler per
+  sekund som må nås. Velg en forespørsel under **Terskler for** for å gi den
+  sine egne.
+- **Mens den kjører**, viser siden brukerne, raten, tidene og feilene.
+  **Stopp** avslutter kjøringen og beholder rapporten. Bare én lastkjøring går
+  om gangen.
+- **Rapporten** har tidene gjennom kjøringen, hver forespørsel for seg, og hva
+  som gikk galt. De siste er listet opp under innstillingene.
+
+En lastkjøring leser variablene til miljøet som er valgt i topplinjen. Den spør
+først når miljøet heter `Production`, `prod` eller `live`: en lasttest gjør en
+tjeneste tregere for dem som bruker den. Den samme kjøringen fra en terminal
+eller i CI er `uv run sentinel load my-card`.
+
 ### Android-kort
 
 Et Android-kort tester en app på en telefon, et nettbrett eller en emulator. Du
@@ -899,6 +925,7 @@ demo-appen som følger med Sentinel og kjører mot den.
 | `uv run sentinel run --env UAT` | Kjører med variablene til UAT-miljøet |
 | `uv run sentinel run my-card --keep video,network,console` | Kjører og beholder en video, nettverksloggen og konsollen |
 | `uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread` | Kjører kortene på to enheter samtidig, hvert kort én gang |
+| `uv run sentinel load my-card` | Kjører et API-kort som lasttest, med mange virtuelle brukere samtidig |
 | `uv run sentinel ci` | Skriver GitHub Actions-arbeidsflyter som kjører kortene i CI |
 | `uv run sentinel record "Name" --url example.com` | Tar opp en flyt som et nytt kort |
 | `uv run sentinel check` | Sjekker kortfilene uten å kjøre dem |

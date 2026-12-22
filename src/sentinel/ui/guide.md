@@ -139,6 +139,32 @@ Six example cards show all of this. Their names start with **Example: Record
 shop API**: the sign-in and an order, response schema, response time and
 size, query params, a data set, and the API together with the web.
 
+### Load tests
+
+An API card can be run by many virtual users at once, to see how fast its
+server answers under load and where it breaks. Press **Set up** under **Load
+test**, at the foot of the card's page, then **Run load**.
+
+- **The shape** says how the users come and go: held at what you expect
+  (*Load*), one user to see that it works (*Smoke*), past the usual (*Stress*),
+  a sudden burst (*Spike*), for hours (*Soak*), more until something breaks
+  (*Breakpoint*), or stages of your own (*Custom*). The chart shows the run
+  before it starts.
+- **Thresholds** decide whether the run passes: the time that 95% of the
+  requests must stay under, the share that may fail, or the requests a second
+  that must be reached. Pick a request under **Thresholds of** to give it its
+  own.
+- **While it runs**, the page shows the users, the rate, the times and the
+  failures. **Stop** ends the run and keeps its report. One load run goes on
+  at a time.
+- **The report** has the times over the run, each request on its own, and what
+  went wrong. The latest ones are listed under the settings.
+
+A load run reads the variables of the environment chosen in the top bar. It
+asks first when that one is named `Production`, `prod` or `live`: a load test
+slows a service for the people who are using it. The same run from a terminal
+or in CI is `uv run sentinel load my-card`.
+
 ### Android cards
 
 An Android card tests an app on a phone, a tablet or an emulator. You write it
@@ -885,6 +911,7 @@ demo app that comes with Sentinel and runs against it.
 | `uv run sentinel run --env UAT` | Runs with the variables of the UAT environment |
 | `uv run sentinel run my-card --keep video,network,console` | Runs and keeps a video, the network log and the console |
 | `uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread` | Runs the cards on two devices at once, each card once |
+| `uv run sentinel load my-card` | Runs an API card as a load test, with many virtual users at once |
 | `uv run sentinel ci` | Writes GitHub Actions workflows that run the cards in CI |
 | `uv run sentinel record "Name" --url example.com` | Records a flow as a new card |
 | `uv run sentinel check` | Checks card files without running them |

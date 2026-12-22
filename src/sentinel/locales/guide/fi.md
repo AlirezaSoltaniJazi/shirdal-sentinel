@@ -144,6 +144,33 @@ Kuusi esimerkkikorttia näyttää tämän kaiken. Niiden nimet alkavat **Example
 Record shop API**: kirjautuminen ja tilaus, vastauksen skeema, vastauksen aika
 ja koko, kyselyparametrit, datajoukko sekä API ja web yhdessä.
 
+### Kuormitustestit
+
+Monta virtuaalikäyttäjää voi ajaa API-korttia yhtä aikaa. Niin näet, kuinka
+nopeasti sen palvelin vastaa kuormitettuna ja missä se murtuu. Paina kortin
+sivun alaosassa kohdassa **Kuormitustesti** ensin **Määritä** ja sitten
+**Aja kuormitus**.
+
+- **Muoto** kertoo, miten käyttäjät tulevat ja menevät: tasaisesti odottamasi
+  määrä (*Kuormitus*), yksi käyttäjä sen toteamiseksi, että kortti toimii
+  (*Savutesti*), yli tavanomaisen (*Stressi*), äkillinen ryntäys (*Piikki*),
+  tuntikausia (*Kestotesti*), lisää, kunnes jokin murtuu (*Murtumispiste*), tai
+  omat jaksosi (*Mukautettu*). Kaavio näyttää ajon ennen kuin se alkaa.
+- **Raja-arvot** ratkaisevat, meneekö ajo läpi: aika, jonka alle 95 %
+  pyynnöistä on jäätävä, osuus, joka saa epäonnistua, tai pyyntömäärä
+  sekunnissa, joka on saavutettava. Valitse pyyntö kohdassa
+  **Raja-arvot kohteelle**, jos haluat antaa sille omat raja-arvot.
+- **Ajon aikana** sivu näyttää käyttäjät, tahdin, ajat ja epäonnistumiset.
+  **Pysäytä** lopettaa ajon ja säilyttää sen raportin. Kuormitusajoja on
+  käynnissä yksi kerrallaan.
+- **Raportissa** ovat ajat ajon varrelta, jokainen pyyntö erikseen ja se, mikä
+  meni vikaan. Viimeisimmät raportit luetellaan asetusten alla.
+
+Kuormitusajo lukee yläpalkissa valitun ympäristön muuttujat. Se kysyy ensin,
+jos ympäristön nimi on `Production`, `prod` tai `live`: kuormitustesti
+hidastaa palvelua niiltä, jotka käyttävät sitä. Sama ajo päätteestä tai
+CI:ssä on `uv run sentinel load my-card`.
+
 ### Android-kortit
 
 Android-kortti testaa sovellusta puhelimessa, tabletissa tai emulaattorissa.
@@ -922,6 +949,7 @@ asentaa Sentinelin mukana tulevan esittelysovelluksen ja ajetaan sitä vasten.
 | `uv run sentinel run --env UAT` | Ajaa UAT-ympäristön muuttujilla |
 | `uv run sentinel run my-card --keep video,network,console` | Ajaa ja säilyttää videon, verkkolokin ja konsolin |
 | `uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread` | Ajaa kortit kahdella laitteella yhtä aikaa, jokaisen kortin kerran |
+| `uv run sentinel load my-card` | Ajaa API-kortin kuormitustestinä, monella virtuaalikäyttäjällä yhtä aikaa |
 | `uv run sentinel ci` | Kirjoittaa GitHub Actions -työnkulut, jotka ajavat kortit CI:ssä |
 | `uv run sentinel record "Name" --url example.com` | Tallentaa kulun uudeksi kortiksi |
 | `uv run sentinel check` | Tarkistaa korttitiedostot ajamatta niitä |

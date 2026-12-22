@@ -794,3 +794,24 @@ class TestTheCommand:
         assert main(["load", "records", "--duration", "soon"]) == 2
         err = capsys.readouterr().err
         assert "no card 'nothing'" in err and "real users" in err and "at most 3" in err
+
+
+def test_a_part_the_run_ended_in_is_as_long_as_it_was() -> None:
+    card = _card(
+        "http://127.0.0.1:9",
+        [Step(type=StepType.REQUEST, text="GET /item", options={"url": "/item"})],
+        stages=[
+            {"duration": "5s", "users": 1},
+            {"duration": "60s", "users": 1},
+            {"duration": "60s", "users": 1},
+        ],
+    )
+    run = LoadRun(card)
+    for second in range(15):
+        for _ in range(10):
+            run.tally.add(Sample("GET /item", second, 5))
+    parts = run.report("2026-12-01T10:00:00+00:00", 15.0)["stages"]
+    assert [(p["name"], p["to_s"], p["rps"]) for p in parts] == [
+        ("stage 1", 5.0, 10.0),
+        ("stage 2", 15.0, 10.0),
+    ]
