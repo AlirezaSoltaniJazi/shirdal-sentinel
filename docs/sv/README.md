@@ -10,6 +10,7 @@ Varje del av Sentinel har en egen sida. Sidor som inte är översatta ännu öpp
 | [Sparade element](saved-elements.md) |
 | [Spela in ett flöde](recording.md) |
 | [API-kort](api-cards.md) |
+| [Belastningstester](../load-testing.md) (engelska) |
 | [Android-kort](android-cards.md) |
 | [iOS-kort](ios-cards.md) |
 | [Enheter](devices.md) |

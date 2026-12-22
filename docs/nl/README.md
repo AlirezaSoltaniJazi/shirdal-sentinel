@@ -10,6 +10,7 @@ Elk deel van Sentinel heeft een eigen pagina. Pagina's die nog niet vertaald zij
 | [Opgeslagen elementen](saved-elements.md) |
 | [Een flow opnemen](recording.md) |
 | [API-kaarten](api-cards.md) |
+| [Belastingtests](../load-testing.md) (Engels) |
 | [Android-kaarten](android-cards.md) |
 | [iOS-kaarten](ios-cards.md) |
 | [Apparaten](devices.md) |

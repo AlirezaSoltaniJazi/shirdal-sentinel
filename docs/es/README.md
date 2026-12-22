@@ -10,6 +10,7 @@ Cada parte de Sentinel tiene su propia página. Las páginas que aún no están 
 | [Elementos guardados](saved-elements.md) |
 | [Grabar un flujo](recording.md) |
 | [Tarjetas API](api-cards.md) |
+| [Pruebas de carga](../load-testing.md) (en inglés) |
 | [Tarjetas Android](android-cards.md) |
 | [Tarjetas iOS](ios-cards.md) |
 | [Dispositivos](devices.md) |

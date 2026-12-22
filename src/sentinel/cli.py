@@ -9,6 +9,7 @@ from typing import Any
 from sentinel.accessibility import STANDARDS
 from sentinel.config import BROWSERS, DEVICES, load_settings
 from sentinel.demo import DEMO_HOST, DEMO_PORT
+from sentinel.load_command import add_load_command
 from sentinel.programs import utf8_output
 from sentinel.system_info import sentinel_version
 
@@ -920,6 +921,7 @@ def build_parser() -> argparse.ArgumentParser:
     ui.set_defaults(handler=_ui)
 
     _add_run(commands)
+    add_load_command(commands)
 
     check = commands.add_parser("check", help="Validate card files without running")
     check.add_argument("paths", nargs="*", help="Card files or folders (default: all)")

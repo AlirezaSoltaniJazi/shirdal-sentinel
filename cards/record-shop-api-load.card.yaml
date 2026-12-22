@@ -1,0 +1,106 @@
+name: 'Example: Record shop API, load test'
+platform: api
+description: Signs in, searches the records and reads the account, as five shoppers at once for twenty
+  seconds, and checks that the shop stays fast. Run it with "uv run sentinel load record-shop-api-load";
+  as a plain run it goes through the steps once. Runs against the bundled demo site, which the web app
+  serves. Without the web app, start it with "uv run sentinel demo". The account in the data row is made
+  up.
+tags:
+- demo
+- api
+- load
+group: Examples
+start_url: http://127.0.0.1:8765
+load:
+  users: 5
+  duration: 20s
+  ramp_up: 5s
+  think: 500ms-1s
+  thresholds:
+    p95: 500ms
+    errors: 1%
+  requests:
+    POST /api/login:
+      p95: 800ms
+data:
+- {email: ada@recordshop.example, password: vinyl-1979}
+steps:
+- id: c2e10732
+  type: request
+  text: POST /api/login
+  options:
+    body:
+      email: '{{email}}'
+      password: '{{password}}'
+    save:
+      token: body.token
+  compiled:
+    kind: request
+    method: POST
+    url: /api/login
+    body:
+      email: '{{email}}'
+      password: '{{password}}'
+    save:
+      token: body.token
+  meta:
+    source_hash: 37559e3c23e5
+    compiled_at: '2026-12-21T23:04:25+00:00'
+    compiled_by: manual
+- id: 4f891a4c
+  type: request
+  text: GET /api/records?genre=Jazz
+  compiled:
+    kind: request
+    url: /api/records?genre=Jazz
+  meta:
+    source_hash: d753bd04881b
+    compiled_at: '2026-12-21T23:04:25+00:00'
+    compiled_by: manual
+- id: 23462cfa
+  type: assert
+  text: there are three jazz records
+  options:
+    check: body
+    name: count
+    expected: '3'
+  compiled:
+    kind: answer
+    check: body
+    name: count
+    expected: '3'
+  meta:
+    source_hash: c3c61579b66f
+    compiled_at: '2026-12-21T23:04:25+00:00'
+    compiled_by: manual
+- id: ab868e82
+  type: request
+  text: GET /api/me
+  options:
+    headers:
+      Authorization: Bearer {{token}}
+  compiled:
+    kind: request
+    url: /api/me
+    headers:
+      Authorization: Bearer {{token}}
+  meta:
+    source_hash: be565eddce82
+    compiled_at: '2026-12-21T23:04:25+00:00'
+    compiled_by: manual
+- id: 0eaf1b66
+  type: assert
+  text: it is the account that signed in
+  options:
+    check: body
+    name: name
+    expected: Ada Lovelace
+  compiled:
+    kind: answer
+    check: body
+    name: name
+    expected: Ada Lovelace
+  meta:
+    source_hash: 4da5ccbd5fe1
+    compiled_at: '2026-12-21T23:04:25+00:00'
+    compiled_by: manual
