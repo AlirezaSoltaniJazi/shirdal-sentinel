@@ -7,7 +7,8 @@ import re
 import subprocess
 import sys
 import time
-from collections.abc import Iterator
+from collections.abc import Coroutine, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 from xml.etree import ElementTree
@@ -253,6 +254,13 @@ def test_what_a_run_says_is_read_as_it_comes(tmp_path: Path) -> None:
     assert [tick["second"] for tick in handle.ticks] == [1, 2]
 
 
+def _ran[T](work: Coroutine[Any, Any, T]) -> T:
+    """What some work gives. In a thread of its own: the browser of other tests
+    leaves an event loop going on in this one."""
+    with ThreadPoolExecutor(1) as worker:
+        return worker.submit(asyncio.run, work).result()
+
+
 async def _to_the_end(handle: LoadHandle, stop_after: int = 0) -> None:
     until = time.monotonic() + 40
     while not handle.finished and time.monotonic() < until:
@@ -279,7 +287,7 @@ def test_a_run_is_started_stopped_and_leaves_its_report(
         await _to_the_end(handle, stop_after=2)
         return handle
 
-    handle = asyncio.run(go())
+    handle = _ran(go())
     assert not handle.problem and handle.ticks[-1]["requests"] > 0
     assert Loads.going_on() is None
     report = saved_report(settings, handle.run_id)
@@ -297,10 +305,10 @@ def test_a_run_that_cannot_start_says_why(project: Path) -> None:
         return handle.problem
 
     # The card was never saved, so the command does not find it.
-    assert "There is no card 'records'" in asyncio.run(go(load_card()))
+    assert "There is no card 'records'" in _ran(go(load_card()))
     card = load_card(users=5000)
     CardStore(settings.cards_dir, settings.local_cards_dir).save(card)
-    assert "at most 500 are allowed" in asyncio.run(go(card))
+    assert "at most 500 are allowed" in _ran(go(card))
     left = [path.name for path in settings.load_dir.iterdir()]
     assert not left, json.dumps(left)
 
