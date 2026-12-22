@@ -36,6 +36,12 @@ PAGES: tuple[tuple[str, str, str], ...] = (
         "report pass rate flaky cost accessibility chart",
     ),
     (
+        later("Performance"),
+        "/performance",
+        "load test stress spike soak breakpoint p95 latency response time speed "
+        "slow trend baseline compare virtual users throughput",
+    ),
+    (
         later("Captures"),
         "/captures",
         "screenshot screen shot picture image recording record video screen "

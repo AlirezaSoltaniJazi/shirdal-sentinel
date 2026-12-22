@@ -165,6 +165,10 @@ sivun alaosassa kohdassa **Kuormitustesti** ensin **Määritä** ja sitten
   käynnissä yksi kerrallaan.
 - **Raportissa** ovat ajat ajon varrelta, jokainen pyyntö erikseen ja se, mikä
   meni vikaan. Viimeisimmät raportit luetellaan asetusten alla.
+- Valikon **Suorituskyky** luettelee kaikki kuormitusajot. Valitse siellä
+  kortti, niin näet, miten sen ajat, epäonnistumiset ja tahti ovat muuttuneet
+  ajosta toiseen. Raportissa **Aseta vertailukohdaksi** merkitsee ajon, johon
+  myöhempiä verrataan, ja **Vertaa ajoon** asettaa toisen ajon sen rinnalle.
 
 Kuormitusajo lukee yläpalkissa valitun ympäristön muuttujat. Se kysyy ensin,
 jos ympäristön nimi on `Production`, `prod` tai `live`: kuormitustesti

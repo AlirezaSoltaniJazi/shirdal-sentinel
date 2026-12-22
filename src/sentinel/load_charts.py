@@ -6,7 +6,7 @@ kept as a file show the same picture. The colours are variables of the page
 """
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from html import escape
 from typing import Any
@@ -28,6 +28,7 @@ class Line:
     name: str
     colour: str
     values: Sequence[float | None]
+    dashed: bool = False
 
 
 @dataclass(frozen=True)
@@ -116,11 +117,15 @@ def line_chart(
     unit: str = "",
     marks: Sequence[Mark] = (),
     until: float = 0,
+    said: Callable[[float], str] = clock,
+    under: Callable[[float], str] | None = None,
 ) -> str:
     """A chart of some lines over the time of a run.
 
     ``until`` is where the time ends, for a run that is still going on. Every
-    point says its values when it is pointed at.
+    point says its values when it is pointed at. ``said`` names a place on the
+    axis, for a chart over something else than the time of a run, and ``under``
+    names it below the chart, where there is less room.
     """
     end = max(until, *seconds, 1) if seconds else max(until, 1)
     ticks = _ticks(max((v for line in lines for v in line.values if v), default=0))
@@ -149,7 +154,7 @@ def line_chart(
         x = x_of(number * step)
         parts.append(
             f'<text x="{x:.1f}" y="{HEIGHT - 6}" text-anchor="middle">'
-            f"{clock(number * step)}</text>"
+            f"{escape((under or said)(number * step))}</text>"
         )
     for mark in marks:
         x = x_of(mark.second)
@@ -166,13 +171,14 @@ def line_chart(
             )
     for line in lines:
         parts.append(
-            f'<path class="viz-line" style="stroke: {line.colour}" '
+            f'<path class="viz-line{" viz-line-limit" if line.dashed else ""}" '
+            f'style="stroke: {line.colour}" '
             f'd="{_path(line.values, xs, top)}"/>'
         )
     room = wide / max(len(xs), 1)
     named = sorted(marks, key=lambda mark: mark.second)
     for index, x in enumerate(xs):
-        words = [clock(seconds[index])]
+        words = [said(seconds[index])]
         part = [mark.name for mark in named if mark.second <= seconds[index]]
         words[0] += f" · {part[-1]}" if part else ""
         words += [f"{line.name}: {_said(line.values[index], unit)}" for line in lines]
@@ -272,6 +278,63 @@ def report_charts(report: dict[str, Any]) -> ReportCharts:
     )
 
 
+def trend_charts(runs: list[dict[str, Any]]) -> list[Chart]:
+    """A card's runs over time, oldest first, each figure with its threshold."""
+
+    def figure(title: str, name: str, limit: str, colour: str, unit: str) -> Chart:
+        lines = [Line(title, f"var(--{colour})", [run[name] for run in runs])]
+        limits = [run["limits"].get(limit) for run in runs]
+        if any(value is not None for value in limits):
+            lines.append(Line(t("Threshold"), "var(--viz-failed)", limits, dashed=True))
+        return Chart(title, lines, unit)
+
+    return [
+        figure(t("95% faster than"), "p95", "p95", "viz-2", " ms"),
+        figure(t("Failed requests"), "error_rate", "errors", "viz-1", "%"),
+        figure(t("Requests a second"), "rps", "rps", "viz-1", ""),
+    ]
+
+
+def both_charts(
+    before: dict[str, Any], after: dict[str, Any]
+) -> tuple[list[float], list[Chart]]:
+    """Two runs over their time, drawn over each other from their first second."""
+    rows = [
+        {row["second"]: row for row in whole_seconds(run)} for run in (before, after)
+    ]
+    length = max((second for part in rows for second in part), default=-1) + 1
+    span = max(1, math.ceil(length / MOST_POINTS))
+    starts = range(0, length, span)
+
+    def values(part: dict[int, dict[str, Any]], name: str) -> list[float | None]:
+        found: list[float | None] = []
+        for start in starts:
+            some = [part[s] for s in range(start, start + span) if s in part]
+            if name == "requests":
+                rate = sum(row[name] for row in some) / max(len(some), 1)
+                found.append(round(rate, 1) if some else None)
+            else:
+                times = (row[name] for row in some if row["requests"])
+                found.append(max(times, default=None))
+        return found
+
+    return [float(start) for start in starts], [
+        Chart(
+            title,
+            [
+                Line(t("Before"), "var(--viz-1)", values(rows[0], name)),
+                Line(t("Now"), "var(--viz-2)", values(rows[1], name)),
+            ],
+            unit,
+        )
+        for title, name, unit in (
+            (t("95% faster than"), "p95", " ms"),
+            (t("Requests a second"), "requests", ""),
+        )
+        if length
+    ]
+
+
 # Read by the web app and written into a report kept as a file.
 CHART_CSS = """
 :root { --viz-1: #257de0; --viz-2: #f47230; --viz-3: #00b894; }
@@ -281,6 +344,7 @@ CHART_CSS = """
     font-size: 11px; fill: var(--s-muted); font-variant-numeric: tabular-nums;
 }
 .viz-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.viz-line-limit { stroke-width: 1.5; stroke-dasharray: 6 5; }
 .viz-line-grid { stroke: var(--viz-grid); }
 .viz-line-axis { stroke: var(--viz-axis); }
 .viz-line-mark { stroke: var(--viz-axis); stroke-dasharray: 3 4; }

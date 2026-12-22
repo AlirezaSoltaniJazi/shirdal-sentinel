@@ -36,7 +36,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   report as a page that needs nothing else, as data, or as test results for a
   CI server. `sentinel load <folder>` runs every card in it that has load
   settings; `sentinel ci load` writes a GitHub Actions workflow for them, and
-  Sentinel's action has a new input, `load`.
+  Sentinel's action has a new input, `load`. The new **Performance** page
+  lists every load run, shows how a card's times, failures and rate went from
+  run to run, sets two runs side by side, and takes in reports from
+  elsewhere. `--compare baseline` fails a run that is slower than the one
+  chosen as the card's baseline, by more than `--tolerance` allows.
   A new example card, **Example: Record shop API, load test**, runs
   against the demo site. See [Load testing](docs/load-testing.md).
 

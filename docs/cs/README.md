@@ -10,7 +10,7 @@ Každá část Sentinelu má vlastní stránku. Stránky, které ještě nejsou 
 | [Uložené prvky](saved-elements.md) |
 | [Nahrávání postupu](recording.md) |
 | [Karty API](api-cards.md) |
-| [Zátěžové testy](../load-testing.md) (anglicky) |
+| [Zátěžové testy](load-testing.md) |
 | [Karty Android](android-cards.md) |
 | [Karty iOS](ios-cards.md) |
 | [Zařízení](devices.md) |

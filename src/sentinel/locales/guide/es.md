@@ -174,6 +174,11 @@ luego **Ejecutar carga**.
   hace una ejecución de carga a la vez.
 - **El informe** tiene los tiempos a lo largo de la ejecución, cada petición por
   separado y lo que falló. Los últimos aparecen debajo de los ajustes.
+- **Rendimiento**, en el menú, muestra todas las ejecuciones de carga. Elige ahí
+  una tarjeta para ver cómo cambiaron sus tiempos, sus fallos y su ritmo de una
+  ejecución a otra. En un informe, **Usar como referencia** marca la ejecución
+  con la que se miden las posteriores, y **Comparar con** pone otra ejecución a
+  su lado.
 
 Una ejecución de carga lee las variables del entorno elegido en la barra
 superior. Pregunta antes cuando ese entorno se llama `Production`, `prod` o

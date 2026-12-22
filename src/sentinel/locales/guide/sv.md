@@ -163,6 +163,10 @@ under **Belastningstest**, längst ner på kortets sida, och sedan
   belastningskörning pågår åt gången.
 - **Rapporten** har tiderna under körningen, varje begäran för sig, och vad som
   gick fel. De senaste listas under inställningarna.
+- **Prestanda**, i menyn, listar varje belastningskörning. Välj ett kort där för
+  att se hur dess tider, fel och takt har utvecklats från körning till körning.
+  På en rapport markerar **Gör till baslinje** körningen som senare körningar
+  mäts mot, och **Jämför med** ställer en annan körning bredvid.
 
 En belastningskörning läser variablerna för miljön som är vald i
 toppfältet. Den frågar först när miljön heter `Production`, `prod` eller `live`:

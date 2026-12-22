@@ -169,6 +169,11 @@ depois **Executar carga**.
   execução de carga roda por vez.
 - **O relatório** tem os tempos ao longo da execução, cada requisição em
   separado e o que deu errado. Os últimos são listados abaixo das configurações.
+- **Desempenho**, no menu, lista todas as execuções de carga. Escolha ali um
+  cartão para ver como os tempos, as falhas e a taxa dele mudaram de uma
+  execução para outra. Num relatório, **Definir como referência** marca a
+  execução com a qual as próximas são comparadas, e **Comparar com** coloca
+  outra execução ao lado dela.
 
 Uma execução de carga lê as variáveis do ambiente escolhido na barra superior.
 Ela pergunta antes quando ele se chama `Production`, `prod` ou `live`: um teste

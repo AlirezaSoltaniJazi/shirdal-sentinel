@@ -159,6 +159,10 @@ test**, at the foot of the card's page, then **Run load**.
   at a time.
 - **The report** has the times over the run, each request on its own, and what
   went wrong. The latest ones are listed under the settings.
+- **Performance**, in the menu, lists every load run. Choose a card there to
+  see how its times, failures and rate went from run to run. On a report,
+  **Make it the baseline** marks the run that later ones are measured against,
+  and **Compare with** sets another run beside it.
 
 A load run reads the variables of the environment chosen in the top bar. It
 asks first when that one is named `Production`, `prod` or `live`: a load test

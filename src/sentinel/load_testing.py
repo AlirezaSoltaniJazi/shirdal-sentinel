@@ -124,7 +124,7 @@ def save_report(settings: Settings, report: dict[str, Any], run_id: str = "") ->
     return path
 
 
-def _whole(report: Any) -> bool:
+def is_report(report: Any) -> bool:
     """True for a report with every part that is shown. A file someone wrote or
     another version left can lack one."""
     return isinstance(report, dict) and _PARTS <= report.keys()
@@ -139,7 +139,7 @@ def saved_report(settings: Settings, run_id: str) -> dict[str, Any] | None:
         report = json.loads(path.read_text(encoding="utf-8"))
     except OSError, ValueError:
         return None
-    return report if _whole(report) else None
+    return report if is_report(report) else None
 
 
 def saved_reports(
@@ -156,7 +156,7 @@ def saved_reports(
             report = json.loads(path.read_text(encoding="utf-8"))
         except OSError, ValueError:
             continue
-        if _whole(report) and card_id in ("", report["card_id"]):
+        if is_report(report) and card_id in ("", report["card_id"]):
             found.append(report)
             if len(found) == most:
                 break
@@ -199,6 +199,36 @@ ENDED = {
     "max_errors": "stopped: too many errors",
     "breakpoint": "stopped: a threshold broke",
 }
+
+
+def _compared(comparison: dict[str, Any]) -> list[str]:
+    """The figures beside those of the run it was compared with."""
+
+    def value(change: dict[str, Any], side: str) -> str:
+        number, unit = change[side], change["unit"]
+        return ms_text(number) if unit == "ms" else f"{number:g}{'%' * (unit == '%')}"
+
+    marks = {"worse": "WORSE", "better": "better", "same": ""}
+    rows = [
+        [
+            f"{c['name']} of {c['scope']}" if c["scope"] else c["name"],
+            value(c, "before"),
+            value(c, "after"),
+            "" if c["percent"] is None else f"{c['percent']:+g}%",
+            marks[c["verdict"]],
+        ]
+        for c in comparison["changes"]
+    ]
+    lines = [
+        "",
+        f"Compared with the run of {comparison['started_at']} "
+        f"(up to {comparison['tolerance']:g}% worse is allowed):",
+        *_table(["", "before", "now", "change", ""], rows),
+    ]
+    if comparison["unlike"]:
+        names = ", ".join(name.replace("_", " ") for name in comparison["unlike"])
+        lines.append(f"The two runs are not alike: another {names}.")
+    return lines
 
 
 def summary(report: dict[str, Any]) -> str:
@@ -252,6 +282,8 @@ def summary(report: dict[str, Any]) -> str:
         ]
     elif report["shape"] == "breakpoint":
         lines += ["", f"Breakpoint: nothing broke up to {report['peak_users']} users."]
+    if report.get("comparison"):
+        lines += _compared(report["comparison"])
     if report["errors"]:
         lines += ["", "Errors:"]
         for error in report["errors"][:10]:

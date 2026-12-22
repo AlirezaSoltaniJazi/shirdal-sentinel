@@ -10,7 +10,7 @@
 | [العناصر المحفوظة](saved-elements.md) |
 | [تسجيل مسار](recording.md) |
 | [بطاقات API](api-cards.md) |
-| [اختبار الحمل](../load-testing.md) (بالإنجليزية) |
+| [اختبار الحمل](load-testing.md) |
 | [بطاقات Android](android-cards.md) |
 | [بطاقات iOS](ios-cards.md) |
 | [الأجهزة](devices.md) |
