@@ -828,7 +828,7 @@ class LoadRun:
             "errors": errors[:SHOWN_ERRORS],
             "status_codes": _status_codes(errors),
             "timeline": self.tally.timeline(),
-            "stages": self._stage_figures(),
+            "stages": self._stage_figures(seconds),
             "thresholds": verdicts,
             "breakpoint": self._broke,
             "generator": {
@@ -841,12 +841,16 @@ class LoadRun:
             "sentinel_version": sentinel_version(),
         }
 
-    def _stage_figures(self) -> list[dict[str, Any]]:
+    def _stage_figures(self, lasted: float) -> list[dict[str, Any]]:
+        """The figures of each part, as far as the run got: a part it did not
+        reach is left out, and one it ended in is as long as it was."""
         found, began = [], 0.0
         for stage in self.stages:
             if stage.seconds <= 0:
                 continue
-            end = began + stage.seconds
+            end = min(began + stage.seconds, lasted)
+            if end <= began:
+                break
             some = self.tally.select(start=began, end=end)
             found.append(
                 {
@@ -854,10 +858,10 @@ class LoadRun:
                     "from_s": round(began, 1),
                     "to_s": round(end, 1),
                     "users": stage.users,
-                    **figures(some, stage.seconds),
+                    **figures(some, end - began),
                 }
             )
-            began = end
+            began += stage.seconds
         return found
 
     def _busy(self) -> bool:

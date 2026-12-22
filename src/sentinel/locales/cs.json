@@ -1610,5 +1610,6 @@
  "was {value}": "naměřeno {value}",
  "The charts as a table": "Grafy jako tabulka",
  "The card": "Karta",
- "first at {time}": "poprvé v {time}"
+ "first at {time}": "poprvé v {time}",
+ "Write a number from {least}": "Zadejte číslo od {least} výše"
 }

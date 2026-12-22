@@ -2,11 +2,28 @@
 
 import argparse
 import json
+import os
 import sys
+import threading
 from pathlib import Path
 from typing import Any
 
 from sentinel.load_profile import LoadShape
+
+
+def _stop_when_left(run: Any) -> None:
+    """End the run when the web app that started it closes its line to it: on
+    Stop, and when the web app itself is gone, however it ended."""
+
+    def wait() -> None:
+        try:
+            while os.read(0, 1):
+                pass
+        except OSError:
+            pass
+        run.stop()
+
+    threading.Thread(target=wait, daemon=True).start()
 
 
 def _load(args: argparse.Namespace) -> int:
@@ -15,7 +32,6 @@ def _load(args: argparse.Namespace) -> int:
     # Read only when a load run starts, so other commands start quickly.
     from sentinel.cards import CardStore, load_card
     from sentinel.config import load_settings
-    from sentinel.engine.control import STOP, read_request
     from sentinel.load_testing import prepare_run, progress, save_report, summary
     from sentinel.load_testing import with_changes
 
@@ -50,8 +66,6 @@ def _load(args: argparse.Namespace) -> int:
 
     def tick(state: dict[str, Any]) -> None:
         tell("tick", **state)
-        if args.control and ready.run and read_request(Path(args.control)) == STOP:
-            ready.run.stop()
         if not args.quiet:
             sys.stdout.write(progress(state) + "\n")
             sys.stdout.flush()
@@ -63,6 +77,8 @@ def _load(args: argparse.Namespace) -> int:
         tell("problem", text=ready.problem)
         sys.stderr.write(f"{ready.problem}\n")
         return 2
+    if args.watched:
+        _stop_when_left(ready.run)
     report = ready.run.run()
     saved = save_report(settings, report, args.run_id)
     tell("finished", passed=report["passed"])
@@ -121,6 +137,7 @@ def add_load_command(commands: Any) -> None:
         "--quiet", action="store_true", help="Leave out the line printed every second"
     )
     # Between the web app and the run it starts: not for typing.
-    for name in ("--run-id", "--events", "--control"):
+    for name in ("--run-id", "--events"):
         parser.add_argument(name, default="", help=argparse.SUPPRESS)
+    parser.add_argument("--watched", action="store_true", help=argparse.SUPPRESS)
     parser.set_defaults(handler=_load)

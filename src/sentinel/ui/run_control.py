@@ -53,13 +53,16 @@ ACTIVE: dict[str, RunHandle] = {}
 
 
 async def launch(
-    settings: Settings, command: list[str], log_path: Path
+    settings: Settings, command: list[str], log_path: Path, line: bool = False
 ) -> asyncio.subprocess.Process:
-    """Start a run as a process of its own, which writes what it prints to a file."""
+    """Start a run as a process of its own, which writes what it prints to a
+    file. With ``line`` it has a line to this one, which closes when either
+    of them ends."""
     with log_path.open("wb") as log:
         return await asyncio.create_subprocess_exec(
             *command,
             cwd=settings.root,
+            stdin=asyncio.subprocess.PIPE if line else None,
             stdout=log,
             stderr=asyncio.subprocess.STDOUT,
             env=python_environment(),

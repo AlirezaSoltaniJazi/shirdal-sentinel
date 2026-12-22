@@ -44,6 +44,7 @@ _NO_USERS = (LoadShape.SMOKE, LoadShape.CUSTOM)
 _RAMPS_UP = (LoadShape.LOAD, LoadShape.STRESS, LoadShape.SOAK)
 _RAMPS_DOWN = (*_RAMPS_UP, LoadShape.SPIKE)
 _PREVIEW_POINTS = 60
+MOST_USERS = 100_000
 
 
 def first_profile() -> LoadProfile:
@@ -94,6 +95,8 @@ def profile_from(text: str) -> tuple[LoadProfile | None, str]:
         first = error.errors()[0]
         place = ".".join(str(part) for part in first["loc"])
         return None, f"{place}: {first['msg']}" if place else first["msg"]
+    except ValueError as error:  # such as a date that is none
+        return None, t("Not valid YAML: {error}", error=error)
 
 
 def _reads(read: Callable[[Any], Any], value: Any) -> bool:
@@ -113,6 +116,8 @@ class LoadForm:
         self._changed = changed
         self._scope = _WHOLE_RUN
         self._wrong: set[str] = set()  # fields that hold what makes no sense
+        self._box: ui.textarea | None = None
+        self._shown = ""  # the YAML the box was last given
 
     @property
     def ready(self) -> bool:
@@ -129,6 +134,7 @@ class LoadForm:
     def _put(self, **changes: Any) -> None:
         self._card().load = changed_profile(self.profile, **changes)
         self.preview.refresh()
+        self._fill_box()
         self._changed()
 
     # ── one field ────────────────────────────────────────────────────────
@@ -142,11 +148,13 @@ class LoadForm:
         read: Callable[[Any], Any],
         put: Callable[[str], None],
         placeholder: str = "",
+        needed: bool = False,
     ) -> Any:
         """A field for a time or a share, which says so when it is neither."""
 
         def fits(text: Any) -> bool:
-            return not str(text or "").strip() or _reads(read, text)
+            text = str(text or "").strip()
+            return _reads(read, text) if text else not needed
 
         def took(event: Any) -> None:
             text = str(event.value or "").strip()
@@ -184,6 +192,7 @@ class LoadForm:
 
     def build(self) -> None:
         """Draw the form and the preview of the run."""
+        self._wrong.clear()
         self.fields()
         self.preview()
         self.limits()
@@ -195,6 +204,7 @@ class LoadForm:
         self.fields.refresh()
         self.limits.refresh()
         self.preview.refresh()
+        self._fill_box()
         self._changed()
 
     def _shape(self, event: Any) -> None:
@@ -218,14 +228,13 @@ class LoadForm:
                 on_change=self._shape,
             ).props("outlined dense options-dense")
             if shape not in _NO_USERS:
-                ui.number(
+                self._count(
+                    "users",
                     t("Virtual users"),
-                    value=profile.users,
-                    min=1,
-                    max=100_000,
-                    precision=0,
-                    on_change=self._users,
-                ).props("outlined dense debounce=300 stack-label")
+                    profile.users,
+                    1,
+                    lambda users: self._put(users=users),
+                )
             if shape is not LoadShape.CUSTOM:
                 self._span(
                     "duration",
@@ -270,12 +279,29 @@ class LoadForm:
         if shape is LoadShape.CUSTOM:
             self._stages()
 
-    def _users(self, event: Any) -> None:
-        if (event.value or 0) >= 1:
-            self._wrong.discard("users")
-            self._put(users=int(event.value))
-        else:
-            self._wrong.add("users")
+    def _count(
+        self, key: str, label: str, value: int, least: int, put: Callable[[int], None]
+    ) -> Any:
+        """A field for a number of users, which cannot be left empty."""
+
+        def fits(number: Any) -> bool:
+            return number is not None and least <= number <= MOST_USERS
+
+        def took(event: Any) -> None:
+            if fits(event.value):
+                self._wrong.discard(key)
+                put(int(event.value))
+            else:
+                self._wrong.add(key)
+
+        wants = t("Write a number from {least}", least=least)
+        return ui.number(
+            label,
+            value=value,
+            precision=0,
+            validation={wants: fits},
+            on_change=took,
+        ).props("outlined dense debounce=300 stack-label")
 
     # ── the stages of the custom shape ───────────────────────────────────
 
@@ -307,23 +333,17 @@ class LoadForm:
                         stage.duration,
                         t("Write a time, such as 30s, 5m or 1h"),
                         span_seconds,
-                        lambda text, index=index: (
-                            put(index, duration=text) if text else None
-                        ),
+                        lambda text, index=index: put(index, duration=text),
+                        needed=True,
                     )
                     named(time, t("How long stage {number} takes", number=index + 1))
-                    users = ui.number(
+                    users = self._count(
+                        f"users of stage {index}",
                         t("Goes to this many users"),
-                        value=stage.users,
-                        min=0,
-                        max=100_000,
-                        precision=0,
-                        on_change=lambda event, index=index: (
-                            put(index, users=int(event.value))
-                            if event.value is not None and event.value >= 0
-                            else None
-                        ),
-                    ).props("outlined dense debounce=300 stack-label")
+                        stage.users,
+                        0,
+                        lambda users, index=index: put(index, users=users),
+                    )
                     named(users, t("Users of stage {number}", number=index + 1))
                     drop = ui.button(
                         icon="delete_outline",
@@ -374,6 +394,8 @@ class LoadForm:
 
         def choose(event: Any) -> None:
             self._scope = event.value
+            # Its fields are drawn anew, from what the card holds.
+            self._wrong = {key for key in self._wrong if key[:6] != "limit "}
             self.limits.refresh()
 
         if len(scopes) > 1:
@@ -438,8 +460,20 @@ class LoadForm:
             sanitize=False,
         ).classes("w-full")
 
+    def _fill_box(self) -> None:
+        """Keep the YAML as the form has it, unless someone is changing it."""
+        if self._box is not None and self._box.value == self._shown:
+            self._shown = yaml_of(self.profile)
+            self._box.set_value(self._shown)
+
+    def _reset_box(self) -> None:
+        if self._box is not None:
+            self._shown = self._box.value or ""
+            self._fill_box()
+
     def _yaml(self) -> None:
-        box = ui.textarea(value=yaml_of(self.profile)).props(
+        self._shown = yaml_of(self.profile)
+        box = self._box = ui.textarea(value=self._shown).props(
             "outlined dense autogrow input-class='s-mono'"
         )
         named(box.classes("w-full"), t("Load settings as YAML"))
@@ -450,12 +484,12 @@ class LoadForm:
                 ui.notify(problem, type="negative", timeout=8000)
                 return
             self._card().load = profile
+            self._shown = box.value or ""
             self._redraw()
             ui.notify(t("Applied"), type="positive", timeout=1200)
 
         with ui.row().classes("gap-2 pt-2"):
             ui.button(t("Apply"), on_click=apply).props("outline dense")
-            ui.button(
-                t("Show the settings above"),
-                on_click=lambda: box.set_value(yaml_of(self.profile)),
-            ).props("flat dense")
+            ui.button(t("Show the settings above"), on_click=self._reset_box).props(
+                "flat dense"
+            )

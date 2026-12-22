@@ -1610,5 +1610,6 @@
  "was {value}": "mitattu {value}",
  "The charts as a table": "Kaaviot taulukkona",
  "The card": "Kortti",
- "first at {time}": "ensimmäisen kerran kohdassa {time}"
+ "first at {time}": "ensimmäisen kerran kohdassa {time}",
+ "Write a number from {least}": "Kirjoita luku, joka on vähintään {least}"
 }

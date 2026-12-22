@@ -23,6 +23,11 @@ from sentinel.variables import open_store
 # slows the service for its real users.
 PRODUCTION_NAMES = frozenset({"production", "prod", "live"})
 REPORT_SUFFIX = ".load.json"
+_PARTS = frozenset(
+    "run_id card_id name shape started_at duration_s ended passed peak_users "
+    "requests failed error_rate rps latency by_request errors timeline stages "
+    "thresholds warnings sentinel_version".split()
+)
 
 
 def is_production(environment: str) -> bool:
@@ -119,6 +124,12 @@ def save_report(settings: Settings, report: dict[str, Any], run_id: str = "") ->
     return path
 
 
+def _whole(report: Any) -> bool:
+    """True for a report with every part that is shown. A file someone wrote or
+    another version left can lack one."""
+    return isinstance(report, dict) and _PARTS <= report.keys()
+
+
 def saved_report(settings: Settings, run_id: str) -> dict[str, Any] | None:
     """One kept load report; None when there is none that can be read."""
     if run_folder(settings.load_dir, run_id) is None:
@@ -128,7 +139,7 @@ def saved_report(settings: Settings, run_id: str) -> dict[str, Any] | None:
         report = json.loads(path.read_text(encoding="utf-8"))
     except OSError, ValueError:
         return None
-    return report if isinstance(report, dict) else None
+    return report if _whole(report) else None
 
 
 def saved_reports(
@@ -145,9 +156,7 @@ def saved_reports(
             report = json.loads(path.read_text(encoding="utf-8"))
         except OSError, ValueError:
             continue
-        if isinstance(report, dict) and (
-            not card_id or report.get("card_id") == card_id
-        ):
+        if _whole(report) and card_id in ("", report["card_id"]):
             found.append(report)
             if len(found) == most:
                 break

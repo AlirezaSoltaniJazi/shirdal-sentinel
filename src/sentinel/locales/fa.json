@@ -1610,5 +1610,6 @@
  "was {value}": "مقدار: {value}",
  "The charts as a table": "نمودارها به‌صورت جدول",
  "The card": "کارت",
- "first at {time}": "نخستین بار در {time}"
+ "first at {time}": "نخستین بار در {time}",
+ "Write a number from {least}": "عددی از {least} به بالا بنویسید"
 }

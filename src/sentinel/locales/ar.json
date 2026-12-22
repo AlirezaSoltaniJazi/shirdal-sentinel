@@ -1610,5 +1610,6 @@
  "was {value}": "القيمة: {value}",
  "The charts as a table": "الرسوم البيانية في جدول",
  "The card": "البطاقة",
- "first at {time}": "أول مرة عند {time}"
+ "first at {time}": "أول مرة عند {time}",
+ "Write a number from {least}": "اكتب عددًا من {least} فما فوق"
 }

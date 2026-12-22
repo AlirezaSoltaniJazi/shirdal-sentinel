@@ -6,7 +6,6 @@ from typing import Any
 
 from nicegui import ui
 
-from sentinel.engine.control import STOP
 from sentinel.engine.load import load_problems
 from sentinel.i18n import t
 from sentinel.load_charts import Line, condensed, line_chart
@@ -20,7 +19,13 @@ from sentinel.ui.components.load_words import shape_name, span_text, users_text
 from sentinel.ui.components.pills import status_pill
 from sentinel.ui.formatting import local_time
 from sentinel.ui.layout import name_link
-from sentinel.ui.load_control import LoadHandle, Loads, follow, start_load
+from sentinel.ui.load_control import (
+    LoadHandle,
+    Loads,
+    follow,
+    start_load,
+    stop,
+)
 from sentinel.ui.services import get_settings
 from sentinel.variables import open_store
 
@@ -36,6 +41,23 @@ class LoadSection:
         self._form = LoadForm(card, lambda: None)
         self._open = False
         self._timer: ui.timer | None = None
+        # The run this page follows. Another card's may have started since.
+        self._handle = Loads.of(card().id)
+
+    @property
+    def _going(self) -> bool:
+        return self._handle is not None and not self._handle.finished
+
+    def understood(self) -> bool:
+        """Whether every setting makes sense; says so when one does not."""
+        if self._card().load is None or self._form.ready:
+            return True
+        ui.notify(
+            t("A load setting is not understood: it says why."),
+            type="warning",
+            timeout=8000,
+        )
+        return False
 
     def build(self) -> None:
         """Draw it, for a card that calls an API."""
@@ -44,9 +66,7 @@ class LoadSection:
             self.settings()
             self.live()
             self.reports()
-        handle = Loads.of(self._card().id)
-        going = handle is not None and not handle.finished
-        self._timer = ui.timer(1.0, self._tick, active=going)
+        self._timer = ui.timer(1.0, self._tick, active=self._going)
 
     # ── drawing ──────────────────────────────────────────────────────────
 
@@ -65,10 +85,8 @@ class LoadSection:
                     "flat dense no-caps"
                 )
                 return
-            handle = Loads.of(self._card().id)
-            busy = handle is not None and not handle.finished
             run = ui.button(t("Run load"), icon="speed", on_click=self._run)
-            run.props("outline").set_enabled(not busy)
+            run.props("outline").set_enabled(not self._going)
 
     @ui.refreshable_method
     def settings(self) -> None:
@@ -91,7 +109,7 @@ class LoadSection:
     @ui.refreshable_method
     def live(self) -> None:
         """The run that is going on, second by second."""
-        handle = Loads.of(self._card().id)
+        handle = self._handle
         if handle is None:
             return
         if handle.problem:
@@ -146,9 +164,8 @@ class LoadSection:
             )
             return
         problems = load_problems(card)
-        if problems or not self._form.ready:
-            said = problems or [t("A load setting is not understood: it says why.")]
-            ui.notify(" ".join(said), type="warning", timeout=8000)
+        if problems:
+            ui.notify(" ".join(problems), type="warning", timeout=8000)
             return
         if not self._save():
             return
@@ -162,15 +179,17 @@ class LoadSection:
             action=t("Run load"),
         ):
             return
-        if await start_load(settings, card, allow_production=meant) is None:
+        started = await start_load(settings, card, allow_production=meant)
+        if started is None:
             return  # another page was quicker
+        self._handle = started
         if self._timer is not None:
             self._timer.activate()
         self.head.refresh()
         self.live.refresh()
 
     def _tick(self) -> None:
-        handle = Loads.of(self._card().id)
+        handle = self._handle
         if handle is None:
             return
         follow(handle)
@@ -189,7 +208,7 @@ def _live(handle: LoadHandle) -> None:
     now = handle.ticks[-1] if handle.ticks else None
     with ui.row().classes("w-full items-center gap-3 no-wrap"):
         ui.spinner(size="18px")
-        if handle.request == STOP:
+        if handle.stopping:
             text = t("Stopping: waiting for the last answers…")
         elif now is None:
             text = t("Starting the users…")
@@ -201,20 +220,20 @@ def _live(handle: LoadHandle) -> None:
             )
         ui.label(text).classes("text-sm font-medium grow")
 
-        def stop() -> None:
-            Loads.stop()
+        def end() -> None:
+            stop(handle)
             button.set_enabled(False)
 
-        button = ui.button(t("Stop"), icon="stop", on_click=stop)
+        button = ui.button(t("Stop"), icon="stop", on_click=end)
         button.props("flat dense color=negative")
         button.tooltip(t("End the run now. Its report shows what was done until then."))
-        button.set_enabled(handle.request != STOP)
+        button.set_enabled(not handle.stopping)
     if now is None:
         return
     with ui.row().classes("w-full gap-3"):
         stat_tile(t("Virtual users"), f"{now['users']:,}")
         stat_tile(t("Requests a second"), f"{now['rps']:g}")
-        stat_tile(t("95% faster than"), ms_text(now["p95"]))
+        stat_tile(t("95% faster than"), ms_text(now["p95"]) if now["rps"] else "–")
         stat_tile(
             t("Failed requests"),
             f"{now['failed']:,}",
@@ -222,7 +241,11 @@ def _live(handle: LoadHandle) -> None:
         )
     # A tick has the time over the last seconds; the points of a long run are
     # thinned out as those of its report are.
-    rows = [{**tick, "p50": None, "p99": None} for tick in handle.ticks]
+    # Nothing answered for some seconds is a gap: a server that stalls is not
+    # one that answers at once.
+    rows = [
+        {**tick, "requests": tick["rps"], "p50": 0, "p99": 0} for tick in handle.ticks
+    ]
     points, _ = condensed(rows)
     seconds = [point["second"] for point in points]
     p95 = [point["p95"] for point in points]

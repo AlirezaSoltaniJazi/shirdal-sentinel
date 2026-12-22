@@ -4,6 +4,8 @@ followed, and its report on a page."""
 import asyncio
 import json
 import re
+import subprocess
+import sys
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -14,7 +16,6 @@ import pytest
 
 from sentinel.cards import CardStore
 from sentinel.config import load_settings
-from sentinel.engine.control import STOP
 from sentinel.engine.load import LoadRun, Sample, stages_of
 from sentinel.i18n import speaking
 from sentinel.load_charts import Line, Mark, clock, condensed, line_chart
@@ -34,7 +35,7 @@ from sentinel.ui.components.load_words import (
     span_text,
     stage_name,
 )
-from sentinel.ui.load_control import LoadHandle, Loads, follow, start_load
+from sentinel.ui.load_control import LoadHandle, Loads, follow, start_load, stop
 from sentinel.ui.pages.load_report import whole_seconds
 
 
@@ -105,6 +106,7 @@ def test_the_settings_as_yaml_come_back_the_same() -> None:
     assert profile_from("users: 0")[1].startswith("users: ")
     assert profile_from("users: [")[1].startswith("Not valid YAML")
     assert profile_from("- 1")[0] is None
+    assert profile_from("duration: 2026-13-45")[1].startswith("Not valid YAML")
 
 
 def test_every_shape_and_stage_has_words() -> None:
@@ -230,7 +232,11 @@ def test_a_kept_report_is_found_by_its_id(project: Path) -> None:
     ]
     found = saved_report(settings, "run-1")
     assert found is not None and found["run_id"] == "run-1"
-    for unknown in ("run-9", "", "../run-1"):
+    # A file that lacks a part, by another version or by hand, is passed over.
+    odd = {"run_id": "run-8", "card_id": "records", "kind": "load"}
+    (settings.load_dir / "run-8.load.json").write_text(json.dumps(odd))
+    assert len(saved_reports(settings)) == 3
+    for unknown in ("run-8", "run-9", "", "../run-1"):
         assert saved_report(settings, unknown) is None
 
 
@@ -251,8 +257,8 @@ async def _to_the_end(handle: LoadHandle, stop_after: int = 0) -> None:
     until = time.monotonic() + 40
     while not handle.finished and time.monotonic() < until:
         follow(handle)
-        if stop_after and len(handle.ticks) >= stop_after and handle.request != STOP:
-            Loads.stop()
+        if stop_after and len(handle.ticks) >= stop_after and not handle.stopping:
+            stop(handle)
         await asyncio.sleep(0.05)
     assert handle.finished
 
@@ -297,3 +303,32 @@ def test_a_run_that_cannot_start_says_why(project: Path) -> None:
     assert "at most 500 are allowed" in asyncio.run(go(card))
     left = [path.name for path in settings.load_dir.iterdir()]
     assert not left, json.dumps(left)
+
+
+def test_a_run_ends_when_the_web_app_is_gone(project: Path, site_url: str) -> None:
+    settings = load_settings(project)
+    card = load_card(site_url, duration="60s", ramp_up="0s", think="50ms")
+    card.steps[0].options["url"] = "/api/records"
+    CardStore(settings.cards_dir, settings.local_cards_dir).save(card)
+    # A program that starts a run and is killed without a word.
+    code = (
+        "import asyncio, os\n"
+        "from sentinel.config import load_settings\n"
+        "from sentinel.cards import CardStore\n"
+        "from sentinel.ui.load_control import follow, start_load\n"
+        "async def go():\n"
+        "    settings = load_settings()\n"
+        "    store = CardStore(settings.cards_dir, settings.local_cards_dir)\n"
+        "    handle = await start_load(settings, store.get('records').card)\n"
+        "    while not handle.ticks:\n"
+        "        follow(handle)\n"
+        "        await asyncio.sleep(0.05)\n"
+        "    os._exit(0)\n"
+        "asyncio.run(go())\n"
+    )
+    subprocess.run([sys.executable, "-c", code], cwd=project, timeout=60, check=True)
+    until = time.monotonic() + 30
+    while not saved_reports(settings) and time.monotonic() < until:
+        time.sleep(0.1)
+    (report,) = saved_reports(settings)
+    assert report["ended"] == "stopped" and report["duration_s"] < 40

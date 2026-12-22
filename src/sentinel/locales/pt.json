@@ -1610,5 +1610,6 @@
  "was {value}": "medido: {value}",
  "The charts as a table": "Os gráficos como tabela",
  "The card": "O cartão",
- "first at {time}": "primeiro em {time}"
+ "first at {time}": "primeiro em {time}",
+ "Write a number from {least}": "Escreva um número a partir de {least}"
 }

@@ -7,17 +7,20 @@ one Python with the pages: they would stall, and its times would be off.
 import asyncio
 import json
 import sys
+import time
 from contextlib import suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from sentinel.config import Settings
-from sentinel.engine.control import RUN, STOP, write_request
 from sentinel.i18n import t
 from sentinel.models import Card
 from sentinel.runs import new_run_id
 from sentinel.ui.run_control import launch
+
+_FILES = ("events.jsonl", "log")  # what a run leaves until it is read
+_OLD_S = 24 * 3600
 
 
 @dataclass
@@ -31,7 +34,7 @@ class LoadHandle:
     process: asyncio.subprocess.Process | None = None
     ticks: list[dict[str, Any]] = field(default_factory=list)  # one a second
     offset: int = 0
-    request: str = RUN
+    stopping: bool = False
     done: bool = False  # it ended and its report is kept
     problem: str = ""  # why there is no report
     cleared: bool = False  # its process is gone, and so are its files
@@ -72,11 +75,26 @@ class Loads:
 
     @classmethod
     def stop(cls) -> None:
-        """End the run in progress; its report shows what was done until then."""
+        """End the run in progress, when the web app itself ends."""
         handle = cls.going_on()
         if handle is not None:
-            handle.request = STOP
-            write_request(handle.file("control"), STOP)
+            stop(handle)
+
+
+def stop(handle: LoadHandle) -> None:
+    """End a run; its report shows what was done until then."""
+    handle.stopping = True
+    if handle.process is not None and handle.process.stdin is not None:
+        handle.process.stdin.close()
+
+
+def _clear_old(folder: Path) -> None:
+    """Remove what runs of a web app that was killed left behind."""
+    for kind in _FILES:
+        for path in folder.glob(f"*.{kind}"):
+            with suppress(OSError):
+                if time.time() - path.stat().st_mtime > _OLD_S:
+                    path.unlink()
 
 
 async def start_load(
@@ -86,16 +104,17 @@ async def start_load(
     if Loads.going_on() is not None:
         return None
     settings.load_dir.mkdir(parents=True, exist_ok=True)
+    _clear_old(settings.load_dir)
     handle = LoadHandle(new_run_id(), card.id, card.name, settings.load_dir)
     # Taken before the process is there, so a second press starts no second run.
     Loads.latest = handle
     command = [sys.executable, "-m", "sentinel.cli", "load", card.id, "--quiet"]
     command += ["--run-id", handle.run_id]
     command += ["--events", str(handle.file("events.jsonl"))]
-    command += ["--control", str(handle.file("control"))]
+    command += ["--watched"]
     command += ["--allow-production"] if allow_production else []
     try:
-        handle.process = await launch(settings, command, handle.file("log"))
+        handle.process = await launch(settings, command, handle.file("log"), line=True)
     except OSError as error:
         handle.problem = str(error)
     return handle
@@ -126,7 +145,7 @@ def follow(handle: LoadHandle) -> bool:
         changed = True
     if ended:
         handle.cleared = True
-        for kind in ("events.jsonl", "control", "log"):
+        for kind in _FILES:
             with suppress(OSError):
                 handle.file(kind).unlink(missing_ok=True)
     return changed

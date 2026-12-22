@@ -1610,5 +1610,6 @@
  "was {value}": "gemeten: {value}",
  "The charts as a table": "De grafieken als tabel",
  "The card": "De kaart",
- "first at {time}": "voor het eerst na {time}"
+ "first at {time}": "voor het eerst na {time}",
+ "Write a number from {least}": "Vul een getal vanaf {least} in"
 }

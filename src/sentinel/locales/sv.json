@@ -1610,5 +1610,6 @@
  "was {value}": "uppmätt: {value}",
  "The charts as a table": "Diagrammen som tabell",
  "The card": "Kortet",
- "first at {time}": "först efter {time}"
+ "first at {time}": "först efter {time}",
+ "Write a number from {least}": "Skriv ett tal från {least} och uppåt"
 }
