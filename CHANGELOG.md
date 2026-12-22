@@ -38,6 +38,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   packages come in one pull request, each major version in one of its own,
   and the actions in one.
 
+### Security
+
+- docutils, which the web app brings in, is raised to 0.23.2: 0.23 has two
+  known flaws (CVE-2026-144963 and CVE-2026-144966).
+
 ## [1.42.0] - 2026-12-21
 
 ### Added
