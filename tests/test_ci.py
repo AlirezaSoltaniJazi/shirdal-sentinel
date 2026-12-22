@@ -109,14 +109,20 @@ def test_the_load_step_ends_as_the_command_did(tmp_path: Path, code: int) -> Non
         s for s in ACTION["runs"]["steps"] if s.get("name") == "Run the load tests"
     )
     fake = tmp_path / "sentinel"
-    fake.write_text(f'#!/bin/sh\necho "$@"\nexit {code}\n', encoding="utf-8")
+    fake.write_text(
+        f'#!/bin/sh\necho "$@"\necho a problem >&2\nexit {code}\n', encoding="utf-8"
+    )
     fake.chmod(0o755)
     env = {
         "PATH": f"{tmp_path}:/usr/bin:/bin",
         "CARDS": "cards more",
         "ARGS": "--users 5",
         "GITHUB_STEP_SUMMARY": str(tmp_path / "summary.md"),
+        "RUNNER_TEMP": str(tmp_path / "temp"),
+        "MARKERS": "",
     }
+    (tmp_path / "temp").mkdir()
+    (tmp_path / "load.txt").write_text("the project's own", encoding="utf-8")
     # As GitHub runs a step whose shell is bash.
     ran = subprocess.run(
         ["bash", "-eo", "pipefail", "-c", step["run"]],
@@ -126,9 +132,20 @@ def test_the_load_step_ends_as_the_command_did(tmp_path: Path, code: int) -> Non
         text=True,
         check=False,
     )
-    said = "load cards more --quiet --export html,json,junit --users 5"
+    said = "load cards more --quiet --export html,json,junit --users 5\na problem"
     assert (ran.returncode, ran.stdout.strip()) == (code, said)
     assert (tmp_path / "summary.md").read_text() == f"```text\n{said}\n```\n"
+    assert (tmp_path / "load.txt").read_text() == "the project's own"
+    env["MARKERS"] = "smoke"  # it would be left out without a word
+    refused = subprocess.run(
+        ["bash", "-eo", "pipefail", "-c", step["run"]],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert refused.returncode == 2 and "::error::" in refused.stdout
 
 
 def test_workflows_are_written_once_unless_forced(tmp_path: Path) -> None:

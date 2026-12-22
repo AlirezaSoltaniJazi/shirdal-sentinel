@@ -800,6 +800,7 @@ class LoadRun:
         elif self.profile.shape is LoadShape.BREAKPOINT:
             # It passes when the server took every user without a break.
             passed = answered and self._broke is None and self._why == "finished"
+            verdicts = self._breakpoint_verdicts(verdicts)
         else:
             passed = held
         cpu = self._cpu or [0.0]
@@ -842,6 +843,30 @@ class LoadRun:
             "profile": self.profile.model_dump(mode="json", exclude_defaults=True),
             "sentinel_version": sentinel_version(),
         }
+
+    def _breakpoint_verdicts(
+        self, verdicts: list[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
+        """The thresholds of a breakpoint run as it judges them: over a few
+        seconds at a time, and without a lowest rate. The one that broke has
+        what was measured then; over the whole climb it may well have held."""
+        broke = self._broke or {}
+        found = []
+        for verdict in verdicts:
+            if verdict["name"] == "rps":
+                continue
+            here = (verdict["name"], verdict["scope"]) == (
+                broke.get("threshold"),
+                broke.get("scope"),
+            )
+            found.append(
+                verdict
+                | {
+                    "passed": not here,
+                    "actual": broke["actual"] if here else verdict["actual"],
+                }
+            )
+        return found
 
     def _stage_figures(self, lasted: float) -> list[dict[str, Any]]:
         """The figures of each part, as far as the run got: a part it did not

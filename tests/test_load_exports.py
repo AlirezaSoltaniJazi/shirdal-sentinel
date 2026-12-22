@@ -15,7 +15,9 @@ from test_load_web import load_card, made_report
 from sentinel.cards import CardStore
 from sentinel.cli import main
 from sentinel.config import load_settings
+from sentinel.engine.load import LoadRun, Sample
 from sentinel.i18n import speaking
+from sentinel.load_command import _cards_named
 from sentinel.load_exports import (
     FORMATS,
     as_html,
@@ -106,6 +108,43 @@ def test_junit_can_be_read_whatever_the_texts_hold() -> None:
     assert next(root.iter("testsuite")).get("name") == ODD
 
 
+def _broken_climb() -> dict[str, Any]:
+    """A breakpoint run whose p95 broke at the end, and held over the whole."""
+    card = load_card(shape="breakpoint", thresholds={"p95": "500ms", "rps": 9000})
+    run = LoadRun(card)
+    for second in range(100):
+        run.tally.running(second, second + 1)
+        run.tally.add(Sample("GET /item", second, 900 if second > 97 else 20, True))
+    run._look_for_break(95, 100.0, 60)
+    return run.report("2026-12-01T10:00:00+00:00", 100.0)
+
+
+def test_a_breakpoint_run_says_what_broke() -> None:
+    report = _broken_climb()
+    assert report["latency"]["p95"] < 500 and not report["passed"]
+    assert _tests(report)[1:] == [("95% faster than 500 ms", "was 900 ms")]
+    page = as_html(report)
+    assert "It broke at 60 users" in page and "900 ms" in page
+
+
+def test_a_lowest_rate_fails_no_breakpoint_run() -> None:
+    run = LoadRun(load_card(shape="breakpoint", thresholds={"p95": "5s", "rps": 9000}))
+    run.tally.running(0, 1)
+    run.tally.add(Sample("GET /item", 0, 20, True))
+    run.stop("finished")
+    report = run.report("2026-12-01T10:00:00+00:00", 5.0)
+    assert report["passed"]
+    assert [problem for _, problem in _tests(report)] == [None, None]
+
+
+def test_half_a_character_in_an_answer_is_written(tmp_path: Path) -> None:
+    report = made_report()
+    report["errors"][0]["example"] = 'answered {"a": "\ud800"}'
+    paths = export(report, list(FORMATS), tmp_path)
+    assert all(path.read_text(encoding="utf-8") for path in paths)
+    assert json.loads((tmp_path / "records.json").read_text("utf-8")) == report
+
+
 @pytest.mark.parametrize("code", ("en", "fa"))
 def test_the_page_needs_nothing_else(
     browser: Browser, tmp_path: Path, code: str
@@ -188,3 +227,44 @@ def test_what_the_command_cannot_do_is_said_before_a_run(
         assert main(["load", *arguments]) == 2
         assert problem in capsys.readouterr().err
     assert not load_settings(project).load_dir.exists()
+
+
+def test_a_card_that_cannot_be_read_is_not_left_out_silently(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    folder = load_settings(project).local_cards_dir
+    assert folder is not None
+    (folder / "odd.card.yaml").write_text("name: Odd\nnothing: 1\n", encoding="utf-8")
+    assert main(["load", str(folder), "--quiet"]) == 2
+    assert "odd.card.yaml is invalid" in capsys.readouterr().err
+    assert not load_settings(project).load_dir.exists()
+
+
+def test_cards_with_the_same_id(project: Path) -> None:
+    settings = load_settings(project)
+    store = CardStore(settings.cards_dir, settings.local_cards_dir)
+    assert settings.local_cards_dir is not None
+    text = (settings.local_cards_dir / "records.card.yaml").read_text("utf-8")
+    # A personal card is used in place of the permanent one of the same name.
+    (settings.cards_dir / "records.card.yaml").write_text(text, encoding="utf-8")
+    cards, problem = _cards_named([str(settings.cards_dir)], store)
+    assert (sorted(card.id for card in cards), problem) == (["broken", "records"], "")
+    # Any other two would write their reports over each other.
+    (settings.cards_dir / "more").mkdir()
+    twin = settings.cards_dir / "more" / "records.card.yaml"
+    twin.write_text(text, encoding="utf-8")
+    cards, problem = _cards_named([str(settings.cards_dir)], store)
+    assert not cards and "Two cards have the id 'records'" in problem
+
+
+def test_ctrl_c_leaves_out_the_cards_after(
+    project: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def interrupted(*_: Any) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(LoadRun, "_watch", interrupted)
+    monkeypatch.setattr("sentinel.engine.load.REPORT_S", 0.3)
+    assert main(["load", "records", "broken", "--quiet"]) == 1
+    assert "the cards after this one did not run" in capsys.readouterr().err
+    assert len(list(load_settings(project).load_dir.glob("*.load.json"))) == 1

@@ -15,6 +15,7 @@ from sentinel.i18n import current, t
 from sentinel.load_charts import CHART_CSS, clock, line_chart, report_charts
 from sentinel.load_testing import ms_text
 from sentinel.load_words import (
+    break_text,
     ended,
     facts,
     figure_cells,
@@ -234,6 +235,9 @@ def as_html(report: dict[str, Any]) -> str:
         ),
         "</div>",
     ]
+    title, text = break_text(report)
+    if title:
+        parts.append(_section(title, f"<p>{escape(text)}</p>" if text else ""))
     if report["thresholds"]:
         rows = [
             [
@@ -345,6 +349,12 @@ def export(report: dict[str, Any], formats: list[str], folder: Path) -> list[Pat
     for name in formats:
         for ending, made in FORMATS[name].items():
             path = folder / f"{file_name(report)}{ending}"
-            path.write_text(made(report), encoding="utf-8", newline="\n")
+            # A server can answer with half a character, which UTF-8 cannot hold.
+            path.write_text(
+                made(report),
+                encoding="utf-8",
+                errors="backslashreplace",
+                newline="\n",
+            )
             written.append(path)
     return written

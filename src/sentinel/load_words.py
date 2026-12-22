@@ -155,3 +155,25 @@ def facts(report: dict[str, Any], when: str) -> str:
     if report.get("environment"):
         parts.append(t("environment {name}", name=report["environment"]))
     return " · ".join(parts)
+
+
+def break_text(report: dict[str, Any]) -> tuple[str, str]:
+    """Where a breakpoint run broke, as a title and a sentence. The title alone
+    when nothing broke; both empty for a run that looked for no break."""
+    broke = report.get("breakpoint")
+    if broke:
+        return t("It broke at {users}", users=users_text(broke["users"])), t(
+            "{limit} {wanted} was {actual} after {time}, at {rate} requests "
+            "a second.",
+            limit=limit_name(broke | {"name": broke["threshold"]}),
+            wanted=measured(broke["limit"], broke["unit"]),
+            actual=measured(broke["actual"], broke["unit"]),
+            time=span_text(broke["second"]),
+            rate=f"{broke['rps']:g}",
+        )
+    if report["shape"] == "breakpoint" and report["ended"] == "finished":
+        return (
+            t("Nothing broke up to {users}.", users=users_text(report["peak_users"])),
+            "",
+        )
+    return "", ""

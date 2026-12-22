@@ -145,7 +145,10 @@ says so. `sentinel check` warns of it too, and reports a threshold under
 
 It takes one card or several, by id or file, or a folder: every card in it
 that has load settings. Several run one after another, and the worst of them
-decides how the command ends.
+decides how the command ends. A card in the folder that cannot be read stops
+the command before the first run, and so do two cards with the same id, since
+their reports would replace each other. `Ctrl+C` leaves out the cards after the
+one that is running.
 
 | Option | What it does |
 |---|---|

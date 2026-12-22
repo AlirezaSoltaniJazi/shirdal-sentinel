@@ -11,14 +11,13 @@ from sentinel.load_testing import ms_text, saved_report
 from sentinel.ui.components.charts import stat_tile
 from sentinel.ui.components.load_section import chart
 from sentinel.load_words import (
+    break_text,
     facts,
     figure_cells,
     figure_names,
     limit_name,
     measured,
-    span_text,
     stage_name,
-    users_text,
 )
 from sentinel.ui.components.pills import status_pill
 from sentinel.ui.formatting import local_time
@@ -80,27 +79,13 @@ def _head(report: dict[str, Any]) -> None:
         with ui.row().classes("items-start gap-2 no-wrap text-warning"):
             ui.icon("warning", size="18px")
             ui.label(warning).classes("text-sm s-wrap")
-    broke = report.get("breakpoint")
-    if broke:
+    title, text = break_text(report)
+    if text:
         with ui.card().classes("w-full p-4 gap-1"):
-            ui.label(
-                t("It broke at {users}", users=users_text(broke["users"]))
-            ).classes("text-lg font-semibold")
-            ui.label(
-                t(
-                    "{limit} {wanted} was {actual} after {time}, at {rate} requests "
-                    "a second.",
-                    limit=limit_name(broke | {"name": broke["threshold"]}),
-                    wanted=measured(broke["limit"], broke["unit"]),
-                    actual=measured(broke["actual"], broke["unit"]),
-                    time=span_text(broke["second"]),
-                    rate=f"{broke['rps']:g}",
-                )
-            ).classes("text-sm s-muted")
-    elif report["shape"] == "breakpoint" and report["ended"] == "finished":
-        ui.label(
-            t("Nothing broke up to {users}.", users=users_text(report["peak_users"]))
-        ).classes("text-sm font-medium")
+            ui.label(title).classes("text-lg font-semibold")
+            ui.label(text).classes("text-sm s-muted")
+    elif title:
+        ui.label(title).classes("text-sm font-medium")
 
 
 def _tiles(report: dict[str, Any]) -> None:
