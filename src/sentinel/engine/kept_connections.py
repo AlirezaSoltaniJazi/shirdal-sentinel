@@ -40,8 +40,11 @@ class _Reply(HTTPResponse):
         super().close()
 
     def done(self) -> bool:
-        """True when the connection is free for the next request."""
-        return self.isclosed() and not self.left
+        """True when the connection is free for the next request.
+
+        A status below 200 only announces the answer, which is still to come.
+        """
+        return self.status >= 200 and self.isclosed() and not self.left
 
 
 def _still_open(connection: HTTPConnection) -> bool:
@@ -70,6 +73,9 @@ class KeptConnections:
     def __init__(self, context: ssl.SSLContext | None = None) -> None:
         self._context = context
         self._open: dict[tuple[Any, ...], tuple[HTTPConnection, _Reply]] = {}
+        # Requests sent a second time: the server may have had the first one
+        # and dropped it, which one who tests it wants to know.
+        self.resent = 0
 
     def handlers(self) -> list[Any]:
         """What an opener needs to use these connections."""
@@ -103,6 +109,7 @@ class KeptConnections:
                     # Closed by the server at this very moment.
                     if request.get_method() not in _SAFE_TWICE:
                         raise
+                    self.resent += 1
             connection.close()
         connection = kind(request.host, timeout=request.timeout, **options)
         connection.response_class = _Reply
@@ -178,5 +185,7 @@ def secured() -> ssl.SSLContext:
     """What https connections are checked with. Reading the certificates takes
     a while, so the users of a run share one."""
     context = ssl.create_default_context()
+    # As Python's own opener has them.
     context.set_alpn_protocols(["http/1.1"])
+    context.post_handshake_auth = True
     return context

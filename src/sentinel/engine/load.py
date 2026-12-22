@@ -74,6 +74,7 @@ _OUT_OF_CONNECTIONS = re.compile(
 )
 OUT_OF_CONNECTIONS = "this computer ran out of connections"
 MAX_MS = 2**32 - 1  # the longest time a bucket can hold
+SPARE_FILES = 200  # files open beside the users' connections
 LATENCIES = ("avg", "p50", "p90", "p95", "p99", "max")
 LoadSink = Callable[[dict[str, Any]], None]
 
@@ -462,7 +463,8 @@ class _User(threading.Thread):
         self._run = run
         self._number = number
         self.halt = threading.Event()
-        self._session = ApiSession(KeptConnections(run.secured))
+        self._kept = KeptConnections(run.secured)
+        self._session = ApiSession(self._kept)
         self._random = random.Random(number)  # nosec B311 - pacing, not secrets
         # What an error message must not show: the card's secrets, and in a
         # turn the values it kept that are secrets. Made anew for each turn,
@@ -474,6 +476,7 @@ class _User(threading.Thread):
             self._turns()
         finally:
             self._session.close()
+            self._run.add_resent(self._kept.resent)
 
     def _turns(self) -> None:
         while not self.halt.is_set() and not self._run.over.is_set():
@@ -572,6 +575,27 @@ class _User(threading.Thread):
         )
 
 
+def _allow_files(users: int) -> None:
+    """Let this process hold a connection open for every user.
+
+    Each is an open file, and a Mac allows a process 256 unless told more.
+    """
+    try:
+        import resource  # pylint: disable=import-outside-toplevel
+    except ImportError:
+        return  # Windows has no such limit
+    wanted = users + SPARE_FILES
+    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    if soft == resource.RLIM_INFINITY or soft >= wanted:
+        return
+    if hard != resource.RLIM_INFINITY:
+        wanted = min(wanted, hard)
+    try:
+        resource.setrlimit(resource.RLIMIT_NOFILE, (wanted, hard))
+    except OSError, ValueError:
+        pass  # the run says so when it runs out
+
+
 # ── the run ───────────────────────────────────────────────────────────────
 
 
@@ -624,6 +648,7 @@ class LoadRun:
         self._cpu: list[float] = []
         self._ended = 0.0  # when the load stopped, before the last answers came
         self.out_of_connections = False  # this computer had no connection left
+        self.resent = 0  # requests sent again, since their connection was dropped
 
     # what the users ask of the run
 
@@ -642,6 +667,11 @@ class LoadRun:
             self._next_row += 1
         return row
 
+    def add_resent(self, count: int) -> None:
+        """Add up what a user sent twice, once that user is done."""
+        with self._row_lock:
+            self.resent += count
+
     def stop(self, why: str = "stopped") -> None:
         """End the run now; the report shows what was done until then."""
         if not self.over.is_set():
@@ -652,6 +682,7 @@ class LoadRun:
 
     def run(self) -> dict[str, Any]:
         """Run the card under load and return the report."""
+        _allow_files(peak_users(self.stages))
         started_at = datetime.now(UTC).isoformat(timespec="seconds")
         self._started = time.monotonic()
         users: list[_User] = []
@@ -793,6 +824,7 @@ class LoadRun:
                 }
                 for line in lines
             ],
+            "resent": self.resent,
             "errors": errors[:SHOWN_ERRORS],
             "status_codes": _status_codes(errors),
             "timeline": self.tally.timeline(),
@@ -845,7 +877,14 @@ class LoadRun:
             found.append(
                 "The computer sending the load ran out of connections, so some "
                 "requests never left it: those errors are its own, not the "
-                "server's. Run fewer users from here, or add a think time."
+                "server's. Run fewer users from here, or let this computer open "
+                "more files at once (ulimit -n)."
+            )
+        if self.resent:
+            found.append(
+                f"{self.resent} requests were sent a second time, since the server "
+                "closed the connection as they arrived. It may close connections "
+                "that wait too soon, or drop requests under this load."
             )
         if self._busy():
             found.append(

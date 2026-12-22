@@ -38,8 +38,11 @@ run ends:
 - It has its own session, so the cookies a server sets stay with that user.
 - It keeps its connection to the server open between requests, as a browser or
   an app does, so only its first request takes the time to connect. When the
-  server closes the connection, the next request opens a new one. A plain run
-  of the card opens one for each request.
+  server closes the connection, the next request opens a new one. A request
+  that was lost because the server closed the connection as it arrived is sent
+  once more when that is safe (`GET`, `HEAD`, `PUT`, `DELETE`, `OPTIONS`), and
+  the report says how many were; any other counts as failed. A plain run of
+  the card opens a connection for each request.
 - A value kept with `save` is used by the steps after it, as in a single run.
   Every turn starts with nothing kept.
 - A check on an answer that fails marks the request before it as failed. A
@@ -179,7 +182,8 @@ When that core was busy most of the run, the report says so: the times may
 then show the limits of the computer that sent the load rather than the
 server's. Run fewer users from it, or add a think time. When it ran out of
 connections, so that some requests never left it, those errors are named apart
-and the report says so.
+and the report says so: run fewer users, or let it open more files at once
+(`ulimit -n`).
 
 ## Limits that keep a run safe
 

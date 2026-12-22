@@ -7,6 +7,7 @@ import subprocess
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
+from functools import cache
 from importlib import metadata
 from pathlib import Path
 
@@ -36,6 +37,7 @@ class Part:
     note: str = ""
 
 
+@cache  # every request of a run names it, and it is read from a file
 def sentinel_version() -> str:
     """The version of Sentinel that is installed, as set in pyproject.toml."""
     try:

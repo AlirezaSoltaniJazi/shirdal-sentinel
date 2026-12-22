@@ -2,6 +2,7 @@
 
 import json
 import socket
+import sys
 import threading
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -9,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from sentinel.engine import api
+from sentinel.engine import api, load
 from sentinel.engine.api import ApiSession
 from sentinel.engine.kept_connections import KeptConnections
 from sentinel.engine.load import LoadRun
@@ -72,6 +73,10 @@ class _Handler(BaseHTTPRequestHandler):
             self.wfile.write(b"ab")
             threading.Event().wait(0.6)
             self.wfile.write(b"cd")
+        elif self.path == "/early":
+            self.wfile.write(b"HTTP/1.1 103 Early Hints\r\n\r\n")
+            threading.Event().wait(0.1)
+            self._send(200, b"the answer to early")
         elif self.path == "/hang-up":
             self._send(200, b"bye")
             self.close_connection = True  # said nothing about it
@@ -185,6 +190,15 @@ def test_what_was_not_read_is_not_taken_for_the_next_answer(
     assert seen.connections == 4
 
 
+def test_an_answer_that_is_only_announced_is_not_the_answer(
+    server: tuple[str, _Seen], session: ApiSession
+) -> None:
+    base, seen = server
+    _ask(session, base, "/early")
+    assert "early" not in _ask(session, base, "/").body
+    assert seen.connections == 2
+
+
 def test_each_request_waits_as_long_as_it_says(
     server: tuple[str, _Seen], session: ApiSession
 ) -> None:
@@ -194,27 +208,55 @@ def test_each_request_waits_as_long_as_it_says(
 
 
 def test_a_server_that_is_not_there(session: ApiSession) -> None:
-    with socket.socket() as taken:  # bound and not listening: nobody answers
+    with socket.socket() as taken:
         taken.bind(("127.0.0.1", 0))
         url = f"http://127.0.0.1:{taken.getsockname()[1]}/"
-        sent = session.send(CompiledRequest(url=url), 5000)
+    sent = session.send(CompiledRequest(url=url), 5000)  # nobody is there now
     assert sent.answer is None and sent.problem
+
+
+def _load(base: str, path: str) -> dict[str, Any]:
+    card = Card.model_validate(
+        {
+            "id": "kept",
+            "name": "Kept",
+            "start_url": base,
+            "steps": [{"type": "request", "text": "Ask", "options": {"url": path}}],
+            "load": {"users": 3, "duration": "1s", "ramp_up": "0s", "think": "10ms"},
+        }
+    )
+    return LoadRun(card).run()
 
 
 def test_each_virtual_user_has_one_connection_and_closes_it(
     server: tuple[str, _Seen],
 ) -> None:
     base, seen = server
-    card = Card.model_validate(
-        {
-            "id": "kept",
-            "name": "Kept",
-            "start_url": base,
-            "steps": [{"type": "request", "text": "Ask", "options": {"url": "/"}}],
-            "load": {"users": 3, "duration": "1s", "ramp_up": "0s", "think": "10ms"},
-        }
-    )
-    report = LoadRun(card).run()
+    report = _load(base, "/")
     assert report["passed"] and report["requests"] > 10 and not report["failed"]
     assert seen.connections == 3
     assert all(seen.closed.acquire(timeout=5) for _ in range(3))
+    assert report["resent"] == 0 and not any("sent a" in w for w in report["warnings"])
+
+
+def test_a_load_run_says_what_it_sent_twice(server: tuple[str, _Seen]) -> None:
+    base, _ = server
+    report = _load(base, "/vanish-second")
+    assert report["resent"] > 0 and not report["failed"]
+    said = f"{report['resent']} requests were sent a second time"
+    assert any(said in warning for warning in report["warnings"])
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no such limit")
+def test_a_run_may_open_a_connection_for_every_user() -> None:
+    import resource  # pylint: disable=import-outside-toplevel
+
+    before = resource.getrlimit(resource.RLIMIT_NOFILE)
+    try:
+        resource.setrlimit(resource.RLIMIT_NOFILE, (256, before[1]))
+        load._allow_files(20)  # pylint: disable=protected-access
+        assert resource.getrlimit(resource.RLIMIT_NOFILE)[0] == 256
+        load._allow_files(500)  # pylint: disable=protected-access
+        assert resource.getrlimit(resource.RLIMIT_NOFILE)[0] == 500 + load.SPARE_FILES
+    finally:
+        resource.setrlimit(resource.RLIMIT_NOFILE, before)
