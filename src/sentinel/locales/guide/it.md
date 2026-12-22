@@ -150,6 +150,34 @@ Sei schede di esempio mostrano tutto questo. I loro nomi iniziano con
 il tempo e la dimensione della risposta, i parametri della query, un insieme di
 dati, e l'API insieme al web.
 
+### Test di carico
+
+Una scheda API può essere eseguita da molti utenti virtuali insieme, per vedere
+quanto velocemente risponde il suo server sotto carico e dove cede. Premi
+**Configura** sotto **Test di carico**, in fondo alla pagina della scheda, poi
+**Esegui carico**.
+
+- **La forma** dice come arrivano e se ne vanno gli utenti: mantenuti al livello
+  che ti aspetti (*Carico*), un solo utente per vedere che funzioni (*Smoke*),
+  oltre il solito (*Stress*), un'ondata improvvisa (*Spike*), per ore (*Soak*),
+  sempre di più finché qualcosa cede (*Punto di rottura*), o fasi tue
+  (*Personalizzato*). Il grafico mostra l'esecuzione prima che inizi.
+- **Le soglie** decidono se l'esecuzione è superata: il tempo sotto il quale
+  deve restare il 95% delle richieste, la quota che può fallire o le richieste
+  al secondo da raggiungere. Scegli una richiesta in **Soglie di** per darle le
+  sue.
+- **Durante l'esecuzione**, la pagina mostra gli utenti, la frequenza, i tempi e
+  gli errori. **Ferma** termina l'esecuzione e ne conserva il rapporto. Si fa
+  una sola esecuzione di carico alla volta.
+- **Il rapporto** contiene i tempi nel corso dell'esecuzione, ogni richiesta per
+  conto suo e che cosa è andato storto. Gli ultimi sono elencati sotto le
+  impostazioni.
+
+Un'esecuzione di carico legge le variabili dell'ambiente scelto nella barra in
+alto. Chiede prima conferma quando questo si chiama `Production`, `prod` o
+`live`: un test di carico rallenta un servizio per chi lo sta usando. La stessa
+esecuzione da un terminale o in CI è `uv run sentinel load my-card`.
+
 ### Schede Android
 
 Una scheda Android testa un'app su un telefono, un tablet o un emulatore. La
@@ -942,6 +970,7 @@ installa l'app demo fornita con Sentinel e la esegue.
 | `uv run sentinel run --env UAT` | Esegue con le variabili dell'ambiente UAT |
 | `uv run sentinel run my-card --keep video,network,console` | Esegue e conserva un video, il log di rete e la console |
 | `uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread` | Esegue le schede su due dispositivi insieme, ogni scheda una volta |
+| `uv run sentinel load my-card` | Esegue una scheda API come test di carico, con molti utenti virtuali insieme |
 | `uv run sentinel ci` | Scrive i workflow di GitHub Actions che eseguono le schede nella CI |
 | `uv run sentinel record "Name" --url example.com` | Registra un flusso come nuova scheda |
 | `uv run sentinel check` | Controlla i file delle schede senza eseguirli |

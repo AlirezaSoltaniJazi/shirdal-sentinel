@@ -152,6 +152,34 @@ Seis tarjetas de ejemplo muestran todo esto. Sus nombres empiezan por
 respuesta, el tiempo y el tamaño de la respuesta, los parámetros de consulta, un
 conjunto de datos, y la API junto con la web.
 
+### Pruebas de carga
+
+Muchos usuarios virtuales pueden ejecutar una tarjeta API a la vez, para ver
+con qué rapidez responde su servidor bajo carga y dónde se rompe. Pulsa
+**Configurar** en **Prueba de carga**, al pie de la página de la tarjeta, y
+luego **Ejecutar carga**.
+
+- **La forma** dice cómo llegan y se van los usuarios: mantenidos en lo que
+  esperas (*Carga*), un usuario para ver que funciona (*Smoke*), más allá de lo
+  habitual (*Estrés*), una ráfaga repentina (*Spike*), durante horas
+  (*Resistencia*), cada vez más hasta que algo se rompe (*Punto de ruptura*), o
+  fases propias (*Personalizado*). El gráfico muestra la ejecución antes de que
+  empiece.
+- **Los umbrales** deciden si la ejecución se supera: el tiempo por debajo del
+  cual debe quedar el 95 % de las peticiones, la proporción que puede fallar o
+  las peticiones por segundo que hay que alcanzar. Elige una petición en
+  **Umbrales de** para darle los suyos.
+- **Mientras se ejecuta**, la página muestra los usuarios, el ritmo, los tiempos
+  y los fallos. **Detener** termina la ejecución y guarda su informe. Solo se
+  hace una ejecución de carga a la vez.
+- **El informe** tiene los tiempos a lo largo de la ejecución, cada petición por
+  separado y lo que falló. Los últimos aparecen debajo de los ajustes.
+
+Una ejecución de carga lee las variables del entorno elegido en la barra
+superior. Pregunta antes cuando ese entorno se llama `Production`, `prod` o
+`live`: una prueba de carga ralentiza un servicio para quienes lo están usando.
+La misma ejecución desde un terminal o en CI es `uv run sentinel load my-card`.
+
 ### Tarjetas Android
 
 Una tarjeta Android prueba una app en un teléfono, una tableta o un emulador. La
@@ -949,6 +977,7 @@ instala la app de demostración que viene con Sentinel y se ejecuta contra ella.
 | `uv run sentinel run --env UAT` | Ejecuta con las variables del entorno UAT |
 | `uv run sentinel run my-card --keep video,network,console` | Ejecuta y guarda un vídeo, el registro de red y la consola |
 | `uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread` | Ejecuta las tarjetas en dos dispositivos a la vez, cada tarjeta una vez |
+| `uv run sentinel load my-card` | Ejecuta una tarjeta API como prueba de carga, con muchos usuarios virtuales a la vez |
 | `uv run sentinel ci` | Escribe flujos de trabajo de GitHub Actions que ejecutan las tarjetas en la CI |
 | `uv run sentinel record "Name" --url example.com` | Graba un flujo como una tarjeta nueva |
 | `uv run sentinel check` | Comprueba los archivos de tarjetas sin ejecutarlos |

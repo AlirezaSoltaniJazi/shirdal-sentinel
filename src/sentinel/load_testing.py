@@ -119,8 +119,23 @@ def save_report(settings: Settings, report: dict[str, Any], run_id: str = "") ->
     return path
 
 
-def saved_reports(settings: Settings, card_id: str = "") -> list[dict[str, Any]]:
-    """The load reports kept so far, newest first; of one card if it is named."""
+def saved_report(settings: Settings, run_id: str) -> dict[str, Any] | None:
+    """One kept load report; None when there is none that can be read."""
+    if run_folder(settings.load_dir, run_id) is None:
+        return None
+    try:
+        path = settings.load_dir / f"{run_id}{REPORT_SUFFIX}"
+        report = json.loads(path.read_text(encoding="utf-8"))
+    except OSError, ValueError:
+        return None
+    return report if isinstance(report, dict) else None
+
+
+def saved_reports(
+    settings: Settings, card_id: str = "", most: int = 0
+) -> list[dict[str, Any]]:
+    """The load reports kept so far, newest first; of one card if it is named,
+    and at most ``most`` of them if that is given."""
     folder = settings.load_dir
     if not folder.is_dir():
         return []
@@ -134,20 +149,23 @@ def saved_reports(settings: Settings, card_id: str = "") -> list[dict[str, Any]]
             not card_id or report.get("card_id") == card_id
         ):
             found.append(report)
+            if len(found) == most:
+                break
     return found
 
 
 # ── the report in a terminal ──────────────────────────────────────────────
 
 
-def _ms(value: float) -> str:
+def ms_text(value: float) -> str:
+    """A time as a report shows it: ``84 ms``, ``12.30 s``."""
     return f"{value / 1000:.2f} s" if value >= 10_000 else f"{value:.0f} ms"
 
 
 def _limit(verdict: dict[str, Any]) -> tuple[str, str]:
     unit = verdict["unit"]
     if unit == "ms":
-        return _ms(verdict["limit"]), _ms(verdict["actual"])
+        return ms_text(verdict["limit"]), ms_text(verdict["actual"])
     if unit == "%":
         return f"{verdict['limit']:g}%", f"{verdict['actual']:g}%"
     return f"{verdict['limit']:g}/s", f"{verdict['actual']:g}/s"
@@ -187,8 +205,9 @@ def summary(report: dict[str, Any]) -> str:
     lines += [
         f"Requests: {report['requests']}  failed: {report['failed']} "
         f"({report['error_rate']:g}%)  rate: {report['rps']:g}/s",
-        f"Times: avg {_ms(times['avg'])}  p50 {_ms(times['p50'])}  "
-        f"p95 {_ms(times['p95'])}  p99 {_ms(times['p99'])}  max {_ms(times['max'])}",
+        f"Times: avg {ms_text(times['avg'])}  p50 {ms_text(times['p50'])}  "
+        f"p95 {ms_text(times['p95'])}  p99 {ms_text(times['p99'])}  "
+        f"max {ms_text(times['max'])}",
         "",
     ]
     rows = [
@@ -198,7 +217,7 @@ def summary(report: dict[str, Any]) -> str:
             f"{item['error_rate']:g}%",
             f"{item['rps']:g}",
             *(
-                _ms(item["latency"][name])
+                ms_text(item["latency"][name])
                 for name in ("p50", "p90", "p95", "p99", "max")
             ),
         ]
@@ -241,5 +260,5 @@ def progress(tick: dict[str, Any]) -> str:
     return (
         f"[{tick['second']:>4}/{tick['of']} s] users {tick['users']:>4}  "
         f"requests {tick['requests']:>7}  failed {tick['failed']:>5}  "
-        f"{tick['rps']:>7.1f}/s  p95 {_ms(tick['p95'])}"
+        f"{tick['rps']:>7.1f}/s  p95 {ms_text(tick['p95'])}"
     )

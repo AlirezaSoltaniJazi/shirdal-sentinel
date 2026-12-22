@@ -154,6 +154,35 @@ Record shop API** : la connexion et une commande, le schéma de la réponse, le
 temps et la taille de la réponse, les paramètres de requête, un jeu de données,
 et l'API avec le web.
 
+### Tests de charge
+
+Une fiche API peut être exécutée par de nombreux utilisateurs virtuels à la
+fois, pour voir à quelle vitesse son serveur répond sous la charge et où il
+cède. Appuyez sur **Configurer** sous **Test de charge**, en bas de la page de
+la fiche, puis sur **Lancer la charge**.
+
+- **La forme** dit comment les utilisateurs arrivent et repartent : maintenus au
+  niveau que vous attendez (*Charge*), un seul utilisateur pour voir si tout
+  fonctionne (*Smoke*), au-delà de l'habitude (*Stress*), une affluence soudaine
+  (*Spike*), pendant des heures (*Endurance*), toujours plus jusqu'à ce que
+  quelque chose cède (*Point de rupture*), ou vos propres phases
+  (*Personnalisé*). Le graphique montre l'exécution avant qu'elle ne commence.
+- **Les seuils** décident si l'exécution réussit : le temps sous lequel 95 % des
+  requêtes doivent rester, la part qui peut échouer, ou le nombre de requêtes
+  par seconde à atteindre. Choisissez une requête sous **Seuils de** pour lui
+  donner les siens.
+- **Pendant l'exécution**, la page montre les utilisateurs, le débit, les temps
+  et les échecs. **Arrêter** termine l'exécution et garde son rapport. Une seule
+  exécution de charge a lieu à la fois.
+- **Le rapport** contient les temps au cours de l'exécution, chaque requête
+  séparément et ce qui a échoué. Les derniers sont listés sous les paramètres.
+
+Une exécution de charge lit les variables de l'environnement choisi dans la
+barre du haut. Elle demande d'abord confirmation quand celui-ci s'appelle
+`Production`, `prod` ou `live` : un test de charge ralentit un service pour les
+personnes qui l'utilisent. La même exécution depuis un terminal ou en CI est
+`uv run sentinel load my-card`.
+
 ### Fiches Android
 
 Une fiche Android teste une app sur un téléphone, une tablette ou un émulateur.
@@ -974,6 +1003,7 @@ installe l'app de démonstration fournie avec Sentinel et s'exécute dessus.
 | `uv run sentinel run --env UAT` | Exécute avec les variables de l'environnement UAT |
 | `uv run sentinel run my-card --keep video,network,console` | Exécute et garde une vidéo, le journal réseau et la console |
 | `uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread` | Exécute les fiches sur deux appareils à la fois, chaque fiche une fois |
+| `uv run sentinel load my-card` | Exécute une fiche API comme test de charge, avec de nombreux utilisateurs virtuels à la fois |
 | `uv run sentinel ci` | Écrit les workflows GitHub Actions qui exécutent les fiches en CI |
 | `uv run sentinel record "Name" --url example.com` | Enregistre un parcours comme nouvelle fiche |
 | `uv run sentinel check` | Vérifie les fichiers de fiches sans les exécuter |

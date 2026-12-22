@@ -139,6 +139,33 @@ v prohlížeči neběží.
 shop API**: přihlášení a objednávka, schéma odpovědi, čas a velikost odpovědi,
 parametry dotazu, datová sada a API spolu s webem.
 
+### Zátěžové testy
+
+Kartu API může spouštět mnoho virtuálních uživatelů najednou, abyste viděli,
+jak rychle její server odpovídá pod zátěží a kde selže. Dole na stránce karty
+stiskněte v části **Zátěžový test** tlačítko **Nastavit** a potom
+**Spustit zátěž**.
+
+- **Průběh** říká, jak uživatelé přicházejí a odcházejí: stálý počet, jaký
+  očekáváte (*Load*), jeden uživatel pro ověření, že karta funguje (*Smoke*),
+  nad obvyklou mez (*Stress*), náhlý nápor (*Spike*), celé hodiny (*Soak*),
+  stále více, dokud něco neselže (*Breakpoint*), nebo vaše vlastní fáze
+  (*Vlastní*). Graf ukáže běh ještě před spuštěním.
+- **Prahy** rozhodují, zda běh projde: doba, pod kterou musí zůstat 95 %
+  požadavků, podíl, který smí selhat, nebo počet požadavků za sekundu, kterého
+  je třeba dosáhnout. Chcete-li dát požadavku jeho vlastní prahy, vyberte ho
+  v poli **Prahy pro**.
+- **Za běhu** stránka ukazuje uživatele, rychlost, doby a selhání.
+  **Zastavit** běh ukončí a ponechá jeho zprávu. Zátěžový běh probíhá vždy jen
+  jeden.
+- **Zpráva** obsahuje doby v průběhu běhu, každý požadavek zvlášť a to, co se
+  pokazilo. Poslední zprávy jsou vypsány pod nastavením.
+
+Zátěžový běh čte proměnné prostředí zvoleného v horní liště. Pokud se
+jmenuje `Production`, `prod` nebo `live`, nejdřív se zeptá: zátěžový test
+zpomaluje službu lidem, kteří ji používají. Stejný běh z terminálu nebo v CI
+je `uv run sentinel load my-card`.
+
 ### Karty Android
 
 Karta Android testuje aplikaci na telefonu, tabletu nebo emulátoru. Píšete ji
@@ -894,6 +921,7 @@ nainstaluje ukázkovou aplikaci dodávanou se Sentinelem a běží proti ní.
 | `uv run sentinel run --env UAT` | Spustí s proměnnými prostředí UAT |
 | `uv run sentinel run my-card --keep video,network,console` | Spustí a ponechá video, síťový protokol a konzoli |
 | `uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread` | Spustí karty na dvou zařízeních naráz, každou kartu jednou |
+| `uv run sentinel load my-card` | Spustí kartu API jako zátěžový test s mnoha virtuálními uživateli najednou |
 | `uv run sentinel ci` | Zapíše workflow GitHub Actions, které spouštějí karty v CI |
 | `uv run sentinel record "Name" --url example.com` | Nahraje postup jako novou kartu |
 | `uv run sentinel check` | Zkontroluje soubory karet bez jejich spuštění |

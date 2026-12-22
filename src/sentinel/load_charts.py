@@ -1,0 +1,209 @@
+"""The charts of a load report, drawn as SVG.
+
+Drawn here and not by a library of the browser, so the web app and a report
+kept as a file show the same picture. The colours are variables of the page
+(``--viz-1`` and the others), so a chart follows its light and dark side.
+"""
+
+import math
+from collections.abc import Sequence
+from dataclasses import dataclass
+from html import escape
+from typing import Any
+
+WIDTH, HEIGHT = 860, 220
+LEFT, RIGHT, TOP, BOTTOM = 52, 12, 14, 24
+MOST_POINTS = 120  # a longer run has several seconds in one point
+_TIME_STEPS = (1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400)
+_MOST_TIMES = 8  # labels under a chart
+
+
+@dataclass(frozen=True)
+class Line:
+    """One line of a chart: its name, its colour and a value for each point."""
+
+    name: str
+    colour: str
+    values: Sequence[float | None]
+
+
+@dataclass(frozen=True)
+class Mark:
+    """A moment of the run to point out."""
+
+    second: float
+    name: str
+    strong: bool = False
+
+
+def clock(second: float) -> str:
+    """A moment of a run: ``0:05``, ``12:30``, ``1:02:00``."""
+    whole = int(second)
+    hours, minutes, seconds = whole // 3600, whole // 60 % 60, whole % 60
+    if hours:
+        return f"{hours}:{minutes:02}:{seconds:02}"
+    return f"{minutes}:{seconds:02}"
+
+
+def condensed(
+    timeline: list[dict[str, Any]], most: int = MOST_POINTS
+) -> tuple[list[dict[str, Any]], int]:
+    """A run in at most ``most`` points, and how many seconds are in each.
+
+    Requests and failures become the mean of their seconds, so they stay a
+    rate; users and times keep the highest, so no peak is smoothed away. A
+    point with no answer has no times: that is a gap, not an instant answer.
+    """
+    span = max(1, math.ceil(len(timeline) / most))
+    points = []
+    for start in range(0, len(timeline), span):
+        part = timeline[start : start + span]
+        answered = [row for row in part if row["requests"]]
+        point: dict[str, Any] = {
+            "second": part[0]["second"],
+            "users": max(row["users"] for row in part),
+        }
+        for name in ("requests", "failed"):
+            point[name] = round(sum(row[name] for row in part) / len(part), 1)
+        for name in ("p50", "p95", "p99"):
+            point[name] = max((row[name] for row in answered), default=None)
+        points.append(point)
+    return points, span
+
+
+def _ticks(highest: float) -> list[float]:
+    """Round values from 0 to at least ``highest``."""
+    if highest <= 0:
+        return [0, 1]
+    size = 10.0 ** math.floor(math.log10(highest))
+    step = next(
+        (part for part in (size / 5, size / 2, size, size * 2) if highest / part <= 5),
+        size * 2,
+    )
+    count = math.ceil(highest / step - 1e-9)
+    return [round(step * number, 6) for number in range(count + 1)]
+
+
+def _path(values: Sequence[float | None], xs: list[float], top: float) -> str:
+    """The way of a line, lifted where a point has no value."""
+    parts, down = [], False
+    for x, value in zip(xs, values):
+        if value is None:
+            down = False
+            continue
+        parts.append(f"{'L' if down else 'M'}{x:.1f} {_y(value, top):.1f}")
+        if not down:
+            parts.append("h0.01")  # a point alone is a dot, not nothing
+        down = True
+    return "".join(parts)
+
+
+def _y(value: float, top: float) -> float:
+    return HEIGHT - BOTTOM - value / top * (HEIGHT - TOP - BOTTOM)
+
+
+def _said(value: float | None, unit: str) -> str:
+    return "–" if value is None else f"{value:g}{unit}"
+
+
+def line_chart(
+    title: str,
+    seconds: Sequence[float],
+    lines: Sequence[Line],
+    unit: str = "",
+    marks: Sequence[Mark] = (),
+    until: float = 0,
+) -> str:
+    """A chart of some lines over the time of a run.
+
+    ``until`` is where the time ends, for a run that is still going on. Every
+    point says its values when it is pointed at.
+    """
+    end = max(until, *seconds, 1) if seconds else max(until, 1)
+    ticks = _ticks(max((v for line in lines for v in line.values if v), default=0))
+    top = ticks[-1]
+    wide = WIDTH - LEFT - RIGHT
+
+    def x_of(second: float) -> float:
+        return LEFT + min(second / end, 1) * wide
+
+    xs = [x_of(second) for second in seconds]
+    floor = HEIGHT - BOTTOM
+    parts = [
+        f'<svg class="viz-lines" viewBox="0 0 {WIDTH} {HEIGHT}" role="img" '
+        f'aria-label="{escape(title)}">'
+    ]
+    for tick in ticks:
+        y = _y(tick, top)
+        kind = "viz-line-grid" if tick else "viz-line-axis"
+        parts.append(
+            f'<line class="{kind}" x1="{LEFT}" x2="{WIDTH - RIGHT}" '
+            f'y1="{y:.1f}" y2="{y:.1f}"/><text x="{LEFT - 6}" y="{y + 4:.1f}" '
+            f'text-anchor="end">{tick:g}{unit}</text>'
+        )
+    step = next((s for s in _TIME_STEPS if end / s <= _MOST_TIMES), math.ceil(end / 8))
+    for number in range(int(end // step) + 1):
+        x = x_of(number * step)
+        parts.append(
+            f'<text x="{x:.1f}" y="{HEIGHT - 6}" text-anchor="middle">'
+            f"{clock(number * step)}</text>"
+        )
+    for mark in marks:
+        x = x_of(mark.second)
+        kind = "viz-line-break" if mark.strong else "viz-line-mark"
+        parts.append(
+            f'<line class="{kind}" x1="{x:.1f}" x2="{x:.1f}" y1="{TOP}" y2="{floor}"/>'
+        )
+        if mark.strong:
+            side = "end" if x > WIDTH / 2 else "start"
+            shift = -5 if side == "end" else 5
+            parts.append(
+                f'<text x="{x + shift:.1f}" y="{TOP + 8}" text-anchor="{side}">'
+                f"{escape(mark.name)}</text>"
+            )
+    for line in lines:
+        parts.append(
+            f'<path class="viz-line" style="stroke: {line.colour}" '
+            f'd="{_path(line.values, xs, top)}"/>'
+        )
+    room = wide / max(len(xs), 1)
+    named = sorted(marks, key=lambda mark: mark.second)
+    for index, x in enumerate(xs):
+        words = [clock(seconds[index])]
+        part = [mark.name for mark in named if mark.second <= seconds[index]]
+        words[0] += f" · {part[-1]}" if part else ""
+        words += [f"{line.name}: {_said(line.values[index], unit)}" for line in lines]
+        dots = "".join(
+            f'<circle r="4" cx="{x:.1f}" cy="{_y(value, top):.1f}" '
+            f'style="fill: {line.colour}"/>'
+            for line in lines
+            if (value := line.values[index]) is not None
+        )
+        parts.append(
+            f'<g class="viz-point"><rect x="{x - room / 2:.1f}" y="{TOP}" '
+            f'width="{room:.1f}" height="{floor - TOP}"/>'
+            f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{TOP}" y2="{floor}"/>{dots}'
+            f"<title>{escape(chr(10).join(words))}</title></g>"
+        )
+    return "".join([*parts, "</svg>"])
+
+
+# Read by the web app and written into a report kept as a file.
+CHART_CSS = """
+:root { --viz-1: #257de0; --viz-2: #f47230; --viz-3: #00b894; }
+.body--dark { --viz-1: #338ced; --viz-2: #e76624; --viz-3: #00a888; }
+.viz-lines { width: 100%; height: auto; display: block; direction: ltr; }
+.viz-lines text {
+    font-size: 11px; fill: var(--s-muted); font-variant-numeric: tabular-nums;
+}
+.viz-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.viz-line-grid { stroke: var(--viz-grid); }
+.viz-line-axis { stroke: var(--viz-axis); }
+.viz-line-mark { stroke: var(--viz-axis); stroke-dasharray: 3 4; }
+.viz-line-break { stroke: var(--viz-failed); stroke-width: 1.5; }
+.viz-point rect { fill: transparent; }
+.viz-point line { stroke: var(--viz-axis); }
+.viz-point circle { stroke: var(--s-surface); stroke-width: 2; }
+.viz-point line, .viz-point circle { opacity: 0; pointer-events: none; }
+.viz-point:hover line, .viz-point:hover circle { opacity: 1; }
+"""

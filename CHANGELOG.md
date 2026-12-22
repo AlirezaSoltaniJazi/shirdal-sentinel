@@ -28,7 +28,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Production`, `prod` or `live` unless `--allow-production` says so, and
   starts at most 500 users unless `[tool.sentinel.load] max_users` or
   `--max-users` allows more. `sentinel check` checks the load part of a
-  card. A new example card, **Example: Record shop API, load test**, runs
+  card. In the web app, an API card's page has a **Load test** part: the
+  settings as a form or as YAML with a chart of the users before the run, a
+  **Run load** button, live figures with **Stop**, and a report page with the
+  thresholds, charts over the run, each request, each part and the errors.
+  A new example card, **Example: Record shop API, load test**, runs
   against the demo site. See [Load testing](docs/load-testing.md).
 
 - Dependabot looks once a week for newer versions of what Sentinel is built

@@ -17,6 +17,8 @@ import pytest
 from axe_playwright_python.sync_playwright import Axe
 from playwright.sync_api import Browser, Page, expect
 
+from sentinel.config import load_settings
+from sentinel.load_testing import save_report
 from sentinel.project import set_up
 from sentinel.i18n import DEFAULT as LANGUAGE
 from sentinel.i18n import LANGUAGES, catalog
@@ -24,6 +26,7 @@ from sentinel.ui.layout import MAIN_ID, SKIP
 from sentinel.ui.components.video_cutter import VIDEO_ID
 from sentinel.ui.pages.capture_editor import STAGE_ID
 from sentinel.ui.pages.settings import OWN_TABS, TABS
+from test_load_web import made_report
 
 # WCAG 2.2 at levels A and AA, and what axe calls best practice.
 _RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
@@ -48,6 +51,8 @@ _PAGES = (
     "/network",
     "/card/record-shop-demo",
     "/card/record-shop-api",
+    "/card/record-shop-api-load",
+    "/load/a-load-run",
 )
 _DARK = "Switch between light and dark"
 
@@ -63,6 +68,17 @@ def app_url(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
     """The web app, started on a project of its own with the example cards."""
     project = tmp_path_factory.mktemp("web-app")
     set_up(project)
+    broke = {
+        "users": 4,
+        "second": 15,
+        "rps": 5.0,
+        "threshold": "p95",
+        "scope": "",
+        "limit": 50.0,
+        "actual": 70.0,
+        "unit": "ms",
+    }
+    save_report(load_settings(project), made_report(breakpoint=broke), "a-load-run")
     port = _free_port()
     # NiceGUI behaves as in a test of its own when it finds pytest's mark in
     # the environment; this is the app as a person starts it.
@@ -670,3 +686,32 @@ def test_the_web_app_answers_only_to_its_own_address(app_url: str) -> None:
     assert ask(upload, "POST", Origin="https://evil.example") == 403
     # From its own page the same request is taken up, and found empty.
     assert ask(upload, "POST", Origin=app_url) != 403
+
+
+def test_a_load_test_is_set_up_run_and_read(
+    page: Page, app_url: str, site_url: str
+) -> None:
+    _open(page, app_url + "/card/record-shop-api-query-params")
+    page.get_by_text("Card settings", exact=True).click()
+    page.get_by_label("Address of the API").fill(site_url)
+    page.get_by_role("button", name="Set up").click()
+    time_held = page.get_by_label("How long", exact=True)
+    time_held.fill("soon")
+    page.get_by_text("Write a time, such as 30s, 5m or 1h").wait_for()
+    page.get_by_role("button", name="Run load").click()
+    page.get_by_text("A load setting is not understood").wait_for()
+    time_held.fill("30s")
+    page.get_by_label("Time to start the users").fill("1s")
+    page.get_by_text("up to 10 users, about 31 s").wait_for()
+    assert not _found(page)
+    page.get_by_role("button", name="Run load").click()
+    page.get_by_text(re.compile(r"^[2-9] s of 31 s$")).wait_for(timeout=20_000)
+    _rest(page)
+    page.get_by_role("button", name="Stop", exact=True).click()
+    latest = page.locator('a[href^="/load/"]')
+    latest.wait_for(timeout=20_000)
+    latest.click()
+    page.get_by_text("Stopped by hand").wait_for()
+    page.wait_for_timeout(700)  # the page fades in
+    assert page.locator("svg.viz-lines").count() == 3
+    assert not _found(page)

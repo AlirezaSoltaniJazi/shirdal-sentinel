@@ -1,0 +1,119 @@
+"""The words of load runs, in the language of the page."""
+
+from typing import Any
+
+from sentinel.i18n import later, t, t_n
+from sentinel.load_testing import ms_text
+
+SHAPES: dict[str, tuple[str, str]] = {
+    "smoke": (
+        later("Smoke"),
+        later("One user for a short while: does the card work at all?"),
+    ),
+    "load": (
+        later("Load"),
+        later("Up to the users, held, and down again: the traffic you expect."),
+    ),
+    "stress": (
+        later("Stress"),
+        later("In steps to three times the users, and back: does it recover?"),
+    ),
+    "spike": (
+        later("Spike"),
+        later("A few users, then all of them at once, then a few: a sudden burst."),
+    ),
+    "soak": (
+        later("Soak"),
+        later("The users held for a long time: leaks and slow decline."),
+    ),
+    "breakpoint": (
+        later("Breakpoint"),
+        later("More and more users, until a threshold breaks: how many it takes."),
+    ),
+    "custom": (later("Custom"), later("The stages you list, one after another.")),
+}
+LIMITS: dict[str, str] = {
+    "p95": later("95% faster than"),
+    "p99": later("99% faster than"),
+    "p90": later("90% faster than"),
+    "p50": later("Half faster than"),
+    "avg": later("Average at most"),
+    "max": later("Slowest at most"),
+    "errors": later("Failed at most"),
+    "rps": later("Requests a second at least"),
+}
+_ENDED: dict[str, str] = {
+    "finished": later("Ran to the end"),
+    "stopped": later("Stopped by hand"),
+    "max_errors": later("Stopped: too many errors"),
+    "breakpoint": later("Stopped: a threshold broke"),
+}
+# The parts of a run, as the engine names them; some end in a number of users.
+_STAGES: dict[str, str] = {
+    "start": later("start"),
+    "ramp up": later("ramp up"),
+    "hold": later("hold"),
+    "ramp down": later("ramp down"),
+    "before": later("before"),
+    "spike": later("spike"),
+    "peak": later("peak"),
+    "drop": later("drop"),
+    "after": later("after"),
+    "climb": later("climb"),
+    "recovery": later("recovery"),
+}
+_COUNTED_STAGES: dict[str, str] = {
+    "up to": later("up to {number}"),
+    "hold": later("hold {number}"),
+    "back to": later("back to {number}"),
+    "stage": later("stage {number}"),
+}
+
+
+def shape_name(shape: str) -> str:
+    """What a shape is called."""
+    return t(SHAPES[shape][0]) if shape in SHAPES else shape
+
+
+def stage_name(name: str) -> str:
+    """What a part of a run is called."""
+    if name in _STAGES:
+        return t(_STAGES[name])
+    words, _, number = name.rpartition(" ")
+    if words in _COUNTED_STAGES and number.isdigit():
+        return t(_COUNTED_STAGES[words], number=number)
+    return name
+
+
+def ended(why: str) -> str:
+    """Why a run ended."""
+    return t(_ENDED.get(why, why))
+
+
+def users_text(count: int) -> str:
+    """A number of virtual users."""
+    return t_n(count, "{count} user", "{count} users")
+
+
+def span_text(seconds: float) -> str:
+    """A length of time: ``45 s``, ``5 min``, ``1 h 30 min``."""
+    whole = round(seconds)
+    parts = (
+        (whole // 3600, "h"),
+        (whole % 3600 // 60, "min"),
+        (whole % 60, "s"),
+    )
+    return " ".join(f"{count} {unit}" for count, unit in parts if count) or "0 s"
+
+
+def measured(value: float, unit: str) -> str:
+    """A limit or what was measured against it, with its unit."""
+    if unit == "ms":
+        return ms_text(value)
+    return f"{value:g}%" if unit == "%" else f"{value:g}/s"
+
+
+def limit_name(verdict: dict[str, Any]) -> str:
+    """What a threshold asks for, and of which request when not of them all."""
+    name = t(LIMITS.get(verdict["name"], verdict["name"]))
+    return f"{verdict['scope']}: {name}" if verdict["scope"] else name

@@ -15,6 +15,7 @@ def _load(args: argparse.Namespace) -> int:
     # Read only when a load run starts, so other commands start quickly.
     from sentinel.cards import CardStore, load_card
     from sentinel.config import load_settings
+    from sentinel.engine.control import STOP, read_request
     from sentinel.load_testing import prepare_run, progress, save_report, summary
     from sentinel.load_testing import with_changes
 
@@ -41,7 +42,16 @@ def _load(args: argparse.Namespace) -> int:
         sys.stderr.write(f"{error}\n")
         return 2
 
+    def tell(event: str, **values: Any) -> None:
+        """Say how it goes to the web app, when that started the run."""
+        if args.events:
+            with open(args.events, "a", encoding="utf-8") as events:
+                events.write(json.dumps({"event": event, **values}) + "\n")
+
     def tick(state: dict[str, Any]) -> None:
+        tell("tick", **state)
+        if args.control and ready.run and read_request(Path(args.control)) == STOP:
+            ready.run.stop()
         if not args.quiet:
             sys.stdout.write(progress(state) + "\n")
             sys.stdout.flush()
@@ -50,10 +60,12 @@ def _load(args: argparse.Namespace) -> int:
         card, settings, args.env or "", args.allow_production, args.max_users, tick
     )
     if ready.run is None:
+        tell("problem", text=ready.problem)
         sys.stderr.write(f"{ready.problem}\n")
         return 2
     report = ready.run.run()
-    saved = save_report(settings, report)
+    saved = save_report(settings, report, args.run_id)
+    tell("finished", passed=report["passed"])
     sys.stdout.write("\n" + summary(report) + "\n")
     sys.stdout.write(f"\nReport: {saved}\n")
     if args.json:
@@ -108,4 +120,7 @@ def add_load_command(commands: Any) -> None:
     parser.add_argument(
         "--quiet", action="store_true", help="Leave out the line printed every second"
     )
+    # Between the web app and the run it starts: not for typing.
+    for name in ("--run-id", "--events", "--control"):
+        parser.add_argument(name, default="", help=argparse.SUPPRESS)
     parser.set_defaults(handler=_load)

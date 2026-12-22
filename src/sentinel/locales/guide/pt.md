@@ -148,6 +148,33 @@ Seis cartões de exemplo mostram tudo isso. Os nomes deles começam com
 e o tamanho da resposta, parâmetros de consulta, um conjunto de dados, e a API
 junto com a web.
 
+### Testes de carga
+
+Um cartão API pode ser executado por muitos usuários virtuais ao mesmo tempo,
+para ver com que rapidez o servidor dele responde sob carga e onde ele rompe.
+Pressione **Configurar** em **Teste de carga**, no fim da página do cartão, e
+depois **Executar carga**.
+
+- **A forma** diz como os usuários chegam e saem: mantidos no que você espera
+  (*Carga*), um usuário para ver se funciona (*Smoke*), além do habitual
+  (*Estresse*), uma rajada repentina (*Spike*), por horas (*Resistência*), cada
+  vez mais até algo romper (*Ponto de ruptura*), ou fases suas
+  (*Personalizado*). O gráfico mostra a execução antes de ela começar.
+- **Os limites** decidem se a execução passa: o tempo abaixo do qual 95% das
+  requisições devem ficar, a parcela que pode falhar ou as requisições por
+  segundo que devem ser alcançadas. Escolha uma requisição em **Limites de**
+  para dar a ela os seus próprios.
+- **Durante a execução**, a página mostra os usuários, a taxa, os tempos e as
+  falhas. **Parar** encerra a execução e guarda o relatório dela. Só uma
+  execução de carga roda por vez.
+- **O relatório** tem os tempos ao longo da execução, cada requisição em
+  separado e o que deu errado. Os últimos são listados abaixo das configurações.
+
+Uma execução de carga lê as variáveis do ambiente escolhido na barra superior.
+Ela pergunta antes quando ele se chama `Production`, `prod` ou `live`: um teste
+de carga deixa um serviço lento para quem o está usando. A mesma execução a
+partir de um terminal ou em CI é `uv run sentinel load my-card`.
+
 ### Cartões Android
 
 Um cartão Android testa um app num telefone, num tablet ou num emulador. Você o
@@ -929,6 +956,7 @@ instala o app de demonstração que vem com o Sentinel e roda nele.
 | `uv run sentinel run --env UAT` | Executa com as variáveis do ambiente UAT |
 | `uv run sentinel run my-card --keep video,network,console` | Executa e guarda um vídeo, o log de rede e o console |
 | `uv run sentinel run --on Pixel_9 --on Pixel_8 --mode spread` | Executa os cartões em dois dispositivos ao mesmo tempo, cada cartão uma vez |
+| `uv run sentinel load my-card` | Executa um cartão API como teste de carga, com muitos usuários virtuais ao mesmo tempo |
 | `uv run sentinel ci` | Escreve workflows do GitHub Actions que executam os cartões na CI |
 | `uv run sentinel record "Name" --url example.com` | Grava um fluxo como um novo cartão |
 | `uv run sentinel check` | Verifica os arquivos dos cartões sem executá-los |

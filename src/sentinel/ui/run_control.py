@@ -52,6 +52,20 @@ class RunHandle:
 ACTIVE: dict[str, RunHandle] = {}
 
 
+async def launch(
+    settings: Settings, command: list[str], log_path: Path
+) -> asyncio.subprocess.Process:
+    """Start a run as a process of its own, which writes what it prints to a file."""
+    with log_path.open("wb") as log:
+        return await asyncio.create_subprocess_exec(
+            *command,
+            cwd=settings.root,
+            stdout=log,
+            stderr=asyncio.subprocess.STDOUT,
+            env=python_environment(),
+        )
+
+
 async def start_run(
     settings: Settings,
     card_id: str,
@@ -102,14 +116,7 @@ async def start_run(
     command += ["--sentinel-compile"] if allow_ai else []
     command += ["--sentinel-heal"] if heal else []
     command += ["--sentinel-keep", keep] if keep is not None else []
-    with handle.log_path.open("wb") as log:
-        handle.process = await asyncio.create_subprocess_exec(
-            *command,
-            cwd=settings.root,
-            stdout=log,
-            stderr=asyncio.subprocess.STDOUT,
-            env=python_environment(),
-        )
+    handle.process = await launch(settings, command, handle.log_path)
     ACTIVE[card_id] = handle
     return handle
 

@@ -32,6 +32,7 @@ from sentinel.ui.services import (
 )
 from sentinel.ui.components.confirm import confirm
 from sentinel.ui.components.data_rows import data_rows_editor
+from sentinel.ui.components.load_section import LoadSection
 from sentinel.ui.components.pills import (
     STATUS_HEX,
     TYPE_HEX,
@@ -361,6 +362,8 @@ class CardEditor:
             self.steps()
             if not self.free:
                 self._add_row()
+            if self.card.platform is Platform.API:
+                LoadSection(lambda: self.card, lambda: self.save(notify=False)).build()
         self.timer = ui.timer(0.4, self.tick, active=self.running)
 
     def _title_row(self) -> None:
