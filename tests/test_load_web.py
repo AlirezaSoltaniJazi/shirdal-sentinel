@@ -19,7 +19,14 @@ from sentinel.cards import CardStore
 from sentinel.config import load_settings
 from sentinel.engine.load import LoadRun, Sample, stages_of
 from sentinel.i18n import speaking
-from sentinel.load_charts import Line, Mark, clock, condensed, line_chart
+from sentinel.load_charts import (
+    Line,
+    Mark,
+    clock,
+    condensed,
+    line_chart,
+    whole_seconds,
+)
 from sentinel.load_profile import LoadProfile, LoadShape
 from sentinel.load_testing import save_report, saved_report, saved_reports
 from sentinel.models import Card
@@ -29,7 +36,7 @@ from sentinel.ui.components.load_form import (
     profile_from,
     yaml_of,
 )
-from sentinel.ui.components.load_words import (
+from sentinel.load_words import (
     SHAPES,
     limit_name,
     measured,
@@ -37,7 +44,6 @@ from sentinel.ui.components.load_words import (
     stage_name,
 )
 from sentinel.ui.load_control import LoadHandle, Loads, follow, start_load, stop
-from sentinel.ui.pages.load_report import whole_seconds
 
 
 def load_card(url: str = "http://127.0.0.1:9", **load: Any) -> Card:

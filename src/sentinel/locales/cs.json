@@ -1611,5 +1611,15 @@
  "The charts as a table": "Grafy jako tabulka",
  "The card": "Karta",
  "first at {time}": "poprvé v {time}",
- "Write a number from {least}": "Zadejte číslo od {least} výše"
+ "Write a number from {least}": "Zadejte číslo od {least} výše",
+ "Threshold": "Práh",
+ "Measured": "Naměřeno",
+ "Problem": "Problém",
+ "How often": "Kolikrát",
+ "First at": "Poprvé v",
+ "Save as": "Uložit jako",
+ "HTML: one page to share or print": "HTML: jedna stránka ke sdílení nebo tisku",
+ "JSON: all of it": "JSON: celá zpráva",
+ "CSV: the requests and the seconds": "CSV: požadavky a sekundy",
+ "JUnit XML: for a CI server": "JUnit XML: pro server CI"
 }

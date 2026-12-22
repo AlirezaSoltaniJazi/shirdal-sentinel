@@ -1611,5 +1611,15 @@
  "The charts as a table": "الرسوم البيانية في جدول",
  "The card": "البطاقة",
  "first at {time}": "أول مرة عند {time}",
- "Write a number from {least}": "اكتب عددًا من {least} فما فوق"
+ "Write a number from {least}": "اكتب عددًا من {least} فما فوق",
+ "Threshold": "العتبة",
+ "Measured": "القيمة المقيسة",
+ "Problem": "المشكلة",
+ "How often": "عدد المرات",
+ "First at": "أول مرة عند",
+ "Save as": "حفظ بصيغة",
+ "HTML: one page to share or print": "HTML: صفحة واحدة للمشاركة أو الطباعة",
+ "JSON: all of it": "JSON: التقرير كله",
+ "CSV: the requests and the seconds": "CSV: الطلبات والثواني",
+ "JUnit XML: for a CI server": "JUnit XML: لخادم CI"
 }

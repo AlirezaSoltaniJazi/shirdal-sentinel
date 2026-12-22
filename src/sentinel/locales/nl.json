@@ -1611,5 +1611,15 @@
  "The charts as a table": "De grafieken als tabel",
  "The card": "De kaart",
  "first at {time}": "voor het eerst na {time}",
- "Write a number from {least}": "Vul een getal vanaf {least} in"
+ "Write a number from {least}": "Vul een getal vanaf {least} in",
+ "Threshold": "Drempelwaarde",
+ "Measured": "Gemeten",
+ "Problem": "Probleem",
+ "How often": "Hoe vaak",
+ "First at": "Voor het eerst na",
+ "Save as": "Opslaan als",
+ "HTML: one page to share or print": "HTML: één pagina om te delen of af te drukken",
+ "JSON: all of it": "JSON: alles",
+ "CSV: the requests and the seconds": "CSV: de verzoeken en de seconden",
+ "JUnit XML: for a CI server": "JUnit XML: voor een CI-server"
 }

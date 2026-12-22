@@ -11,6 +11,9 @@ from dataclasses import dataclass
 from html import escape
 from typing import Any
 
+from sentinel.i18n import t
+from sentinel.load_words import stage_name
+
 WIDTH, HEIGHT = 860, 220
 LEFT, RIGHT, TOP, BOTTOM = 52, 12, 14, 24
 MOST_POINTS = 120  # a longer run has several seconds in one point
@@ -186,6 +189,87 @@ def line_chart(
             f"<title>{escape(chr(10).join(words))}</title></g>"
         )
     return "".join([*parts, "</svg>"])
+
+
+@dataclass(frozen=True)
+class Chart:
+    """One of the charts of a report."""
+
+    title: str
+    lines: list[Line]
+    unit: str = ""
+
+
+@dataclass(frozen=True)
+class ReportCharts:
+    """The charts of a report, and what they share."""
+
+    points: list[dict[str, Any]]
+    seconds: list[float]
+    marks: list[Mark]
+    note: str  # what a point stands for, when it is more than a second
+    charts: list[Chart]
+
+
+def whole_seconds(report: dict[str, Any]) -> list[dict[str, Any]]:
+    """The seconds of a run without the last one when it was cut short: its
+    few requests would look like a drop."""
+    rows: list[dict[str, Any]] = report["timeline"]
+    whole = [row for row in rows if row["second"] + 0.8 < report["duration_s"]]
+    return whole or rows[:1]
+
+
+def _marks(report: dict[str, Any]) -> list[Mark]:
+    marks = [
+        Mark(stage["from_s"], stage_name(stage["name"])) for stage in report["stages"]
+    ]
+    broke = report.get("breakpoint")
+    if broke:
+        marks.append(Mark(broke["second"], t("it broke here"), strong=True))
+    return marks
+
+
+def report_charts(report: dict[str, Any]) -> ReportCharts:
+    """The run over its time: how fast, how much, and by how many users. No
+    charts for a run that ended before its first second."""
+    points, span = condensed(whole_seconds(report))
+
+    def line(name: str, colour: str, key: str) -> Line:
+        return Line(name, f"var(--{colour})", [point[key] for point in points])
+
+    note = t(
+        "A point is {count} seconds: the highest time and number of users in "
+        "them, and the mean rate.",
+        count=span,
+    )
+    charts = [
+        # In the order they are drawn: the one that thresholds are about is on
+        # top of the slower one, which is often the same.
+        Chart(
+            t("Response time"),
+            [
+                line(t("99% faster than"), "viz-3", "p99"),
+                line(t("95% faster than"), "viz-2", "p95"),
+                line(t("Half faster than"), "viz-1", "p50"),
+            ],
+            " ms",
+        ),
+        Chart(
+            t("Requests and failures"),
+            [
+                line(t("Requests a second"), "viz-1", "requests"),
+                line(t("Failed a second"), "viz-failed", "failed"),
+            ],
+        ),
+        Chart(t("Virtual users"), [line(t("Virtual users"), "viz-1", "users")]),
+    ]
+    return ReportCharts(
+        points,
+        [point["second"] for point in points],
+        _marks(report),
+        note if span > 1 else "",
+        charts if points else [],
+    )
 
 
 # Read by the web app and written into a report kept as a file.

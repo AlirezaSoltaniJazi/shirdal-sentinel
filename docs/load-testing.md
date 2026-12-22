@@ -143,6 +143,10 @@ says so. `sentinel check` warns of it too, and reports a threshold under
 
 ## The command
 
+It takes one card or several, by id or file, or a folder: every card in it
+that has load settings. Several run one after another, and the worst of them
+decides how the command ends.
+
 | Option | What it does |
 |---|---|
 | `--shape` | Use this shape in place of the card's |
@@ -150,6 +154,8 @@ says so. `sentinel check` warns of it too, and reports a threshold under
 | `--env ENVIRONMENT` | The environment under Test data whose values the card reads |
 | `--allow-production` | Run even when the environment is named `Production`, `prod` or `live` |
 | `--max-users N` | The most users allowed at once, in place of the setting |
+| `--export FORMATS` | Also write the report as `html`, `json`, `csv` or `junit`: one, or several with commas |
+| `--export-to FOLDER` | Where `--export` writes. Without it: `load-report` |
 | `--json FILE` | Also write the report to this file |
 | `--quiet` | Leave out the line printed once a second while it runs |
 
@@ -198,20 +204,47 @@ and the report says so: run fewer users, or let it open more files at once
 max_users = 1000
 ```
 
+## The report as a file
+
+`--export` writes the report for others to read or to work with. In the web
+app, **Save as** on the page of a report gives the same files.
+
+```bash
+uv run sentinel load record-shop-api-load --export html,csv --export-to reports
+```
+
+| Format | Files | What is in it |
+|---|---|---|
+| `html` | `<card>.html` | One page with the thresholds, charts and tables. It needs no network, and prints to PDF from a browser |
+| `json` | `<card>.json` | All of the report. `format` goes up when a part of it changes its meaning |
+| `csv` | `<card>-requests.csv`, `<card>-timeline.csv` | The figures of each request, and the run second by second |
+| `junit` | `<card>.junit.xml` | A test for the run and one for each threshold, for a CI server that shows test results |
+
+Secrets are hidden in them as they are in the report itself.
+
 ## In CI
 
-The command fails a job when a threshold breaks, so a workflow only has to run
-it, and keep the report:
+The command ends with `1` when a threshold breaks, so the job fails with it.
+Given a folder, it runs every card in it that has load settings, one after
+another:
 
-```yaml
-- name: Load test
-  run: uv run sentinel load record-shop-api-load --env Staging --quiet --json load-report.json
-- uses: actions/upload-artifact@v4
-  if: always()
-  with:
-    name: load-report
-    path: load-report.json
+```bash
+uv run sentinel load cards --env Staging --quiet --export html,json,junit
 ```
+
+For GitHub Actions, `sentinel ci` writes a workflow that does this:
+
+```bash
+uv run sentinel ci load
+```
+
+`sentinel-load.yml` is started by hand and once a week, not on every push: a
+load run takes minutes, and slows the server it asks. It shows the figures on
+the job's page and keeps the reports as an artifact. The action it uses takes
+`load: true`, `cards`, `environment`, and more options of the command in
+`args`, such as `--users 50 --duration 2m`. To hold pull requests to the
+thresholds, add `pull_request:` to the workflow's `on:`, with a short
+`--duration`, or `--shape smoke`.
 
 ## Example card
 
@@ -222,5 +255,4 @@ which serves it. As a plain run, the card goes through its steps once.
 
 ## What load tests do not do yet
 
-- The report is a JSON file: there is no HTML, CSV or JUnit file of it yet.
 - All the users run on one computer.

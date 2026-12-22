@@ -117,3 +117,41 @@ def limit_name(verdict: dict[str, Any]) -> str:
     """What a threshold asks for, and of which request when not of them all."""
     name = t(LIMITS.get(verdict["name"], verdict["name"]))
     return f"{verdict['scope']}: {name}" if verdict["scope"] else name
+
+
+def figure_names() -> list[str]:
+    """The headings over ``figure_cells``."""
+    return [
+        t("Requests"),
+        t("Failed"),
+        t("a second"),
+        *("p50", "p90", "p95", "p99"),
+        t("Slowest"),
+    ]
+
+
+def figure_cells(numbers: dict[str, Any]) -> list[str]:
+    """The figures of a request, or of a part of a run, as a table has them."""
+    return [
+        f"{numbers['requests']:,}",
+        f"{numbers['error_rate']:g}%",
+        f"{numbers['rps']:g}",
+        *(
+            ms_text(numbers["latency"][name])
+            for name in ("p50", "p90", "p95", "p99", "max")
+        ),
+    ]
+
+
+def facts(report: dict[str, Any], when: str) -> str:
+    """The line under the name of a report: when it ran, and how."""
+    parts = [
+        when,
+        shape_name(report["shape"]),
+        t("up to {users}", users=users_text(report["peak_users"])),
+        span_text(report["duration_s"]),
+        ended(report["ended"]),
+    ]
+    if report.get("environment"):
+        parts.append(t("environment {name}", name=report["environment"]))
+    return " · ".join(parts)

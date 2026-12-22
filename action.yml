@@ -29,8 +29,16 @@ inputs:
   environment:
     description: "The environment under Test data whose variables the cards read, such as Staging."
     default: ""
+  load:
+    description: >-
+      true: run the API cards among them that have load settings as load tests,
+      in place of running the cards once. The reports are written to the folder
+      load-report, and the figures to the job's summary.
+    default: "false"
   args:
-    description: "More arguments for pytest, such as --sentinel-keep video or -m smoke."
+    description: >-
+      More arguments for pytest, such as --sentinel-keep video or -m smoke. For
+      load tests: for sentinel load, such as --users 50 --duration 2m.
     default: ""
   sentinel:
     description: >-
@@ -144,7 +152,7 @@ runs:
         sentinel devices
 
     - name: Run the cards
-      if: inputs.run == 'true'
+      if: inputs.run == 'true' && inputs.load != 'true'
       shell: bash
       env:
         PLATFORM: ${{ inputs.platform }}
@@ -167,3 +175,19 @@ runs:
         fi
         # shellcheck disable=SC2086 # ARGS is a list of arguments on purpose
         pytest $CARDS "${marker[@]}" "${browser[@]}" --sentinel-headless $ARGS
+
+    - name: Run the load tests
+      if: inputs.run == 'true' && inputs.load == 'true'
+      shell: bash
+      env:
+        CARDS: ${{ inputs.cards }}
+        SENTINEL_ENV: ${{ inputs.environment }}
+        ARGS: ${{ inputs.args }}
+      run: |
+        ended=0
+        # shellcheck disable=SC2086 # CARDS and ARGS are lists on purpose
+        sentinel load $CARDS --quiet --export html,json,junit $ARGS > load.txt || ended=$?
+        cat load.txt
+        { echo '```text'; cat load.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        rm load.txt
+        exit "$ended"

@@ -28,7 +28,7 @@ from sentinel.load_profile import (
     think_range,
 )
 from sentinel.models import Card
-from sentinel.ui.components.load_words import (
+from sentinel.load_words import (
     LIMITS,
     SHAPES,
     shape_name,

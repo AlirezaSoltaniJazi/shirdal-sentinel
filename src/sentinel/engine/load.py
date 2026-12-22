@@ -74,6 +74,7 @@ _OUT_OF_CONNECTIONS = re.compile(
 )
 OUT_OF_CONNECTIONS = "this computer ran out of connections"
 MAX_MS = 2**32 - 1  # the longest time a bucket can hold
+REPORT_FORMAT = 1  # goes up when a part of a report changes its meaning
 SPARE_FILES = 200  # files open beside the users' connections
 LATENCIES = ("avg", "p50", "p90", "p95", "p99", "max")
 LoadSink = Callable[[dict[str, Any]], None]
@@ -804,6 +805,7 @@ class LoadRun:
         cpu = self._cpu or [0.0]
         return {
             "kind": "load",
+            "format": REPORT_FORMAT,
             "card_id": self.card.id,
             "name": self.card.name,
             "shape": self.profile.shape.value,

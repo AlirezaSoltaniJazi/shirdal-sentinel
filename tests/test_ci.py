@@ -1,6 +1,8 @@
 """The workflows 'sentinel ci' writes, and the action they use."""
 
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -81,6 +83,54 @@ def test_the_action_wakes_the_simulator_service_before_it_looks() -> None:
     assert "::error::No iPhone simulator" in boot
 
 
+def test_the_workflow_of_the_load_tests() -> None:
+    text = ci.workflow("load", "1.43.0", "e2e/cards")
+    (step,) = _steps_of_the_action(text)
+    assert step["with"] == {"platform": "api", "load": True, "cards": "e2e/cards"}
+    assert set(step["with"]) <= set(ACTION["inputs"])
+    when = yaml.safe_load(text)[True]
+    assert set(when) == {"workflow_dispatch", "schedule"}  # not on every push
+    steps = {s.get("name"): s for s in ACTION["runs"]["steps"]}
+    # Either the cards run once or as load tests, never both.
+    assert steps["Run the cards"]["if"].endswith("inputs.load != 'true'")
+    assert steps["Run the load tests"]["if"].endswith("inputs.load == 'true'")
+    kept = next(
+        s
+        for s in yaml.safe_load(text)["jobs"]["load"]["steps"]
+        if s.get("name") == "Keep the reports"
+    )
+    assert kept["if"] == "always()" and kept["with"]["path"] == "load-report"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the step is a bash script")
+@pytest.mark.parametrize("code", (0, 1))
+def test_the_load_step_ends_as_the_command_did(tmp_path: Path, code: int) -> None:
+    step = next(
+        s for s in ACTION["runs"]["steps"] if s.get("name") == "Run the load tests"
+    )
+    fake = tmp_path / "sentinel"
+    fake.write_text(f'#!/bin/sh\necho "$@"\nexit {code}\n', encoding="utf-8")
+    fake.chmod(0o755)
+    env = {
+        "PATH": f"{tmp_path}:/usr/bin:/bin",
+        "CARDS": "cards more",
+        "ARGS": "--users 5",
+        "GITHUB_STEP_SUMMARY": str(tmp_path / "summary.md"),
+    }
+    # As GitHub runs a step whose shell is bash.
+    ran = subprocess.run(
+        ["bash", "-eo", "pipefail", "-c", step["run"]],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    said = "load cards more --quiet --export html,json,junit --users 5"
+    assert (ran.returncode, ran.stdout.strip()) == (code, said)
+    assert (tmp_path / "summary.md").read_text() == f"```text\n{said}\n```\n"
+
+
 def test_workflows_are_written_once_unless_forced(tmp_path: Path) -> None:
     done = ci.write_workflows(tmp_path, version="1.30.0")
     folder = tmp_path / ".github" / "workflows"
@@ -104,6 +154,9 @@ def test_the_command(
     said = capsys.readouterr().out
     assert "Written: .github/workflows/sentinel-api.yml" in said
     assert ci.action_ref() in said
+    assert not (tmp_path / ".github/workflows/sentinel-load.yml").exists()
+    assert main(["ci", "load"]) == 0
+    assert "Written: .github/workflows/sentinel-load.yml" in capsys.readouterr().out
     assert main(["ci", "api"]) == 0
     assert "left as it is" in capsys.readouterr().out
 

@@ -740,8 +740,9 @@ def _add_ci(commands: Any) -> None:
     parser.add_argument(
         "platform",
         nargs="*",
-        choices=("web", "api", "android", "ios"),
-        help="Only these (default: all four)",
+        choices=("web", "api", "android", "ios", "load"),
+        help="Only these (default: all four platforms). load: the cards with "
+        "load settings as load tests, by hand and once a week",
     )
     parser.add_argument(
         "--force", action="store_true", help="Write over workflows already there"

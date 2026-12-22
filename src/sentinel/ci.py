@@ -1,4 +1,5 @@
-"""Workflows that run a project's cards on GitHub Actions, one per platform.
+"""Workflows that run a project's cards on GitHub Actions, one per platform,
+and one for its load tests.
 
 ``sentinel ci`` writes them into ``.github/workflows`` of the project. Each
 uses the action of Sentinel's repository at the version that wrote it, so
@@ -15,6 +16,7 @@ from sentinel.system_info import sentinel_version
 
 TEMPLATES = Path(__file__).parent / "ci_templates"
 PLATFORMS = ("web", "api", "android", "ios")
+WORKFLOWS = (*PLATFORMS, "load")  # load only when it is asked for by name
 REPOSITORY = "AlirezaSoltaniJazi/shirdal-sentinel"
 
 
@@ -24,10 +26,11 @@ def action_ref(version: str | None = None) -> str:
 
 
 def workflow(platform: str, version: str | None = None, cards: str = "cards") -> str:
-    """The workflow of one platform, ready to be saved; ``cards`` is the
-    folder of the cards, from the project's own folder."""
-    if platform not in PLATFORMS:
-        raise ValueError(f"no workflow for {platform}: one of {', '.join(PLATFORMS)}")
+    """The workflow of one platform, or of the load tests, ready to be
+    saved; ``cards`` is the folder of the cards, from the project's own folder."""
+    if platform not in WORKFLOWS:
+        names = ", ".join(WORKFLOWS)
+        raise ValueError(f"no workflow for {platform}: one of {names}")
     text = (TEMPLATES / f"{platform}.yml").read_text(encoding="utf-8")
     return text.replace("{action}", action_ref(version)).replace("{cards}", cards)
 
@@ -47,7 +50,8 @@ def write_workflows(
     version: str | None = None,
     cards: Path | None = None,
 ) -> Written:
-    """Write the workflows of these platforms (all four by default) into the
+    """Write the workflows of these platforms (all four by default, and the
+    one of the load tests when it is named) into the
     project at ``root``, running the cards of ``cards`` (default: the folder
     the project's settings name). A workflow already there is kept unless
     ``force``."""
