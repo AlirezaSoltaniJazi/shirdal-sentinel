@@ -238,6 +238,10 @@ epäonnistuu, kun sen ajo on vertailukohtaa huonompi:
 | Epäonnistumiset | niiden osuus on yli 1 prosenttiyksikön suurempi |
 | Suurin käyttäjämäärä, kun verrataan kahta `breakpoint`-ajoa | se on yli 20 % pienempi. Mikään muu ei silloin ratkaise |
 
+Myös `breakpoint`-ajo, jossa raja-arvo rikkoutui, voi olla vertailukohta.
+Toiseen samanlaiseen verrattuna se epäonnistuu vain, kun palvelin kesti
+vähemmän käyttäjiä kuin ennen.
+
 `--tolerance 10%` muuttaa 20 prosentin rajaa. Muut ajat näytetään näiden
 rinnalla, mutta ne eivät ratkaise. Myös kahta ajoa, joiden muoto, ympäristö tai
 käyttäjämäärä on eri, voi verrata, ja raportti sanoo, etteivät ne vastaa

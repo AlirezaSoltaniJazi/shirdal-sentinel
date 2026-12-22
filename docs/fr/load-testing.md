@@ -248,6 +248,10 @@ référence :
 | Les échecs | leur part augmente de plus de 1 point de pourcentage |
 | Le nombre maximal d'utilisateurs, pour deux exécutions `breakpoint` | il y en a plus de 20 % de moins. Rien d'autre ne décide alors |
 
+Une exécution `breakpoint` qui a franchi un seuil peut aussi être la référence.
+Comparée à une autre du même type, elle n'échoue que si le serveur a supporté
+moins d'utilisateurs qu'avant.
+
 `--tolerance 10%` change ces 20 %. Les autres temps sont montrés à côté et ne
 décident pas. Deux exécutions dont la forme, l'environnement ou le nombre
 d'utilisateurs diffère peuvent aussi être comparées, et le rapport dit qu'elles

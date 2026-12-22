@@ -299,17 +299,19 @@ def both_charts(
     before: dict[str, Any], after: dict[str, Any]
 ) -> tuple[list[float], list[Chart]]:
     """Two runs over their time, drawn over each other from their first second."""
-    rows = [
-        {row["second"]: row for row in whole_seconds(run)} for run in (before, after)
-    ]
-    length = max((second for part in rows for second in part), default=-1) + 1
+    runs = [whole_seconds(run) for run in (before, after)]
+    length = max((row["second"] for rows in runs for row in rows), default=-1) + 1
     span = max(1, math.ceil(length / MOST_POINTS))
     starts = range(0, length, span)
+    parts: list[dict[int, list[dict[str, Any]]]] = [{}, {}]
+    for part, rows in zip(parts, runs, strict=True):
+        for row in rows:
+            part.setdefault(row["second"] // span, []).append(row)
 
-    def values(part: dict[int, dict[str, Any]], name: str) -> list[float | None]:
+    def values(part: dict[int, list[dict[str, Any]]], name: str) -> list[float | None]:
         found: list[float | None] = []
-        for start in starts:
-            some = [part[s] for s in range(start, start + span) if s in part]
+        for number in range(len(starts)):
+            some = part.get(number, [])
             if name == "requests":
                 rate = sum(row[name] for row in some) / max(len(some), 1)
                 found.append(round(rate, 1) if some else None)
@@ -322,8 +324,8 @@ def both_charts(
         Chart(
             title,
             [
-                Line(t("Before"), "var(--viz-1)", values(rows[0], name)),
-                Line(t("Now"), "var(--viz-2)", values(rows[1], name)),
+                Line(t("Before"), "var(--viz-1)", values(parts[0], name)),
+                Line(t("Now"), "var(--viz-2)", values(parts[1], name)),
             ],
             unit,
         )

@@ -242,6 +242,10 @@ segundo falla cuando su ejecución es peor que la referencia:
 | Los fallos | su proporción sube más de 1 punto porcentual |
 | El máximo de usuarios, entre dos ejecuciones `breakpoint` | son más de un 20 % menos. En ese caso no decide nada más |
 
+Una ejecución `breakpoint` que incumplió un umbral también puede ser la
+referencia. Comparada con otra igual, solo falla cuando el servidor aguantó
+menos usuarios que antes.
+
 `--tolerance 10%` cambia ese 20 %. Los demás tiempos se muestran junto a estos
 y no deciden. También se pueden comparar dos ejecuciones con otra forma, otro
 entorno u otro número de usuarios, y el informe dice que no son equivalentes.

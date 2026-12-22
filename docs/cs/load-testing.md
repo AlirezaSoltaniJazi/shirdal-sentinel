@@ -229,6 +229,10 @@ Druhý selže, když je jeho běh horší než referenční:
 | Selhání | jejich podíl je vyšší o více než 1 procentní bod |
 | Nejvyšší počet uživatelů, u dvou běhů `breakpoint` | je o více než 20 % nižší. Nic jiného pak nerozhoduje |
 
+Referenčním během může být i běh `breakpoint`, který narazil na práh. Při
+porovnání s jiným takovým během selže jen tehdy, když server zvládl méně
+uživatelů než dříve.
+
 `--tolerance 10%` změní oněch 20 %. Ostatní doby se zobrazují vedle těchto
 hodnot, ale nerozhodují. Porovnat lze i dva běhy s jiným průběhem, prostředím
 nebo počtem uživatelů a zpráva uvede, že se neshodují.

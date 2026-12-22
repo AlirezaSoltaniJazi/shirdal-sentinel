@@ -237,6 +237,10 @@ mislukt als zijn run slechter is dan de baseline:
 | De fouten | hun aandeel meer dan 1 procentpunt hoger is |
 | Het hoogste aantal gebruikers, bij twee `breakpoint`-runs | het er meer dan 20% minder zijn. Verder telt dan niets mee |
 
+Een `breakpoint`-run die een drempelwaarde niet haalde, kan ook de baseline
+zijn. Vergeleken met een andere zulke run mislukt hij alleen als de server
+minder gebruikers aankon dan eerst.
+
 `--tolerance 10%` wijzigt de 20%. De andere tijden worden ernaast getoond en
 beslissen niet mee. Twee runs met een andere vorm, omgeving of een ander aantal
 gebruikers kunnen ook worden vergeleken, en het rapport zegt dan dat ze niet

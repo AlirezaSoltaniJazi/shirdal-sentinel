@@ -239,6 +239,10 @@ misslyckas när dess körning är sämre än baslinjen:
 | Felen | deras andel är mer än 1 procentenhet högre |
 | Det högsta antalet användare, för två `breakpoint`-körningar | de är mer än 20 % färre. Inget annat avgör då |
 
+En `breakpoint`-körning som bröt ett tröskelvärde kan också vara baslinjen.
+Jämförd med en annan sådan körning misslyckas den bara när servern klarade
+färre användare än förut.
+
 `--tolerance 10%` ändrar de 20 procenten. De andra tiderna visas bredvid och
 avgör inte. Två körningar med olika form, miljö eller antal användare går också
 att jämföra, och rapporten säger att de inte är likadana.

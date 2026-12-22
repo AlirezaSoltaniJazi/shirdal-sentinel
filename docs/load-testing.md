@@ -229,6 +229,9 @@ when its run is worse than the baseline:
 | The failures | their share is more than 1 percentage point higher |
 | The most users, for two `breakpoint` runs | they are more than 20% fewer. Nothing else decides then |
 
+A `breakpoint` run that broke can be a baseline too. Compared with another one,
+it fails only when the server took fewer users than before.
+
 `--tolerance 10%` changes the 20%. The other times are shown beside these and
 do not decide. Two runs with another shape, environment or number of users can
 be compared too, and the report says that they are not alike.

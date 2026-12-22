@@ -12,6 +12,7 @@ from pydantic import ValidationError
 
 from sentinel.config import Settings
 from sentinel.engine.load import LoadOptions, LoadRun, LoadSink
+from sentinel.load_report_file import read_report
 from sentinel.load_profile import LoadProfile
 from sentinel.models import Card
 from sentinel.platforms import Platform
@@ -23,11 +24,6 @@ from sentinel.variables import open_store
 # slows the service for its real users.
 PRODUCTION_NAMES = frozenset({"production", "prod", "live"})
 REPORT_SUFFIX = ".load.json"
-_PARTS = frozenset(
-    "run_id card_id name shape started_at duration_s ended passed peak_users "
-    "requests failed error_rate rps latency by_request errors timeline stages "
-    "thresholds warnings sentinel_version".split()
-)
 
 
 def is_production(environment: str) -> bool:
@@ -124,22 +120,16 @@ def save_report(settings: Settings, report: dict[str, Any], run_id: str = "") ->
     return path
 
 
-def is_report(report: Any) -> bool:
-    """True for a report with every part that is shown. A file someone wrote or
-    another version left can lack one."""
-    return isinstance(report, dict) and _PARTS <= report.keys()
-
-
 def saved_report(settings: Settings, run_id: str) -> dict[str, Any] | None:
     """One kept load report; None when there is none that can be read."""
     if run_folder(settings.load_dir, run_id) is None:
         return None
     try:
         path = settings.load_dir / f"{run_id}{REPORT_SUFFIX}"
-        report = json.loads(path.read_text(encoding="utf-8"))
+        report = read_report(path.read_text(encoding="utf-8"))
     except OSError, ValueError:
         return None
-    return report if is_report(report) else None
+    return report | {"run_id": run_id}
 
 
 def saved_reports(
@@ -153,11 +143,12 @@ def saved_reports(
     found = []
     for path in sorted(folder.glob(f"*{REPORT_SUFFIX}"), reverse=True):
         try:
-            report = json.loads(path.read_text(encoding="utf-8"))
+            report = read_report(path.read_text(encoding="utf-8"))
         except OSError, ValueError:
             continue
-        if is_report(report) and card_id in ("", report["card_id"]):
-            found.append(report)
+        if card_id in ("", report["card_id"]):
+            run_id = path.name.removesuffix(REPORT_SUFFIX)
+            found.append(report | {"run_id": run_id})
             if len(found) == most:
                 break
     return found

@@ -15,9 +15,10 @@ from test_load_web import made_report
 from sentinel.cli import main
 from sentinel.config import Settings, load_settings
 from sentinel.load_charts import both_charts, line_chart, trend_charts
-from sentinel.load_exports import as_html, as_json, as_junit
+from sentinel.load_exports import as_html, as_json, as_junit, export
 from sentinel.load_history import (
     baselines,
+    can_be_baseline,
     compare,
     history,
     prune,
@@ -115,8 +116,9 @@ def test_a_baseline_is_set_and_taken_away(settings: Settings) -> None:
     assert found is not None and found["run_id"] == "run-1"
     set_baseline(settings, "records", "")
     assert baselines(settings) == {}
-    (settings.load_dir / "baselines.json").write_text("[1]", encoding="utf-8")
-    assert baselines(settings) == {}
+    set_baseline(settings, "records", "")  # nothing to take away
+    set_baseline(settings, "my shop/2", "run-1")
+    assert baselines(settings) == {"my shop/2": "run-1"}
 
 
 def test_a_run_to_compare_with_can_be_a_file_or_a_folder(
@@ -155,10 +157,54 @@ def test_a_report_from_elsewhere_is_taken_in(settings: Settings) -> None:
         json.dumps(made_report(latency="fast")),
         json.dumps(made_report(timeline=[{"second": 1}])),
         json.dumps({"run_id": "../../x", **made_report()}),
+        json.dumps(made_report(environment=["x"])),
+        json.dumps(made_report(card_id=["x"])),
+        json.dumps(made_report(error_rate=float("inf"))),
+        json.dumps(made_report(duration_s=float("inf"))),
+        json.dumps(made_report(started_at="unknown")),
+        json.dumps(made_report(comparison={"changes": []})),
+        json.dumps(made_report(latency={"p95": 1})),
+        json.dumps(
+            made_report(timeline=[made_report()["timeline"][0] | {"second": 10**12}])
+        ),
     ):
         with pytest.raises(ValueError, match="not the report of a load run"):
             take_in(settings, wrong)
     assert len(history(settings)) == 2
+
+
+def test_half_a_character_is_replaced(settings: Settings) -> None:
+    run_id = take_in(settings, json.dumps(made_report(name="\ud800x \U0001f600")))
+    found = saved_report(settings, run_id)
+    assert found is not None and found["name"] == "\ufffdx \U0001f600"
+
+
+def test_the_run_that_just_ended_stays_whatever_the_dates_say(
+    settings: Settings,
+) -> None:
+    for day in (28, 29, 30, 31):
+        _keep(settings, day)
+    _keep(settings, 1)
+    assert prune(settings, "run-1") == ["run-28"]
+
+
+def test_a_run_of_another_card_is_no_base(settings: Settings, tmp_path: Path) -> None:
+    _keep(settings, 1, card_id="other")
+    found, problem = to_compare_with(settings, "records", "run-1")
+    assert found is None and "a run of the card 'other'" in problem
+    # The file of a card is found by the name an export gives it.
+    [path] = export(made_report(card_id="my shop"), ["json"], tmp_path / "base")
+    assert path.name == "my-shop.json"
+    found, _ = to_compare_with(settings, "my shop", str(path.parent))
+    assert found is not None
+
+
+def test_a_run_cut_short_is_no_baseline() -> None:
+    assert can_be_baseline(made_report(passed=True, ended="finished"))
+    assert not can_be_baseline(made_report(passed=True, ended="max_errors"))
+    assert not can_be_baseline(made_report(passed=True, ended="stopped"))
+    climb = made_report(passed=False, shape="breakpoint", ended="breakpoint")
+    assert can_be_baseline(climb)
 
 
 # ── two runs ──────────────────────────────────────────────────────────────
@@ -285,6 +331,19 @@ def test_the_command_compares_with_the_baseline(
     assert baselines(settings) == {"records": first}
     newest = saved_report(settings, history(settings)[0]["run_id"])
     assert newest is not None and newest["comparison"]["worse"]
+
+
+def test_a_climb_that_breaks_passes_when_it_got_as_far(project: Path) -> None:
+    settings = load_settings(project)
+    run = ["load", "broken", "--quiet", "--shape", "breakpoint", "--users", "2"]
+    assert main([*run, "--duration", "8s", "--set-baseline"]) == 1  # it broke
+    first = history(settings)[0]["run_id"]
+    assert baselines(settings) == {"broken": first}
+    assert main([*run, "--duration", "8s", "--compare", "baseline"]) == 0
+    file = settings.load_dir / f"{first}.load.json"
+    far = json.loads(file.read_text("utf-8")) | {"peak_users": 50}
+    file.write_text(json.dumps(far), encoding="utf-8")
+    assert main([*run, "--duration", "8s", "--compare", "baseline"]) == 1
 
 
 def test_a_tolerance_is_a_share(

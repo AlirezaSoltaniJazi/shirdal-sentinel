@@ -1,15 +1,15 @@
 """The load runs that are kept: how they went over time, which one of a card
 the others are measured against, and how two of them differ."""
 
-import json
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote, unquote
 
 from sentinel.config import Settings
-from sentinel.load_exports import as_html
+from sentinel.load_exports import file_name
+from sentinel.load_report_file import moment, read_report
 from sentinel.load_testing import (
     REPORT_SUFFIX,
-    is_report,
     save_report,
     saved_report,
 )
@@ -68,47 +68,57 @@ def history(settings: Settings, card_id: str = "") -> list[dict[str, Any]]:
         if row is not None and card_id in ("", row["card_id"]):
             found.append(row)
     return sorted(
-        found, key=lambda row: (row["started_at"], row["run_id"]), reverse=True
+        found, key=lambda row: (moment(row["started_at"]), row["run_id"]), reverse=True
     )
 
 
 def _brief_of(path: Path) -> dict[str, Any] | None:
     try:
-        report = json.loads(path.read_text(encoding="utf-8"))
-        return brief(report) if is_report(report) else None
-    except OSError, ValueError, KeyError, TypeError:
+        report = read_report(path.read_text(encoding="utf-8"))
+    except OSError, ValueError:
         return None
+    # The name of the file says which run it is, as it does for its page.
+    return brief(report | {"run_id": path.name.removesuffix(REPORT_SUFFIX)})
 
 
 # ── baselines ─────────────────────────────────────────────────────────────
 
 
-def _baselines_file(settings: Settings) -> Path:
-    return settings.load_dir / "baselines.json"
+def _baseline_file(settings: Settings, card_id: str) -> Path:
+    # A file for each card, so two commands at once do not undo each other.
+    return settings.load_dir / "baselines" / f"{quote(card_id, safe='')}.txt"
 
 
 def baselines(settings: Settings) -> dict[str, str]:
     """The run each card is measured against, by the card's id."""
-    try:
-        raw = json.loads(_baselines_file(settings).read_text(encoding="utf-8"))
-    except OSError, ValueError:
-        return {}
-    if not isinstance(raw, dict):
-        return {}
-    return {str(card): str(run) for card, run in raw.items()}
+    found = {}
+    folder = settings.load_dir / "baselines"
+    for path in folder.glob("*.txt") if folder.is_dir() else []:
+        try:
+            found[unquote(path.stem)] = path.read_text(encoding="utf-8").strip()
+        except OSError, ValueError:
+            continue
+    return found
 
 
 def set_baseline(settings: Settings, card_id: str, run_id: str) -> None:
     """Measure a card's runs against this one; an empty id: against none."""
-    found = baselines(settings)
-    found.pop(card_id, None)
-    if run_id:
-        found[card_id] = run_id
-    settings.load_dir.mkdir(parents=True, exist_ok=True)
-    path = _baselines_file(settings)
-    draft = path.with_suffix(".new")
-    draft.write_text(json.dumps(found, indent=2, sort_keys=True), encoding="utf-8")
+    path = _baseline_file(settings, card_id)
+    if not run_id:
+        path.unlink(missing_ok=True)
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    draft = path.with_name(f"{path.name}.{new_run_id()}")
+    draft.write_text(run_id, encoding="utf-8")
     draft.replace(path)
+
+
+def can_be_baseline(report: dict[str, Any]) -> bool:
+    """Whether later runs can be measured against a run: it passed and was not
+    cut short, or it is a breakpoint run that found where the server breaks."""
+    if report["shape"] == "breakpoint" and report["ended"] == "breakpoint":
+        return True
+    return bool(report["passed"]) and report["ended"] == "finished"
 
 
 def to_compare_with(
@@ -128,31 +138,37 @@ def to_compare_with(
                 "baseline with --set-baseline, or on its report in the web app."
             )
         return found, ""
-    kept = saved_report(settings, name)
-    if kept is not None:
-        return kept, ""
-    path = Path(name)
-    if path.is_dir():
-        path = path / f"{card_id}.json"
-    try:
-        report = json.loads(path.read_text(encoding="utf-8"))
-    except OSError, ValueError:
-        return None, f"'{name}' is no kept load run and no report to compare with."
-    if not is_report({"run_id": "", **report} if isinstance(report, dict) else report):
-        return None, f"'{path}' is not the report of a load run."
-    return {"run_id": path.name, **report}, ""
+    found = saved_report(settings, name)
+    if found is None:
+        path = Path(name)
+        if path.is_dir():
+            path = path / f"{file_name({'card_id': card_id})}.json"
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError, ValueError:
+            return None, f"'{name}' is no kept load run and no report to compare with."
+        try:
+            found = {"run_id": path.name, **read_report(text)}
+        except ValueError as error:
+            return None, f"'{path}' is not the report of a load run ({error})."
+    if found["card_id"] != card_id:
+        return None, (
+            f"'{name}' is a run of the card '{found['card_id']}', not of '{card_id}'."
+        )
+    return found, ""
 
 
 # ── keeping and taking in ─────────────────────────────────────────────────
 
 
-def prune(settings: Settings) -> list[str]:
+def prune(settings: Settings, just_ran: str = "") -> list[str]:
     """Remove the oldest reports past the runs to keep, as set for every run;
-    returns their ids. A baseline stays: the runs after it need it."""
+    returns their ids. A baseline stays, since the runs after it need it, and
+    so does the run that just ended, whatever the dates of the others say."""
     keep = settings.capture.keep_runs
     if keep <= 0:
         return []
-    held = set(baselines(settings).values())
+    held = {*baselines(settings).values(), just_ran}
     old = [
         row["run_id"] for row in history(settings)[keep:] if row["run_id"] not in held
     ]
@@ -171,19 +187,13 @@ def take_in(settings: Settings, text: str) -> str:
         ValueError: When it is not the report of a load run.
     """
     try:
-        report = json.loads(text)
-        report = {"run_id": new_run_id(), **report}
-        if not is_report(report):
-            raise ValueError("a part of it is missing")
-        # Whatever a page or a list needs of it is there and of the right kind.
-        as_html(report)
-        brief(report)
-        run_id = str(report["run_id"])
+        report = {"run_id": new_run_id(), **read_report(text)}
+        run_id = report["run_id"]
         kept = saved_report(settings, run_id)
         if kept is not None and kept != report:
             run_id = report["run_id"] = new_run_id()  # another run's id
         save_report(settings, report, run_id)
-    except (ValueError, KeyError, TypeError, AttributeError) as error:
+    except ValueError as error:
         raise ValueError(f"This is not the report of a load run ({error})") from error
     return run_id
 

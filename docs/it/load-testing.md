@@ -243,6 +243,10 @@ Il secondo fallisce quando la sua esecuzione è peggiore del riferimento:
 | Le richieste fallite | la loro quota sale di oltre 1 punto percentuale |
 | Il massimo di utenti, per due esecuzioni `breakpoint` | sono oltre il 20% in meno. In quel caso non decide nient'altro |
 
+Anche un'esecuzione `breakpoint` che ha superato una soglia può essere il
+riferimento. Confrontata con un'altra dello stesso tipo, fallisce solo quando
+il server ha sostenuto meno utenti di prima.
+
 `--tolerance 10%` cambia quel 20%. Gli altri tempi sono mostrati accanto a
 questi e non decidono. Si possono confrontare anche due esecuzioni con forma,
 ambiente o numero di utenti diversi, e il rapporto dice che non sono

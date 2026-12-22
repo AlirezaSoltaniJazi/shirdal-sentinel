@@ -243,6 +243,10 @@ scheitert, wenn sein Lauf schlechter ist als die Baseline:
 | Die Fehler | ihr Anteil um mehr als 1 Prozentpunkt höher ist |
 | Die meisten Benutzer, bei zwei `breakpoint`-Läufen | es mehr als 20 % weniger sind. Sonst entscheidet dann nichts |
 
+Auch ein `breakpoint`-Lauf, der einen Schwellenwert verletzt hat, kann die
+Baseline sein. Verglichen mit einem anderen solchen Lauf scheitert er nur, wenn
+der Server weniger Benutzer verkraftet hat als vorher.
+
 `--tolerance 10%` ändert die 20 %. Die anderen Zeiten werden daneben gezeigt
 und entscheiden nicht. Auch zwei Läufe mit anderer Form, Umgebung oder
 Benutzerzahl können verglichen werden, und der Bericht sagt, dass sie nicht

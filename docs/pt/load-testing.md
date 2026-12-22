@@ -241,6 +241,10 @@ falha quando a sua execução é pior que a referência:
 | As falhas | a parcela delas é mais de 1 ponto percentual maior |
 | O máximo de usuários, para duas execuções `breakpoint` | é mais de 20% menor. Nesse caso, nada mais decide |
 
+Uma execução `breakpoint` que violou um limite também pode ser a referência.
+Comparada com outra do mesmo tipo, ela só falha quando o servidor suportou
+menos usuários do que antes.
+
 `--tolerance 10%` muda os 20%. Os outros tempos são mostrados ao lado destes e
 não decidem. Duas execuções com forma, ambiente ou número de usuários
 diferentes também podem ser comparadas, e o relatório diz que elas não são

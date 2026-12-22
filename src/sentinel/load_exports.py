@@ -117,8 +117,10 @@ def as_junit(report: dict[str, Any]) -> str:
         limit, actual = (
             measured(item[side], item["unit"]) for side in ("limit", "actual")
         )
+        # What a breakpoint run broke at fails it only when it has to.
+        held = item["passed"] or report["passed"]
         name = f"{limit_name(item)} {limit}"
-        tests.append((name, "" if item["passed"] else t("was {value}", value=actual)))
+        tests.append((name, "" if held else t("was {value}", value=actual)))
     for item in (report.get("comparison") or {}).get("changes", []):
         if item["decides"]:
             worse = item["verdict"] == "worse"

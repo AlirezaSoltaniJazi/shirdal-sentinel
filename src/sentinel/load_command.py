@@ -135,7 +135,7 @@ def _run_card(
     Returns how it ended, and whether it was stopped by hand."""
     # pylint: disable=import-outside-toplevel
     from sentinel.load_exports import export
-    from sentinel.load_history import compare, prune, set_baseline
+    from sentinel.load_history import can_be_baseline, compare, prune, set_baseline
     from sentinel.load_testing import prepare_run, progress, save_report, summary
     from sentinel.runs import new_run_id
 
@@ -163,11 +163,19 @@ def _run_card(
     report = {"run_id": args.run_id or new_run_id(), **ready.run.run()}
     if base is not None:
         report["comparison"] = compare(report, base, args.tolerance)
-        report["passed"] = report["passed"] and not report["comparison"]["worse"]
+        worse = report["comparison"]["worse"]
+        if report["shape"] == base["shape"] == "breakpoint":
+            # Where it breaks is what such a run is to find, and no failure.
+            report["passed"] = can_be_baseline(report) and not worse
+        else:
+            report["passed"] = report["passed"] and not worse
     saved = save_report(settings, report, report["run_id"])
-    if args.set_baseline and report["passed"]:
+    marked = args.set_baseline and can_be_baseline(report)
+    if marked and base is not None and report["comparison"]["worse"]:
+        marked = False
+    if marked:
         set_baseline(settings, card.id, report["run_id"])
-    prune(settings)
+    prune(settings, report["run_id"])
     sys.stdout.write("\n" + summary(report) + "\n")
     sys.stdout.write(f"\nReport: {saved}\n")
     if args.json:
@@ -178,8 +186,9 @@ def _run_card(
     if args.set_baseline:
         sys.stdout.write(
             "It is the card's baseline now.\n"
-            if report["passed"]
-            else "It did not pass, so it is not made the baseline.\n"
+            if marked
+            else "It did not pass or was cut short, so it is not made the "
+            "baseline.\n"
         )
     tell("finished", passed=report["passed"])
     return 0 if report["passed"] else 1, report["ended"] == "stopped"

@@ -235,6 +235,10 @@ andre feiler når kjøringen er dårligere enn referansen:
 | Feilene | andelen er mer enn 1 prosentpoeng høyere |
 | Det høyeste antallet brukere, for to `breakpoint`-kjøringer | det er mer enn 20 % færre. Da er det bare dette som avgjør |
 
+En `breakpoint`-kjøring som brøt en terskel, kan også være referansen.
+Sammenlignet med en annen slik kjøring feiler den bare når serveren tålte færre
+brukere enn før.
+
 `--tolerance 10%` endrer de 20 prosentene. De andre tidene vises ved siden av
 disse og avgjør ikke noe. To kjøringer med ulik form, ulikt miljø eller ulikt
 antall brukere kan også sammenlignes, og rapporten sier at de ikke er like.
