@@ -27,6 +27,7 @@ from jsonschema.validators import validator_for
 
 from sentinel.engine.driver import wait_seconds
 from sentinel.engine.executor import Outcome, compare, skip_or_go_on
+from sentinel.engine.kept_connections import KeptConnections
 from sentinel.models import (
     AnswerPart,
     Compiled,
@@ -277,11 +278,21 @@ def _why(error: Exception) -> str:
 
 
 class ApiSession:
-    """Sends the requests of one card and remembers the last answer."""
+    """Sends the requests of one card and remembers the last answer.
 
-    def __init__(self) -> None:
+    Each request opens a connection of its own, unless ``kept`` holds the ones
+    that stay open between requests.
+    """
+
+    def __init__(self, kept: KeptConnections | None = None) -> None:
         self._jar = CookieJar()
+        self._kept = kept
         self.last: Answer | None = None
+
+    def close(self) -> None:
+        """Close the connections that were kept open."""
+        if self._kept is not None:
+            self._kept.close()
 
     def cookie(self, name: str) -> str | None:
         """The value of a cookie the server set; None when there is none."""
@@ -311,6 +322,8 @@ class ApiSession:
         sent.hidden = secret_values(shown)
         handlers: list[Any] = [HTTPCookieProcessor(self._jar)]
         handlers.append(_SameServerOnly() if request.redirects else _NoRedirect())
+        if self._kept is not None:
+            handlers += self._kept.handlers()
         # Only http and https get this far: the scheme was checked above.
         asked = Request(url, data=data, headers=headers, method=request.method)
         started = time.monotonic()

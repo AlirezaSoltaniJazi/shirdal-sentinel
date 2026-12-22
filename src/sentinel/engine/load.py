@@ -1,7 +1,8 @@
 """Load runs: an API card run again and again by many virtual users at once.
 
 Every virtual user is a client of its own. It has its own session, so its own
-cookies, and runs the card's steps from the first to the last, keeping values
+cookies, and its own connection to the server, which stays open between its
+requests. It runs the card's steps from the first to the last, keeping values
 for the steps after them as a single run does; then it pauses for the think
 time and starts again, with the next data row. How many users run at a moment
 follows the stages of the run's shape. Each answer is timed, and the run ends
@@ -30,6 +31,7 @@ from sentinel.compiler.api_rules import build_api_step
 from sentinel.data_rows import Row
 from sentinel.engine.api import ApiSession, execute_api, full_url
 from sentinel.engine.executor import Outcome
+from sentinel.engine.kept_connections import KeptConnections, secured
 from sentinel.load_profile import (
     LoadLimits,
     LoadProfile,
@@ -460,7 +462,7 @@ class _User(threading.Thread):
         self._run = run
         self._number = number
         self.halt = threading.Event()
-        self._session = ApiSession()
+        self._session = ApiSession(KeptConnections(run.secured))
         self._random = random.Random(number)  # nosec B311 - pacing, not secrets
         # What an error message must not show: the card's secrets, and in a
         # turn the values it kept that are secrets. Made anew for each turn,
@@ -468,6 +470,12 @@ class _User(threading.Thread):
         self._hidden: dict[str, str] = dict(run.secrets)
 
     def run(self) -> None:
+        try:
+            self._turns()
+        finally:
+            self._session.close()
+
+    def _turns(self) -> None:
         while not self.halt.is_set() and not self._run.over.is_set():
             self._turn(self._run.next_row(self._random))
             low, high = self._run.think
@@ -605,6 +613,7 @@ class LoadRun:
         self.think = think_range(self.profile.think)
         self.tally = Tally()
         self.over = threading.Event()
+        self.secured = secured()  # shared: reading the certificates takes a while
         self._on_tick = options.on_tick
         self._rows = [own_columns(row, card) for row in card.data]
         self._row_lock = threading.Lock()

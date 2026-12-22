@@ -11,8 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Load tests: an API card run by many virtual users at once.**
   `sentinel load <card>` runs the card's requests and checks again and
-  again, each virtual user with its own session and kept values, and
-  reports how fast the server answered (avg, p50, p90, p95, p99, max), how
+  again, each virtual user with its own session, kept values and a
+  connection that stays open between its requests, and reports how fast
+  the server answered (avg, p50, p90, p95, p99, max), how
   often it failed and how many requests a second it took, for the whole run
   and for each request. A card's new `load:` part says how: the number of
   users, how long, the ramp up and down, a think time between turns, and
