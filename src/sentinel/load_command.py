@@ -26,25 +26,61 @@ def _stop_when_left(run: Any) -> None:
     threading.Thread(target=wait, daemon=True).start()
 
 
+def _cards_named(names: list[str], store: Any) -> tuple[list[Any], str]:
+    """The cards of these ids, files and folders, or what is wrong with one.
+
+    A folder stands for the cards in it that have load settings.
+    """
+    # pylint: disable=import-outside-toplevel
+    from sentinel.cards import CARD_SUFFIX, load_card
+
+    found: dict[Path, Any] = {}
+    for name in names:
+        path = store.find(name) or Path(name)
+        if path.is_dir():
+            some = {}
+            for file in sorted(path.rglob(f"*{CARD_SUFFIX}")):
+                hidden_by = store.hides(file)
+                if hidden_by is not None:
+                    file = hidden_by
+                loaded = load_card(file)
+                if loaded.card is None:
+                    # Left out, it would look like a card that passed.
+                    return [], f"{file}: {loaded.error}"
+                if loaded.card.load:
+                    some[file.resolve()] = loaded.card
+            if not some:
+                return [], f"No card in '{name}' has load settings."
+            found |= some
+            continue
+        if not path.is_file():
+            return [], f"There is no card '{name}'."
+        loaded = load_card(path)
+        if loaded.card is None:
+            return [], f"{path}: {loaded.error}"
+        found[path.resolve()] = loaded.card
+    files: dict[str, Path] = {}
+    for file, card in found.items():
+        other = files.setdefault(card.id, file)
+        if other != file:
+            return [], (
+                f"Two cards have the id '{card.id}', so the report of one would "
+                f"replace the other's: {other} and {file}. Rename one of them."
+            )
+    return list(found.values()), ""
+
+
 def _load(args: argparse.Namespace) -> int:
-    """Run an API card as a load test: many virtual users at once."""
+    """Run API cards as load tests, one after another: many virtual users at
+    once. The worst of them decides how the command ends."""
     # pylint: disable=import-outside-toplevel
     # Read only when a load run starts, so other commands start quickly.
-    from sentinel.cards import CardStore, load_card
+    from sentinel.cards import CardStore
     from sentinel.config import load_settings
-    from sentinel.load_testing import prepare_run, progress, save_report, summary
+    from sentinel.load_exports import formats_of
     from sentinel.load_testing import with_changes
 
     settings = load_settings()
-    store = CardStore(settings.cards_dir, settings.local_cards_dir)
-    path = store.find(args.card) or Path(args.card)
-    if not path.is_file():
-        sys.stderr.write(f"There is no card '{args.card}'.\n")
-        return 2
-    loaded = load_card(path)
-    if loaded.card is None:
-        sys.stderr.write(f"{path}: {loaded.error}\n")
-        return 2
     changes = {
         "shape": args.shape,
         "users": args.users,
@@ -52,11 +88,40 @@ def _load(args: argparse.Namespace) -> int:
         "ramp_up": args.ramp_up,
         "think": args.think,
     }
+    store = CardStore(settings.cards_dir, settings.local_cards_dir)
+    cards, problem = _cards_named(args.card, store)
+    formats: list[str] = []
     try:
-        card = with_changes(loaded.card, changes)
+        cards = [with_changes(card, changes) for card in cards]
+        formats = formats_of(args.export)
     except ValueError as error:
-        sys.stderr.write(f"{error}\n")
+        problem = problem or str(error)
+    if not problem and args.json and len(cards) > 1:
+        problem = "--json is for one card: use --export json for several."
+    if problem:
+        sys.stderr.write(f"{problem}\n")
         return 2
+    ended = 0
+    for card in cards:
+        if len(cards) > 1:
+            sys.stdout.write(f"\n== {card.name}\n")
+            sys.stdout.flush()
+        code, stopped = _run_card(args, settings, card, formats)
+        ended = max(ended, code)
+        if stopped and card is not cards[-1]:
+            sys.stderr.write("Stopped: the cards after this one did not run.\n")
+            return max(ended, 1)
+    return ended
+
+
+def _run_card(
+    args: argparse.Namespace, settings: Any, card: Any, formats: list[str]
+) -> tuple[int, bool]:
+    """One load run, from its first user to its report and the files asked for.
+    Returns how it ended, and whether it was stopped by hand."""
+    # pylint: disable=import-outside-toplevel
+    from sentinel.load_exports import export
+    from sentinel.load_testing import prepare_run, progress, save_report, summary
 
     def tell(event: str, **values: Any) -> None:
         """Say how it goes to the web app, when that started the run."""
@@ -76,18 +141,20 @@ def _load(args: argparse.Namespace) -> int:
     if ready.run is None:
         tell("problem", text=ready.problem)
         sys.stderr.write(f"{ready.problem}\n")
-        return 2
+        return 2, False
     if args.watched:
         _stop_when_left(ready.run)
     report = ready.run.run()
     saved = save_report(settings, report, args.run_id)
-    tell("finished", passed=report["passed"])
     sys.stdout.write("\n" + summary(report) + "\n")
     sys.stdout.write(f"\nReport: {saved}\n")
     if args.json:
         Path(args.json).write_text(json.dumps(report, indent=2), encoding="utf-8")
         sys.stdout.write(f"JSON: {args.json}\n")
-    return 0 if report["passed"] else 1
+    for path in export(report, formats, Path(args.export_to)) if formats else []:
+        sys.stdout.write(f"Written: {path.as_posix()}\n")
+    tell("finished", passed=report["passed"])
+    return 0 if report["passed"] else 1, report["ended"] == "stopped"
 
 
 def add_load_command(commands: Any) -> None:
@@ -97,7 +164,12 @@ def add_load_command(commands: Any) -> None:
         help="Run an API card as a load test: many virtual users at once, "
         "with thresholds on speed and errors",
     )
-    parser.add_argument("card", help="The card's id or file")
+    parser.add_argument(
+        "card",
+        nargs="+",
+        help="Cards by id or file, or a folder: every card in it that has load "
+        "settings. Several run one after another",
+    )
     parser.add_argument(
         "--shape",
         choices=[shape.value for shape in LoadShape if shape is not LoadShape.CUSTOM],
@@ -133,6 +205,19 @@ def add_load_command(commands: Any) -> None:
         "settings, 500)",
     )
     parser.add_argument("--json", metavar="FILE", help="Also write the report here")
+    parser.add_argument(
+        "--export",
+        default="",
+        metavar="FORMATS",
+        help="Also write the report as html, json, csv or junit: one, or several "
+        "with commas",
+    )
+    parser.add_argument(
+        "--export-to",
+        default="load-report",
+        metavar="FOLDER",
+        help="Where --export writes, a file or two per card (default: load-report)",
+    )
     parser.add_argument(
         "--quiet", action="store_true", help="Leave out the line printed every second"
     )

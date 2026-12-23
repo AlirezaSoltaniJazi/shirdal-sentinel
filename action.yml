@@ -24,13 +24,21 @@ inputs:
     description: "For iOS cards: the simulator to boot, by its name or id. Empty: the newest iPhone."
     default: ""
   markers:
-    description: "Only the cards with these tags, as a pytest marker expression such as smoke and not slow."
+    description: "Only the cards with these tags, as a pytest marker expression such as smoke and not slow. Not for load tests."
     default: ""
   environment:
     description: "The environment under Test data whose variables the cards read, such as Staging."
     default: ""
+  load:
+    description: >-
+      true: run the API cards among them that have load settings as load tests,
+      in place of running the cards once. The reports are written to the folder
+      load-report, and the figures to the job's summary.
+    default: "false"
   args:
-    description: "More arguments for pytest, such as --sentinel-keep video or -m smoke."
+    description: >-
+      More arguments for pytest, such as --sentinel-keep video or -m smoke. For
+      load tests: for sentinel load, such as --users 50 --duration 2m.
     default: ""
   sentinel:
     description: >-
@@ -144,7 +152,7 @@ runs:
         sentinel devices
 
     - name: Run the cards
-      if: inputs.run == 'true'
+      if: inputs.run == 'true' && inputs.load != 'true'
       shell: bash
       env:
         PLATFORM: ${{ inputs.platform }}
@@ -167,3 +175,26 @@ runs:
         fi
         # shellcheck disable=SC2086 # ARGS is a list of arguments on purpose
         pytest $CARDS "${marker[@]}" "${browser[@]}" --sentinel-headless $ARGS
+
+    - name: Run the load tests
+      if: inputs.run == 'true' && inputs.load == 'true'
+      shell: bash
+      env:
+        CARDS: ${{ inputs.cards }}
+        SENTINEL_ENV: ${{ inputs.environment }}
+        ARGS: ${{ inputs.args }}
+        MARKERS: ${{ inputs.markers }}
+        PYTHONUNBUFFERED: "1"
+      run: |
+        if [ -n "$MARKERS" ]; then
+          echo "::error::The input 'markers' does not choose load tests: name the cards or a folder in 'cards'."
+          exit 2
+        fi
+        ended=0
+        said="$RUNNER_TEMP/sentinel-load.txt"
+        # The log shows each card as it ends, also when the job is cut short.
+        set -o pipefail
+        # shellcheck disable=SC2086 # CARDS and ARGS are lists on purpose
+        sentinel load $CARDS --quiet --export html,json,junit $ARGS 2>&1 | tee "$said" || ended=$?
+        { echo '```text'; cat "$said"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        exit "$ended"

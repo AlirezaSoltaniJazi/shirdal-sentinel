@@ -1,0 +1,41 @@
+# Runs the load tests: the API cards that have load settings. Started by hand
+# and once a week, not on every push: a load run takes minutes, and slows the
+# server it asks. Point it at a server that is there for testing.
+# Written by 'sentinel ci load'. Change it as you like: Sentinel does not
+# write over it again.
+name: Sentinel load tests
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 1"
+
+# Two load runs at once would show each other's weight in their times.
+concurrency: sentinel-load
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: {action}
+        with:
+          platform: api
+          load: true
+          cards: {cards}
+          # environment: Staging
+          # Change the cards' own settings for these runs:
+          # args: --users 50 --duration 2m
+        # The secrets the cards read, by the names under Test data:
+        # env:
+        #   API_TOKEN: ${{ secrets.API_TOKEN }}
+      # The job's page shows the figures. The files: a page to read (html),
+      # all of it (json), and test results for a CI server (junit.xml).
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sentinel-load
+          path: load-report
+          if-no-files-found: ignore

@@ -117,3 +117,63 @@ def limit_name(verdict: dict[str, Any]) -> str:
     """What a threshold asks for, and of which request when not of them all."""
     name = t(LIMITS.get(verdict["name"], verdict["name"]))
     return f"{verdict['scope']}: {name}" if verdict["scope"] else name
+
+
+def figure_names() -> list[str]:
+    """The headings over ``figure_cells``."""
+    return [
+        t("Requests"),
+        t("Failed"),
+        t("a second"),
+        *("p50", "p90", "p95", "p99"),
+        t("Slowest"),
+    ]
+
+
+def figure_cells(numbers: dict[str, Any]) -> list[str]:
+    """The figures of a request, or of a part of a run, as a table has them."""
+    return [
+        f"{numbers['requests']:,}",
+        f"{numbers['error_rate']:g}%",
+        f"{numbers['rps']:g}",
+        *(
+            ms_text(numbers["latency"][name])
+            for name in ("p50", "p90", "p95", "p99", "max")
+        ),
+    ]
+
+
+def facts(report: dict[str, Any], when: str) -> str:
+    """The line under the name of a report: when it ran, and how."""
+    parts = [
+        when,
+        shape_name(report["shape"]),
+        t("up to {users}", users=users_text(report["peak_users"])),
+        span_text(report["duration_s"]),
+        ended(report["ended"]),
+    ]
+    if report.get("environment"):
+        parts.append(t("environment {name}", name=report["environment"]))
+    return " · ".join(parts)
+
+
+def break_text(report: dict[str, Any]) -> tuple[str, str]:
+    """Where a breakpoint run broke, as a title and a sentence. The title alone
+    when nothing broke; both empty for a run that looked for no break."""
+    broke = report.get("breakpoint")
+    if broke:
+        return t("It broke at {users}", users=users_text(broke["users"])), t(
+            "{limit} {wanted} was {actual} after {time}, at {rate} requests "
+            "a second.",
+            limit=limit_name(broke | {"name": broke["threshold"]}),
+            wanted=measured(broke["limit"], broke["unit"]),
+            actual=measured(broke["actual"], broke["unit"]),
+            time=span_text(broke["second"]),
+            rate=f"{broke['rps']:g}",
+        )
+    if report["shape"] == "breakpoint" and report["ended"] == "finished":
+        return (
+            t("Nothing broke up to {users}.", users=users_text(report["peak_users"])),
+            "",
+        )
+    return "", ""

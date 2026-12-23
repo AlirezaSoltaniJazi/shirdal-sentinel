@@ -236,6 +236,13 @@ class CardStore:
                 return self._file(folder, card_id)
         return None
 
+    def hides(self, path: Path) -> Path | None:
+        """The personal card that is used in place of this file, if there is one."""
+        if self.local_dir is None or path.parent.resolve() != self.cards_dir.resolve():
+            return None
+        twin = self.local_dir / path.name
+        return twin if twin.is_file() else None
+
     def path_for(self, card_id: str) -> Path:
         """File path of a card id: where it is, or where a new card would go."""
         return self.find(card_id) or self._file(

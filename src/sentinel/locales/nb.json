@@ -1611,5 +1611,15 @@
  "The charts as a table": "Diagrammene som tabell",
  "The card": "Kortet",
  "first at {time}": "først etter {time}",
- "Write a number from {least}": "Skriv et tall fra {least} og oppover"
+ "Write a number from {least}": "Skriv et tall fra {least} og oppover",
+ "Threshold": "Terskel",
+ "Measured": "Målt",
+ "Problem": "Problem",
+ "How often": "Hvor ofte",
+ "First at": "Først etter",
+ "Save as": "Lagre som",
+ "HTML: one page to share or print": "HTML: én side å dele eller skrive ut",
+ "JSON: all of it": "JSON: alt sammen",
+ "CSV: the requests and the seconds": "CSV: forespørslene og sekundene",
+ "JUnit XML: for a CI server": "JUnit XML: for en CI-server"
 }

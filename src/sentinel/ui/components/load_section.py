@@ -15,7 +15,7 @@ from sentinel.secrets import read_source
 from sentinel.ui.components.charts import stat_tile
 from sentinel.ui.components.confirm import confirm
 from sentinel.ui.components.load_form import LoadForm, first_profile
-from sentinel.ui.components.load_words import shape_name, span_text, users_text
+from sentinel.load_words import shape_name, span_text, users_text
 from sentinel.ui.components.pills import status_pill
 from sentinel.ui.formatting import local_time
 from sentinel.ui.layout import name_link

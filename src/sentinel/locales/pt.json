@@ -1611,5 +1611,15 @@
  "The charts as a table": "Os gráficos como tabela",
  "The card": "O cartão",
  "first at {time}": "primeiro em {time}",
- "Write a number from {least}": "Escreva um número a partir de {least}"
+ "Write a number from {least}": "Escreva um número a partir de {least}",
+ "Threshold": "Limite",
+ "Measured": "Medido",
+ "Problem": "Problema",
+ "How often": "Quantas vezes",
+ "First at": "Primeira vez em",
+ "Save as": "Salvar como",
+ "HTML: one page to share or print": "HTML: uma página para compartilhar ou imprimir",
+ "JSON: all of it": "JSON: o relatório inteiro",
+ "CSV: the requests and the seconds": "CSV: as requisições e os segundos",
+ "JUnit XML: for a CI server": "JUnit XML: para um servidor de CI"
 }

@@ -32,6 +32,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   settings as a form or as YAML with a chart of the users before the run, a
   **Run load** button, live figures with **Stop**, and a report page with the
   thresholds, charts over the run, each request, each part and the errors.
+  `--export html,json,csv,junit`, and **Save as** in the web app, write the
+  report as a page that needs nothing else, as data, or as test results for a
+  CI server. `sentinel load <folder>` runs every card in it that has load
+  settings; `sentinel ci load` writes a GitHub Actions workflow for them, and
+  Sentinel's action has a new input, `load`.
   A new example card, **Example: Record shop API, load test**, runs
   against the demo site. See [Load testing](docs/load-testing.md).
 

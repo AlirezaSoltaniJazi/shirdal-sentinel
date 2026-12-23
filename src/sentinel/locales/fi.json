@@ -1611,5 +1611,15 @@
  "The charts as a table": "Kaaviot taulukkona",
  "The card": "Kortti",
  "first at {time}": "ensimmäisen kerran kohdassa {time}",
- "Write a number from {least}": "Kirjoita luku, joka on vähintään {least}"
+ "Write a number from {least}": "Kirjoita luku, joka on vähintään {least}",
+ "Threshold": "Raja-arvo",
+ "Measured": "Mitattu",
+ "Problem": "Ongelma",
+ "How often": "Kuinka usein",
+ "First at": "Ensin kohdassa",
+ "Save as": "Tallenna muodossa",
+ "HTML: one page to share or print": "HTML: yksi sivu jaettavaksi tai tulostettavaksi",
+ "JSON: all of it": "JSON: koko raportti",
+ "CSV: the requests and the seconds": "CSV: pyynnöt ja sekunnit",
+ "JUnit XML: for a CI server": "JUnit XML: CI-palvelimelle"
 }
