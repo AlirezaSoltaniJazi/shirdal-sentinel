@@ -10,7 +10,7 @@
 | [عنصرهای ذخیره‌شده](saved-elements.md) |
 | [ضبط یک روند](recording.md) |
 | [کارت‌های API](api-cards.md) |
-| [آزمون بار](../load-testing.md) (انگلیسی) |
+| [تست بار](load-testing.md) |
 | [کارت‌های Android](android-cards.md) |
 | [کارت‌های iOS](ios-cards.md) |
 | [دستگاه‌ها](devices.md) |

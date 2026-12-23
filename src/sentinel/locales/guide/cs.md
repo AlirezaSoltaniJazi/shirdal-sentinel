@@ -160,6 +160,10 @@ stiskněte v části **Zátěžový test** tlačítko **Nastavit** a potom
   jeden.
 - **Zpráva** obsahuje doby v průběhu běhu, každý požadavek zvlášť a to, co se
   pokazilo. Poslední zprávy jsou vypsány pod nastavením.
+- **Výkon** v nabídce vypisuje všechny zátěžové běhy. Vyberte tam kartu a
+  uvidíte, jak se její doby, selhání a rychlost měnily běh od běhu. Na stránce
+  zprávy označí **Nastavit jako referenční** běh, se kterým se budou
+  porovnávat ty pozdější, a **Porovnat s** postaví vedle něj jiný běh.
 
 Zátěžový běh čte proměnné prostředí zvoleného v horní liště. Pokud se
 jmenuje `Production`, `prod` nebo `live`, nejdřív se zeptá: zátěžový test

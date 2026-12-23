@@ -16,6 +16,9 @@ from sentinel.load_charts import CHART_CSS, clock, line_chart, report_charts
 from sentinel.load_testing import ms_text
 from sentinel.load_words import (
     break_text,
+    change_name,
+    change_text,
+    change_verdict,
     ended,
     facts,
     figure_cells,
@@ -24,6 +27,7 @@ from sentinel.load_words import (
     measured,
     shape_name,
     stage_name,
+    unlike_note,
     users_text,
 )
 
@@ -103,7 +107,8 @@ def as_junit(report: dict[str, Any]) -> str:
     broken = [item for item in report["thresholds"] if not item["passed"]]
     tests: list[tuple[str, str]] = []
     said = ""
-    if not report["passed"] and not broken:
+    worse = (report.get("comparison") or {}).get("worse")
+    if not report["passed"] and not broken and not worse:
         errors = "; ".join(f"{e['count']} x {e['kind']}" for e in report["errors"][:5])
         said = errors or "; ".join(report["warnings"]) or ended(report["ended"])
     run = f"{shape_name(report['shape'])}, {users_text(report['peak_users'])}"
@@ -112,8 +117,15 @@ def as_junit(report: dict[str, Any]) -> str:
         limit, actual = (
             measured(item[side], item["unit"]) for side in ("limit", "actual")
         )
+        # What a breakpoint run broke at fails it only when it has to.
+        held = item["passed"] or report["passed"]
         name = f"{limit_name(item)} {limit}"
-        tests.append((name, "" if item["passed"] else t("was {value}", value=actual)))
+        tests.append((name, "" if held else t("was {value}", value=actual)))
+    for item in (report.get("comparison") or {}).get("changes", []):
+        if item["decides"]:
+            worse = item["verdict"] == "worse"
+            name = t("Not worse than before: {what}", what=change_name(item))
+            tests.append((name, change_text(item) if worse else ""))
     failures = sum(1 for _, problem in tests if problem)
     counts = (
         f'tests="{len(tests)}" failures="{failures}" errors="0" skipped="0" '
@@ -203,6 +215,24 @@ def _verdict(passed: bool) -> str:
     return f'<span class="{tone}">{mark} {escape(words)}</span>'
 
 
+def _compared(comparison: dict[str, Any]) -> str:
+    tones = {"worse": "bad", "better": "good", "same": "muted"}
+    rows = [
+        [
+            escape(change_name(item)),
+            escape(measured(item["before"], item["unit"])),
+            escape(measured(item["after"], item["unit"])),
+            f'<span class="{tones[item["verdict"]]}">'
+            f"{escape(change_verdict(item))}</span>",
+        ]
+        for item in comparison["changes"]
+    ]
+    head = [t("Figure"), t("Before"), t("Now"), t("Change")]
+    when = comparison["started_at"].replace("T", " ")
+    title = t("Compared with the run of {when}", when=when)
+    return _section(title, _table(head, rows), unlike_note(comparison))
+
+
 def as_html(report: dict[str, Any]) -> str:
     """The report as one page that needs nothing else: no network, no script."""
     language = current()
@@ -249,6 +279,8 @@ def as_html(report: dict[str, Any]) -> str:
         ]
         head = [t("Threshold"), t("Measured"), t("Result")]
         parts.append(_section(t("Thresholds"), _table(head, rows)))
+    if report.get("comparison"):
+        parts.append(_compared(report["comparison"]))
     charts = report_charts(report)
     for chart in charts.charts:
         keys = "".join(

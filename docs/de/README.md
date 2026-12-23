@@ -10,7 +10,7 @@ Jeder Teil von Sentinel hat eine eigene Seite. Seiten, die noch nicht übersetzt
 | [Gespeicherte Elemente](saved-elements.md) |
 | [Einen Ablauf aufnehmen](recording.md) |
 | [API-Karten](api-cards.md) |
-| [Lasttests](../load-testing.md) (Englisch) |
+| [Lasttests](load-testing.md) |
 | [Android-Karten](android-cards.md) |
 | [iOS-Karten](ios-cards.md) |
 | [Geräte](devices.md) |

@@ -53,6 +53,8 @@ _PAGES = (
     "/card/record-shop-api",
     "/card/record-shop-api-load",
     "/load/a-load-run",
+    "/load/a-load-run/against/an-earlier-one",
+    "/performance",
 )
 _DARK = "Switch between light and dark"
 
@@ -79,6 +81,8 @@ def app_url(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
         "unit": "ms",
     }
     save_report(load_settings(project), made_report(breakpoint=broke), "a-load-run")
+    earlier = made_report(started_at="2026-11-01T10:00:00+00:00", peak_users=9)
+    save_report(load_settings(project), earlier, "an-earlier-one")
     port = _free_port()
     # NiceGUI behaves as in a test of its own when it finds pytest's mark in
     # the environment; this is the app as a person starts it.

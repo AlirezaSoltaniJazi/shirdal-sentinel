@@ -3,6 +3,7 @@ on, and the latest reports."""
 
 from collections.abc import Callable
 from typing import Any
+from urllib.parse import quote
 
 from nicegui import ui
 
@@ -131,6 +132,11 @@ class LoadSection:
         with ui.column().classes("w-full gap-0"):
             for report in found:
                 _report_row(report)
+        name_link(
+            t("All of them, and how they went over time"),
+            f"/performance?card={quote(self._card().id)}",
+            "text-sm",
+        )
 
     # ── doing ────────────────────────────────────────────────────────────
 

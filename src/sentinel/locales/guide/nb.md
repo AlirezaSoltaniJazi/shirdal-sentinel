@@ -163,6 +163,10 @@ serveren svarer under last og hvor den brister. Trykk **Sett opp** under
   om gangen.
 - **Rapporten** har tidene gjennom kjøringen, hver forespørsel for seg, og hva
   som gikk galt. De siste er listet opp under innstillingene.
+- **Ytelse**, i menyen, viser alle lastkjøringer. Velg et kort der for å se
+  hvordan tidene, feilene og raten har utviklet seg fra kjøring til kjøring. På
+  en rapport markerer **Bruk som referanse** kjøringen som senere kjøringer
+  måles mot, og **Sammenlign med** setter en annen kjøring ved siden av den.
 
 En lastkjøring leser variablene til miljøet som er valgt i topplinjen. Den spør
 først når miljøet heter `Production`, `prod` eller `live`: en lasttest gjør en

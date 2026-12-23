@@ -176,6 +176,11 @@ la fiche, puis sur **Lancer la charge**.
   exécution de charge a lieu à la fois.
 - **Le rapport** contient les temps au cours de l'exécution, chaque requête
   séparément et ce qui a échoué. Les derniers sont listés sous les paramètres.
+- **Performances**, dans le menu, liste toutes les exécutions de charge.
+  Choisissez-y une fiche pour voir comment ses temps, ses échecs et son débit ont
+  évolué d'une exécution à l'autre. Sur un rapport, **En faire la référence**
+  marque l'exécution à laquelle les suivantes sont comparées, et **Comparer
+  avec** met une autre exécution à côté.
 
 Une exécution de charge lit les variables de l'environnement choisi dans la
 barre du haut. Elle demande d'abord confirmation quand celui-ci s'appelle

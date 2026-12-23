@@ -8,7 +8,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from sentinel.load_profile import LoadShape
+from sentinel.load_profile import LoadShape, percent
 
 
 def _stop_when_left(run: Any) -> None:
@@ -24,6 +24,13 @@ def _stop_when_left(run: Any) -> None:
         run.stop()
 
     threading.Thread(target=wait, daemon=True).start()
+
+
+def _tolerance(text: str) -> float:
+    try:
+        return percent(text)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(str(error)) from error
 
 
 def _cards_named(names: list[str], store: Any) -> tuple[list[Any], str]:
@@ -78,6 +85,7 @@ def _load(args: argparse.Namespace) -> int:
     from sentinel.cards import CardStore
     from sentinel.config import load_settings
     from sentinel.load_exports import formats_of
+    from sentinel.load_history import to_compare_with
     from sentinel.load_testing import with_changes
 
     settings = load_settings()
@@ -98,6 +106,12 @@ def _load(args: argparse.Namespace) -> int:
         problem = problem or str(error)
     if not problem and args.json and len(cards) > 1:
         problem = "--json is for one card: use --export json for several."
+    # Every card's, before the first run: a run takes minutes.
+    bases: dict[str, Any] = {}
+    for card in cards if args.compare and not problem else []:
+        bases[card.id], problem = to_compare_with(settings, card.id, args.compare)
+        if problem:
+            break
     if problem:
         sys.stderr.write(f"{problem}\n")
         return 2
@@ -106,7 +120,7 @@ def _load(args: argparse.Namespace) -> int:
         if len(cards) > 1:
             sys.stdout.write(f"\n== {card.name}\n")
             sys.stdout.flush()
-        code, stopped = _run_card(args, settings, card, formats)
+        code, stopped = _run_card(args, settings, card, formats, bases.get(card.id))
         ended = max(ended, code)
         if stopped and card is not cards[-1]:
             sys.stderr.write("Stopped: the cards after this one did not run.\n")
@@ -115,13 +129,15 @@ def _load(args: argparse.Namespace) -> int:
 
 
 def _run_card(
-    args: argparse.Namespace, settings: Any, card: Any, formats: list[str]
+    args: argparse.Namespace, settings: Any, card: Any, formats: list[str], base: Any
 ) -> tuple[int, bool]:
     """One load run, from its first user to its report and the files asked for.
     Returns how it ended, and whether it was stopped by hand."""
     # pylint: disable=import-outside-toplevel
     from sentinel.load_exports import export
+    from sentinel.load_history import can_be_baseline, compare, prune, set_baseline
     from sentinel.load_testing import prepare_run, progress, save_report, summary
+    from sentinel.runs import new_run_id
 
     def tell(event: str, **values: Any) -> None:
         """Say how it goes to the web app, when that started the run."""
@@ -144,8 +160,22 @@ def _run_card(
         return 2, False
     if args.watched:
         _stop_when_left(ready.run)
-    report = ready.run.run()
-    saved = save_report(settings, report, args.run_id)
+    report = {"run_id": args.run_id or new_run_id(), **ready.run.run()}
+    if base is not None:
+        report["comparison"] = compare(report, base, args.tolerance)
+        worse = report["comparison"]["worse"]
+        if report["shape"] == base["shape"] == "breakpoint":
+            # Where it breaks is what such a run is to find, and no failure.
+            report["passed"] = can_be_baseline(report) and not worse
+        else:
+            report["passed"] = report["passed"] and not worse
+    saved = save_report(settings, report, report["run_id"])
+    marked = args.set_baseline and can_be_baseline(report)
+    if marked and base is not None and report["comparison"]["worse"]:
+        marked = False
+    if marked:
+        set_baseline(settings, card.id, report["run_id"])
+    prune(settings, report["run_id"])
     sys.stdout.write("\n" + summary(report) + "\n")
     sys.stdout.write(f"\nReport: {saved}\n")
     if args.json:
@@ -153,6 +183,13 @@ def _run_card(
         sys.stdout.write(f"JSON: {args.json}\n")
     for path in export(report, formats, Path(args.export_to)) if formats else []:
         sys.stdout.write(f"Written: {path.as_posix()}\n")
+    if args.set_baseline:
+        sys.stdout.write(
+            "It is the card's baseline now.\n"
+            if marked
+            else "It did not pass or was cut short, so it is not made the "
+            "baseline.\n"
+        )
     tell("finished", passed=report["passed"])
     return 0 if report["passed"] else 1, report["ended"] == "stopped"
 
@@ -217,6 +254,25 @@ def add_load_command(commands: Any) -> None:
         default="load-report",
         metavar="FOLDER",
         help="Where --export writes, a file or two per card (default: load-report)",
+    )
+    parser.add_argument(
+        "--compare",
+        default="",
+        metavar="RUN",
+        help="Fail when the run is worse than an earlier one: baseline (the "
+        "card's), the id of a kept run, or a report's JSON file or a folder of "
+        "them",
+    )
+    parser.add_argument(
+        "--tolerance",
+        type=_tolerance,
+        default="20%",
+        help="How much worse --compare lets the p95 and the rate be (default: 20%%)",
+    )
+    parser.add_argument(
+        "--set-baseline",
+        action="store_true",
+        help="Compare the card's later runs with this one, when it passes",
     )
     parser.add_argument(
         "--quiet", action="store_true", help="Leave out the line printed every second"

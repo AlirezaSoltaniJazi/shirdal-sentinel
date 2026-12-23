@@ -170,6 +170,10 @@ zien hoe snel de server onder belasting antwoordt en waar het misgaat. Druk op
   één loadrun tegelijk.
 - **Het rapport** bevat de tijden tijdens de run, elk verzoek apart, en wat er
   misging. De laatste staan onder de instellingen.
+- **Prestaties**, in het menu, toont elke loadrun. Kies daar een kaart om te
+  zien hoe de tijden, fouten en snelheid van run tot run verliepen. Op een
+  rapport markeert **Als baseline instellen** de run waarmee latere worden
+  vergeleken, en **Vergelijken met** zet er een andere run naast.
 
 Een loadrun leest de variabelen van de omgeving die in de bovenbalk is gekozen.
 Hij vraagt het eerst als die `Production`, `prod` of `live` heet: een loadtest

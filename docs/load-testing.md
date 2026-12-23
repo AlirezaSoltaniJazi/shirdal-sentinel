@@ -160,6 +160,9 @@ one that is running.
 | `--export FORMATS` | Also write the report as `html`, `json`, `csv` or `junit`: one, or several with commas |
 | `--export-to FOLDER` | Where `--export` writes. Without it: `load-report` |
 | `--json FILE` | Also write the report to this file |
+| `--compare RUN` | Fail when the run is worse than an earlier one: `baseline`, the id of a kept run, a report's JSON file, or a folder of them |
+| `--tolerance SHARE` | How much worse `--compare` lets the p95 and the rate be. Without it: `20%` |
+| `--set-baseline` | Compare the card's later runs with this one, when it passes |
 | `--quiet` | Leave out the line printed once a second while it runs |
 
 While it runs, a line every second says how far it got, how many users are
@@ -193,6 +196,60 @@ server's. Run fewer users from it, or add a think time. When it ran out of
 connections, so that some requests never left it, those errors are named apart
 and the report says so: run fewer users, or let it open more files at once
 (`ulimit -n`).
+
+## Runs over time
+
+The **Performance** page of the web app lists every load run that is kept:
+from the web app, from the command, and reports brought in with **Import a
+report**, such as the JSON file of a CI job. Filter them by card, shape,
+environment and result. For one card it draws how the p95, the failures and
+the rate went from run to run, each with its threshold.
+
+**Runs to keep** in the settings counts for load runs too: after a run, the
+older reports past that number are removed. A baseline stays.
+
+## Is it slower than before?
+
+A threshold says what is good enough. To notice that the server got slower
+while it still is good enough, compare a run with an earlier one:
+
+```bash
+uv run sentinel load record-shop-api-load --set-baseline
+uv run sentinel load record-shop-api-load --compare baseline
+```
+
+The first command makes its run the card's baseline, if it passes. In the web
+app, **Make it the baseline** on a report does the same. The second one fails
+when its run is worse than the baseline:
+
+| Figure | Worse when |
+|---|---|
+| The p95, of the whole run and of each request | it is more than 20% longer, and by at least 10 ms |
+| The requests a second | they are more than 20% fewer |
+| The failures | their share is more than 1 percentage point higher |
+| The most users, for two `breakpoint` runs | they are more than 20% fewer. Nothing else decides then |
+
+A `breakpoint` run that broke can be a baseline too. Compared with another one,
+it fails only when the server took fewer users than before.
+
+`--tolerance 10%` changes the 20%. The other times are shown beside these and
+do not decide. Two runs with another shape, environment or number of users can
+be compared too, and the report says that they are not alike.
+
+In the web app, **Compare with** on a report sets any two runs of a card side
+by side, with their charts drawn over each other.
+
+A CI job starts without the runs of the one before it. Keep the report of a
+good run in the repository, and compare with that. Given a folder, each card
+is compared with the file named after it:
+
+```bash
+uv run sentinel load cards --quiet --export json --export-to load-baseline
+uv run sentinel load cards --quiet --compare load-baseline
+```
+
+Make it on the same kind of computer that compares with it: a laptop and a CI
+runner do not send the same load.
 
 ## Limits that keep a run safe
 

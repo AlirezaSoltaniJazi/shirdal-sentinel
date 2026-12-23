@@ -10,7 +10,7 @@ Jokaisella Sentinelin osalla on oma sivunsa. Sivut, joita ei ole vielä käänne
 | [Tallennetut elementit](saved-elements.md) |
 | [Kulun tallentaminen](recording.md) |
 | [API-kortit](api-cards.md) |
-| [Kuormitustestaus](../load-testing.md) (englanniksi) |
+| [Kuormitustestaus](load-testing.md) |
 | [Android-kortit](android-cards.md) |
 | [iOS-kortit](ios-cards.md) |
 | [Laitteet](devices.md) |

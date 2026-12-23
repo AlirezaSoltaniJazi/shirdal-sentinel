@@ -10,7 +10,7 @@ Hver del av Sentinel har sin egen side. Sider som ikke er oversatt ennå, åpnes
 | [Lagrede elementer](saved-elements.md) |
 | [Ta opp en flyt](recording.md) |
 | [API-kort](api-cards.md) |
-| [Belastningstesting](../load-testing.md) (engelsk) |
+| [Lasttesting](load-testing.md) |
 | [Android-kort](android-cards.md) |
 | [iOS-kort](ios-cards.md) |
 | [Enheter](devices.md) |

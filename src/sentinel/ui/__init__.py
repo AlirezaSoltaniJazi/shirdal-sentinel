@@ -287,6 +287,7 @@ def run_ui(
         locators,
         network as network_page,
         page_checks,
+        performance,
         profiles,
         runs,
         settings as settings_page,
@@ -296,7 +297,7 @@ def run_ui(
 
     app.on_shutdown(app_data.forget_copies)
     del app_data, board, card_editor, dashboard, device_log, devices, guide, locators
-    del load_report
+    del load_report, performance
     del distribution, page_checks, captures, capture_editor
     add_capture_routes()
     # Before everything else: a request not meant for this computer, or a

@@ -172,6 +172,11 @@ quanto velocemente risponde il suo server sotto carico e dove cede. Premi
 - **Il rapporto** contiene i tempi nel corso dell'esecuzione, ogni richiesta per
   conto suo e che cosa è andato storto. Gli ultimi sono elencati sotto le
   impostazioni.
+- **Prestazioni**, nel menu, elenca tutte le esecuzioni di carico. Scegli lì una
+  scheda per vedere come sono cambiati i suoi tempi, gli errori e la frequenza da
+  un'esecuzione all'altra. Su un rapporto, **Usa come riferimento** segna
+  l'esecuzione con cui si misurano le successive, e **Confronta con** le mette
+  accanto un'altra esecuzione.
 
 Un'esecuzione di carico legge le variabili dell'ambiente scelto nella barra in
 alto. Chiede prima conferma quando questo si chiama `Production`, `prod` o

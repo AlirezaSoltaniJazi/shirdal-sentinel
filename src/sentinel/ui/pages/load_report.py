@@ -5,11 +5,12 @@ from typing import Any
 from nicegui import ui
 
 from sentinel.i18n import t
-from sentinel.load_charts import Line, clock, report_charts
+from sentinel.load_charts import clock, report_charts
 from sentinel.load_exports import FORMATS, file_name
+from sentinel.load_history import baselines, history, set_baseline
 from sentinel.load_testing import ms_text, saved_report
 from sentinel.ui.components.charts import stat_tile
-from sentinel.ui.components.load_section import chart
+from sentinel.ui.components.load_parts import box, chart_box, comparison_box, table
 from sentinel.load_words import (
     break_text,
     facts,
@@ -24,46 +25,7 @@ from sentinel.ui.formatting import local_time
 from sentinel.ui.layout import header, page_body, page_title
 from sentinel.ui.services import get_settings
 
-
-def _box(title: str, note: str = "") -> Any:
-    """A card of the page with its name on top."""
-    card = ui.card().classes("w-full p-4 gap-2")
-    with card:
-        with ui.column().classes("gap-0"):
-            ui.label(title).classes("font-semibold")
-            if note:
-                ui.label(note).classes("text-xs s-muted")
-    return card
-
-
-def _table(columns: list[str], rows: list[list[str]]) -> None:
-    """Figures in rows: the first column is words, the others numbers."""
-    ui.table(
-        columns=[
-            {
-                "name": str(index),
-                "label": label,
-                "field": str(index),
-                "align": "left" if index == 0 else "right",
-            }
-            for index, label in enumerate(columns)
-        ],
-        rows=[
-            {"id": number} | {str(index): cell for index, cell in enumerate(row)}
-            for number, row in enumerate(rows)
-        ],
-        row_key="id",
-    ).props("flat dense wrap-cells").classes("w-full viz-num")
-
-
-def _legend(lines: list[Line]) -> None:
-    with ui.row().classes("items-center gap-4"):
-        for line in lines:
-            with ui.row().classes("items-center gap-2"):
-                ui.element("span").classes("viz-key").style(
-                    f"background: {line.colour}"
-                )
-                ui.label(line.name).classes("text-xs s-muted")
+_RUNS_OFFERED = 12
 
 
 def _head(report: dict[str, Any]) -> None:
@@ -71,6 +33,8 @@ def _head(report: dict[str, Any]) -> None:
         page_title(report["name"])
         status_pill("passed" if report["passed"] else "failed")
         ui.space()
+        _baseline(report)
+        _compare_with(report)
         _save_as(report)
     ui.label(facts(report, local_time(report["started_at"]))).classes(
         "text-sm s-muted -mt-3"
@@ -108,7 +72,7 @@ def _tiles(report: dict[str, Any]) -> None:
 def _thresholds(report: dict[str, Any]) -> None:
     if not report["thresholds"]:
         return
-    with _box(t("Thresholds")):
+    with box(t("Thresholds")):
         for verdict in report["thresholds"]:
             with ui.row().classes("w-full items-center gap-3 no-wrap py-2 viz-row"):
                 status_pill("passed" if verdict["passed"] else "failed")
@@ -127,24 +91,22 @@ def _charts(report: dict[str, Any]) -> None:
     if not made.charts:
         return
     for item in made.charts:
-        with _box(item.title, made.note):
-            if len(item.lines) > 1:
-                _legend(item.lines)
-            chart(
-                item.title,
-                made.seconds,
-                item.lines,
-                item.unit,
-                marks=made.marks,
-                until=report["duration_s"],
-            )
+        chart_box(
+            item.title,
+            made.seconds,
+            item.lines,
+            item.unit,
+            made.note,
+            marks=made.marks,
+            until=report["duration_s"],
+        )
     with (
         ui.expansion(t("The charts as a table"), icon="table_rows")
         .classes("w-full")
         .props("dense")
     ):
         times, rates, _ = made.charts
-        _table(
+        table(
             [t("Time"), t("Virtual users")]
             + [line.name for line in (*rates.lines, *times.lines)],
             [
@@ -161,6 +123,49 @@ def _charts(report: dict[str, Any]) -> None:
                 for point in made.points
             ],
         )
+
+
+@ui.refreshable
+def _baseline(report: dict[str, Any]) -> None:
+    """Whether the card's later runs are measured against this one."""
+    settings = get_settings()
+    card_id, run_id = report["card_id"], report["run_id"]
+    chosen = baselines(settings).get(card_id) == run_id
+
+    def turn() -> None:
+        set_baseline(settings, card_id, "" if chosen else run_id)
+        _baseline.refresh()
+
+    ui.button(
+        t("Baseline") if chosen else t("Make it the baseline"),
+        icon="flag" if chosen else "outlined_flag",
+        on_click=turn,
+    ).props(f'flat dense no-caps aria-pressed="{str(chosen).lower()}"').tooltip(
+        t("sentinel load --compare baseline fails a run that is worse than this one")
+    )
+
+
+def _compare_with(report: dict[str, Any]) -> None:
+    """The card's other runs, to set one beside this one."""
+    settings = get_settings()
+    others = [
+        row
+        for row in history(settings, report["card_id"])
+        if row["run_id"] != report["run_id"]
+    ]
+    if not others:
+        return
+    marked = baselines(settings).get(report["card_id"])
+    # The baseline first, however old it is.
+    others.sort(key=lambda row: row["run_id"] != marked)
+    with ui.dropdown_button(t("Compare with"), icon="compare_arrows") as button:
+        for row in others[:_RUNS_OFFERED]:
+            name = f"{local_time(row['started_at'])} · {ms_text(row['p95'])}"
+            if row["run_id"] == marked:
+                name = f"{t('Baseline')} · {name}"
+            target = f"/load/{report['run_id']}/against/{row['run_id']}"
+            ui.item(name, on_click=lambda target=target: ui.navigate.to(target))
+    button.props("flat dense no-caps")
 
 
 def _save_as(report: dict[str, Any]) -> None:
@@ -183,17 +188,17 @@ def _save_as(report: dict[str, Any]) -> None:
 
 def _tables(report: dict[str, Any]) -> None:
     columns = figure_names()
-    with _box(
+    with box(
         t("Each request"),
         t("p95 is the time that 95% of the requests stayed under."),
     ):
-        _table(
+        table(
             [t("Request"), *columns],
             [[item["line"], *figure_cells(item)] for item in report["by_request"]],
         )
     if len(report["stages"]) > 1:
-        with _box(t("Each part of the run")):
-            _table(
+        with box(t("Each part of the run")):
+            table(
                 [t("Part"), t("Time"), *columns],
                 [
                     [
@@ -210,7 +215,7 @@ def _tables(report: dict[str, Any]) -> None:
 def _errors(report: dict[str, Any]) -> None:
     if not report["errors"]:
         return
-    with _box(t("What went wrong")):
+    with box(t("What went wrong")):
         for error in report["errors"]:
             with ui.column().classes("w-full gap-0 py-2 viz-row"):
                 with ui.row().classes("w-full items-center gap-3 no-wrap"):
@@ -229,7 +234,7 @@ def _errors(report: dict[str, Any]) -> None:
 @ui.page("/load/{run_id}")
 def page_load_report(run_id: str) -> None:
     """What one load run found."""
-    header("Runs")
+    header("Performance")
     report = saved_report(get_settings(), run_id)
     with page_body():
         back = f"/card/{report['card_id']}" if report else "/"
@@ -244,6 +249,8 @@ def page_load_report(run_id: str) -> None:
         _head(report)
         _tiles(report)
         _thresholds(report)
+        if report.get("comparison"):
+            comparison_box(report["comparison"])
         _charts(report)
         _tables(report)
         _errors(report)

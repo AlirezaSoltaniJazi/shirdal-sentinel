@@ -110,6 +110,8 @@ def measured(value: float, unit: str) -> str:
     """A limit or what was measured against it, with its unit."""
     if unit == "ms":
         return ms_text(value)
+    if unit == "users":
+        return f"{value:g}"
     return f"{value:g}%" if unit == "%" else f"{value:g}/s"
 
 
@@ -177,3 +179,53 @@ def break_text(report: dict[str, Any]) -> tuple[str, str]:
             "",
         )
     return "", ""
+
+
+# ── two runs beside each other ────────────────────────────────────────────
+
+_FIGURES: dict[str, str] = {
+    "avg": later("Average time"),
+    "p50": later("Half faster than"),
+    "p90": later("90% faster than"),
+    "p95": later("95% faster than"),
+    "p99": later("99% faster than"),
+    "errors": later("Failed requests"),
+    "rps": later("Requests a second"),
+    "users": later("Users it took"),
+}
+_VERDICTS = {"worse": later("worse"), "better": later("better"), "same": later("same")}
+_UNLIKE = {
+    "shape": later("another shape"),
+    "environment": later("another environment"),
+    "peak_users": later("another number of users"),
+}
+
+
+def change_name(change: dict[str, Any]) -> str:
+    """Which figure is compared, and of which request."""
+    name = t(_FIGURES[change["name"]])
+    return f"{change['scope']}: {name}" if change["scope"] else name
+
+
+def change_verdict(change: dict[str, Any]) -> str:
+    """How far a figure moved and what that means: ``+31.2% · worse``."""
+    words = t(_VERDICTS[change["verdict"]])
+    if change["percent"] is None or not change["percent"]:
+        return words
+    return f"{change['percent']:+g}% · {words}"
+
+
+def change_text(change: dict[str, Any]) -> str:
+    """A figure before and now, in a line."""
+    before, after = (
+        measured(change[side], change["unit"]) for side in ("before", "after")
+    )
+    return f"{before} → {after} ({change_verdict(change)})"
+
+
+def unlike_note(comparison: dict[str, Any]) -> str:
+    """Why two runs should not be judged alike; empty when they can be."""
+    if not comparison["unlike"]:
+        return ""
+    names = ", ".join(t(_UNLIKE[name]) for name in comparison["unlike"])
+    return t("The two runs are not alike: {what}.", what=names)

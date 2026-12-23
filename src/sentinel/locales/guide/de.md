@@ -179,6 +179,11 @@ der Seite der Karte, und dann **Lasttest starten**.
   immer nur ein Lastlauf.
 - **Der Bericht** enthält die Zeiten im Verlauf des Laufs, jede Anfrage für
   sich und was schiefging. Die letzten stehen unter den Einstellungen.
+- **Performance**, im Menü, listet jeden Lastlauf auf. Wählen Sie dort eine
+  Karte, um zu sehen, wie sich ihre Zeiten, Fehler und ihre Rate von Lauf zu
+  Lauf entwickelt haben. Auf einem Bericht kennzeichnet **Zur Baseline machen**
+  den Lauf, an dem spätere gemessen werden, und **Vergleichen mit** stellt einen
+  anderen Lauf daneben.
 
 Ein Lastlauf liest die Variablen der Umgebung, die in der oberen Leiste gewählt
 ist. Er fragt vorher nach, wenn sie `Production`, `prod` oder `live` heißt: Ein
