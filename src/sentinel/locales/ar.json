@@ -1657,5 +1657,9 @@
  "{count} load runs": "{count} عمليات تشغيل حمل",
  "The newest {shown} of {count} load runs": "أحدث {shown} من {count} عمليات تشغيل حمل",
  "The report": "التقرير",
- "This file is not the report of a load run": "هذا الملف ليس تقرير عملية تشغيل حمل"
+ "This file is not the report of a load run": "هذا الملف ليس تقرير عملية تشغيل حمل",
+ "Hide the automation flag": "إخفاء علامة التشغيل الآلي",
+ "Experimental": "تجريبي",
+ "For testing only": "للاختبار فقط",
+ "A browser that a program controls says so in navigator.webdriver, and any site can read it. With this on, the browser says false there. Use it on a site you run that checks this flag; bot protection that looks at more than the flag still sees an automated browser.": "المتصفح الذي يتحكم به برنامج يقول ذلك في navigator.webdriver، ويمكن لأي موقع قراءته. عند تشغيل هذا الخيار يقول المتصفح false هناك. استخدمه على موقع تديره ويتحقق من هذه العلامة؛ أما الحماية من الروبوتات التي تنظر إلى أكثر من هذه العلامة فستظل ترى متصفحًا آليًا."
 }

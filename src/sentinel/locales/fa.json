@@ -1657,5 +1657,9 @@
  "{count} load runs": "{count} اجرای بار",
  "The newest {shown} of {count} load runs": "تازه‌ترین {shown} مورد از {count} اجرای بار",
  "The report": "گزارش",
- "This file is not the report of a load run": "این فایل گزارش یک اجرای بار نیست"
+ "This file is not the report of a load run": "این فایل گزارش یک اجرای بار نیست",
+ "Hide the automation flag": "پنهان کردن نشانهٔ خودکار بودن",
+ "Experimental": "آزمایشی",
+ "For testing only": "فقط برای تست",
+ "A browser that a program controls says so in navigator.webdriver, and any site can read it. With this on, the browser says false there. Use it on a site you run that checks this flag; bot protection that looks at more than the flag still sees an automated browser.": "مرورگری که یک برنامه آن را کنترل می‌کند این را در navigator.webdriver می‌گوید و هر سایتی می‌تواند آن را بخواند. با روشن بودن این گزینه، مرورگر آنجا false می‌گوید. آن را روی سایتی به کار ببرید که خودتان اداره می‌کنید و این نشانه را بررسی می‌کند؛ محافظت ضد رباتی که به چیزی بیش از این نشانه نگاه می‌کند همچنان مرورگر خودکار را می‌بیند."
 }

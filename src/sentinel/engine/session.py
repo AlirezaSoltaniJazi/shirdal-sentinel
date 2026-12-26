@@ -32,6 +32,12 @@ from sentinel.models import Card, Language, Localization, SessionConfig
 from sentinel.profiles import profile_dir
 
 VIDEO_NAME = "video.webm"
+# Run in every page before its own scripts: the page then reads false where
+# a browser that a program controls says true.
+HIDE_WEBDRIVER = (
+    "Object.defineProperty(Navigator.prototype, 'webdriver', "
+    "{get: () => false, configurable: true});"
+)
 SESSION_COOKIES = "sentinel-session-cookies.json"
 
 
@@ -217,6 +223,8 @@ def open_session(
                     har_path,
                 ),
             )
+            if settings.browser.hide_webdriver:
+                context.add_init_script(HIDE_WEBDRIVER)
             page = context.pages[0] if context.pages else context.new_page()
             if console is not None:
                 console.watch(context)

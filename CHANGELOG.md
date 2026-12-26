@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Hide the automation flag (experimental, for testing only).** A browser
+  that a program controls says so in `navigator.webdriver`, and a site can
+  read it. With the switch **Hide the automation flag** in the **Browser** tab
+  of the Settings page, or `[tool.sentinel.browser] hide_webdriver = true`, a
+  page reads `false` there, in every browser Sentinel opens on the computer.
+  It is off by default and is meant for testing a site you run that checks
+  this flag; bot protection that looks at more than the flag still sees an
+  automated browser.
+
 ## [1.43.0] - 2026-12-23
 
 ### Added

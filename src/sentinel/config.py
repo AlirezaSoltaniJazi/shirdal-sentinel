@@ -235,6 +235,9 @@ class BrowserSettings:
     executable_path: str = ""
     user_agent: str = ""  # what the browser says it is; empty: its own
     network: str = DEFAULT_NETWORK  # a key of NETWORKS
+    # Experimental, for testing: the browser answers false where a page asks
+    # whether a program controls it (``navigator.webdriver``).
+    hide_webdriver: bool = False
 
     def screen_size(self) -> tuple[int, int]:
         """Width and height of the page area for the chosen device, upright."""
