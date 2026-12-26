@@ -1657,5 +1657,9 @@
  "{count} load runs": "{count} ejecuciones de carga",
  "The newest {shown} of {count} load runs": "Las {shown} más recientes de {count} ejecuciones de carga",
  "The report": "El informe",
- "This file is not the report of a load run": "Este archivo no es el informe de una ejecución de carga"
+ "This file is not the report of a load run": "Este archivo no es el informe de una ejecución de carga",
+ "Hide the automation flag": "Ocultar el indicador de automatización",
+ "Experimental": "Experimental",
+ "For testing only": "Solo para pruebas",
+ "A browser that a program controls says so in navigator.webdriver, and any site can read it. With this on, the browser says false there. Use it on a site you run that checks this flag; bot protection that looks at more than the flag still sees an automated browser.": "Un navegador controlado por un programa lo dice en navigator.webdriver, y cualquier sitio puede leerlo. Con esto activado, el navegador dice false ahí. Úselo en un sitio que usted administre y que compruebe este indicador; una protección contra bots que mire más que el indicador sigue viendo un navegador automatizado."
 }

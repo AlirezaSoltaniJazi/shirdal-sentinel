@@ -1657,5 +1657,9 @@
  "{count} load runs": "{count} Lastläufe",
  "The newest {shown} of {count} load runs": "Die neuesten {shown} von {count} Lastläufen",
  "The report": "Der Bericht",
- "This file is not the report of a load run": "Diese Datei ist kein Bericht eines Lastlaufs"
+ "This file is not the report of a load run": "Diese Datei ist kein Bericht eines Lastlaufs",
+ "Hide the automation flag": "Automatisierungs-Flag verbergen",
+ "Experimental": "Experimentell",
+ "For testing only": "Nur zum Testen",
+ "A browser that a program controls says so in navigator.webdriver, and any site can read it. With this on, the browser says false there. Use it on a site you run that checks this flag; bot protection that looks at more than the flag still sees an automated browser.": "Ein Browser, den ein Programm steuert, sagt das in navigator.webdriver, und jede Website kann es lesen. Ist dies eingeschaltet, sagt der Browser dort false. Verwenden Sie es auf einer von Ihnen betriebenen Website, die dieses Flag prüft; ein Bot-Schutz, der auf mehr als das Flag achtet, erkennt weiterhin einen automatisierten Browser."
 }

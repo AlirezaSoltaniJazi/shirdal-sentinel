@@ -1657,5 +1657,9 @@
  "{count} load runs": "{count} loadruns",
  "The newest {shown} of {count} load runs": "De nieuwste {shown} van {count} loadruns",
  "The report": "Het rapport",
- "This file is not the report of a load run": "Dit bestand is geen rapport van een loadrun"
+ "This file is not the report of a load run": "Dit bestand is geen rapport van een loadrun",
+ "Hide the automation flag": "De automatiseringsvlag verbergen",
+ "Experimental": "Experimenteel",
+ "For testing only": "Alleen om te testen",
+ "A browser that a program controls says so in navigator.webdriver, and any site can read it. With this on, the browser says false there. Use it on a site you run that checks this flag; bot protection that looks at more than the flag still sees an automated browser.": "Een browser die door een programma wordt bestuurd, zegt dat in navigator.webdriver, en elke site kan dat lezen. Als dit aan staat, zegt de browser daar false. Gebruik het op een site die u beheert en die deze vlag controleert; botbeveiliging die naar meer dan de vlag kijkt, ziet nog steeds een geautomatiseerde browser."
 }

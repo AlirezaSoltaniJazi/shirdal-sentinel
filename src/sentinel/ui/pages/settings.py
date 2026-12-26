@@ -175,6 +175,21 @@ def _browser_card(settings: Settings) -> Reader:
             placeholder=t("The browser's own"),
         ).props("outlined dense clearable")
         agent.classes("w-full")
+        with ui.row().classes("items-center gap-2"):
+            hidden = ui.switch(
+                t("Hide the automation flag"), value=settings.browser.hide_webdriver
+            )
+            ui.badge(t("Experimental"), color="warning").props("rounded")
+            ui.badge(t("For testing only"), color="warning").props("rounded")
+        ui.label(
+            t(
+                "A browser that a program controls says so in navigator.webdriver, "
+                "and any site can read it. With this on, the browser says false "
+                "there. Use it on a site you run that checks this flag; bot "
+                "protection that looks at more than the flag still sees an "
+                "automated browser."
+            )
+        ).classes("text-xs s-muted -mt-2")
         ui.label(
             t(
                 "Visible or hidden (headed or headless) is chosen per card. A card "
@@ -194,6 +209,7 @@ def _browser_card(settings: Settings) -> Reader:
             "executable_path": (program.value or "").strip(),
             "user_agent": (agent.value or "").strip(),
             "network": network.value,
+            "hide_webdriver": bool(hidden.value),
         }
 
     return read

@@ -59,6 +59,7 @@ def look(settings: Settings, browser: Any, url: str) -> dict[str, Any]:
                 seen["title"] = session.driver.title()
                 seen["agent"] = page.evaluate("navigator.userAgent")
                 seen["size"] = page.evaluate("[innerWidth, innerHeight]")
+                seen["automated"] = page.evaluate("navigator.webdriver")
         return seen
 
     with ThreadPoolExecutor(max_workers=1) as worker:
@@ -294,6 +295,14 @@ class TestACardsOwnBrowser:
         assert look(settings, named, f"{site_url}/index.html")["agent"] == (
             "SentinelTest/1.0"
         )
+
+    def test_the_automation_flag_is_hidden_only_when_asked(
+        self, settings: Settings, site_url: str
+    ) -> None:
+        plain = replace(settings.browser, name="chromium")
+        assert look(settings, plain, f"{site_url}/index.html")["automated"] is True
+        hidden = replace(plain, hide_webdriver=True)
+        assert look(settings, hidden, f"{site_url}/index.html")["automated"] is False
 
     def test_a_slow_connection_is_refused_where_the_browser_cannot_do_it(
         self, settings: Settings, site_url: str

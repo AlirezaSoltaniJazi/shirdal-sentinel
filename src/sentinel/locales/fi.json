@@ -1657,5 +1657,9 @@
  "{count} load runs": "{count} kuormitusajoa",
  "The newest {shown} of {count} load runs": "Uusimmat {shown} / {count} kuormitusajoa",
  "The report": "Raportti",
- "This file is not the report of a load run": "Tämä tiedosto ei ole kuormitusajon raportti"
+ "This file is not the report of a load run": "Tämä tiedosto ei ole kuormitusajon raportti",
+ "Hide the automation flag": "Piilota automaatiolippu",
+ "Experimental": "Kokeellinen",
+ "For testing only": "Vain testaukseen",
+ "A browser that a program controls says so in navigator.webdriver, and any site can read it. With this on, the browser says false there. Use it on a site you run that checks this flag; bot protection that looks at more than the flag still sees an automated browser.": "Ohjelman ohjaama selain kertoo sen arvossa navigator.webdriver, ja mikä tahansa sivusto voi lukea sen. Kun tämä on päällä, selain kertoo siinä false. Käytä tätä ylläpitämälläsi sivustolla, joka tarkistaa tämän lipun; bottisuojaus, joka katsoo muutakin kuin lippua, näkee edelleen automatisoidun selaimen."
 }

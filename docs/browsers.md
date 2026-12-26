@@ -37,6 +37,22 @@ real phone. A card can have a device of its own (`session: {device: iphone-16}`)
 **User agent.** `user_agent` replaces what the browser tells a site it is, for
 the project or for one card (`session: {user_agent: "MyBot/1.0"}`).
 
+**Hide the automation flag (experimental, for testing only).** Every modern
+browser has a small value, `navigator.webdriver`, that any site can read with
+one line of JavaScript. The browser sets it to `true` itself when a program
+such as Playwright, Selenium or Sentinel starts it: the web standard for
+browser automation (W3C WebDriver) asks for that, so a site can know that a
+visit is automated. What the site does with it is its own choice: ignore it,
+count it as one clue, or block.
+
+With `[tool.sentinel.browser] hide_webdriver = true`, or the switch **Hide the
+automation flag** in the **Browser** tab of the Settings page, a page reads
+`false` there. It is off unless you turn it on, and it is meant for testing a
+site you run that checks this flag. Bot protection that looks at more than the
+flag still sees an automated browser. It works in the browsers on your
+computer, not in an app or browser on a phone, and it may change or go away
+in a later version.
+
 **Internet connection.** `network`: `strong` (not slowed down, the default),
 `medium` (1.6 Mbit/s, 150 ms delay), `weak` (500 kbit/s, 400 ms delay) or
 `offline`. Offline works in every browser; slowing the connection down is

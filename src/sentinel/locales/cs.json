@@ -1657,5 +1657,9 @@
  "{count} load runs": "Zátěžové běhy: {count}",
  "The newest {shown} of {count} load runs": "Nejnovější zátěžové běhy: {shown} z {count}",
  "The report": "Zpráva",
- "This file is not the report of a load run": "Tento soubor není zpráva o zátěžovém běhu"
+ "This file is not the report of a load run": "Tento soubor není zpráva o zátěžovém běhu",
+ "Hide the automation flag": "Skrýt příznak automatizace",
+ "Experimental": "Experimentální",
+ "For testing only": "Pouze pro testování",
+ "A browser that a program controls says so in navigator.webdriver, and any site can read it. With this on, the browser says false there. Use it on a site you run that checks this flag; bot protection that looks at more than the flag still sees an automated browser.": "Prohlížeč řízený programem to říká v navigator.webdriver a každý web si to může přečíst. Když je tato volba zapnutá, prohlížeč tam říká false. Použijte ji na webu, který provozujete a který tento příznak kontroluje; ochrana proti botům, která sleduje víc než tento příznak, stále vidí automatizovaný prohlížeč."
 }

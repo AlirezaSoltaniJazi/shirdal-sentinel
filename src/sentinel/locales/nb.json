@@ -1657,5 +1657,9 @@
  "{count} load runs": "{count} lastkjøringer",
  "The newest {shown} of {count} load runs": "De nyeste {shown} av {count} lastkjøringer",
  "The report": "Rapporten",
- "This file is not the report of a load run": "Denne filen er ikke rapporten fra en lastkjøring"
+ "This file is not the report of a load run": "Denne filen er ikke rapporten fra en lastkjøring",
+ "Hide the automation flag": "Skjul automatiseringsflagget",
+ "Experimental": "Eksperimentell",
+ "For testing only": "Kun for testing",
+ "A browser that a program controls says so in navigator.webdriver, and any site can read it. With this on, the browser says false there. Use it on a site you run that checks this flag; bot protection that looks at more than the flag still sees an automated browser.": "En nettleser som styres av et program, sier det i navigator.webdriver, og ethvert nettsted kan lese det. Når dette er på, sier nettleseren false der. Bruk det på et nettsted du driver, og som sjekker dette flagget; en botbeskyttelse som ser på mer enn flagget, ser fortsatt en automatisert nettleser."
 }
