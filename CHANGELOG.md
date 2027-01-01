@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A browser that does not start says what is really missing.** Playwright's
+  FFmpeg (needed to record a video), a browser program named in the settings
+  that is not there, and missing system libraries on Linux were all reported
+  as "Google Chrome is not installed". Each now has its own message, with the
+  way to fix it. For any other reason, what Playwright and the browser
+  themselves said is shown, and not only its first line.
+
 ## [1.43.0] - 2026-12-23
 
 ### Added

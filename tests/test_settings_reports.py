@@ -323,6 +323,101 @@ class TestWindowAndProfiles:
         ) as opened:
             assert opened.driver is None and "Unknown browser" in (opened.error or "")
 
+    @pytest.mark.parametrize(
+        ("name", "said", "shown"),
+        [
+            (
+                "chrome",
+                "Executable doesn't exist at C:\\pw\\ffmpeg-1013\\ffmpeg-win64.exe\n"
+                "║ Video rendering requires ffmpeg binary. ║\n"
+                "║     playwright install ffmpeg           ║",
+                "Run: uv run playwright install ffmpeg ",
+            ),
+            (
+                "chrome",
+                "Executable doesn't exist at /pw/ffmpeg-1013/ffmpeg-linux",
+                "Run: uv run playwright install ffmpeg ",
+            ),
+            (
+                "chrome",
+                "Failed to launch chromium because executable doesn't exist at "
+                "C:\\my apps\\chrome.exe\nCall log:\n  - launching",
+                "The browser program C:\\my apps\\chrome.exe is not there.",
+            ),
+            (
+                "chromium",
+                "\n║ Host system is missing dependencies to run browsers. ║\n"
+                "║     sudo playwright install-deps                     ║",
+                "Run: uv run playwright install-deps chromium",
+            ),
+            (
+                "chromium",
+                "Executable doesn't exist at /ffmpeg-x/chromium-1/chrome\n"
+                "║     playwright install ║",
+                "Chromium is not installed. Run: uv run playwright install chromium ",
+            ),
+            (
+                "chrome",
+                "Chromium distribution 'chrome' is not found at C:\\chrome.exe\n"
+                'Run "playwright install chrome"',
+                "Google Chrome is not installed. Run: uv run playwright install chrome ",
+            ),
+        ],
+    )
+    def test_a_failed_launch_names_what_is_missing(
+        self, name: str, said: str, shown: str
+    ) -> None:
+        error = PlaywrightError(f"BrowserType.launch_persistent_context: {said}")
+        assert shown in session._launch_error(error, name, BROWSERS[name])
+
+    @pytest.mark.parametrize(
+        ("said", "shown"),
+        [
+            (
+                "Target page, context or browser has been closed\nBrowser logs:\n\n"
+                "<launching> C:\\chrome.exe --headless\n<launched> pid=7\n"
+                "[pid=7][err] Blocked by policy\nCall log:\n"
+                "  - <launching> C:\\chrome.exe --headless\n  - <launched> pid=7\n"
+                "  - [pid=7][err] Blocked by policy\n  - [pid=7] <kill>\n"
+                "  - [pid=7] <process did exit: exitCode=2, signal=null>\n"
+                "  - [pid=7] starting temporary directories cleanup\n",
+                "Target page, context or browser has been closed Blocked by policy "
+                "<process did exit: exitCode=2, signal=null>",
+            ),
+            (
+                "Host system is missing dependencies!\n\n"
+                "Full list of missing libraries:\n    mf.dll\n    evr.dll\n",
+                "Host system is missing dependencies! "
+                "Full list of missing libraries: mf.dll evr.dll",
+            ),
+            (
+                "Executable doesn't exist at /ms-playwright/ffmpeg-1013/ffmpeg-linux\n"
+                "╔═════════════════════════════════════╗\n"
+                "║ Please update docker image as well. ║\n"
+                "║ - required: playwright:v1.65.2      ║\n"
+                "║                                     ║\n"
+                "║ <3 Playwright Team                  ║\n"
+                "╚═════════════════════════════════════╝",
+                "Executable doesn't exist at /ms-playwright/ffmpeg-1013/ffmpeg-linux "
+                "Please update docker image as well. - required: playwright:v1.65.2",
+            ),
+            ("spawn EFTYPE", "spawn EFTYPE"),
+        ],
+    )
+    def test_any_other_failed_launch_keeps_what_playwright_said(
+        self, said: str, shown: str
+    ) -> None:
+        error = PlaywrightError(f"BrowserType.launch_persistent_context: {said}")
+        assert session._launch_error(error, "chrome", BROWSERS["chrome"]) == shown
+
+    def test_a_long_browser_log_is_cut(self) -> None:
+        said = "\n".join(f"line {number}" for number in range(500))
+        shown = session._launch_error(
+            PlaywrightError(said), "chrome", BROWSERS["chrome"]
+        )
+        assert shown.startswith("line 0 line 1 ") and shown.endswith(" …")
+        assert len(shown) <= 600
+
 
 class FakeContext:
     """Stands in for a browser context: cookies, open tabs and a close event."""
