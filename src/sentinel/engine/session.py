@@ -3,9 +3,11 @@
 import json
 import os
 import plistlib
+import re
 import shutil
 import sys
 import tempfile
+import textwrap
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
@@ -71,15 +73,52 @@ def resolve_video(card_video: bool | None, default: bool) -> bool:
     return default if card_video is None else card_video
 
 
+def _playwright_reason(text: str) -> str:
+    """Playwright's own explanation on one line, without its box and its log.
+
+    What the browser itself printed stays in. The steps of the launch go: the
+    command line alone is thousands of characters.
+    """
+    kept = []
+    for line in re.sub(r"^BrowserType\.\w+: ", "", text).splitlines():
+        said = re.sub(r"^( +- )?(\[pid=\d+\])?(\[(err|out)\])?[\s║]*", "", line)
+        said = said.rstrip(" ║")
+        if not re.match(
+            r"$|[╔╚=]|<(?!process did exit)|(Browser logs|Call log):$"
+            r"|(starting|finished) temporary directories cleanup",
+            said,
+        ):
+            kept.append(said)
+    # The browser's output is in both of Playwright's logs: each line once.
+    return textwrap.shorten(" ".join(dict.fromkeys(kept)), 600, placeholder=" …")
+
+
 def _launch_error(error: Exception, name: str, info: BrowserInfo) -> str:
     text = str(error)
     lowered = text.lower()
-    missing = (
-        "executable doesn't exist" in lowered
-        or "playwright install" in lowered
-        or "is not found at" in lowered
-    )
-    if missing:
+    if "docker image" in lowered:
+        # The image is older than Playwright: installing one program into it
+        # is not the fix, and Playwright names the image to use.
+        return _playwright_reason(text)
+    # Only a program named in the settings is reported with "because".
+    own = re.search(r"because executable doesn't exist at (.+)", text)
+    if own:
+        return (
+            f"The browser program {own[1].strip()} is not there. Name one that "
+            "exists under Settings › Browser, or empty the field."
+        )
+    # The file itself must be FFmpeg: a folder on the way may be called anything.
+    if re.search(r"Executable doesn't exist at .*[\\/]ffmpeg[^\\/\n]*(\n|$)", text):
+        return (
+            "Recording a video needs Playwright's FFmpeg, which is not installed. "
+            "Run: uv run playwright install ffmpeg (or turn the video off)"
+        )
+    if "playwright install-deps" in lowered:
+        return (
+            f"System libraries that {info.label} needs are missing. "
+            f"Run: uv run playwright install-deps {info.install}"
+        )
+    if "executable doesn't exist" in lowered or "is not found at" in lowered:
         return (
             f"{info.label} is not installed. Run: uv run playwright install "
             f"{info.install} (or choose another browser in Settings)"
@@ -88,7 +127,7 @@ def _launch_error(error: Exception, name: str, info: BrowserInfo) -> str:
         return "This profile is already open in another browser window. Close it first."
     if "headed" in lowered and "xserver" in lowered.replace(" ", ""):
         return f"{name}: no screen is available here. Run headless instead."
-    return text.strip().splitlines()[0]
+    return _playwright_reason(text)
 
 
 def device_options(
